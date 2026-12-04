@@ -35,3 +35,10 @@ Yeni paketler eklendi (şablon görseli kaydetme, bildirim, paylaşım, video), 
 - Her ayın 1'i saat 12.00'de "Kaynakları güncelle" bildirimi geliyor (ayar ekranından kapatılabilir). Bildirime dokununca bu ekran açılıyor. Kurulumdan sonra uygulama ilk açılışta bildirim izni istiyor.
 - **Önemli:** Çalıştığım ortamdan bu sitelere erişemediğim için sayfa adreslerini ve yapılarını doğrulayamadım. Tarama belirli bir sayfa tasarımına bağlı değil (tüm bağlantıları okuyup anahtar kelimeyle süzüyor; adres açılmazsa ana sayfada bağlantıyı arıyor). Yine de bir kaynakta "Ulaşılamadı" ya da "0 belge" görürseniz söyleyin; adresler tek bir dosyada (`src/config/kaynaklar.json`) duruyor, hemen düzeltirim.
 - Bulunan belgeler şimdilik yalnızca listeleniyor; metin yazımında yapay zekâya **verilmiyor**. Yalnızca başlıkları olan belgelerden yapay zekâya bilgi aktarmak yanlış bilgi riskini artırır diye bilerek böyle bıraktım. İsterseniz sonra, belge içeriği okunabildiğinde eklenebilir.
+
+## 9. adım — Paylaşıma Hazır ve bildirim
+- Hazır sekmesi taslaktaki gibi: en yakın içerik büyük kartta (Kopyala / Paylaş), altında "Sonra" ve "Paylaşılanlar" (son 10).
+- Instagram/Facebook'a uygulama doğrudan paylaşamaz (sunucusuz ve resmi API hesabı gerektirir). Bu yüzden **Paylaş** metni panoya kopyalayıp iOS paylaşım menüsünü görselle açıyor; Instagram'ı seçip açıklamaya **Yapıştır** demeniz yeterli.
+- Paylaşım menüsü kapanınca "Paylaştınız mı?" sorusu çıkıyor; Evet derseniz içerik "Paylaşıldı"ya geçiyor ve bildirimi iptal ediliyor.
+- Paylaşım saatinde yerel bildirim geliyor; dokununca içeriğin detayı açılıyor. Detayda saat değiştirilebiliyor, metin düzenlenebiliyor, silinebiliyor (silinen gün Havuz'da yeniden üretilir).
+- Bildirim izni kapalıysa Hazır sekmesinde uyarı ve Ayarlar düğmesi çıkıyor.

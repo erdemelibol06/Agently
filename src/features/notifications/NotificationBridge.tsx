@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { resyncReminders } from '@/features/ready/postService';
 import { getReminderEnabled } from '@/features/sources/sourceService';
 import { Notifications, setMonthlySourceReminder } from '@/lib/notifications';
 
@@ -14,6 +15,7 @@ export function NotificationBridge() {
   useEffect(() => {
     getReminderEnabled(db)
       .then((on) => setMonthlySourceReminder(on))
+      .then(() => resyncReminders(db))
       .catch(() => {});
   }, [db]);
 

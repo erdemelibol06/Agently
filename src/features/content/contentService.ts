@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { addPost, deletePoolText, getPoolText, savePoolText, type PoolText } from '@/db/contentRepository';
+import { addPost, deletePoolText, getPost, getPoolText, savePoolText, type PoolText } from '@/db/contentRepository';
+import { scheduleReminder } from '@/features/ready/postService';
 import { removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolRepository';
 import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { generateText } from '@/features/ai/aiService';
@@ -154,6 +155,9 @@ export async function approve(
     hashtags: text?.hashtags ?? (await hashtagsFor(db, o)),
     scheduledAt: defaultScheduleFor(o.start),
   });
+
+  const created = await getPost(db, postId);
+  if (created) await scheduleReminder(db, created).catch(() => {});
 
   for (const i of allItems) deleteMedia(await removePoolItem(db, i.id));
   await deletePoolText(db, o.dayId, o.start);

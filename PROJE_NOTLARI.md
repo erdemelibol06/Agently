@@ -15,7 +15,8 @@ React Native + Expo (SDK 58) + TypeScript, veri tabanı telefonda SQLite.
 | 6 | Metin ve hashtag üretimi, Düzenle ve onay akışı | Tamamlandı, telefonda deneme bekliyor |
 | 7 | Sigorta Sözlüğü | Tamamlandı, telefonda deneme bekliyor |
 | 8 | Kaynak güncelleme (SEDDK, TSB) ve aylık bildirim | Tamamlandı, telefonda deneme bekliyor |
-| 9–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
+| 9 | Paylaşıma Hazır ve zamanlı bildirim | Tamamlandı, telefonda deneme bekliyor |
+| 10–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
 
 Onaylı ekran taslakları (Ana ekran, İçerik Havuzu, Paylaşıma Hazır):
 https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
@@ -100,6 +101,13 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - İlk taramada bulunanlar "yeni" sayılmaz; sonraki taramalarda yeni çıkanlar işaretlenir.
 - Aylık bildirim: her ayın 1'i 12.00 (`src/lib/notifications.ts`). Bildirime dokununca `data.url` açılır (`NotificationBridge`).
 - Belgeler metin üretimine verilmez (yalnızca başlık okunabildiği için yanlış bilgi riski).
+
+## Paylaşıma Hazır (9. adım)
+
+- Onaylanan içerik `posts` tablosunda (görsel dosya adı, metin, hashtag, `scheduled_at` yerel saat "YYYY-MM-DDTHH:MM", durum ready/shared).
+- Onayda yerel bildirim kurulur (`paylasim-<id>`); saat değişince yeniden kurulur, silince/paylaşılınca iptal edilir. Uygulama her açılışta bildirimleri veri tabanıyla eşitler (`resyncReminders`).
+- Paylaş: metin + hashtag panoya kopyalanır, iOS paylaşım menüsü görselle açılır (Instagram/Facebook API'si kullanılmaz). Dönüşte "Paylaştınız mı?" sorulur.
+- Silinen içeriğin günü Havuz'da yeniden "Sırada"ya döner.
 
 ## Kurallar
 

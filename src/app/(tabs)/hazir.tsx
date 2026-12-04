@@ -1,14 +1,185 @@
-import React from 'react';
-import { EmptyState, Screen } from '@/components';
+import React, { useCallback, useState } from 'react';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { AppText, Button, Card, EmptyState, Icon, Screen } from '@/components';
+import { getPosts, type Post } from '@/db/contentRepository';
+import { getSocialAccounts } from '@/db/repositories';
+import { confirmShared } from '@/features/ready/confirmShared';
+import { copyCaption, sharePost } from '@/features/ready/postService';
+import { formatLong, relativeLabel, todayIso } from '@/lib/calendar/engine';
+import { mediaUri } from '@/lib/media';
+import { Notifications } from '@/lib/notifications';
+import { useTheme } from '@/theme';
+
+const timeOf = (stamp: string) => stamp.slice(11, 16);
+const dateOf = (stamp: string) => stamp.slice(0, 10);
+
+/** "Bugün · 5 Aralık", "Yarın · 5 Aralık", "9 Aralık Çarşamba" */
+function dayHeader(stamp: string, today: string): string {
+  const d = dateOf(stamp);
+  const rel = relativeLabel({ start: d, end: d }, today);
+  const long = formatLong(d, false).replace(/ \d{4}$/, '');
+  return rel === 'Bugün' || rel === 'Yarın' ? `${rel} · ${long}` : formatLong(d).replace(/ \d{4} /, ' ');
+}
 
 export default function ReadyScreen() {
+  const db = useSQLiteContext();
+  const t = useTheme();
+  const router = useRouter();
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [platforms, setPlatforms] = useState<string>('');
+  const [notifOff, setNotifOff] = useState(false);
+  const [copied, setCopied] = useState<number | null>(null);
+
+  const load = useCallback(async () => {
+    const [p, accounts, perm] = await Promise.all([getPosts(db), getSocialAccounts(db), Notifications.getPermissionsAsync()]);
+    setPosts(p);
+    const names = [...new Set(accounts.filter((a) => a.value.trim()).map((a) => a.platform))]
+      .filter((x) => x === 'instagram' || x === 'facebook')
+      .map((x) => (x === 'instagram' ? 'Instagram' : 'Facebook'));
+    setPlatforms(names.join(', '));
+    setNotifOff(!perm.granted && p.some((x) => x.status === 'ready'));
+  }, [db]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const today = todayIso();
+  const ready = (posts ?? []).filter((p) => p.status === 'ready');
+  const shared = (posts ?? []).filter((p) => p.status === 'shared').reverse().slice(0, 10);
+  const next = ready[0];
+  const later = ready.slice(1);
+
+  const share = async (p: Post) => {
+    const r = await sharePost(p);
+    if (r === 'unavailable') {
+      Alert.alert('Paylaşım açılamadı', 'Metin panoya kopyalandı. Görseli Hazır detayından kaydedip paylaşabilirsiniz.');
+      return;
+    }
+    confirmShared(db, p, load);
+  };
+
+  const copy = async (p: Post) => {
+    await copyCaption(p);
+    setCopied(p.id);
+    setTimeout(() => setCopied((c) => (c === p.id ? null : c)), 2000);
+  };
+
+  const row = (p: Post, i: number, total: number, done = false) => (
+    <Pressable
+      key={p.id}
+      onPress={() => router.push({ pathname: '/hazir/[id]', params: { id: String(p.id) } })}
+      accessibilityRole="button"
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.spacing.md,
+        paddingHorizontal: t.spacing.md,
+        paddingVertical: t.spacing.sm + 2,
+        backgroundColor: pressed ? t.colors.surfaceMuted : 'transparent',
+        borderBottomWidth: i === total - 1 ? 0 : StyleSheet.hairlineWidth,
+        borderBottomColor: t.colors.border,
+        opacity: done ? 0.7 : 1,
+      })}
+    >
+      <Image source={{ uri: mediaUri(p.fileName) }} style={{ width: 44, height: 55, borderRadius: 8, backgroundColor: t.colors.surfaceMuted }} contentFit="cover" />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText variant="bodyStrong" numberOfLines={1}>
+          {p.name}
+        </AppText>
+        <AppText variant="caption" color="textSecondary">
+          {done ? 'Paylaşıldı' : `${dayHeader(p.scheduledAt, today)} · ${timeOf(p.scheduledAt)}`}
+        </AppText>
+      </View>
+      <Icon name="chevronRight" size={18} color={t.colors.textTertiary} strokeWidth={2} />
+    </Pressable>
+  );
+
   return (
-    <Screen title="Paylaşıma Hazır" subtitle="Onayladığınız içerikler" hasTabBar>
-      <EmptyState
-        icon="check"
-        title="Onaylanmış içerik yok"
-        message="Havuzdan onayladığınız içerikler tarihi gelene kadar burada bekler; zamanı gelince bildirim alırsınız."
-      />
+    <Screen
+      title="Paylaşıma Hazır"
+      subtitle={posts === null ? 'Yükleniyor…' : `${ready.length} içerik onaylandı · telefonda kayıtlı`}
+      hasTabBar
+    >
+      {posts !== null && ready.length === 0 && shared.length === 0 ? (
+        <EmptyState
+          icon="check"
+          title="Onaylanmış içerik yok"
+          message="Havuzdan onayladığınız içerikler tarihi gelene kadar burada bekler; zamanı gelince bildirim alırsınız."
+        />
+      ) : (
+        <View style={{ gap: t.spacing.lg }}>
+          {notifOff ? (
+            <View style={{ flexDirection: 'row', gap: t.spacing.md, alignItems: 'center', backgroundColor: t.colors.warningSoft, borderRadius: t.radius.md, padding: t.spacing.md }}>
+              <Icon name="info" size={22} color={t.colors.warning} />
+              <AppText variant="caption" style={{ flex: 1 }}>
+                Bildirim izni kapalı; paylaşım zamanında hatırlatma gelmez.
+              </AppText>
+              <Button title="Ayarlar" size="small" variant="secondary" onPress={() => Linking.openSettings()} />
+            </View>
+          ) : null}
+
+          {next ? (
+            <View style={{ gap: t.spacing.sm }}>
+              <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+                {dayHeader(next.scheduledAt, today)}
+              </AppText>
+              <Card style={{ gap: t.spacing.md }}>
+                <Pressable onPress={() => router.push({ pathname: '/hazir/[id]', params: { id: String(next.id) } })} style={{ flexDirection: 'row', gap: t.spacing.md }}>
+                  <Image source={{ uri: mediaUri(next.fileName) }} style={{ width: 112, height: 140, borderRadius: 12, backgroundColor: t.colors.surfaceMuted }} contentFit="cover" />
+                  <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                    <AppText variant="heading">{next.name}</AppText>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Icon name="calendar" size={15} color={t.colors.textSecondary} strokeWidth={2} />
+                      <AppText variant="caption" color="textSecondary" style={{ flex: 1 }}>
+                        Bildirim {timeOf(next.scheduledAt)}
+                        {platforms ? ` · ${platforms}` : ''}
+                      </AppText>
+                    </View>
+                    <AppText variant="caption" numberOfLines={5}>
+                      {next.body || 'Metin yok — detaydan ekleyebilirsiniz.'}
+                    </AppText>
+                  </View>
+                </Pressable>
+                <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
+                  <Button title={copied === next.id ? 'Kopyalandı' : 'Kopyala'} variant="secondary" icon={copied === next.id ? 'check' : undefined} onPress={() => copy(next)} />
+                  <Button title="Paylaş" icon="share" flex onPress={() => share(next)} />
+                </View>
+                <AppText variant="caption" color="textSecondary">
+                  Paylaş'a basınca metin ve etiketler panoya kopyalanır. Instagram'da açıklama kutusuna basılı tutup Yapıştır'ı seçin.
+                </AppText>
+              </Card>
+            </View>
+          ) : null}
+
+          {later.length > 0 ? (
+            <View style={{ gap: t.spacing.sm }}>
+              <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+                Sonra
+              </AppText>
+              <Card padded={false} style={{ overflow: 'hidden' }}>
+                {later.map((p, i) => row(p, i, later.length))}
+              </Card>
+            </View>
+          ) : null}
+
+          {shared.length > 0 ? (
+            <View style={{ gap: t.spacing.sm }}>
+              <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+                Paylaşılanlar
+              </AppText>
+              <Card padded={false} style={{ overflow: 'hidden' }}>
+                {shared.map((p, i) => row(p, i, shared.length, true))}
+              </Card>
+            </View>
+          ) : null}
+        </View>
+      )}
     </Screen>
   );
 }
