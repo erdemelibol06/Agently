@@ -3,12 +3,12 @@ import type { IconName } from '@/components';
 import { AiSection } from './AiSection';
 import { TemplatesSection } from './TemplatesSection';
 import { HashtagSection } from './HashtagSection';
+import { IntroSection } from './IntroSection';
 import { GlossarySection } from './GlossarySection';
 import { SourcesSection } from './SourcesSection';
 import { AlbumsSection } from './AlbumsSection';
 import { BranchesSection } from './BranchesSection';
 import { BrandSection } from './BrandSection';
-import { ComingSoonSection } from './ComingSoonSection';
 import { IdentitySection } from './IdentitySection';
 import type { SectionChrome } from './SectionScaffold';
 import { SocialSection } from './SocialSection';
@@ -35,22 +35,7 @@ export const SECTIONS: SectionDef[] = [
   { id: 'yapay-zeka', group: 'Yapay zekâ', title: 'Yapay zekâ modelleri', icon: 'key', available: true, render: (c) => <AiSection chrome={c} /> },
   { id: 'sablonlar', group: 'Şablonlar', title: 'Şablonlar', icon: 'studio', available: true, render: (c) => <TemplatesSection chrome={c} /> },
   { id: 'hashtagler', group: 'Şablonlar', title: 'Hashtagler', icon: 'share', available: true, render: (c) => <HashtagSection chrome={c} /> },
-  {
-    id: 'intro',
-    group: 'Intro',
-    title: 'Intro',
-    icon: 'sparkle',
-    available: false,
-    render: (c) => (
-      <ComingSoonSection
-        chrome={c}
-        title="Intro"
-        subtitle="Videoların başında ve sonunda kullanılacak kısa giriş."
-        icon="sparkle"
-        message="Intro üretimi ve ana intro seçimi ilerleyen bir adımda burada açılacak."
-      />
-    ),
-  },
+  { id: 'intro', group: 'Intro', title: 'Intro', icon: 'sparkle', available: true, render: (c) => <IntroSection chrome={c} /> },
   { id: 'sozluk', group: 'Kaynaklar', title: 'Sigorta Sözlüğü', icon: 'info', available: true, render: (c) => <GlossarySection chrome={c} /> },
   { id: 'kaynaklar', group: 'Kaynaklar', title: 'Kaynak güncelleme', icon: 'refresh', available: true, render: (c) => <SourcesSection chrome={c} /> },
 ];

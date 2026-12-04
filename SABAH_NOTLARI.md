@@ -42,3 +42,9 @@ Yeni paketler eklendi (şablon görseli kaydetme, bildirim, paylaşım, video), 
 - Paylaşım menüsü kapanınca "Paylaştınız mı?" sorusu çıkıyor; Evet derseniz içerik "Paylaşıldı"ya geçiyor ve bildirimi iptal ediliyor.
 - Paylaşım saatinde yerel bildirim geliyor; dokununca içeriğin detayı açılıyor. Detayda saat değiştirilebiliyor, metin düzenlenebiliyor, silinebiliyor (silinen gün Havuz'da yeniden üretilir).
 - Bildirim izni kapalıysa Hazır sekmesinde uyarı ve Ayarlar düğmesi çıkıyor.
+
+## 10. adım — Intro
+- **Ücretsiz yapay zekâ ile video üretmek mümkün değil** (ücretsiz video modeli yok, ücretli model kullanmama kararınız var). Bu yüzden "intro" şöyle yapıldı: yapay zekâ soyut bir arka plan üretiyor, üstüne logonuz, acente adınız, sloganınız, telefon ve web adresiniz şablonla basılıyor; dikey (9:16) Reels/hikâye kartı çıkıyor. Her basışta 3 intro (3 farklı yerleşim) üretiliyor; birine dokunup **Ana intro yap** diyorsunuz. Hazır bir video introyu (Canva, CapCut…) galeriden de ekleyebilirsiniz.
+- Varsayılan slogan **"Güvenceniz yanınızda"** (yasaklı ifade içermiyor). Ayarlar > Intro'dan değiştirebilir ya da silebilirsiniz; değiştirince mevcut introlar otomatik yenileniyor.
+- **Videoya ekleme:** Expo Go'da iki videoyu telefonda tek dosyada birleştirmek teknik olarak mümkün değil (yerel bir video modülü ve App Store derlemesi gerekiyor). Bu yüzden Stüdyo > **Videoya intro ekle** ekranı: videonuzu seçiyorsunuz, intro + video sırası önizlemede oynuyor, **Introyu Fotoğraflar'a kaydet** diyorsunuz; Instagram'da Reels oluştururken önce introyu sonra videoyu seçince Instagram birleştiriyor. "Başa ve sona" seçilirse intro iki kopya kaydediliyor.
+- Varsayılan ekleme yeri **başa**. Stüdyo sekmesi artık açık: Videoya intro ekle, Intro, Şablonlar, Hashtagler.

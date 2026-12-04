@@ -10,7 +10,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "app.agently.ios",
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Profil logonuzu ve albüm fotoğraflarınızı seçmek için fotoğraf arşivinize erişilir."
+        "NSPhotoLibraryUsageDescription": "Logo, albüm fotoğrafları, dış görseller ve videolarınızı seçmek için fotoğraf arşivinize erişilir.",
+        "NSPhotoLibraryAddUsageDescription": "Hazırlanan introları Fotoğraflar'a kaydetmek için izin istenir."
       }
     },
     "android": {
@@ -33,7 +34,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Profil logonuzu ve albüm fotoğraflarınızı seçmek için fotoğraf arşivinize erişilir.",
+          "photosPermission": "Logo, albüm fotoğrafları, dış görseller ve videolarınızı seçmek için fotoğraf arşivinize erişilir.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -50,7 +51,15 @@
         }
       ],
       "expo-font",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Logo, albüm fotoğrafları, dış görseller ve videolarınızı seçmek için fotoğraf arşivinize erişilir.",
+          "savePhotosPermission": "Hazırlanan introları Fotoğraflar'a kaydetmek için izin istenir.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

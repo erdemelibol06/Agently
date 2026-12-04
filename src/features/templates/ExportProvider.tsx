@@ -3,10 +3,12 @@ import { StyleSheet, View, type HostInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { importFile } from '@/lib/media';
 import { PostCanvas, type Brand } from './PostCanvas';
+import { IntroCanvas } from '@/features/intro/IntroCanvas';
+import type { IntroLayout } from '@/lib/intro';
 import type { Headline, TemplateId, TemplatePrefs } from '@/lib/templates/templates';
 
 /**
- * Şablonlu görseli 1080×1350 JPEG olarak kaydeder. Görünmeyen bir tuvalde çizilip yakalanır
+ * Şablonlu görseli 1080×1350 (intro kartında 1080×1920) JPEG olarak kaydeder. Görünmeyen bir tuvalde çizilip yakalanır
  * (uygulama ekranlarının arkasında kalır). Aynı anda tek iş yapılır.
  */
 
@@ -18,12 +20,23 @@ export interface ExportJob {
   headline: Headline;
 }
 
-type Exporter = (job: ExportJob) => Promise<string>;
+/** 9:16 intro kartı (1080×1920). */
+export interface IntroExportJob {
+  kind: 'intro';
+  imageUri: string | null;
+  layout: IntroLayout;
+  brand: Brand;
+  slogan: string;
+}
+
+type AnyJob = ExportJob | IntroExportJob;
+type Exporter = (job: AnyJob) => Promise<string>;
+const isIntro = (j: AnyJob): j is IntroExportJob => 'kind' in j && j.kind === 'intro';
 
 const Ctx = createContext<Exporter | null>(null);
 
 interface Running {
-  job: ExportJob;
+  job: AnyJob;
   resolve: (name: string) => void;
   reject: (e: unknown) => void;
 }
@@ -57,8 +70,9 @@ export function ExportProvider({ children }: { children: React.ReactNode }) {
       if (done) return;
       done = true;
       try {
-        const uri = await captureRef(ref, { format: 'jpg', quality: 0.92, width: 1080, height: 1350, result: 'tmpfile' });
-        running.resolve(await importFile(uri, 'post'));
+        const intro = isIntro(running.job);
+        const uri = await captureRef(ref, { format: 'jpg', quality: 0.92, width: 1080, height: intro ? 1920 : 1350, result: 'tmpfile' });
+        running.resolve(await importFile(uri, intro ? 'intro' : 'post'));
       } catch (e) {
         running.reject(e);
       } finally {
@@ -76,7 +90,11 @@ export function ExportProvider({ children }: { children: React.ReactNode }) {
       <View style={styles.flex}>
         {running ? (
           <View ref={ref} collapsable={false} pointerEvents="none" style={styles.hidden}>
-            <PostCanvas width={CANVAS_W} {...running.job} onImageLoad={() => setLoaded(true)} />
+            {isIntro(running.job) ? (
+              <IntroCanvas width={CANVAS_W} {...running.job} onImageLoad={() => setLoaded(true)} />
+            ) : (
+              <PostCanvas width={CANVAS_W} {...running.job} onImageLoad={() => setLoaded(true)} />
+            )}
           </View>
         ) : null}
         <View style={[StyleSheet.absoluteFill]}>{children}</View>

@@ -23,7 +23,9 @@ export type IconName =
   | 'folder'
   | 'key'
   | 'info'
-  | 'refresh';
+  | 'refresh'
+  | 'play'
+  | 'download';
 
 interface IconProps {
   name: IconName;
@@ -44,6 +46,10 @@ export function Icon({ name, size = 24, color, strokeWidth = 1.8 }: IconProps) {
 
 function renderIcon(name: IconName, p: Record<string, unknown>) {
   switch (name) {
+    case 'play':
+      return <Path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.4-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5Z" {...p} />;
+    case 'download':
+      return <Path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" {...p} />;
     case 'calendar':
       return (
         <>

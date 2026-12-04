@@ -178,6 +178,20 @@ const MIGRATIONS: string[] = [
     error TEXT
   );
   `,
+  // v9: Intro kütüphanesi (9:16 marka kartları ya da galeriden seçilen kısa videolar).
+  `
+  CREATE TABLE IF NOT EXISTS intros (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL CHECK (kind IN ('image', 'video')),
+    file_name TEXT NOT NULL,
+    source_file TEXT,
+    layout TEXT,
+    provider_name TEXT,
+    duration_ms INTEGER,
+    is_main INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

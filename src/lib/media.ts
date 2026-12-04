@@ -110,3 +110,23 @@ export function deleteMedia(fileName: string | null | undefined): void {
     // Dosya zaten yoksa sorun değil.
   }
 }
+
+export type VideoPickResult = { status: 'ok'; fileName: string; durationMs: number | null } | { status: 'cancelled' } | { status: 'denied' };
+
+/** Galeriden tek video seçer ve uygulama klasörüne kopyalar. */
+export async function pickVideo(prefix: string): Promise<VideoPickResult> {
+  if (!(await ensurePermission())) return { status: 'denied' };
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], allowsEditing: false, videoMaxDuration: 600 });
+  if (res.canceled || res.assets.length === 0) return { status: 'cancelled' };
+  const a = res.assets[0];
+  return { status: 'ok', fileName: await importAsset(a, prefix), durationMs: a.duration ?? null };
+}
+
+/** Uygulama klasöründeki dosyayı Fotoğraflar'a kaydeder (yalnızca yazma izni istenir). */
+export async function saveToPhotos(fileNames: string[]): Promise<'ok' | 'denied'> {
+  const MediaLibrary = await import('expo-media-library/legacy');
+  const perm = await MediaLibrary.requestPermissionsAsync(true);
+  if (!perm.granted) return 'denied';
+  for (const f of fileNames) await MediaLibrary.saveToLibraryAsync(mediaUri(f));
+  return 'ok';
+}
