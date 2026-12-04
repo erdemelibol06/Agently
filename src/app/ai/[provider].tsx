@@ -1,0 +1,244 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Linking, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { AppText, Badge, Button, Card, Icon, Screen, SwitchRow, TextField } from '@/components';
+import { findProvider, setProviderEnabled } from '@/features/ai/aiService';
+import { AttemptList, chainFailureText } from '@/features/ai/AttemptList';
+import { sampleDay, sampleImage, sampleText } from '@/features/ai/samples';
+import { formatTime, statusBadge, useAiState } from '@/features/ai/status';
+import type { Attempt } from '@/lib/ai/chain';
+import { deleteMedia, mediaUri } from '@/lib/media';
+import { deleteKeys, getKeys, setKey } from '@/lib/secrets';
+import { useTheme } from '@/theme';
+
+type TestResult =
+  | { ok: true; text?: string; fileName?: string; source?: string; partial?: string; attempts: Attempt[] }
+  | { ok: false; message: string; attempts: Attempt[] };
+
+export default function ProviderScreen() {
+  const { provider: id } = useLocalSearchParams<{ provider: string }>();
+  const provider = findProvider(id ?? '');
+  const db = useSQLiteContext();
+  const t = useTheme();
+  const { state, reload } = useAiState();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [stored, setStored] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [result, setResult] = useState<TestResult | null>(null);
+
+  const loadKeys = useCallback(async () => {
+    if (provider) setStored(await getKeys(provider));
+  }, [provider]);
+
+  useEffect(() => {
+    loadKeys();
+  }, [loadKeys]);
+
+  // Test görselleri kalıcı değildir.
+  const tempFiles = useRef<string[]>([]);
+  useEffect(() => () => tempFiles.current.forEach(deleteMedia), []);
+
+  if (!provider) return null;
+  const s = state?.providers[provider.id];
+  const badge = s ? statusBadge(s) : null;
+  const dirty = Object.values(values).some((v) => v.trim().length > 0);
+  const hasStored = Object.keys(stored).length > 0;
+  const canTest = provider.keyFields.every((f) => f.optional || stored[f.id] || values[f.id]?.trim());
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      for (const f of provider.keyFields) {
+        const v = values[f.id]?.trim();
+        if (v) await setKey(provider.id, f.id, v);
+      }
+      setValues({});
+      await loadKeys();
+      await reload();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const test = async () => {
+    if (dirty) await save();
+    setTesting(true);
+    setResult(null);
+    try {
+      const day = await sampleDay(db);
+      const out: Extract<TestResult, { ok: true }> & { errors: string[] } = { ok: true, attempts: [], errors: [] };
+      if (provider.models.some((m) => m.kind === 'text')) {
+        const r = await sampleText(db, day, provider.id);
+        out.attempts.push(...r.attempts);
+        if (r.ok) out.text = r.value.text;
+        else out.errors.push(`Metin: ${chainFailureText(r.reason)}`);
+      }
+      if (provider.models.some((m) => m.kind === 'image')) {
+        const r = await sampleImage(db, day, provider.id);
+        out.attempts.push(...r.attempts.filter((a) => a.candidate.providerId === provider.id));
+        if (r.ok) {
+          const at = r.value.attribution;
+          tempFiles.current.forEach(deleteMedia);
+          tempFiles.current = [r.value.fileName];
+          out.fileName = r.value.fileName;
+          out.source = at ? (at.author ? `${at.sourceName} · ${at.author}` : at.sourceName) : undefined;
+        } else out.errors.push(`Görsel: ${chainFailureText(r.reason)}`);
+      }
+      const anyOk = !!out.text || !!out.fileName;
+      setResult(anyOk ? { ...out, partial: out.errors.join('\n') || undefined } : { ok: false, message: out.errors.join('\n'), attempts: out.attempts });
+    } catch (e) {
+      setResult({ ok: false, message: e instanceof Error ? e.message : String(e), attempts: [] });
+    } finally {
+      setTesting(false);
+      reload();
+    }
+  };
+
+  const remove = () => {
+    Alert.alert('Anahtar silinsin mi?', `${provider.name} anahtarı bu iPhone'dan silinecek.`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Sil',
+        style: 'destructive',
+        onPress: async () => {
+          await deleteKeys(provider);
+          setResult(null);
+          await loadKeys();
+          await reload();
+        },
+      },
+    ]);
+  };
+
+  return (
+    <Screen title={provider.name} hasNativeHeader headerRight={badge ? <Badge label={badge.label} tone={badge.tone} /> : undefined}>
+      <Stack.Screen options={{ title: '' }} />
+      <View style={{ gap: t.spacing.lg }}>
+        {provider.experimental ? (
+          <Card style={{ flexDirection: 'row', gap: t.spacing.md, backgroundColor: t.colors.warningSoft }}>
+            <Icon name="info" size={20} color={t.colors.warning} />
+            <AppText variant="caption" color="text" style={{ flex: 1 }}>
+              Deneysel: Ücretsiz kullanım koşulları sık değişiyor, bu yüzden varsayılan olarak kapalı. İsterseniz açabilirsiniz.
+            </AppText>
+          </Card>
+        ) : null}
+
+        {s ? (
+          <Card padded={false}>
+            <SwitchRow
+              title="Sırada kullan"
+              subtitle={s.enabled ? 'Sırası geldiğinde otomatik denenir.' : 'Otomatik sırada atlanır.'}
+              value={s.enabled}
+              onValueChange={async (v) => {
+                await setProviderEnabled(db, provider.id, v);
+                reload();
+              }}
+              last
+            />
+          </Card>
+        ) : null}
+
+        <Card style={{ gap: t.spacing.md }}>
+          <AppText variant="heading">Anahtar nasıl alınır?</AppText>
+          {provider.guide.map((step, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: t.spacing.md }}>
+              <AppText variant="bodyStrong" color="primary" style={{ width: 18 }}>
+                {i + 1}
+              </AppText>
+              <AppText variant="callout" style={{ flex: 1 }}>
+                {step}
+              </AppText>
+            </View>
+          ))}
+          <Button title="Kayıt sayfasını aç" variant="secondary" icon="external" onPress={() => Linking.openURL(provider.signupUrl)} />
+        </Card>
+
+        <View style={{ gap: t.spacing.md }}>
+          {provider.keyFields.map((f) => (
+            <TextField
+              key={f.id}
+              label={f.optional ? `${f.label} (isteğe bağlı)` : f.label}
+              value={values[f.id] ?? ''}
+              onChangeText={(v) => setValues((prev) => ({ ...prev, [f.id]: v }))}
+              placeholder={stored[f.id] ? 'Kayıtlı — değiştirmek için yenisini yapıştırın' : f.placeholder}
+              secureTextEntry={f.secret !== false}
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              textContentType="none"
+            />
+          ))}
+          <AppText variant="caption" color="textSecondary">
+            Anahtarlar yalnızca bu iPhone'un güvenli deposunda (Keychain) saklanır; yedeklere ve başka cihazlara aktarılmaz.
+          </AppText>
+          <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
+            <Button title="Kaydet" flex disabled={!dirty} loading={saving} onPress={save} />
+            <Button title="Test et" variant="secondary" flex disabled={!canTest} loading={testing} onPress={test} />
+          </View>
+          <AppText variant="caption" color="textSecondary">
+            Test, günlük haklarınızdan bir tane kullanır.
+          </AppText>
+        </View>
+
+        {result ? (
+          <Card style={{ gap: t.spacing.md }}>
+            <AppText variant="bodyStrong" color={result.ok ? 'success' : 'danger'}>
+              {result.ok ? 'Çalışıyor' : 'Çalışmadı'}
+            </AppText>
+            {!result.ok ? <AppText variant="callout">{result.message}</AppText> : null}
+            {result.ok && result.partial ? (
+              <AppText variant="caption" color="warning">
+                {result.partial}
+              </AppText>
+            ) : null}
+            {result.ok && result.text ? <AppText variant="callout">{result.text}</AppText> : null}
+            {result.ok && result.fileName ? (
+              <Image
+                source={{ uri: mediaUri(result.fileName) }}
+                style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceMuted }}
+                contentFit="cover"
+              />
+            ) : null}
+            {result.ok && result.source ? (
+              <AppText variant="caption" color="textSecondary">
+                Kaynak: {result.source}
+              </AppText>
+            ) : null}
+            <AttemptList attempts={result.attempts} />
+          </Card>
+        ) : null}
+
+        {s ? (
+          <Card style={{ gap: t.spacing.sm }}>
+            <AppText variant="heading">Kullanım</AppText>
+            {s.models.map((m) => {
+              const a = m.availability;
+              return (
+                <View key={m.model.id} style={{ gap: 2 }}>
+                  <AppText variant="label">{m.model.kind === 'image' ? 'Görsel' : 'Metin'}</AppText>
+                  <AppText variant="caption" color="textSecondary">
+                    {a.status !== 'ok'
+                      ? `Kota doldu · yenilenme ${formatTime(a.until)}`
+                      : a.limit !== null
+                        ? `Bugün ${a.used} / ${a.limit} · kalan ${a.remaining}`
+                        : `Bugün ${a.used} kullanım · günlük sınır sağlayıcıya göre değişir`}
+                  </AppText>
+                  {m.lastError ? (
+                    <AppText variant="caption" color="danger" numberOfLines={2}>
+                      Son hata: {m.lastError}
+                    </AppText>
+                  ) : null}
+                </View>
+              );
+            })}
+          </Card>
+        ) : null}
+
+        {hasStored ? <Button title="Anahtarı sil" variant="danger" icon="trash" onPress={remove} /> : null}
+      </View>
+    </Screen>
+  );
+}

@@ -1,92 +1,140 @@
-import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Icon, TextField } from '@/components';
+import { AppText, Badge, Button, Card, Icon, IconButton } from '@/components';
 import { SETTINGS, setSetting } from '@/db/repositories';
-import { AI_PROVIDERS, getConfiguredProviderIds, setApiKey } from '@/lib/secrets';
+import { moveProvider } from '@/features/ai/aiService';
+import { CATEGORY_NOTE, statusBadge, usageLine, useAiState } from '@/features/ai/status';
+import type { ModelKind } from '@/lib/ai/types';
 import { useTheme } from '@/theme';
 import { SectionScaffold, type SectionProps } from './SectionScaffold';
 
 export function AiSection({ chrome }: SectionProps) {
   const db = useSQLiteContext();
   const t = useTheme();
-  const [configured, setConfigured] = useState<string[] | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const router = useRouter();
+  const { state, reload } = useAiState();
+  const [editing, setEditing] = useState(false);
 
-  useEffect(() => {
-    getConfiguredProviderIds().then(setConfigured);
-  }, []);
+  if (!state) return null;
 
-  const removeKey = async (id: string) => {
-    await setApiKey(id, '');
-    setConfigured((prev) => (prev ?? []).filter((x) => x !== id));
+  const move = async (kind: ModelKind, id: string, delta: -1 | 1) => {
+    await moveProvider(db, kind, id, delta);
+    reload();
   };
 
-  const submit = async () => {
-    setSaving(true);
-    try {
-      for (const [id, value] of Object.entries(drafts)) {
-        if (value.trim()) await setApiKey(id, value);
-      }
-      await setSetting(db, SETTINGS.aiUseFreeModels, 'true');
-      return true;
-    } finally {
-      setSaving(false);
-    }
+  const renderList = (kind: ModelKind, title: string, hint: string) => {
+    const ids = state.prefs.order[kind];
+    return (
+      <View style={{ gap: t.spacing.sm }}>
+        <View style={{ paddingHorizontal: t.spacing.xs, gap: 2 }}>
+          <AppText variant="overline" color="textSecondary">
+            {title}
+          </AppText>
+          <AppText variant="caption" color="textSecondary">
+            {hint}
+          </AppText>
+        </View>
+        <Card padded={false} style={{ overflow: 'hidden' }}>
+          {ids.map((id, i) => {
+            const s = state.providers[id];
+            if (!s) return null;
+            const badge = statusBadge(s, kind);
+            return (
+              <Pressable
+                key={id}
+                disabled={editing}
+                onPress={() => router.push({ pathname: '/ai/[provider]', params: { provider: id } })}
+                accessibilityRole="button"
+                accessibilityLabel={`${i + 1}. ${s.provider.name}, ${badge.label}`}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: t.spacing.md,
+                  paddingHorizontal: t.spacing.lg,
+                  paddingVertical: t.spacing.md,
+                  minHeight: 64,
+                  backgroundColor: pressed ? t.colors.surfaceMuted : 'transparent',
+                  borderBottomWidth: i === ids.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                  borderBottomColor: t.colors.border,
+                  opacity: s.enabled ? 1 : 0.6,
+                })}
+              >
+                <View
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 13,
+                    backgroundColor: t.colors.surfaceMuted,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <AppText variant="label" color="textSecondary">
+                    {i + 1}
+                  </AppText>
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <AppText variant="bodyStrong">{s.provider.name}</AppText>
+                  <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+                    {CATEGORY_NOTE[s.provider.category]}
+                    {s.configured && s.enabled ? ` · ${usageLine(s, kind)}` : ''}
+                  </AppText>
+                </View>
+                {editing ? (
+                  <View style={{ flexDirection: 'row', gap: t.spacing.xs }}>
+                    <IconButton icon="chevronUp" label={`${s.provider.name} yukarı`} size={36} onPress={() => move(kind, id, -1)} />
+                    <IconButton icon="chevronDown" label={`${s.provider.name} aşağı`} size={36} onPress={() => move(kind, id, 1)} />
+                  </View>
+                ) : (
+                  <>
+                    <Badge label={badge.label} tone={badge.tone} />
+                    <Icon name="chevronRight" size={16} color={t.colors.textTertiary} strokeWidth={2} />
+                  </>
+                )}
+              </Pressable>
+            );
+          })}
+        </Card>
+      </View>
+    );
   };
-
-  if (!configured) return null;
 
   return (
     <SectionScaffold
       chrome={chrome}
-      title="Yapay zekâ modelleri"
-      subtitle="Uygulama ücretsiz modellerle çalışır. İsterseniz kendi anahtarlarınızı ekleyebilirsiniz."
-      onSubmit={submit}
-      saving={saving}
-      submitLabel={chrome.mode === 'setup' ? (Object.values(drafts).some((d) => d.trim()) ? 'Kaydet ve devam' : 'Ücretsizle devam et') : undefined}
+      title="Yapay zekâ ve görseller"
+      subtitle="Uygulama yalnızca ücretsiz hizmetleri sırayla kullanır. Kotası dolan atlanır."
+      submitLabel={chrome.mode === 'settings' ? 'Tamam' : undefined}
+      onSubmit={async () => {
+        await setSetting(db, SETTINGS.aiUseFreeModels, 'true');
+        return true;
+      }}
     >
       <Card style={{ flexDirection: 'row', gap: t.spacing.md }}>
-        <Icon name="sparkle" size={22} color={t.colors.primary} />
+        <Icon name="key" size={22} color={t.colors.primary} />
         <View style={{ flex: 1, gap: t.spacing.xs }}>
-          <AppText variant="bodyStrong">Ücretsiz modeller varsayılan</AppText>
+          <AppText variant="bodyStrong">Her hizmet için ücretsiz anahtar</AppText>
           <AppText variant="caption" color="textSecondary">
-            Kotası dolan modelden sıradakine geçilir. Kalan hak ana ekranda görünür. Model listesi ve kotalar sonraki adımda eklenecek.
+            Bir satıra dokunun; anahtarın nasıl alınacağı adım adım anlatılır. Hepsini şimdi girmek zorunda değilsiniz, en az birer
+            metin ve görsel hizmeti yeterlidir.
           </AppText>
         </View>
       </Card>
 
-      <AppText variant="overline" color="textSecondary">
-        API anahtarları (isteğe bağlı)
-      </AppText>
-      {AI_PROVIDERS.map((p) => {
-        const has = configured.includes(p.id);
-        return (
-          <View key={p.id} style={{ gap: t.spacing.sm }}>
-            <TextField
-              label={p.name}
-              value={drafts[p.id] ?? ''}
-              onChangeText={(text) => setDrafts((prev) => ({ ...prev, [p.id]: text }))}
-              placeholder={has ? 'Kayıtlı anahtar var · değiştirmek için yazın' : 'Anahtarı yapıştırın'}
-              hint={p.keyHint}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              textContentType="none"
-            />
-            {has ? (
-              <View style={{ alignSelf: 'flex-start' }}>
-                <Button title="Kayıtlı anahtarı sil" size="small" variant="danger" onPress={() => removeKey(p.id)} />
-              </View>
-            ) : null}
-          </View>
-        );
-      })}
+      {renderList('image', 'Görsel sırası', 'Önce yapay zekâ görselleri, sonra stok fotoğraflar denenir.')}
+      {renderList('text', 'Metin sırası', 'Paylaşım metinleri ve görsel tarifleri için.')}
 
-      <AppText variant="caption" color="textSecondary">
-        Anahtarlar iPhone'un güvenli anahtar deposunda saklanır, yalnızca bu telefonda kalır ve hiçbir zaman müşteri bilgisiyle birlikte gönderilmez.
-      </AppText>
+      <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
+        <Button
+          title={editing ? 'Sıralama bitti' : 'Sırayı düzenle'}
+          variant="secondary"
+          flex
+          onPress={() => setEditing((e) => !e)}
+        />
+        <Button title="Deneme ekranı" variant="secondary" icon="sparkle" flex onPress={() => router.push('/ai/deneme')} />
+      </View>
     </SectionScaffold>
   );
 }

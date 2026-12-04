@@ -1,0 +1,194 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import config from '@/config/aiModels.json';
+import { getAiPrefs, getAllUsage, lookupUsage, saveAiPrefs, saveUsage, type AiPrefs, type StoredUsage } from '@/db/aiRepository';
+import * as adapters from '@/lib/ai/adapters';
+import { runChain, type Attempt, type Candidate, type ChainResult } from '@/lib/ai/chain';
+import { availability, normalizeUsage, recordQuotaError, recordSuccess, type Availability } from '@/lib/ai/quota';
+import type { ModelConfig, ModelKind, ProviderConfig } from '@/lib/ai/types';
+import { downloadImage, saveBase64Image } from '@/lib/media';
+import { getKeys, isConfiguredWith } from '@/lib/secrets';
+
+export const PROVIDERS: ProviderConfig[] = config.providers as ProviderConfig[];
+const DEFAULT_ORDER = config.defaultOrder as { text: string[]; image: string[] };
+
+export function findProvider(id: string): ProviderConfig | undefined {
+  return PROVIDERS.find((p) => p.id === id);
+}
+
+export function modelFor(provider: ProviderConfig, kind: ModelKind): ModelConfig | undefined {
+  return provider.models.find((m) => m.kind === kind);
+}
+
+/* ---------- Tercihler ---------- */
+
+function mergeOrder(stored: string[] | undefined, defaults: string[]): string[] {
+  const valid = (stored ?? []).filter((id) => defaults.includes(id));
+  return [...valid, ...defaults.filter((id) => !valid.includes(id))];
+}
+
+export async function loadPrefs(db: SQLiteDatabase): Promise<AiPrefs> {
+  const stored = await getAiPrefs(db);
+  const enabled: Record<string, boolean> = {};
+  for (const p of PROVIDERS) enabled[p.id] = stored.enabled?.[p.id] ?? p.defaultEnabled;
+  return {
+    enabled,
+    order: { text: mergeOrder(stored.order?.text, DEFAULT_ORDER.text), image: mergeOrder(stored.order?.image, DEFAULT_ORDER.image) },
+  };
+}
+
+export async function setProviderEnabled(db: SQLiteDatabase, providerId: string, value: boolean): Promise<void> {
+  const prefs = await loadPrefs(db);
+  prefs.enabled[providerId] = value;
+  await saveAiPrefs(db, prefs);
+}
+
+export async function moveProvider(db: SQLiteDatabase, kind: ModelKind, providerId: string, delta: -1 | 1): Promise<void> {
+  const prefs = await loadPrefs(db);
+  const list = [...prefs.order[kind]];
+  const i = list.indexOf(providerId);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  prefs.order[kind] = list;
+  await saveAiPrefs(db, prefs);
+}
+
+/* ---------- Durum (ekranlar için) ---------- */
+
+export interface ModelStatus {
+  model: ModelConfig;
+  availability: Availability;
+  lastError: string | null;
+}
+
+export interface ProviderStatus {
+  provider: ProviderConfig;
+  enabled: boolean;
+  configured: boolean;
+  models: ModelStatus[];
+}
+
+export interface AiState {
+  prefs: AiPrefs;
+  providers: Record<string, ProviderStatus>;
+}
+
+export async function loadAiState(db: SQLiteDatabase, now = new Date()): Promise<AiState> {
+  const [prefs, usage] = await Promise.all([loadPrefs(db), getAllUsage(db)]);
+  const providers: Record<string, ProviderStatus> = {};
+  for (const p of PROVIDERS) {
+    const keys = await getKeys(p);
+    providers[p.id] = {
+      provider: p,
+      enabled: prefs.enabled[p.id],
+      configured: isConfiguredWith(p, keys),
+      models: p.models.map((m) => {
+        const u = lookupUsage(usage, p.id, m.id);
+        return { model: m, availability: availability(m, u, now), lastError: u?.lastError ?? null };
+      }),
+    };
+  }
+  return { prefs, providers };
+}
+
+/** Görsel sırasında şu an kullanılacak ilk sağlayıcı (kota etiketi için). */
+export function activeProvider(state: AiState, kind: ModelKind): { status: ProviderStatus; model: ModelStatus } | 'none-configured' | 'all-exhausted' {
+  let anyConfigured = false;
+  for (const id of state.prefs.order[kind]) {
+    const s = state.providers[id];
+    if (!s || !s.enabled || !s.configured) continue;
+    anyConfigured = true;
+    const m = s.models.find((x) => x.model.kind === kind);
+    if (m && m.availability.status === 'ok') return { status: s, model: m };
+  }
+  return anyConfigured ? 'all-exhausted' : 'none-configured';
+}
+
+/* ---------- Üretim ---------- */
+
+interface RunOptions {
+  /** Yalnızca bu sağlayıcıyı dene (Test et için). Kapalı olsa da denenir. */
+  only?: string;
+}
+
+async function buildCandidates(db: SQLiteDatabase, kind: ModelKind, opts: RunOptions): Promise<Candidate[]> {
+  const prefs = await loadPrefs(db);
+  const ids = opts.only ? [opts.only] : prefs.order[kind].filter((id) => prefs.enabled[id]);
+  const out: Candidate[] = [];
+  for (const id of ids) {
+    const p = findProvider(id);
+    const m = p && modelFor(p, kind);
+    if (p && m) out.push({ providerId: p.id, providerName: p.name, modelId: m.id });
+  }
+  return out;
+}
+
+async function runWithBookkeeping<T>(
+  db: SQLiteDatabase,
+  kind: ModelKind,
+  opts: RunOptions,
+  call: (c: Candidate, keys: Record<string, string>) => Promise<T>,
+): Promise<ChainResult<T>> {
+  const candidates = await buildCandidates(db, kind, opts);
+  const keyCache = new Map<string, Record<string, string>>();
+  let usageMap: Map<string, StoredUsage> = await getAllUsage(db);
+  const modelOf = (c: Candidate) => modelFor(findProvider(c.providerId)!, kind)!;
+
+  return runChain(candidates, {
+    isConfigured: async (c) => {
+      const p = findProvider(c.providerId)!;
+      const keys = await getKeys(p);
+      keyCache.set(c.providerId, keys);
+      return isConfiguredWith(p, keys);
+    },
+    isAvailable: (c) => availability(modelOf(c), lookupUsage(usageMap, c.providerId, c.modelId), new Date()).status === 'ok',
+    call: (c) => call(c, keyCache.get(c.providerId) ?? {}),
+    onSuccess: async (c) => {
+      const u = recordSuccess(modelOf(c), lookupUsage(usageMap, c.providerId, c.modelId), new Date());
+      await saveUsage(db, c.providerId, c.modelId, u, { used: true, lastError: null });
+      usageMap = await getAllUsage(db);
+    },
+    onError: async (c, err) => {
+      const prev = lookupUsage(usageMap, c.providerId, c.modelId);
+      const m = modelOf(c);
+      const now = new Date();
+      // Sağlayıcıya ulaşan ama başarısız olan istek çoğu sağlayıcıda kotadan düşer; ağ ve anahtar hataları düşmez.
+      const u =
+        err.type === 'quota'
+          ? recordQuotaError(m, prev, now, err.retryAfterSec)
+          : err.type === 'network' || err.type === 'auth'
+            ? normalizeUsage(m, prev, now)
+            : recordSuccess(m, prev, now);
+      await saveUsage(db, c.providerId, c.modelId, u, { lastError: `${err.type}: ${err.message}`.slice(0, 240) });
+      usageMap = await getAllUsage(db);
+    },
+  });
+}
+
+export interface TextOutcome {
+  text: string;
+  model: string;
+}
+
+export function generateText(db: SQLiteDatabase, req: adapters.TextRequest, opts: RunOptions = {}): Promise<ChainResult<TextOutcome>> {
+  return runWithBookkeeping(db, 'text', opts, (c, keys) => adapters.generateText(c.providerId, c.modelId, keys, req));
+}
+
+export interface ImageOutcome {
+  fileName: string;
+  attribution?: adapters.Attribution;
+}
+
+export function generateImage(db: SQLiteDatabase, req: adapters.ImageRequest, opts: RunOptions = {}): Promise<ChainResult<ImageOutcome>> {
+  return runWithBookkeeping(db, 'image', opts, async (c, keys) => {
+    const res = await adapters.generateImage(c.providerId, c.modelId, keys, req);
+    const prefix = `ai-${c.providerId}`;
+    const fileName =
+      res.image.type === 'base64'
+        ? await saveBase64Image(res.image.data, res.image.mimeType, prefix)
+        : await downloadImage(res.image.url, prefix, res.image.headers);
+    return { fileName, attribution: res.attribution };
+  });
+}
+
+export type { Attempt };

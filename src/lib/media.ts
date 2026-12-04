@@ -66,6 +66,26 @@ export async function pickAlbumPhotos(): Promise<PickResult> {
   return { status: 'ok', fileNames: names };
 }
 
+const EXT_BY_MIME: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+/** Yapay zekânın base64 olarak döndürdüğü görseli kaydeder; dosya adını döndürür. */
+export async function saveBase64Image(data: string, mimeType: string, prefix: string): Promise<string> {
+  const name = `${prefix}-${uniqueId()}.${EXT_BY_MIME[mimeType] ?? 'jpg'}`;
+  const file = new File(mediaDirectory(), name);
+  file.create({ overwrite: true });
+  await file.write(data, { encoding: 'base64' });
+  return name;
+}
+
+/** Bir adresteki görseli indirip kaydeder; dosya adını döndürür. */
+export async function downloadImage(url: string, prefix: string, headers?: Record<string, string>): Promise<string> {
+  const path = url.split('?')[0];
+  const ext = /\.(jpe?g|png|webp)$/i.exec(path)?.[1]?.toLowerCase() ?? 'jpg';
+  const dest = new File(mediaDirectory(), `${prefix}-${uniqueId()}.${ext}`);
+  const result = await File.downloadFileAsync(url, dest, headers ? { headers } : undefined);
+  return result.name;
+}
+
 export function deleteMedia(fileName: string | null | undefined): void {
   if (!fileName) return;
   try {

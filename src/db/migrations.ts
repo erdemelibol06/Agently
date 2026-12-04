@@ -75,6 +75,21 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `,
+  // v3 — yapay zekâ kullanım sayacı (kota göstergesi için)
+  `
+  CREATE TABLE IF NOT EXISTS ai_usage (
+    provider_id TEXT NOT NULL,
+    model_id TEXT NOT NULL,
+    period TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    hour TEXT NOT NULL DEFAULT '',
+    hour_count INTEGER NOT NULL DEFAULT 0,
+    blocked_until TEXT,
+    last_error TEXT,
+    last_used_at TEXT,
+    PRIMARY KEY (provider_id, model_id)
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

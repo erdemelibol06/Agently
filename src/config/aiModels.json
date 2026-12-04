@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-04",
+  "note": "Yapay zekâ ve stok görsel sağlayıcıları. Kotalar sık değişir; 'dailyLimit' tahminidir ve uygulama gerçek kullanımı ayrıca sayar. null = bilinmiyor. Sıra, kullanıcı Ayarlar'dan değiştirmedikçe bu dosyadaki sıradır. Ücretli sağlayıcı yoktur.",
+  "defaultOrder": {
+    "text": [
+      "groq",
+      "gemini",
+      "openrouter",
+      "mistral"
+    ],
+    "image": [
+      "cloudflare",
+      "gemini",
+      "pollinations",
+      "pexels",
+      "pixabay"
+    ]
+  },
+  "providers": [
+    {
+      "id": "groq",
+      "name": "Groq",
+      "category": "text",
+      "defaultEnabled": true,
+      "signupUrl": "https://console.groq.com/keys",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı",
+          "placeholder": "gsk_..."
+        }
+      ],
+      "guide": [
+        "console.groq.com adresinde ücretsiz hesap açın (Google hesabıyla da girilebilir).",
+        "Soldaki menüden \"API Keys\" bölümüne girin.",
+        "\"Create API Key\" düğmesine basın, bir ad verin (ör. Agently).",
+        "Görünen anahtarı kopyalayıp aşağıdaki kutuya yapıştırın. Anahtar bir daha gösterilmez."
+      ],
+      "models": [
+        {
+          "id": "openai/gpt-oss-120b",
+          "kind": "text",
+          "dailyLimit": 1000,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "category": "text-image",
+      "defaultEnabled": true,
+      "signupUrl": "https://aistudio.google.com/apikey",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı",
+          "placeholder": "AIza..."
+        }
+      ],
+      "guide": [
+        "aistudio.google.com/apikey adresine Google hesabınızla girin.",
+        "\"Create API key\" (API anahtarı oluştur) düğmesine basın.",
+        "Oluşan anahtarı kopyalayıp aşağıdaki kutuya yapıştırın.",
+        "Aynı anahtar hem metin hem görsel için kullanılır. Görselin ücretsiz çalışıp çalışmadığını \"Test et\" ile görebilirsiniz."
+      ],
+      "models": [
+        {
+          "id": "gemini-2.5-flash",
+          "kind": "text",
+          "dailyLimit": 250,
+          "reset": "pacific"
+        },
+        {
+          "id": "gemini-2.5-flash-image",
+          "kind": "image",
+          "dailyLimit": null,
+          "reset": "pacific"
+        }
+      ]
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "category": "text",
+      "defaultEnabled": true,
+      "signupUrl": "https://openrouter.ai/settings/keys",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı",
+          "placeholder": "sk-or-..."
+        }
+      ],
+      "guide": [
+        "openrouter.ai adresinde ücretsiz hesap açın.",
+        "Sağ üstteki menüden \"Keys\" bölümüne girin.",
+        "\"Create Key\" düğmesine basın ve anahtarı kopyalayıp aşağıya yapıştırın.",
+        "Uygulama yalnızca ücretsiz (\":free\") modelleri kullanır; kredi yüklemeniz gerekmez."
+      ],
+      "models": [
+        {
+          "id": "auto-free",
+          "kind": "text",
+          "dailyLimit": 50,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral",
+      "category": "text",
+      "defaultEnabled": false,
+      "experimental": true,
+      "signupUrl": "https://console.mistral.ai/api-keys",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı"
+        }
+      ],
+      "guide": [
+        "console.mistral.ai adresinde hesap açın ve ücretsiz planı seçin.",
+        "\"API Keys\" bölümünden yeni anahtar oluşturun.",
+        "Anahtarı aşağıya yapıştırın. Mistral'in ücretsiz modunun koşulları belirsiz olduğundan varsayılan olarak kapalıdır."
+      ],
+      "models": [
+        {
+          "id": "mistral-small-latest",
+          "kind": "text",
+          "dailyLimit": null,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare Workers AI",
+      "category": "image",
+      "defaultEnabled": true,
+      "signupUrl": "https://dash.cloudflare.com/sign-up",
+      "keyFields": [
+        {
+          "id": "accountId",
+          "label": "Hesap kimliği (Account ID)",
+          "secret": false
+        },
+        {
+          "id": "apiToken",
+          "label": "API token"
+        }
+      ],
+      "guide": [
+        "dash.cloudflare.com adresinde ücretsiz hesap açın.",
+        "Giriş yaptıktan sonra soldaki menüden \"AI\" > \"Workers AI\" bölümüne girin.",
+        "\"Use REST API\" seçeneğine basın. Burada Hesap Kimliği (Account ID) görünür; kopyalayıp aşağıdaki ilk kutuya yapıştırın.",
+        "Aynı sayfada \"Create a Workers AI API Token\" düğmesine basın, oluşan token'ı ikinci kutuya yapıştırın."
+      ],
+      "models": [
+        {
+          "id": "@cf/black-forest-labs/flux-1-schnell",
+          "kind": "image",
+          "dailyLimit": null,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "pollinations",
+      "name": "Pollinations.ai",
+      "category": "image",
+      "defaultEnabled": false,
+      "experimental": true,
+      "signupUrl": "https://enter.pollinations.ai",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı (isteğe bağlı)",
+          "optional": true
+        }
+      ],
+      "guide": [
+        "Ücretsiz katmanda görsellere filigran basılabilir ve ticari kullanım koşulları belirsizdir; bu yüzden varsayılan olarak kapalıdır.",
+        "Anahtar almak isterseniz enter.pollinations.ai adresinde hesap açıp anahtar oluşturun ve aşağıya yapıştırın."
+      ],
+      "models": [
+        {
+          "id": "flux",
+          "kind": "image",
+          "dailyLimit": null,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "pexels",
+      "name": "Pexels",
+      "category": "stock",
+      "defaultEnabled": true,
+      "signupUrl": "https://www.pexels.com/api/new/",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı"
+        }
+      ],
+      "guide": [
+        "pexels.com adresinde ücretsiz hesap açın.",
+        "pexels.com/api sayfasında \"Your API Key\" bölümüne girin; kısa formu (proje adı: Agently) doldurun.",
+        "Görünen anahtarı kopyalayıp aşağıya yapıştırın.",
+        "Pexels fotoğraf ve videoları ücretsizdir; kaynağı uygulamada not olarak saklanır."
+      ],
+      "models": [
+        {
+          "id": "photos",
+          "kind": "image",
+          "dailyLimit": null,
+          "hourlyLimit": 200,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "pixabay",
+      "name": "Pixabay",
+      "category": "stock",
+      "defaultEnabled": true,
+      "signupUrl": "https://pixabay.com/api/docs/",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı"
+        }
+      ],
+      "guide": [
+        "pixabay.com adresinde ücretsiz hesap açın.",
+        "pixabay.com/api/docs sayfasına giriş yapmış olarak gidin; \"Parameters\" başlığı altında \"key\" satırında anahtarınız yazar.",
+        "Anahtarı kopyalayıp aşağıya yapıştırın."
+      ],
+      "models": [
+        {
+          "id": "photos",
+          "kind": "image",
+          "dailyLimit": null,
+          "reset": "utc"
+        }
+      ]
+    }
+  ]
+}

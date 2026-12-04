@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { AppText, EmptyState, Icon, IconButton, Screen, SegmentedControl } from '@/components';
+import { QuotaPill } from '@/features/ai/QuotaPill';
 import { DayRow } from '@/features/calendar/DayRow';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
 import { todayIso, upcomingOccurrences } from '@/lib/calendar/engine';
@@ -40,6 +41,7 @@ export default function UpcomingScreen() {
       title="Yaklaşan Paylaşımlar"
       subtitle={subtitle}
       hasTabBar
+      headerTop={<QuotaPill />}
       headerRight={<IconButton icon="plus" label="Özel gün ekle" onPress={() => router.push('/gun/yeni')} />}
     >
       <View style={{ gap: t.spacing.lg }}>

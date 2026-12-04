@@ -8,8 +8,8 @@ React Native + Expo (SDK 58) + TypeScript, veri tabanı telefonda SQLite.
 | Adım | Konu | Durum |
 |---|---|---|
 | 1 | Proje iskeleti, profil, kurulum sihirbazı | Tamamlandı, telefonda onaylandı |
-| 2 | Önemli gün takvimi, Yaklaşan Paylaşımlar | Tamamlandı, telefonda deneme bekliyor |
-| 3 | Yapay zekâ model yöneticisi | Başlamadı |
+| 2 | Önemli gün takvimi, Yaklaşan Paylaşımlar | Tamamlandı, telefonda onaylandı |
+| 3 | Yapay zekâ model yöneticisi | Tamamlandı, telefonda deneme bekliyor |
 | 4–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
 
 Onaylı ekran taslakları (Ana ekran, İçerik Havuzu, Paylaşıma Hazır):
@@ -26,7 +26,8 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - `src/db/` – SQLite şeması (`migrations.ts`, sürüm `PRAGMA user_version`) ve sorgular (`repositories.ts`).
 - `src/lib/media.ts` – Seçilen görseller uygulamanın belge klasörüne kopyalanır; veri tabanında yalnızca dosya adı tutulur.
 - `src/lib/secrets.ts` – Yapay zekâ anahtarları iPhone Keychain'de (expo-secure-store), veri tabanında değil.
-- `src/config/aiProviders.json` – Sağlayıcı listesi; kod değişmeden güncellenebilir.
+- `src/config/aiModels.json` – Yapay zekâ ve stok sağlayıcıları, modeller, günlük sınırlar, varsayılan sıra; kod değişmeden güncellenebilir.
+- `src/lib/ai/` – React'ten bağımsız yapay zekâ katmanı (kota, sıralı geçiş, bağlantılar, istem metinleri). `src/features/ai/` ekranlara bağlayan servis.
 
 ## Önemli gün takvimi (2. adım)
 
@@ -37,6 +38,18 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Veri tabanı v2: `day_prefs` (kapatılan günler), `custom_days` (acenteye özel günler, kimlik `ozel-<id>`).
 - Ekranlar: Takvim sekmesi (7 gün / 15 gün / 1 ay), `gun/[id]` detay, `gun/yeni` özel gün ekleme, `gunler` tüm günler ve aç/kapa.
 - Anma günleri (`tone: solemn`) için içerikler ağırbaşlı olacak, tanıtım içermeyecek (4. ve 6. adımda uygulanacak).
+
+## Yapay zekâ model yöneticisi (3. adım)
+
+- Yalnızca ücretsiz hizmetler. Her kullanıcı kendi ücretsiz hesabını açıp anahtarını girer; anahtarlar Keychain'de, yalnızca o cihazda.
+- Görsel sırası: Cloudflare Workers AI (FLUX) → Google Gemini → Pollinations (deneysel, kapalı) → Pexels → Pixabay.
+- Metin sırası: Groq → Google Gemini → OpenRouter (ücretsiz modeller) → Mistral (deneysel, kapalı).
+- Unsplash Erdem'in kararıyla çıkarıldı. Claude görsel üretemediği için sağlayıcı değil. Ücretli model yok.
+- Kota: veri tabanı v3 `ai_usage` tablosu; günlük/saatlik sayaç, 429 gelince sağlayıcı sıfırlanma saatine kadar atlanır (Gemini Pasifik saatiyle, diğerleri UTC).
+- Ağ ve anahtar hataları kotadan düşmez; diğer hatalar düşer.
+- Ekranlar: Ayarlar > Yapay zekâ modelleri (sıra, durum), `ai/[provider]` (anahtar alma rehberi, kaydet, test et, sil), `ai/deneme` (örnek metin/görsel), Takvim'de görsel kota etiketi.
+- Yasaklı ifadeler `src/lib/ai/prompts.ts` içinde (`BANNED_PATTERNS`); hem isteme yazılır hem üretilen metin taranır.
+- **4. adımda yapılacak:** Havuz'a "Dışarıdan görsel ekle" düğmesi (ChatGPT / Gemini / Copilot uygulamalarında ücretsiz üretilen görsel için hazır istem metni + galeriden seçme). Bu görsellere de logo, telefon ve yazılar şablonla (5. adım) basılacak. 3 alternatif farklı kaynaklardan karışık gelebilir; stok görsellerde kaynak/fotoğrafçı bilgisi saklanır.
 
 ## Kurallar
 

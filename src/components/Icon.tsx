@@ -12,6 +12,9 @@ export type IconName =
   | 'trash'
   | 'chevronRight'
   | 'chevronLeft'
+  | 'chevronUp'
+  | 'chevronDown'
+  | 'external'
   | 'image'
   | 'building'
   | 'share'
@@ -83,6 +86,12 @@ function renderIcon(name: IconName, p: Record<string, unknown>) {
       return <Path d="M9 6l6 6-6 6" {...p} />;
     case 'chevronLeft':
       return <Path d="M15 6l-6 6 6 6" {...p} />;
+    case 'chevronUp':
+      return <Path d="M6 15l6-6 6 6" {...p} />;
+    case 'chevronDown':
+      return <Path d="M6 9l6 6 6-6" {...p} />;
+    case 'external':
+      return <Path d="M14 4.5h5.5V10M19.5 4.5L11 13M17 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7H10" {...p} />;
     case 'image':
       return (
         <>
