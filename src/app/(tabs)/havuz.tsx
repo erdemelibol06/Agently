@@ -3,14 +3,17 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, useWindowDimensions, V
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, EmptyState, IconButton, Screen } from '@/components';
-import { removePoolItem, setItemTemplate, setPoolDayStatus, setSelected } from '@/db/poolRepository';
+import { AppText, Button, Card, EmptyState, IconButton, Screen } from '@/components';
+import { removePoolItem, setItemTemplate, setPoolDayStatus } from '@/db/poolRepository';
+import { approve, headlineOf, regenerateText } from '@/features/content/contentService';
+import { useExporter } from '@/features/templates/ExportProvider';
+import { findBannedPhrases } from '@/lib/ai/prompts';
 import { usePoolEngine, usePoolState } from '@/features/pool/PoolContext';
 import { chipLabel, itemSourceLabel } from '@/features/pool/labels';
 import { usePoolData, type PoolEntry } from '@/features/pool/usePoolData';
 import { PostCanvas } from '@/features/templates/PostCanvas';
 import { useBrand } from '@/features/templates/useBrand';
-import { defaultHeadline, isTemplateId, TEMPLATES } from '@/lib/templates/templates';
+import { isTemplateId, TEMPLATES } from '@/lib/templates/templates';
 import { formatRange, monthShort, parseIso } from '@/lib/calendar/engine';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { useTheme } from '@/theme';
@@ -31,10 +34,13 @@ export default function PoolScreen() {
 
   // Havuzda gösterilecek günler: görseli olanlar ve şu an üretilen.
   const visible = useMemo(
-    () => (entries ?? []).filter((e) => e.items.length > 0 || e.key === es.currentKey),
+    () => (entries ?? []).filter((e) => !e.post && (e.items.length > 0 || e.key === es.currentKey)),
     [entries, es.currentKey],
   );
-  const waiting = visible.filter((e) => e.items.length > 0 && !e.selected).length;
+  const waiting = visible.filter((e) => e.items.length > 0).length;
+  const exporter = useExporter();
+  const [textBusy, setTextBusy] = useState(false);
+  const [approving, setApproving] = useState(false);
 
   useEffect(() => {
     if (params.key) setActiveKey(params.key);
@@ -56,7 +62,8 @@ export default function PoolScreen() {
   const gap = 12;
   const side = (width - cardW) / 2;
   const item = active?.items[index];
-  const headline = active ? defaultHeadline(active.occurrence) : { title: '', subtitle: '' };
+  const headline = active ? headlineOf(active.occurrence, active.text) : { title: '', subtitle: '' };
+  const banned = findBannedPhrases(active?.text?.body ?? '');
   const templateOf = (tpl: string | null) => (isTemplateId(tpl) ? tpl : (prefs?.defaultId ?? 'bant'));
 
   const changeTemplate = async (id: string) => {
@@ -80,10 +87,44 @@ export default function PoolScreen() {
     ]);
   };
 
-  const toggleSelect = async () => {
-    if (!item) return;
-    await setSelected(db, item.id, !item.selected);
-    engine.touch();
+  const approveItem = async () => {
+    if (!item || !active) return;
+    if (!active.text?.body) {
+      const go = await new Promise<boolean>((resolve) =>
+        Alert.alert('Metin yok', 'Bu içerik paylaşım metni olmadan onaylansın mı? Metni sonra Hazır bölümünde de yazabilirsiniz.', [
+          { text: 'Vazgeç', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Onayla', onPress: () => resolve(true) },
+        ]),
+      );
+      if (!go) return;
+    }
+    setApproving(true);
+    try {
+      const r = await approve(db, exporter, active.occurrence, item, active.items);
+      engine.touch();
+      if (!r.ok) {
+        Alert.alert('Onaylanamadı', r.message);
+        return;
+      }
+      Alert.alert('Paylaşıma hazır', `${active.occurrence.name} içeriği Hazır bölümüne eklendi. Paylaşım zamanı geldiğinde bildirim alacaksınız.`, [
+        { text: 'Havuzda kal', style: 'cancel' },
+        { text: "Hazır'a git", onPress: () => router.navigate('/hazir') },
+      ]);
+    } finally {
+      setApproving(false);
+    }
+  };
+
+  const rewrite = async () => {
+    if (!active) return;
+    setTextBusy(true);
+    try {
+      const r = await regenerateText(db, active.occurrence);
+      engine.touch();
+      if (!r.ok) Alert.alert('Metin yazılamadı', r.message);
+    } finally {
+      setTextBusy(false);
+    }
   };
 
   const regenerate = () => {
@@ -114,7 +155,7 @@ export default function PoolScreen() {
   return (
     <Screen
       title="İçerik Havuzu"
-      subtitle={entries === null ? 'Yükleniyor…' : waiting > 0 ? `${waiting} gün seçim bekliyor` : visible.length > 0 ? 'Tüm günler için seçim yapıldı' : 'Her özel gün için 3 alternatif'}
+      subtitle={entries === null ? 'Yükleniyor…' : waiting > 0 ? `${waiting} gün seçim bekliyor` : 'Her özel gün için 3 alternatif'}
       hasTabBar
       headerRight={active && active.items.length > 0 ? <IconButton icon="refresh" label="Görselleri yenile" onPress={regenerate} /> : undefined}
     >
@@ -231,11 +272,6 @@ export default function PoolScreen() {
                     ) : (
                       <Image source={{ uri: mediaUri(it.fileName) }} style={{ flex: 1 }} contentFit="cover" transition={200} />
                     )}
-                    {it.selected ? (
-                      <View style={{ position: 'absolute', top: 10, left: 10 }}>
-                        <Badge label="Seçildi" tone="success" />
-                      </View>
-                    ) : null}
                   </Pressable>
                 ))}
                 {generatingHere ? (
@@ -311,16 +347,41 @@ export default function PoolScreen() {
             </View>
           )}
 
-          <Card style={{ gap: t.spacing.sm }}>
-            <AppText variant="callout" color="textSecondary">
-              Paylaşım metni ve hashtagler 6. adımda burada görünecek.
-            </AppText>
+          <Card style={{ gap: t.spacing.md }}>
+            {active.text?.body ? (
+              <>
+                <AppText variant="callout">{active.text.body}</AppText>
+                {active.text.hashtags ? (
+                  <AppText variant="caption" color="primary" style={{ fontFamily: t.fonts.medium }}>
+                    {active.text.hashtags}
+                  </AppText>
+                ) : null}
+                {banned.length > 0 ? (
+                  <AppText variant="caption" color="danger">
+                    Metinde kullanılmaması gereken ifade var: {banned.join(', ')}. Onaylamadan önce düzenleyin ya da yenileyin.
+                  </AppText>
+                ) : null}
+              </>
+            ) : (
+              <AppText variant="callout" color="textSecondary">
+                {generatingHere ? 'Paylaşım metni görsellerden sonra yazılacak.' : 'Paylaşım metni henüz yazılmadı.'}
+              </AppText>
+            )}
+            <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
+              <Button title={active.text?.body ? 'Metni Yenile' : 'Metni yaz'} variant="secondary" size="small" icon="refresh" loading={textBusy} onPress={rewrite} />
+              <Button
+                title="Düzenle"
+                variant="secondary"
+                size="small"
+                onPress={() => router.push({ pathname: '/metin-duzenle', params: { id: active.occurrence.dayId, start: active.occurrence.start } })}
+              />
+            </View>
           </Card>
 
           {item ? (
             <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
               <Button title="Kaldır" variant="secondary" onPress={remove} style={{ paddingHorizontal: t.spacing.lg }} />
-              <Button title={item.selected ? 'Seçimi kaldır' : 'Bunu seç'} variant={item.selected ? 'secondary' : 'primary'} flex onPress={toggleSelect} />
+              <Button title="Bunu seç ve onayla" flex loading={approving} disabled={banned.length > 0} onPress={approveItem} />
             </View>
           ) : null}
 

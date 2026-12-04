@@ -123,6 +123,36 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE pool_items ADD COLUMN template TEXT;
   `,
+  // v6 — paylaşım metinleri ve onaylanan (paylaşıma hazır) içerikler
+  `
+  CREATE TABLE IF NOT EXISTS pool_texts (
+    day_id TEXT NOT NULL,
+    occ_start TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    hashtags TEXT NOT NULL DEFAULT '',
+    title TEXT,
+    subtitle TEXT,
+    provider_name TEXT,
+    edited INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (day_id, occ_start)
+  );
+  CREATE TABLE IF NOT EXISTS posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    day_id TEXT NOT NULL,
+    occ_start TEXT NOT NULL,
+    occ_end TEXT NOT NULL,
+    name TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    hashtags TEXT NOT NULL DEFAULT '',
+    scheduled_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'ready',
+    notification_id TEXT,
+    shared_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

@@ -12,7 +12,8 @@ React Native + Expo (SDK 58) + TypeScript, veri tabanı telefonda SQLite.
 | 3 | Yapay zekâ model yöneticisi | Tamamlandı, telefonda onaylandı |
 | 4 | Görsel üretimi, İçerik Havuzu, 3 alternatif, Yenile | Tamamlandı, telefonda deneme bekliyor |
 | 5 | Şablonlar ve görsellere uygulanması | Tamamlandı, telefonda deneme bekliyor |
-| 6–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
+| 6 | Metin ve hashtag üretimi, Düzenle ve onay akışı | Tamamlandı, telefonda deneme bekliyor |
+| 7–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
 
 Onaylı ekran taslakları (Ana ekran, İçerik Havuzu, Paylaşıma Hazır):
 https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
@@ -72,6 +73,15 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Başlık = gün adı + tebrik cümlesi (`ozelGunler.json` → `greeting`). Anma günlerinde "Saygıyla anıyoruz"; farkındalık günlerinde (kanser, deprem haftası…) tebrik yok.
 - Dışa aktarım: `ExportProvider` şablonlu görseli ekranların arkasında görünmeden çizip 1080×1350 JPEG olarak kaydeder (react-native-view-shot). 6. adımdaki onayda kullanılır.
 - Şimdilik yalnızca 4:5 gönderi biçimi var; hikâye (9:16) gerekirse sonra eklenebilir.
+
+## Metin, hashtag ve onay (6. adım)
+
+- Metin gün bazında tek (üç alternatif aynı metni kullanır): `pool_texts` (veri tabanı v6). Üretim kuyruğu görsellerden sonra metni de yazar; metin hizmeti yoksa görsel üretimi durmaz, Havuz'da "Metni yaz" çıkar.
+- Yasaklı ifade çıkarsa metin en fazla iki kez yeniden istenir; yine çıkarsa Havuz'da uyarı görünür ve onay düğmesi kapanır.
+- Anma, milli ve dini günlerde satış/ürün ifadesi yasak (istemde) ve sigorta ürünü hashtag'i eklenmez (`src/lib/hashtags.ts`, testler `tests/hashtags.test.ts`).
+- Hashtag sırası: güne özel (`ozelGunler.json` → `tags`) → konuya göre ürün etiketleri → sabit etiketler → acente adı → yerel etiketler. Ayarlar > Hashtagler.
+- Düzenle (`metin-duzenle`): metin, hashtagler, görsel başlığı ve alt başlığı. Düzenlenen hashtag/başlık "Metni Yenile"de korunur.
+- "Bunu seç ve onayla": şablonlu görsel 1080×1350 kaydedilir → `posts` tablosuna (Paylaşıma Hazır) geçer; varsayılan saat özel günün ilk günü 10.00 (geçtiyse 15 dk sonrası). Günün diğer alternatifleri silinir.
 
 ## Kurallar
 

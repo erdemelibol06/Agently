@@ -34,30 +34,48 @@ export interface DayContext {
 }
 
 const RULES = [
-  'Türkçe yaz; sade, samimi ve kurumsal bir dil kullan.',
+  'Türkçe yaz; sade, samimi ve kurumsal bir dil kullan. Yazım ve noktalama kurallarına uy.',
   '"en ucuz", "en uygun fiyat", "kesin ödeme", "garanti", "%100", "bedava", "risksiz" gibi ifadeleri ASLA kullanma; kesin vaatte bulunma.',
   'Kişisel müşteri bilgisi, isim ya da örnek müşteri hikâyesi yazma.',
-  'Fiyat, oran ya da kampanya belirtme.',
-  'Hashtag ve emoji yazma (ayrıca eklenecek).',
+  'Fiyat, oran, indirim ya da kampanya belirtme. Teminat kapsamı hakkında kesin hüküm verme; ayrıntı için poliçeye ve acenteye yönlendir.',
+  'Hashtag yazma (ayrıca eklenecek). En fazla bir uygun emoji kullanabilirsin; anma ve dini günlerde emoji kullanma.',
+  'Tarih ve gün bilgisini doğru kullan; uydurma istatistik ya da kaynak verme.',
 ].join('\n- ');
 
-export function buildPostTextRequest(day: DayContext): TextRequest {
+export function buildPostTextRequest(day: DayContext, previous?: string): TextRequest {
   const tone = day.solemn
     ? 'Bu bir anma günüdür: ağırbaşlı ve saygılı yaz; sigorta ürünü, tanıtım ya da satış ifadesi KULLANMA.'
-    : 'Günün anlamına değin; uygunsa günün konusunu sigorta bilinciyle doğal bir şekilde ilişkilendir.';
+    : day.category === 'dini'
+      ? 'Bu bir dini gündür: saygılı ve içten bir kutlama yaz; sigorta ürünü ya da satış ifadesi KULLANMA.'
+      : day.category === 'milli'
+        ? 'Bu bir milli bayramdır: coşkulu ve saygılı bir kutlama yaz; sigorta ürünü ya da satış ifadesi KULLANMA.'
+        : 'Günün anlamına değin; uygunsa günün konusunu sigorta bilinciyle doğal ve bilgilendirici bir şekilde ilişkilendir, satış baskısı yapma.';
   return {
     system: `Sen bir sigorta acentesinin sosyal medya metin yazarısın. Kurallar:\n- ${RULES}`,
     user: [
       `Özel gün: ${day.name} (${day.dateText}).`,
       day.description ? `Bilgi: ${day.description}` : '',
-      day.agencyName ? `Acente: ${day.agencyName}` : '',
+      day.agencyName ? `Acente: ${day.agencyName} (metnin sonunda acente adıyla kısa bir dilek ya da imza olabilir).` : '',
       tone,
-      'Instagram ve Facebook için 2-4 cümlelik bir paylaşım metni yaz. Yalnızca metni yaz.',
+      previous ? `Önceki metin şuydu, bundan farklı bir metin yaz:\n"${previous.slice(0, 600)}"` : '',
+      'Instagram ve Facebook için 2-4 cümlelik bir paylaşım metni yaz. Yalnızca metni yaz; başlık, tırnak ya da açıklama ekleme.',
     ]
       .filter(Boolean)
       .join('\n'),
     maxTokens: 600,
   };
+}
+
+/** Modelin yanıtını temizler: tırnak, "Metin:" gibi önekler ve modelin eklediği hashtagler atılır. */
+export function cleanPostText(text: string): string {
+  return text
+    .replace(/^\s*(paylaşım metni|metin)\s*:\s*/i, '')
+    .replace(/(^|\s)#[^\s#]+/g, '$1')
+    .replace(/^["“”']+|["“”']+$/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
 }
 
 /* ---------- Görsel tarifi ---------- */

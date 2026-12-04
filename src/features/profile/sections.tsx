@@ -2,6 +2,7 @@ import React from 'react';
 import type { IconName } from '@/components';
 import { AiSection } from './AiSection';
 import { TemplatesSection } from './TemplatesSection';
+import { HashtagSection } from './HashtagSection';
 import { AlbumsSection } from './AlbumsSection';
 import { BranchesSection } from './BranchesSection';
 import { BrandSection } from './BrandSection';
@@ -10,7 +11,7 @@ import { IdentitySection } from './IdentitySection';
 import type { SectionChrome } from './SectionScaffold';
 import { SocialSection } from './SocialSection';
 
-export type SectionId = 'kimlik' | 'subeler' | 'sosyal' | 'marka' | 'albumler' | 'yapay-zeka' | 'sablonlar' | 'intro' | 'kaynaklar';
+export type SectionId = 'kimlik' | 'subeler' | 'sosyal' | 'marka' | 'albumler' | 'yapay-zeka' | 'sablonlar' | 'hashtagler' | 'intro' | 'kaynaklar';
 
 export interface SectionDef {
   id: SectionId;
@@ -31,6 +32,7 @@ export const SECTIONS: SectionDef[] = [
   { id: 'albumler', group: 'Profil', title: 'Fotoğraf albümleri', icon: 'folder', available: true, render: (c) => <AlbumsSection chrome={c} /> },
   { id: 'yapay-zeka', group: 'Yapay zekâ', title: 'Yapay zekâ modelleri', icon: 'key', available: true, render: (c) => <AiSection chrome={c} /> },
   { id: 'sablonlar', group: 'Şablonlar', title: 'Şablonlar', icon: 'studio', available: true, render: (c) => <TemplatesSection chrome={c} /> },
+  { id: 'hashtagler', group: 'Şablonlar', title: 'Hashtagler', icon: 'share', available: true, render: (c) => <HashtagSection chrome={c} /> },
   {
     id: 'intro',
     group: 'Intro',

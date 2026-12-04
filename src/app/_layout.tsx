@@ -47,6 +47,8 @@ function RootNavigator() {
           <Stack.Screen name="gun/[id]" options={{ title: '' }} />
           <Stack.Screen name="gun/yeni" options={{ title: 'Özel gün ekle', presentation: 'modal' }} />
           <Stack.Screen name="disaridan-gorsel" options={{ title: '' }} />
+          <Stack.Screen name="metin-duzenle" options={{ title: '', presentation: 'modal' }} />
+          <Stack.Screen name="hazir/[id]" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="album/[id]" options={{ title: 'Albüm' }} />
         <Stack.Screen name="ai/[provider]" options={{ title: '' }} />

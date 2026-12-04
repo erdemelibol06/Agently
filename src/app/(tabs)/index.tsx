@@ -73,9 +73,11 @@ export default function UpcomingScreen() {
                   occurrence={o}
                   today={today}
                   status={entryBadge(e, engine)}
-                  note={hasItems && !e.selected ? `${e.items.length} alternatif hazır` : undefined}
+                  note={e?.post ? 'Paylaşıma hazır' : hasItems && !e.selected ? `${e.items.length} alternatif hazır` : undefined}
                   onPress={() =>
-                    hasItems
+                    e?.post
+                      ? router.push({ pathname: '/hazir/[id]', params: { id: String(e.post.id) } })
+                      : hasItems
                       ? router.push({ pathname: '/havuz', params: { key: e.key } })
                       : router.push({ pathname: '/gun/[id]', params: { id: o.dayId, start: o.start, end: o.end, estimated: o.estimated ? '1' : '0' } })
                   }

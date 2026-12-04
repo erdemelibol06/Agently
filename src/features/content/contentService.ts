@@ -1,0 +1,152 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { addPost, deletePoolText, getPoolText, savePoolText, type PoolText } from '@/db/contentRepository';
+import { removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolRepository';
+import { getProfile, getSetting, setSetting } from '@/db/repositories';
+import { generateText } from '@/features/ai/aiService';
+import { dayContextOf } from '@/features/ai/samples';
+import { buildPostTextRequest, cleanPostText, findBannedPhrases, type DayContext } from '@/lib/ai/prompts';
+import type { Occurrence } from '@/lib/calendar/engine';
+import { buildHashtags, parseHashtagPrefs, type HashtagPrefs } from '@/lib/hashtags';
+import { deleteMedia, mediaUri } from '@/lib/media';
+import { defaultScheduleFor } from '@/lib/schedule';
+import { defaultHeadline, isTemplateId, type Headline } from '@/lib/templates/templates';
+import type { ExportJob } from '@/features/templates/ExportProvider';
+import { loadBrand, loadTemplatePrefs } from '@/features/templates/useBrand';
+
+const HASHTAG_KEY = 'hashtag_prefs';
+
+export async function loadHashtagPrefs(db: SQLiteDatabase): Promise<HashtagPrefs> {
+  return parseHashtagPrefs(await getSetting(db, HASHTAG_KEY));
+}
+
+export async function saveHashtagPrefs(db: SQLiteDatabase, prefs: HashtagPrefs): Promise<void> {
+  await setSetting(db, HASHTAG_KEY, JSON.stringify(prefs));
+}
+
+async function contextFor(db: SQLiteDatabase, o: Occurrence): Promise<DayContext> {
+  const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
+  return dayContextOf(o, agencyName);
+}
+
+export async function hashtagsFor(db: SQLiteDatabase, o: Occurrence): Promise<string> {
+  const [prefs, profile] = await Promise.all([loadHashtagPrefs(db), getProfile(db).catch(() => null)]);
+  return buildHashtags({
+    dayName: o.name,
+    category: o.category,
+    description: o.description,
+    solemn: o.tone === 'solemn',
+    dayTags: o.tags,
+    agencyName: profile?.title || undefined,
+    prefs,
+  }).join(' ');
+}
+
+export type TextResult = { ok: true; body: string; providerName: string; banned: string[] } | { ok: false; message: string };
+
+/** Paylaşım metni üretir; yasaklı ifade çıkarsa en fazla iki kez yeniden ister. */
+export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?: string): Promise<TextResult> {
+  const ctx = await contextFor(db, o);
+  let last: { body: string; providerName: string; banned: string[] } | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await generateText(db, buildPostTextRequest(ctx, attempt === 0 ? previous : last?.body));
+    if (!r.ok) {
+      if (last) break;
+      return {
+        ok: false,
+        message:
+          r.reason === 'no-provider'
+            ? 'Metin hizmeti ayarlanmamış.'
+            : r.reason === 'all-exhausted'
+              ? 'Metin hizmetlerinin bugünkü kotası doldu.'
+              : 'Metin hizmetlerine ulaşılamadı.',
+      };
+    }
+    const body = cleanPostText(r.value.text);
+    last = { body, providerName: r.used.providerName, banned: findBannedPhrases(body) };
+    if (last.banned.length === 0 && body.length > 0) break;
+  }
+  return { ok: true, ...last! };
+}
+
+/** Üretim kuyruğu için: günün metni yoksa yazar. Metin hizmeti yoksa sessizce geçer. */
+export async function ensureText(db: SQLiteDatabase, o: Occurrence): Promise<void> {
+  if (await getPoolText(db, o.dayId, o.start)) return;
+  const r = await writePostText(db, o);
+  if (!r.ok) return;
+  await savePoolText(db, {
+    dayId: o.dayId,
+    occStart: o.start,
+    body: r.body,
+    hashtags: await hashtagsFor(db, o),
+    title: null,
+    subtitle: null,
+    providerName: r.providerName,
+    edited: false,
+  });
+}
+
+/** "Metni Yenile": yeni metin yazılır; kullanıcı hashtag veya başlığı düzenlediyse onlar korunur. */
+export async function regenerateText(db: SQLiteDatabase, o: Occurrence): Promise<TextResult> {
+  const current = await getPoolText(db, o.dayId, o.start);
+  const r = await writePostText(db, o, current?.body || undefined);
+  if (!r.ok) return r;
+  await savePoolText(db, {
+    dayId: o.dayId,
+    occStart: o.start,
+    body: r.body,
+    hashtags: current?.edited ? current.hashtags : await hashtagsFor(db, o),
+    title: current?.title ?? null,
+    subtitle: current?.subtitle ?? null,
+    providerName: r.providerName,
+    edited: current?.edited ?? false,
+  });
+  return r;
+}
+
+export function headlineOf(o: Occurrence, text: PoolText | null): Headline {
+  const d = defaultHeadline(o);
+  return { title: text?.title ?? d.title, subtitle: text?.subtitle ?? d.subtitle };
+}
+
+export type ApproveResult = { ok: true; postId: number } | { ok: false; message: string };
+
+/**
+ * "Bunu seç ve onayla": şablonlu görsel 1080×1350 kaydedilir, içerik Paylaşıma Hazır'a geçer,
+ * günün diğer alternatifleri ve taslak metni silinir.
+ */
+export async function approve(
+  db: SQLiteDatabase,
+  exporter: (job: ExportJob) => Promise<string>,
+  o: Occurrence,
+  item: PoolItem,
+  allItems: PoolItem[],
+): Promise<ApproveResult> {
+  const text = await getPoolText(db, o.dayId, o.start);
+  const banned = findBannedPhrases(text?.body ?? '');
+  if (banned.length > 0) return { ok: false, message: `Metinde kullanılmaması gereken ifade var: ${banned.join(', ')}. Lütfen düzenleyin.` };
+
+  const [brand, prefs] = await Promise.all([loadBrand(db), loadTemplatePrefs(db)]);
+  const template = isTemplateId(item.template) ? item.template : prefs.defaultId;
+  let fileName: string;
+  try {
+    fileName = await exporter({ imageUri: mediaUri(item.fileName), template, prefs, brand, headline: headlineOf(o, text) });
+  } catch (e) {
+    return { ok: false, message: `Görsel kaydedilemedi: ${e instanceof Error ? e.message : String(e)}` };
+  }
+
+  const postId = await addPost(db, {
+    dayId: o.dayId,
+    occStart: o.start,
+    occEnd: o.end,
+    name: o.name,
+    fileName,
+    body: text?.body ?? '',
+    hashtags: text?.hashtags ?? (await hashtagsFor(db, o)),
+    scheduledAt: defaultScheduleFor(o.start),
+  });
+
+  for (const i of allItems) deleteMedia(await removePoolItem(db, i.id));
+  await deletePoolText(db, o.dayId, o.start);
+  await setPoolDayStatus(db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'done' });
+  return { ok: true, postId };
+}

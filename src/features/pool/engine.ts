@@ -9,7 +9,9 @@ import {
   setPoolDayStatus,
 } from '@/db/poolRepository';
 import { getProfile, getSetting, setSetting } from '@/db/repositories';
+import { getAllPoolTexts } from '@/db/contentRepository';
 import { generateImage, loadAiState } from '@/features/ai/aiService';
+import { ensureText } from '@/features/content/contentService';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
 import { allDefinitions } from '@/features/calendar/definitions';
 import { stockAvoidTerms } from '@/lib/ai/prompts';
@@ -199,6 +201,7 @@ export class PoolEngine {
         }
         if (!this.state.auto) break;
         if (skipped) this.failures.delete(key);
+        await this.safeText(o);
 
         await setPoolDayStatus(this.db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'done' });
         if (this.priority === key) this.priority = null;
@@ -206,12 +209,35 @@ export class PoolEngine {
         this.set({ done: this.state.done + 1, remaining: jobs.length, total: Math.max(this.state.total, this.state.done + 1 + jobs.length), version: this.state.version + 1 });
       }
 
+      if (this.state.auto) await this.backfillTexts();
       this.set({ phase: this.state.auto ? 'idle' : 'paused', currentKey: null });
     } catch (e) {
       this.set({ phase: 'error', currentKey: null, message: e instanceof Error ? e.message : String(e) });
       this.schedule(new Date(Date.now() + ERROR_RETRY_MS));
     } finally {
       this.running = false;
+    }
+  }
+
+  /** Metin hizmeti yoksa ya da hata verirse görsel üretimi durmaz. */
+  private async safeText(o: Occurrence) {
+    try {
+      await ensureText(this.db, o);
+      this.set({ version: this.state.version + 1 });
+    } catch {
+      // Metin sonra Havuz'dan "Metni üret" ile yazılabilir.
+    }
+  }
+
+  /** Görseli olup metni olmayan günler (ör. önceki sürümde üretilenler) için metin yazar. */
+  private async backfillTexts() {
+    const [occ, items, texts] = await Promise.all([this.occurrences(), getAllPoolItems(this.db), getAllPoolTexts(this.db)]);
+    const hasText = new Set(texts.map((t) => keyOf(t.dayId, t.occStart)));
+    for (const o of occ) {
+      if (!this.state.auto) return;
+      const k = keyOf(o.dayId, o.start);
+      if (hasText.has(k) || !items.some((i) => i.dayId === o.dayId && i.occStart === o.start)) continue;
+      await this.safeText(o);
     }
   }
 
