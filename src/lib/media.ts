@@ -1,0 +1,77 @@
+import { Directory, File, Paths } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
+
+/**
+ * Seçilen görseller uygulamanın kendi belge klasörüne kopyalanır.
+ * Veri tabanında yalnızca dosya adı tutulur; tam yol her açılışta yeniden
+ * hesaplanır (iOS uygulama klasörünün yolu güncellemelerde değişebilir).
+ */
+const MEDIA_DIR = 'media';
+
+function mediaDirectory(): Directory {
+  const dir = new Directory(Paths.document, MEDIA_DIR);
+  if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
+  return dir;
+}
+
+export function mediaUri(fileName: string): string {
+  return new File(Paths.document, MEDIA_DIR, fileName).uri;
+}
+
+function extensionOf(uri: string, fallback = 'jpg'): string {
+  const clean = uri.split('?')[0];
+  const ext = clean.includes('.') ? clean.slice(clean.lastIndexOf('.') + 1).toLowerCase() : '';
+  return /^[a-z0-9]{2,5}$/.test(ext) ? ext : fallback;
+}
+
+function uniqueId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+async function importAsset(asset: ImagePicker.ImagePickerAsset, prefix: string): Promise<string> {
+  const dir = mediaDirectory();
+  const name = `${prefix}-${uniqueId()}.${extensionOf(asset.fileName ?? asset.uri)}`;
+  const source = new File(asset.uri);
+  await source.copy(new File(dir, name));
+  return name;
+}
+
+export type PickResult = { status: 'ok'; fileNames: string[] } | { status: 'cancelled' } | { status: 'denied' };
+
+async function ensurePermission(): Promise<boolean> {
+  const current = await ImagePicker.getMediaLibraryPermissionsAsync();
+  if (current.granted) return true;
+  const req = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  return req.granted;
+}
+
+export async function pickLogo(): Promise<PickResult> {
+  if (!(await ensurePermission())) return { status: 'denied' };
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsEditing: false });
+  if (res.canceled || res.assets.length === 0) return { status: 'cancelled' };
+  return { status: 'ok', fileNames: [await importAsset(res.assets[0], 'logo')] };
+}
+
+export async function pickAlbumPhotos(): Promise<PickResult> {
+  if (!(await ensurePermission())) return { status: 'denied' };
+  const res = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    quality: 0.85,
+    allowsMultipleSelection: true,
+    selectionLimit: 30,
+  });
+  if (res.canceled || res.assets.length === 0) return { status: 'cancelled' };
+  const names: string[] = [];
+  for (const asset of res.assets) names.push(await importAsset(asset, 'photo'));
+  return { status: 'ok', fileNames: names };
+}
+
+export function deleteMedia(fileName: string | null | undefined): void {
+  if (!fileName) return;
+  try {
+    const f = new File(Paths.document, MEDIA_DIR, fileName);
+    if (f.exists) f.delete();
+  } catch {
+    // Dosya zaten yoksa sorun değil.
+  }
+}

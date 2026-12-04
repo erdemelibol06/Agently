@@ -1,0 +1,80 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+/**
+ * Veri tabanı şeması. Her eleman bir sürümdür; sıra asla değiştirilmez,
+ * yeni değişiklik dizinin sonuna eklenir.
+ *
+ * Gizlilik kuralı: Bu veri tabanında müşteri kişisel verisi için alan YOKTUR.
+ * Yalnızca acentenin kendi kurumsal bilgileri tutulur.
+ */
+const MIGRATIONS: string[] = [
+  // v1 — profil, şubeler, sosyal hesaplar, albümler, uygulama ayarları
+  `
+  CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS profile (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    title TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL DEFAULT '',
+    address TEXT NOT NULL DEFAULT '',
+    website TEXT NOT NULL DEFAULT '',
+    logo_file TEXT,
+    primary_color TEXT NOT NULL DEFAULT '#13233F',
+    secondary_color TEXT NOT NULL DEFAULT '#2B59C3',
+    font_style TEXT NOT NULL DEFAULT 'modern',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  INSERT OR IGNORE INTO profile (id) VALUES (1);
+
+  CREATE TABLE IF NOT EXISTS branches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL DEFAULT '',
+    address TEXT NOT NULL DEFAULT '',
+    sort INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS social_accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    platform TEXT NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
+    value TEXT NOT NULL,
+    sort INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS albums (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS album_photos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    album_id INTEGER NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_album_photos_album ON album_photos(album_id);
+  `,
+];
+
+export const DATABASE_NAME = 'agently.db';
+
+export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
+  await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  let version = row?.user_version ?? 0;
+
+  while (version < MIGRATIONS.length) {
+    const sql = MIGRATIONS[version];
+    const next = version + 1;
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      await txn.execAsync(sql);
+      await txn.execAsync(`PRAGMA user_version = ${next}`);
+    });
+    version = next;
+  }
+}

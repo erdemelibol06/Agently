@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "note": "Sağlayıcı listesi burada tutulur; uygulama kodu değişmeden güncellenebilir. Kotalar ve modeller 3. geliştirme adımında eklenecek.",
+  "providers": [
+    { "id": "gemini", "name": "Google Gemini", "keyHint": "Google AI Studio'dan alınan API anahtarı" },
+    { "id": "groq", "name": "Groq", "keyHint": "console.groq.com üzerinden alınan anahtar" },
+    { "id": "openrouter", "name": "OpenRouter", "keyHint": "openrouter.ai hesabınızdaki anahtar" },
+    { "id": "mistral", "name": "Mistral", "keyHint": "console.mistral.ai üzerinden alınan anahtar" },
+    { "id": "openai", "name": "OpenAI", "keyHint": "Ücretli kullanım için API anahtarı" }
+  ]
+}

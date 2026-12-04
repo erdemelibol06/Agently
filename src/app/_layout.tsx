@@ -1,0 +1,66 @@
+import React, { useEffect } from 'react';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { SQLiteProvider } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DATABASE_NAME, migrateDatabase } from '@/db/migrations';
+import { SetupProvider, useSetup } from '@/features/setup/SetupContext';
+import { ThemeProvider, useTheme } from '@/theme';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+function RootNavigator() {
+  const t = useTheme();
+  const { ready, setupDone } = useSetup();
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+
+  if (!ready) return null;
+
+  return (
+    <>
+      <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: t.colors.background },
+          headerTintColor: t.colors.primary,
+          headerTitleStyle: { fontFamily: t.fonts.semibold, color: t.colors.text, fontSize: 17 },
+          headerBackTitle: 'Geri',
+          contentStyle: { backgroundColor: t.colors.background },
+          animation: 'default',
+        }}
+      >
+        <Stack.Protected guard={!setupDone}>
+          <Stack.Screen name="setup" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={setupDone}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
+          <Stack.Screen name="ayarlar/[section]" options={{ title: '' }} />
+        </Stack.Protected>
+        <Stack.Screen name="album/[id]" options={{ title: 'Albüm' }} />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  if (!fontsLoaded) return null;
+
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
+          <SetupProvider>
+            <RootNavigator />
+          </SetupProvider>
+        </SQLiteProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}

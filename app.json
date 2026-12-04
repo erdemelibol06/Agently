@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "agently",
+    "name": "Agently",
     "slug": "agently",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "app.agently.ios",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Profil logonuzu ve albüm fotoğraflarınızı seçmek için fotoğraf arşivinize erişilir."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -20,6 +24,35 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "scheme": "agently",
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Profil logonuzu ve albüm fotoğraflarınızı seçmek için fotoğraf arşivinize erişilir.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#F5F6F8",
+          "dark": {
+            "backgroundColor": "#0B1220"
+          }
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
