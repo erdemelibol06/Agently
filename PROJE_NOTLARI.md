@@ -48,6 +48,7 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Kota: veri tabanı v3 `ai_usage` tablosu; günlük/saatlik sayaç, 429 gelince sağlayıcı sıfırlanma saatine kadar atlanır (Gemini Pasifik saatiyle, diğerleri UTC).
 - Ağ ve anahtar hataları kotadan düşmez; diğer hatalar düşer.
 - Ekranlar: Ayarlar > Yapay zekâ modelleri (sıra, durum), `ai/[provider]` (anahtar alma rehberi, kaydet, test et, sil), `ai/deneme` (örnek metin/görsel), Takvim'de görsel kota etiketi.
+- **Görsel–konu uyumu:** Listedeki her günün `ozelGunler.json` içinde elle yazılmış İngilizce sahnesi (`visual.scene`) ve stok kelimeleri (`visual.stock`) var; bu günlerde yapay zekâya tarif sorulmaz. Yeni gün eklenirken `visual` de yazılmalı (test zorunlu tutar). Tariflerde ülke/şehir adı geçmez ("Turkey" yazınca cami/İstanbul görselleri geliyordu). Dini olmayan günlerde dini yapı/simge, milli olmayan günlerde bayrak içeren tarif ve stok sonucu elenir. Acenteye özel günlerde tarifi yapay zekâ yazar, aykırıysa güvenli genel sahne kullanılır.
 - Yasaklı ifadeler `src/lib/ai/prompts.ts` içinde (`BANNED_PATTERNS`); hem isteme yazılır hem üretilen metin taranır.
 - **4. adımda yapılacak:** Havuz'a "Dışarıdan görsel ekle" düğmesi (ChatGPT / Gemini / Copilot uygulamalarında ücretsiz üretilen görsel için hazır istem metni + galeriden seçme). Bu görsellere de logo, telefon ve yazılar şablonla (5. adım) basılacak. 3 alternatif farklı kaynaklardan karışık gelebilir; stok görsellerde kaynak/fotoğrafçı bilgisi saklanır.
 

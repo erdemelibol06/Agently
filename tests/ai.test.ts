@@ -223,15 +223,76 @@ describe('mevzuat kontrolü ve komutlar', () => {
   });
 
   it('görsel tarifi JSON ayrıştırma', () => {
-    assert.deepEqual(parseImageBrief('```json\n{"imagePrompt":"A calm sea","stockQuery":"sea calm"}\n```'), {
-      imagePrompt: 'A calm sea',
-      stockQuery: 'sea calm',
-    });
+    const b = parseImageBrief('```json\n{"scene":"A calm sea","stockQuery":"sea calm"}\n```');
+    assert.ok(b);
+    assert.match(b!.imagePrompt, /^A calm sea\. /);
+    assert.equal(b!.stockQuery, 'sea calm');
     assert.equal(parseImageBrief('bozuk yanıt'), null);
-    assert.equal(parseImageBrief('{"imagePrompt":""}'), null);
+    assert.equal(parseImageBrief('{"scene":""}'), null);
   });
 
-  it('yedek tarif', () => {
-    assert.match(fallbackBrief({ name: 'Yılbaşı', dateText: '1 Ocak' }).imagePrompt, /Yılbaşı/);
+  it('yedek tarif Türkçe gün adını görsel komutuna koymaz', () => {
+    const b = fallbackBrief({ name: 'Acentemizin 10. yılı', dateText: '1 Ocak' });
+    assert.doesNotMatch(b.imagePrompt, /Acentemizin/);
+  });
+});
+
+import { pickStockResult } from '../src/lib/ai/adapters';
+import { briefFromVisual, briefViolations, stockAvoidTerms, type DayContext } from '../src/lib/ai/prompts';
+import type { DayDefinition } from '../src/lib/calendar/engine';
+
+const BUILTIN_DAYS_FOR_TEST: DayDefinition[] = JSON.parse(readFileSync(new URL('../src/config/ozelGunler.json', import.meta.url), 'utf8')).days;
+
+const ctxOf = (id: string): DayContext => {
+  const d = BUILTIN_DAYS_FOR_TEST.find((x) => x.id === id)!;
+  return { name: d.name, dateText: '', category: d.category, solemn: d.tone === 'solemn', visual: d.visual };
+};
+
+describe('görsel ve konu uyumu', () => {
+  it('her günün elle yazılmış sahnesi ve stok kelimeleri var', () => {
+    for (const d of BUILTIN_DAYS_FOR_TEST) {
+      assert.ok(d.visual?.scene && d.visual.scene.length > 20, `${d.id} sahne`);
+      assert.ok(d.visual?.stock && d.visual.stock.split(' ').length >= 2, `${d.id} stok`);
+    }
+  });
+
+  it('tariflerde ülke/şehir adı geçmez, dini olmayan günlerde dini öğe yok', () => {
+    for (const d of BUILTIN_DAYS_FOR_TEST) {
+      const ctx = ctxOf(d.id);
+      for (const v of [0, 1, 2]) {
+        const b = briefFromVisual(ctx, v)!;
+        assert.doesNotMatch(`${b.imagePrompt} ${b.stockQuery}`, /turkey|turkish|istanbul|ankara/i, d.id);
+        assert.deepEqual(briefViolations(b, ctx), [], d.id);
+      }
+    }
+  });
+
+  it('Dünya Kadın Hakları Günü: kadın ve oy sandığı, cami değil', () => {
+    const ctx = ctxOf('kadin-haklari-gunu');
+    const b = briefFromVisual(ctx)!;
+    assert.match(b.imagePrompt, /woman/);
+    assert.match(b.imagePrompt, /ballot|voting/);
+    assert.ok(stockAvoidTerms(ctx).includes('mosque'));
+    assert.deepEqual(briefViolations({ imagePrompt: 'A mosque at sunset', stockQuery: 'mosque' }, ctx), ['religious']);
+    assert.equal(parseImageBrief('{"scene":"Blue mosque with women","stockQuery":"mosque women"}', ctx), null);
+  });
+
+  it('dini günlerde dini öğeye izin var, milli günlerde bayrağa izin var', () => {
+    assert.deepEqual(briefViolations({ imagePrompt: 'a mosque lantern', stockQuery: 'ramadan lantern' }, ctxOf('ramazan-baslangici')), []);
+    assert.ok(!stockAvoidTerms(ctxOf('29-ekim')).includes('flag'));
+    assert.ok(stockAvoidTerms(ctxOf('ogretmenler-gunu')).includes('flag'));
+  });
+
+  it('stok sonuçlarından konuya aykırı olanlar elenir', () => {
+    const items = [
+      { alt: 'Blue Mosque in Istanbul at night' },
+      { alt: 'Woman putting ballot in box' },
+      { alt: 'Minaret and sky' },
+    ];
+    const avoid = stockAvoidTerms(ctxOf('kadin-haklari-gunu'));
+    for (let i = 0; i < 10; i++) {
+      assert.equal(pickStockResult(items, (x) => x.alt, avoid)?.alt, 'Woman putting ballot in box');
+    }
+    assert.equal(pickStockResult([{ alt: 'mosque' }], (x) => x.alt, avoid), null);
   });
 });

@@ -27,6 +27,10 @@ export interface DayContext {
   description?: string;
   solemn?: boolean;
   agencyName?: string;
+  /** ozelGunler.json kategorisi: milli, anma, dini, genel, sigorta, yerel, mevsimsel, ozel. */
+  category?: string;
+  /** Elle yazılmış İngilizce sahne ve stok kelimeleri (varsa yapay zekâya sorulmaz). */
+  visual?: { scene: string; stock: string };
 }
 
 const RULES = [
@@ -56,50 +60,127 @@ export function buildPostTextRequest(day: DayContext): TextRequest {
   };
 }
 
-export function buildImageBriefRequest(day: DayContext): TextRequest {
-  return {
-    system:
-      'You write short English art-direction briefs for social media visuals of a Turkish insurance agency. Reply ONLY with JSON: {"imagePrompt": string, "stockQuery": string}.',
-    user: [
-      `Special day in Turkey: ${day.name} (${day.dateText}).`,
-      day.description ? `Context (Turkish): ${day.description}` : '',
-      day.solemn ? 'It is a solemn day of remembrance: calm, respectful, muted colors, no celebration.' : '',
-      'imagePrompt: one or two sentences describing a clean, modern, premium illustration or photo-like scene for a 4:5 Instagram post. Mention style, colors and composition. No text in the image.',
-      'stockQuery: 2-4 English keywords to search a stock photo site.',
-    ]
-      .filter(Boolean)
-      .join('\n'),
-    maxTokens: 300,
-    json: true,
-  };
-}
+/* ---------- Görsel tarifi ---------- */
+
+/**
+ * Görselin konuyla uyumu için kurallar:
+ * 1. Listedeki her günün elle yazılmış bir sahnesi vardır (ozelGunler.json → visual). Bu sahne doğrudan kullanılır,
+ *    yapay zekâ yalnızca acenteye özel (visual'ı olmayan) günler için tarif yazar.
+ * 2. Tariflerde ülke/şehir adı geçmez: "Turkey" yazınca modeller ve stok siteleri konudan bağımsız cami,
+ *    İstanbul manzarası getirebiliyor.
+ * 3. Dini gün değilse dini yapı/simge, milli gün değilse bayrak içeren tarif ve stok sonucu kabul edilmez.
+ */
 
 export interface ImageBrief {
   imagePrompt: string;
   stockQuery: string;
 }
 
-/** Modelin yanıtından JSON'u güvenle çıkarır; bozuksa null. */
-export function parseImageBrief(text: string): ImageBrief | null {
+/** Aynı sahne için farklı görünümler (3 alternatif ve "Yenile" için). */
+export const IMAGE_STYLES = [
+  'Photorealistic, clean and modern, soft natural light, shallow depth of field, premium editorial look',
+  'Elegant minimal flat illustration, soft gradients, harmonious corporate blue and warm accent colors',
+  'Refined soft 3D render, gentle studio lighting, calm pastel palette, minimal background',
+];
+
+const PLACE_WORDS = /\b(turkey|turkish|türkiye|turkiye|istanbul|ankara|izmir|anatolia\w*|bosphorus|ottoman)\b/gi;
+const RELIGIOUS_WORDS = /\b(mosques?|minarets?|church(es)?|cathedrals?|temples?|synagogues?|islam\w*|christian\w*|religio\w*|prayer|praying|quran|bible)\b/i;
+const FLAG_WORDS = /\bflags?\b/i;
+
+const isReligious = (day: DayContext) => day.category === 'dini';
+const allowsFlag = (day: DayContext) => day.category === 'milli' || !!day.visual?.scene.match(FLAG_WORDS);
+
+function tidy(text: string): string {
+  return text.replace(PLACE_WORDS, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').trim();
+}
+
+function compose(scene: string, day: DayContext, variant: number): string {
+  const style = IMAGE_STYLES[((variant % IMAGE_STYLES.length) + IMAGE_STYLES.length) % IMAGE_STYLES.length];
+  const mood = day.solemn ? ' Calm, respectful and muted colors; no celebration, no festive elements.' : '';
+  return `${scene.replace(/\.\s*$/, '')}. ${style}.${mood} Vertical 4:5 composition.`;
+}
+
+/** Stok sonuçlarında (Pexels "alt", Pixabay "tags") bulunursa sonucu eleyen kelimeler. */
+export function stockAvoidTerms(day: DayContext): string[] {
+  const out = ['istanbul', 'bosphorus', 'hagia', 'galata', 'cappadocia', 'skyline'];
+  if (!isReligious(day)) out.push('mosque', 'minaret', 'church', 'cathedral', 'temple', 'islam', 'muslim', 'prayer', 'quran', 'ramadan');
+  else out.push('church', 'cathedral', 'temple', 'christmas', 'bible');
+  if (!allowsFlag(day)) out.push('flag');
+  if (day.solemn) out.push('party', 'celebration', 'fireworks', 'balloons');
+  return day.visual?.stock ? out.filter((w) => !day.visual!.stock.toLowerCase().includes(w)) : out;
+}
+
+/** Tarif konuya aykırı bir öğe içeriyor mu? (ör. kadın hakları günü için cami) */
+export function briefViolations(brief: ImageBrief, day: DayContext): string[] {
+  const text = `${brief.imagePrompt} ${brief.stockQuery}`;
+  const v: string[] = [];
+  if (!isReligious(day) && RELIGIOUS_WORDS.test(text)) v.push('religious');
+  if (!allowsFlag(day) && FLAG_WORDS.test(text)) v.push('flag');
+  return v;
+}
+
+/** Elle yazılmış sahne varsa doğrudan tarif üretir; yoksa null (yapay zekâya sorulmalı). */
+export function briefFromVisual(day: DayContext, variant = 0): ImageBrief | null {
+  if (!day.visual) return null;
+  return { imagePrompt: compose(day.visual.scene, day, variant), stockQuery: tidy(day.visual.stock) };
+}
+
+/** Yalnızca elle yazılmış sahnesi olmayan (acenteye özel) günler için kullanılır. */
+export function buildImageBriefRequest(day: DayContext): TextRequest {
+  return {
+    system: [
+      'You write short English art-direction briefs for social media visuals of an insurance agency.',
+      'Reply ONLY with JSON: {"scene": string, "stockQuery": string}.',
+      'Rules:',
+      '- The scene must literally and clearly depict the THEME of the occasion with concrete objects or people seen from behind (e.g. "women\'s rights" → a woman casting a vote; "teachers\' day" → a teacher\'s desk with books and an apple).',
+      '- Never mention any country, city, nationality or landmark.',
+      '- No religious buildings or symbols, no flags, no famous or real people, no text, letters or logos.',
+      '- Keep it positive, warm and professional.',
+    ].join('\n'),
+    user: [
+      `Occasion (Turkish name): ${day.name}`,
+      day.description ? `Details (Turkish): ${day.description}` : '',
+      day.solemn ? 'It is a solemn day of remembrance: calm, respectful, no celebration.' : '',
+      'scene: one sentence describing only WHAT is shown (subject, objects, setting). Do not describe style.',
+      'stockQuery: 2-4 simple English keywords describing the same subject, for a stock photo search.',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    maxTokens: 250,
+    json: true,
+  };
+}
+
+/** Modelin yanıtından tarifi güvenle çıkarır; bozuk ya da konuya aykırıysa null. */
+export function parseImageBrief(text: string, day?: DayContext, variant = 0): ImageBrief | null {
   const match = text.match(/\{[\s\S]*\}/);
   if (!match) return null;
   try {
     const j = JSON.parse(match[0]);
-    const imagePrompt = typeof j.imagePrompt === 'string' ? j.imagePrompt.trim() : '';
-    const stockQuery = typeof j.stockQuery === 'string' ? j.stockQuery.trim() : '';
-    if (!imagePrompt || !stockQuery) return null;
-    return { imagePrompt: imagePrompt.slice(0, 600), stockQuery: stockQuery.slice(0, 80) };
+    const raw = typeof j.scene === 'string' ? j.scene : typeof j.imagePrompt === 'string' ? j.imagePrompt : '';
+    const scene = tidy(raw).slice(0, 400);
+    const stockQuery = typeof j.stockQuery === 'string' ? tidy(j.stockQuery).slice(0, 80) : '';
+    if (!scene || !stockQuery) return null;
+    const ctx = day ?? { name: '', dateText: '' };
+    const brief = { imagePrompt: compose(scene, ctx, variant), stockQuery };
+    return briefViolations(brief, ctx).length > 0 ? null : brief;
   } catch {
     return null;
   }
 }
 
-/** Metin modeli kullanılamazsa basit bir İngilizce tarif. */
-export function fallbackBrief(day: DayContext): ImageBrief {
-  return {
-    imagePrompt: day.solemn
-      ? `A calm, respectful, minimal illustration for a day of remembrance in Turkey ("${day.name}"), muted navy and white tones, soft light.`
-      : `A clean, modern, premium flat illustration celebrating "${day.name}" in Turkey, soft corporate blue tones, warm light, elegant composition.`,
-    stockQuery: day.solemn ? 'calm sky remembrance' : 'celebration turkey flag',
-  };
+/** Metin hizmeti kullanılamazsa: elle yazılmış sahne, o da yoksa genel ve güvenli bir sigorta sahnesi. */
+export function fallbackBrief(day: DayContext, variant = 0): ImageBrief {
+  return (
+    briefFromVisual(day, variant) ?? {
+      imagePrompt: compose(
+        day.solemn
+          ? 'A single white flower and a softly lit candle on a dark calm background, quiet remembrance'
+          : 'A protective umbrella sheltering a small house, a car and a family silhouette, trust and security concept',
+        day,
+        variant,
+      ),
+      stockQuery: day.solemn ? 'candle white flower' : 'family home protection',
+    }
+  );
 }

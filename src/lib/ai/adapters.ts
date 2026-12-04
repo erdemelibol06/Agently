@@ -21,6 +21,19 @@ export interface ImageRequest {
   prompt: string;
   /** Stok siteleri için İngilizce anahtar kelimeler. */
   stockQuery: string;
+  /** Stok sonuçlarının açıklamasında geçerse sonucu eleyen kelimeler (konuya aykırı içerik). */
+  avoid?: string[];
+}
+
+/** Stok sonuçlarından konuya aykırı olanları eler, kalan ilk 8 içinden rastgele birini seçer. */
+export function pickStockResult<T>(items: T[], describe: (item: T) => string, avoid: string[] = [], random = Math.random): T | null {
+  const terms = avoid.map((w) => w.toLowerCase());
+  const ok = items.filter((it) => {
+    const d = describe(it).toLowerCase();
+    return !terms.some((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(d));
+  });
+  if (ok.length === 0) return null;
+  return ok[Math.floor(random() * Math.min(ok.length, 8))];
 }
 
 export interface Attribution {
@@ -159,12 +172,12 @@ export async function generateImage(providerId: string, modelId: string, keys: K
     }
     case 'pexels': {
       const q = encodeURIComponent(req.stockQuery);
-      const data = await requestJson(`https://api.pexels.com/v1/search?query=${q}&orientation=portrait&per_page=15`, {
+      const data = await requestJson(`https://api.pexels.com/v1/search?query=${q}&orientation=portrait&per_page=30`, {
         headers: { Authorization: keys.apiKey },
       });
       const photos: any[] = data?.photos ?? [];
-      if (photos.length === 0) throw new AiError('empty', 'Uygun stok fotoğraf bulunamadı');
-      const p = photos[Math.floor(Math.random() * Math.min(photos.length, 8))];
+      const p = pickStockResult(photos, (x) => `${x.alt ?? ''} ${x.url ?? ''}`, req.avoid);
+      if (!p) throw new AiError('empty', 'Konuya uygun stok fotoğraf bulunamadı');
       return {
         image: { type: 'url', url: p.src?.portrait ?? p.src?.large2x ?? p.src?.original },
         attribution: { sourceName: 'Pexels', author: p.photographer, sourceUrl: p.url },
@@ -173,11 +186,11 @@ export async function generateImage(providerId: string, modelId: string, keys: K
     case 'pixabay': {
       const q = encodeURIComponent(req.stockQuery);
       const data = await requestJson(
-        `https://pixabay.com/api/?key=${encodeURIComponent(keys.apiKey)}&q=${q}&image_type=photo&orientation=vertical&safesearch=true&per_page=20`,
+        `https://pixabay.com/api/?key=${encodeURIComponent(keys.apiKey)}&q=${q}&image_type=photo&orientation=vertical&safesearch=true&per_page=30`,
       );
       const hits: any[] = data?.hits ?? [];
-      if (hits.length === 0) throw new AiError('empty', 'Uygun stok fotoğraf bulunamadı');
-      const h = hits[Math.floor(Math.random() * Math.min(hits.length, 8))];
+      const h = pickStockResult(hits, (x) => `${x.tags ?? ''} ${x.pageURL ?? ''}`, req.avoid);
+      if (!h) throw new AiError('empty', 'Konuya uygun stok fotoğraf bulunamadı');
       return {
         image: { type: 'url', url: h.largeImageURL ?? h.webformatURL },
         attribution: { sourceName: 'Pixabay', author: h.user, sourceUrl: h.pageURL },
