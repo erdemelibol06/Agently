@@ -1,0 +1,30 @@
+import { useEffect, useRef } from 'react';
+import { useRouter, type Href } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { getReminderEnabled } from '@/features/sources/sourceService';
+import { Notifications, setMonthlySourceReminder } from '@/lib/notifications';
+
+/** Bildirime dokununca ilgili ekranı açar; aylık kaynak hatırlatmasını kurar. Yalnızca kurulum bittikten sonra çalışır. */
+export function NotificationBridge() {
+  const router = useRouter();
+  const db = useSQLiteContext();
+  const response = Notifications.useLastNotificationResponse();
+  const handled = useRef<string | null>(null);
+
+  useEffect(() => {
+    getReminderEnabled(db)
+      .then((on) => setMonthlySourceReminder(on))
+      .catch(() => {});
+  }, [db]);
+
+  useEffect(() => {
+    if (!response) return;
+    const id = response.notification.request.identifier + response.notification.date;
+    if (handled.current === id) return;
+    handled.current = id;
+    const url = response.notification.request.content.data?.url;
+    if (typeof url === 'string' && url.startsWith('/')) router.push(url as Href);
+  }, [response, router]);
+
+  return null;
+}

@@ -160,6 +160,24 @@ const MIGRATIONS: string[] = [
     term_id TEXT NOT NULL
   );
   `,
+  // v8 — kaynak güncelleme (TSB, SEDDK): bulunan belgeler ve tarama durumu
+  `
+  CREATE TABLE IF NOT EXISTS source_items (
+    url TEXT PRIMARY KEY,
+    source_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    first_seen TEXT NOT NULL,
+    is_new INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS source_scans (
+    source_id TEXT PRIMARY KEY,
+    scanned_at TEXT NOT NULL,
+    ok INTEGER NOT NULL,
+    item_count INTEGER NOT NULL DEFAULT 0,
+    new_count INTEGER NOT NULL DEFAULT 0,
+    error TEXT
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

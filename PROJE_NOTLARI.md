@@ -14,7 +14,8 @@ React Native + Expo (SDK 58) + TypeScript, veri tabanı telefonda SQLite.
 | 5 | Şablonlar ve görsellere uygulanması | Tamamlandı, telefonda deneme bekliyor |
 | 6 | Metin ve hashtag üretimi, Düzenle ve onay akışı | Tamamlandı, telefonda deneme bekliyor |
 | 7 | Sigorta Sözlüğü | Tamamlandı, telefonda deneme bekliyor |
-| 8–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
+| 8 | Kaynak güncelleme (SEDDK, TSB) ve aylık bildirim | Tamamlandı, telefonda deneme bekliyor |
+| 9–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
 
 Onaylı ekran taslakları (Ana ekran, İçerik Havuzu, Paylaşıma Hazır):
 https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
@@ -91,6 +92,14 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Tüm ekranlar günleri `src/features/calendar/occurrences.ts` → `loadOccurrences` ile alır (özel günler + acenteye özel + sözlük).
 - Sözlük metni yapay zekâ kullanmaz: açıklama + kaynak + acente imzası. Görsel üretimi diğer günlerle aynı.
 - Not: Ortamdan TSB/SEDDK'ya erişilemediği için liste genel şartlardaki standart tanımlardan hazırlandı; onay Havuz'da.
+
+## Kaynak güncelleme (8. adım)
+
+- Kaynak listesi `src/config/kaynaklar.json` (adres değişirse yalnızca bu dosya). Tarama telefondan yapılır (`src/features/sources/sourceService.ts`); bağlantı ayıklama `src/lib/sources.ts` (testler `tests/sources.test.ts`), belirli bir HTML yapısına bağlı değildir.
+- Veri tabanı v8: `source_items` (belge adresi, başlık, ilk görülme, yeni mi), `source_scans` (kaynak bazında son tarama).
+- İlk taramada bulunanlar "yeni" sayılmaz; sonraki taramalarda yeni çıkanlar işaretlenir.
+- Aylık bildirim: her ayın 1'i 12.00 (`src/lib/notifications.ts`). Bildirime dokununca `data.url` açılır (`NotificationBridge`).
+- Belgeler metin üretimine verilmez (yalnızca başlık okunabildiği için yanlış bilgi riski).
 
 ## Kurallar
 

@@ -4,6 +4,7 @@ import { AiSection } from './AiSection';
 import { TemplatesSection } from './TemplatesSection';
 import { HashtagSection } from './HashtagSection';
 import { GlossarySection } from './GlossarySection';
+import { SourcesSection } from './SourcesSection';
 import { AlbumsSection } from './AlbumsSection';
 import { BranchesSection } from './BranchesSection';
 import { BrandSection } from './BrandSection';
@@ -51,22 +52,7 @@ export const SECTIONS: SectionDef[] = [
     ),
   },
   { id: 'sozluk', group: 'Kaynaklar', title: 'Sigorta Sözlüğü', icon: 'info', available: true, render: (c) => <GlossarySection chrome={c} /> },
-  {
-    id: 'kaynaklar',
-    group: 'Kaynaklar',
-    title: 'Kaynak güncelleme',
-    icon: 'refresh',
-    available: false,
-    render: (c) => (
-      <ComingSoonSection
-        chrome={c}
-        title="Kaynak güncelleme"
-        subtitle="TSB ve SEDDK kaynaklarının ilk taraması."
-        icon="refresh"
-        message="SEDDK ve TSB taraması ilerleyen bir adımda burada açılacak."
-      />
-    ),
-  },
+  { id: 'kaynaklar', group: 'Kaynaklar', title: 'Kaynak güncelleme', icon: 'refresh', available: true, render: (c) => <SourcesSection chrome={c} /> },
 ];
 
 export const WIZARD_GROUPS = ['Profil', 'Yapay zekâ', 'Şablonlar', 'Intro', 'Kaynaklar'];

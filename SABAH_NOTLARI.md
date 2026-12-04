@@ -29,3 +29,9 @@ Yeni paketler eklendi (şablon görseli kaydetme, bildirim, paylaşım, video), 
 - Seri sırası planınızdaki gibi: Muafiyet, Teminat, Tenzili muafiyet, Koasürans, sonra diğerleri.
 - Varsayılan: **her Çarşamba** bir terim (taslakta 9 Aralık Çarşamba vardı). Gün ve sıklık (her hafta / iki haftada bir) ayarlardan değişir.
 - Sözlük metni yapay zekâya yazdırılmıyor; doğrudan listedeki açıklama + kaynak + acente imzası kullanılıyor (plan: "uygulama kendi yorumunu katmaz").
+
+## 8. adım — Kaynak güncelleme
+- Ayarlar > Kaynak güncelleme: "İlk taramayı başlat" / "Kaynakları güncelle". TSB genel şartları ile SEDDK yönetmelik, genelge, tebliğ ve duyuru sayfaları **telefondan** taranıyor; bulunan belgeler listeleniyor, yeni çıkanlar "Yeni" etiketiyle görünüyor, dokununca belge açılıyor.
+- Her ayın 1'i saat 12.00'de "Kaynakları güncelle" bildirimi geliyor (ayar ekranından kapatılabilir). Bildirime dokununca bu ekran açılıyor. Kurulumdan sonra uygulama ilk açılışta bildirim izni istiyor.
+- **Önemli:** Çalıştığım ortamdan bu sitelere erişemediğim için sayfa adreslerini ve yapılarını doğrulayamadım. Tarama belirli bir sayfa tasarımına bağlı değil (tüm bağlantıları okuyup anahtar kelimeyle süzüyor; adres açılmazsa ana sayfada bağlantıyı arıyor). Yine de bir kaynakta "Ulaşılamadı" ya da "0 belge" görürseniz söyleyin; adresler tek bir dosyada (`src/config/kaynaklar.json`) duruyor, hemen düzeltirim.
+- Bulunan belgeler şimdilik yalnızca listeleniyor; metin yazımında yapay zekâya **verilmiyor**. Yalnızca başlıkları olan belgelerden yapay zekâya bilgi aktarmak yanlış bilgi riskini artırır diye bilerek böyle bıraktım. İsterseniz sonra, belge içeriği okunabildiğinde eklenebilir.

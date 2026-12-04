@@ -6,6 +6,7 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DATABASE_NAME, migrateDatabase } from '@/db/migrations';
+import { NotificationBridge } from '@/features/notifications/NotificationBridge';
 import { PoolProvider } from '@/features/pool/PoolContext';
 import { SetupProvider, useSetup } from '@/features/setup/SetupContext';
 import { ExportProvider } from '@/features/templates/ExportProvider';
@@ -26,6 +27,7 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
+      {setupDone ? <NotificationBridge /> : null}
       <Stack
         screenOptions={{
           headerShadowVisible: false,

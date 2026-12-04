@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "note": "Kaynak güncelleme listesi. Adres değişirse yalnızca bu dosya güncellenir. linkText: adres açılmazsa ana sayfada aranacak bağlantı yazısı.",
+  "sources": [
+    {
+      "id": "tsb-genel-sartlar",
+      "name": "TSB · Genel Şartlar",
+      "url": "https://www.tsb.org.tr/tr/genel-sartlar",
+      "home": "https://www.tsb.org.tr",
+      "linkText": "Genel Şartlar",
+      "include": "genel şart|genel-sart|genel_sart|\\.pdf"
+    },
+    {
+      "id": "seddk-yonetmelik",
+      "name": "SEDDK · Yönetmelikler",
+      "url": "https://www.seddk.gov.tr/tr/mevzuat/yonetmelikler/",
+      "home": "https://www.seddk.gov.tr",
+      "linkText": "Yönetmelik",
+      "include": "yönetmeli|yonetmeli|\\.pdf"
+    },
+    {
+      "id": "seddk-genelge",
+      "name": "SEDDK · Genelgeler",
+      "url": "https://www.seddk.gov.tr/tr/mevzuat/genelgeler/",
+      "home": "https://www.seddk.gov.tr",
+      "linkText": "Genelge",
+      "include": "genelge|\\.pdf"
+    },
+    {
+      "id": "seddk-teblig",
+      "name": "SEDDK · Tebliğler",
+      "url": "https://www.seddk.gov.tr/tr/mevzuat/tebligler/",
+      "home": "https://www.seddk.gov.tr",
+      "linkText": "Tebliğ",
+      "include": "tebliğ|teblig|\\.pdf"
+    },
+    {
+      "id": "seddk-duyuru",
+      "name": "SEDDK · Duyurular",
+      "url": "https://www.seddk.gov.tr/tr/duyurular/",
+      "home": "https://www.seddk.gov.tr",
+      "linkText": "Duyuru",
+      "include": "duyuru|haber|karar|\\.pdf"
+    }
+  ]
+}
