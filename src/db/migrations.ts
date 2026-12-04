@@ -90,6 +90,35 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (provider_id, model_id)
   );
   `,
+  // v4 — İçerik Havuzu: her özel gün (tarihiyle) için alternatif görseller
+  `
+  CREATE TABLE IF NOT EXISTS pool_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    day_id TEXT NOT NULL,
+    occ_start TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    source TEXT NOT NULL,
+    provider_id TEXT,
+    provider_name TEXT,
+    style INTEGER,
+    author TEXT,
+    source_url TEXT,
+    selected INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS pool_items_day ON pool_items (day_id, occ_start);
+  CREATE TABLE IF NOT EXISTS pool_days (
+    day_id TEXT NOT NULL,
+    occ_start TEXT NOT NULL,
+    occ_end TEXT NOT NULL,
+    status TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (day_id, occ_start)
+  );
+  CREATE TABLE IF NOT EXISTS pool_rejected (
+    source_url TEXT PRIMARY KEY
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

@@ -12,7 +12,7 @@ import {
   type DayContext,
   type ImageBrief,
 } from '@/lib/ai/prompts';
-import { formatRange, todayIso, upcomingOccurrences } from '@/lib/calendar/engine';
+import { formatRange, todayIso, upcomingOccurrences, type Occurrence } from '@/lib/calendar/engine';
 import { generateImage, generateText } from './aiService';
 
 /** Deneme için en yakın açık özel gün; yoksa genel bir konu. */
@@ -22,6 +22,10 @@ export async function sampleDay(db: SQLiteDatabase): Promise<DayContext> {
   const o = list[0];
   const agencyName = profile?.title || undefined;
   if (!o) return { name: 'Sigorta bilinci', dateText: 'genel paylaşım', agencyName, category: 'sigorta' };
+  return dayContextOf(o, agencyName);
+}
+
+export function dayContextOf(o: Occurrence, agencyName?: string): DayContext {
   return {
     name: o.name,
     dateText: formatRange(o.start, o.end),

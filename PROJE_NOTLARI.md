@@ -9,8 +9,9 @@ React Native + Expo (SDK 58) + TypeScript, veri tabanı telefonda SQLite.
 |---|---|---|
 | 1 | Proje iskeleti, profil, kurulum sihirbazı | Tamamlandı, telefonda onaylandı |
 | 2 | Önemli gün takvimi, Yaklaşan Paylaşımlar | Tamamlandı, telefonda onaylandı |
-| 3 | Yapay zekâ model yöneticisi | Tamamlandı, telefonda deneme bekliyor |
-| 4–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
+| 3 | Yapay zekâ model yöneticisi | Tamamlandı, telefonda onaylandı |
+| 4 | Görsel üretimi, İçerik Havuzu, 3 alternatif, Yenile | Tamamlandı, telefonda deneme bekliyor |
+| 5–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
 
 Onaylı ekran taslakları (Ana ekran, İçerik Havuzu, Paylaşıma Hazır):
 https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
@@ -50,7 +51,18 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Ekranlar: Ayarlar > Yapay zekâ modelleri (sıra, durum), `ai/[provider]` (anahtar alma rehberi, kaydet, test et, sil), `ai/deneme` (örnek metin/görsel), Takvim'de görsel kota etiketi.
 - **Görsel–konu uyumu:** Listedeki her günün `ozelGunler.json` içinde elle yazılmış İngilizce sahnesi (`visual.scene`) ve stok kelimeleri (`visual.stock`) var; bu günlerde yapay zekâya tarif sorulmaz. Yeni gün eklenirken `visual` de yazılmalı (test zorunlu tutar). Tariflerde ülke/şehir adı geçmez ("Turkey" yazınca cami/İstanbul görselleri geliyordu). Dini olmayan günlerde dini yapı/simge, milli olmayan günlerde bayrak içeren tarif ve stok sonucu elenir. Acenteye özel günlerde tarifi yapay zekâ yazar, aykırıysa güvenli genel sahne kullanılır.
 - Yasaklı ifadeler `src/lib/ai/prompts.ts` içinde (`BANNED_PATTERNS`); hem isteme yazılır hem üretilen metin taranır.
-- **4. adımda yapılacak:** Havuz'a "Dışarıdan görsel ekle" düğmesi (ChatGPT / Gemini / Copilot uygulamalarında ücretsiz üretilen görsel için hazır istem metni + galeriden seçme). Bu görsellere de logo, telefon ve yazılar şablonla (5. adım) basılacak. 3 alternatif farklı kaynaklardan karışık gelebilir; stok görsellerde kaynak/fotoğrafçı bilgisi saklanır.
+- **4. adımda yapıldı:** Havuz'a "Dışarıdan görsel ekle" düğmesi (ChatGPT / Gemini / Copilot uygulamalarında ücretsiz üretilen görsel için hazır istem metni + galeriden seçme). Bu görsellere de logo, telefon ve yazılar şablonla (5. adım) basılacak. 3 alternatif farklı kaynaklardan karışık gelebilir; stok görsellerde kaynak/fotoğrafçı bilgisi saklanır.
+
+## Görsel üretimi ve İçerik Havuzu (4. adım)
+
+- Erdem'in kararları: üretim her zaman **önümüzdeki 30 gün** için (Takvim'deki 7/15/30 seçimi yalnızca listeyi etkiler); **3 alternatifin üçü de yapay zekâ**, yapay zekâ kotası biterse stok fotoğraf (sağlayıcı sırası bunu zaten sağlar).
+- Takvim'deki "Görselleri hazırla" kartı üretimi başlatır/duraklatır (`app_settings.pool_auto`). Uygulama açıkken sürer; açılışta kaldığı yerden devam eder. Kota dolunca en erken yenilenen hizmetin saatine kadar bekler.
+- Üç alternatif aynı sahnenin üç tarzı: fotoğraf gerçekçi, sade çizim, yumuşak 3D (`IMAGE_STYLES`).
+- Veri tabanı v4: `pool_items` (görseller, kaynak, fotoğrafçı, seçildi), `pool_days` (gün bazında `pending`/`done`), `pool_rejected` (kaldırılan stok görsellerin adresi; bir daha gelmez).
+- Kaldırılan görsel yeniden üretilmez; Yenile o günün tüm görsellerini silip 3 yenisini öncelikli üretir. Aynı gün iki kez hiçbir hizmetten görsel alınamazsa atlanır.
+- Tarihi geçen ve seçilmemiş görseller otomatik silinir.
+- Kuyruk mantığı `src/lib/pool/plan.ts` (testler `tests/pool.test.ts`), çalıştırıcı `src/features/pool/engine.ts`.
+- "Dışarıdan görsel ekle" (`disaridan-gorsel`): hazır istem kopyalanır, ChatGPT/Gemini/Copilot açılır, galeriden seçilen görsel 4:5 kırpılıp eklenir.
 
 ## Kurallar
 

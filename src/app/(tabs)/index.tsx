@@ -4,6 +4,9 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { AppText, EmptyState, Icon, IconButton, Screen, SegmentedControl } from '@/components';
 import { QuotaPill } from '@/features/ai/QuotaPill';
 import { DayRow } from '@/features/calendar/DayRow';
+import { ProductionCard } from '@/features/pool/ProductionCard';
+import { usePoolState } from '@/features/pool/PoolContext';
+import { entryBadge, usePoolData } from '@/features/pool/usePoolData';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
 import { todayIso, upcomingOccurrences } from '@/lib/calendar/engine';
 import { useTheme } from '@/theme';
@@ -18,6 +21,9 @@ export default function UpcomingScreen() {
   const t = useTheme();
   const router = useRouter();
   const { data } = useCalendarData();
+  const { entries } = usePoolData();
+  const engine = usePoolState();
+  const entryMap = useMemo(() => new Map((entries ?? []).map((e) => [e.key, e])), [entries]);
   const [range, setRange] = useState(30);
   const [today, setToday] = useState(todayIso());
 
@@ -45,6 +51,7 @@ export default function UpcomingScreen() {
       headerRight={<IconButton icon="plus" label="Özel gün ekle" onPress={() => router.push('/gun/yeni')} />}
     >
       <View style={{ gap: t.spacing.lg }}>
+        <ProductionCard />
         <SegmentedControl options={RANGES} value={range} onChange={setRange} accessibilityLabel="Zaman aralığı" />
 
         {!data ? (
@@ -57,14 +64,24 @@ export default function UpcomingScreen() {
           />
         ) : (
           <View style={{ gap: t.spacing.sm + 2 }}>
-            {list.map((o) => (
-              <DayRow
-                key={`${o.dayId}-${o.start}`}
-                occurrence={o}
-                today={today}
-                onPress={() => router.push({ pathname: '/gun/[id]', params: { id: o.dayId, start: o.start, end: o.end, estimated: o.estimated ? '1' : '0' } })}
-              />
-            ))}
+            {list.map((o) => {
+              const e = entryMap.get(`${o.dayId}@${o.start}`);
+              const hasItems = !!e && e.items.length > 0;
+              return (
+                <DayRow
+                  key={`${o.dayId}-${o.start}`}
+                  occurrence={o}
+                  today={today}
+                  status={entryBadge(e, engine)}
+                  note={hasItems && !e.selected ? `${e.items.length} alternatif hazır` : undefined}
+                  onPress={() =>
+                    hasItems
+                      ? router.push({ pathname: '/havuz', params: { key: e.key } })
+                      : router.push({ pathname: '/gun/[id]', params: { id: o.dayId, start: o.start, end: o.end, estimated: o.estimated ? '1' : '0' } })
+                  }
+                />
+              );
+            })}
           </View>
         )}
 

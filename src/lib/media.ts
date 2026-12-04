@@ -66,6 +66,14 @@ export async function pickAlbumPhotos(): Promise<PickResult> {
   return { status: 'ok', fileNames: names };
 }
 
+/** Dışarıda (ChatGPT, Gemini, Copilot…) üretilip galeriye kaydedilen tek bir görseli içe aktarır. */
+export async function pickExternalImage(): Promise<PickResult> {
+  if (!(await ensurePermission())) return { status: 'denied' };
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsEditing: true, aspect: [4, 5] });
+  if (res.canceled || res.assets.length === 0) return { status: 'cancelled' };
+  return { status: 'ok', fileNames: [await importAsset(res.assets[0], 'ext')] };
+}
+
 const EXT_BY_MIME: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
 /** Yapay zekânın base64 olarak döndürdüğü görseli kaydeder; dosya adını döndürür. */

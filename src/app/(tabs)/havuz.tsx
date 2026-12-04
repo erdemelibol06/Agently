@@ -1,14 +1,280 @@
-import React from 'react';
-import { EmptyState, Screen } from '@/components';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Image } from 'expo-image';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { AppText, Badge, Button, Card, EmptyState, IconButton, Screen } from '@/components';
+import { removePoolItem, setPoolDayStatus, setSelected } from '@/db/poolRepository';
+import { usePoolEngine, usePoolState } from '@/features/pool/PoolContext';
+import { chipLabel, itemSourceLabel } from '@/features/pool/labels';
+import { usePoolData, type PoolEntry } from '@/features/pool/usePoolData';
+import { formatRange, monthShort, parseIso } from '@/lib/calendar/engine';
+import { deleteMedia, mediaUri } from '@/lib/media';
+import { useTheme } from '@/theme';
 
 export default function PoolScreen() {
+  const t = useTheme();
+  const db = useSQLiteContext();
+  const router = useRouter();
+  const engine = usePoolEngine();
+  const es = usePoolState();
+  const params = useLocalSearchParams<{ key?: string }>();
+  const { entries } = usePoolData();
+  const { width } = useWindowDimensions();
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [index, setIndex] = useState(0);
+  const carousel = useRef<ScrollViewInstance>(null);
+
+  // Havuzda gösterilecek günler: görseli olanlar ve şu an üretilen.
+  const visible = useMemo(
+    () => (entries ?? []).filter((e) => e.items.length > 0 || e.key === es.currentKey),
+    [entries, es.currentKey],
+  );
+  const waiting = visible.filter((e) => e.items.length > 0 && !e.selected).length;
+
+  useEffect(() => {
+    if (params.key) setActiveKey(params.key);
+  }, [params.key]);
+
+  const active: PoolEntry | undefined = visible.find((e) => e.key === activeKey) ?? visible[0];
+
+  // Gün değişince ya da görsel sayısı azalınca ilk alternatife dön.
+  useEffect(() => {
+    setIndex(0);
+    carousel.current?.scrollTo({ x: 0, animated: false });
+  }, [active?.key]);
+  useEffect(() => {
+    if (active && index >= active.items.length) setIndex(Math.max(0, active.items.length - 1));
+  }, [active, index]);
+
+  const pad = t.sizes.screenPadding;
+  const cardW = Math.round(width * 0.64);
+  const gap = 12;
+  const side = (width - cardW) / 2;
+  const item = active?.items[index];
+
+  const remove = () => {
+    if (!item) return;
+    Alert.alert('Görsel kaldırılsın mı?', 'Bu görsel havuzdan silinir ve bir daha gösterilmez.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Kaldır',
+        style: 'destructive',
+        onPress: async () => {
+          deleteMedia(await removePoolItem(db, item.id));
+          engine.touch();
+        },
+      },
+    ]);
+  };
+
+  const toggleSelect = async () => {
+    if (!item) return;
+    await setSelected(db, item.id, !item.selected);
+    engine.touch();
+  };
+
+  const regenerate = () => {
+    if (!active) return;
+    Alert.alert('Yeni alternatifler üretilsin mi?', `${active.occurrence.name} için mevcut görseller silinir ve 3 yeni alternatif üretilir.`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Yenile',
+        onPress: async () => {
+          for (const i of active.items) deleteMedia(await removePoolItem(db, i.id));
+          const o = active.occurrence;
+          await setPoolDayStatus(db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'pending' });
+          engine.touch();
+          engine.start(active.key);
+        },
+      },
+    ]);
+  };
+
+  const addExternal = () => {
+    if (!active) return;
+    const o = active.occurrence;
+    router.push({ pathname: '/disaridan-gorsel', params: { id: o.dayId, start: o.start } });
+  };
+
+  const generatingHere = active && es.currentKey === active.key;
+
   return (
-    <Screen title="İçerik Havuzu" subtitle="Her özel gün için 3 alternatif" hasTabBar>
-      <EmptyState
-        icon="grid"
-        title="Havuz şimdilik boş"
-        message="Görsel üretimi başladığında her özel gün için üç alternatif burada seçiminizi bekleyecek."
-      />
+    <Screen
+      title="İçerik Havuzu"
+      subtitle={entries === null ? 'Yükleniyor…' : waiting > 0 ? `${waiting} gün seçim bekliyor` : visible.length > 0 ? 'Tüm günler için seçim yapıldı' : 'Her özel gün için 3 alternatif'}
+      hasTabBar
+      headerRight={active && active.items.length > 0 ? <IconButton icon="refresh" label="Görselleri yenile" onPress={regenerate} /> : undefined}
+    >
+      {entries === null ? (
+        <ActivityIndicator color={t.colors.textSecondary} style={{ marginTop: t.spacing.huge }} />
+      ) : !active ? (
+        <EmptyState
+          icon="grid"
+          title="Havuz şimdilik boş"
+          message="Takvim'deki “Görselleri hazırla” düğmesiyle önümüzdeki 30 günün özel günleri için 3'er alternatif görsel üretilir."
+          action={<Button title="Takvim'e git" variant="secondary" onPress={() => router.navigate('/')} />}
+        />
+      ) : (
+        <View style={{ gap: t.spacing.lg }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginHorizontal: -pad }}
+            contentContainerStyle={{ paddingHorizontal: pad, gap: t.spacing.sm }}
+          >
+            {visible.map((e) => {
+              const on = e.key === active.key;
+              const label = chipLabel(`${parseIso(e.occurrence.start).day} ${monthShort(e.occurrence.start)}`, e.occurrence.name);
+              return (
+                <Pressable
+                  key={e.key}
+                  onPress={() => setActiveKey(e.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  style={({ pressed }) => ({
+                    height: 34,
+                    paddingHorizontal: 14,
+                    borderRadius: 17,
+                    justifyContent: 'center',
+                    backgroundColor: on ? t.colors.text : t.colors.surface,
+                    borderWidth: on ? 0 : 1,
+                    borderColor: t.colors.border,
+                    opacity: pressed ? 0.7 : 1,
+                  })}
+                >
+                  <AppText variant="label" style={{ color: on ? t.colors.background : t.colors.textSecondary }}>
+                    {e.selected ? `✓ ${label}` : label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <View style={{ gap: 2 }}>
+            <AppText variant="heading">{active.occurrence.name}</AppText>
+            <AppText variant="caption" color="textSecondary">
+              {formatRange(active.occurrence.start, active.occurrence.end)}
+            </AppText>
+          </View>
+
+          {active.items.length === 0 ? (
+            <View
+              style={{
+                alignSelf: 'center',
+                width: cardW,
+                aspectRatio: 4 / 5,
+                borderRadius: t.radius.lg,
+                backgroundColor: t.colors.surfaceMuted,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: t.spacing.sm,
+              }}
+            >
+              <ActivityIndicator color={t.colors.textSecondary} />
+              <AppText variant="caption" color="textSecondary">
+                Görseller üretiliyor…
+              </AppText>
+            </View>
+          ) : (
+            <View style={{ gap: t.spacing.sm }}>
+              <ScrollView
+                ref={carousel}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                snapToInterval={cardW + gap}
+                decelerationRate="fast"
+                style={{ marginHorizontal: -pad }}
+                contentContainerStyle={{ paddingHorizontal: side, gap }}
+                onMomentumScrollEnd={(ev) => setIndex(Math.round(ev.nativeEvent.contentOffset.x / (cardW + gap)))}
+              >
+                {active.items.map((it, i) => (
+                  <Pressable
+                    key={it.id}
+                    onPress={() => {
+                      setIndex(i);
+                      carousel.current?.scrollTo({ x: i * (cardW + gap), animated: true });
+                    }}
+                    accessibilityLabel={`Alternatif ${i + 1}`}
+                    style={{
+                      width: cardW,
+                      aspectRatio: 4 / 5,
+                      borderRadius: t.radius.lg,
+                      overflow: 'hidden',
+                      backgroundColor: t.colors.surfaceMuted,
+                      borderWidth: i === index ? 3 : 0,
+                      borderColor: t.colors.primary,
+                      opacity: i === index ? 1 : 0.6,
+                    }}
+                  >
+                    <Image source={{ uri: mediaUri(it.fileName) }} style={{ flex: 1 }} contentFit="cover" transition={200} />
+                    {it.selected ? (
+                      <View style={{ position: 'absolute', top: 10, left: 10 }}>
+                        <Badge label="Seçildi" tone="success" />
+                      </View>
+                    ) : null}
+                  </Pressable>
+                ))}
+                {generatingHere ? (
+                  <View
+                    style={{
+                      width: cardW,
+                      aspectRatio: 4 / 5,
+                      borderRadius: t.radius.lg,
+                      backgroundColor: t.colors.surfaceMuted,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: t.spacing.sm,
+                    }}
+                  >
+                    <ActivityIndicator color={t.colors.textSecondary} />
+                    <AppText variant="caption" color="textSecondary">
+                      Üretiliyor…
+                    </AppText>
+                  </View>
+                ) : null}
+              </ScrollView>
+
+              <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
+                {active.items.map((it, i) => (
+                  <View
+                    key={it.id}
+                    style={{
+                      width: i === index ? 18 : 6,
+                      height: 6,
+                      borderRadius: 3,
+                      backgroundColor: i === index ? t.colors.primary : t.colors.borderStrong,
+                    }}
+                  />
+                ))}
+                <AppText variant="caption" color="textSecondary" style={{ marginLeft: 6 }}>
+                  Alternatif {index + 1} / {active.items.length}
+                </AppText>
+              </View>
+              {item ? (
+                <AppText variant="caption" color="textTertiary" align="center">
+                  {itemSourceLabel(item)}
+                </AppText>
+              ) : null}
+            </View>
+          )}
+
+          <Card style={{ gap: t.spacing.sm }}>
+            <AppText variant="callout" color="textSecondary">
+              Paylaşım metni ve hashtagler 6. adımda burada görünecek. Logo, telefon ve yazılar 5. adımda şablonla görselin üstüne basılacak.
+            </AppText>
+          </Card>
+
+          {item ? (
+            <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
+              <Button title="Kaldır" variant="secondary" onPress={remove} style={{ paddingHorizontal: t.spacing.lg }} />
+              <Button title={item.selected ? 'Seçimi kaldır' : 'Bunu seç'} variant={item.selected ? 'secondary' : 'primary'} flex onPress={toggleSelect} />
+            </View>
+          ) : null}
+
+          <Button title="Dışarıdan görsel ekle" variant="ghost" icon="image" onPress={addExternal} />
+        </View>
+      )}
     </Screen>
   );
 }

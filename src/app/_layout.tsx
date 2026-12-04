@@ -6,6 +6,7 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DATABASE_NAME, migrateDatabase } from '@/db/migrations';
+import { PoolProvider } from '@/features/pool/PoolContext';
 import { SetupProvider, useSetup } from '@/features/setup/SetupContext';
 import { ThemeProvider, useTheme } from '@/theme';
 
@@ -44,6 +45,7 @@ function RootNavigator() {
           <Stack.Screen name="gunler" options={{ title: 'Önemli günler' }} />
           <Stack.Screen name="gun/[id]" options={{ title: '' }} />
           <Stack.Screen name="gun/yeni" options={{ title: 'Özel gün ekle', presentation: 'modal' }} />
+          <Stack.Screen name="disaridan-gorsel" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="album/[id]" options={{ title: 'Albüm' }} />
         <Stack.Screen name="ai/[provider]" options={{ title: '' }} />
@@ -62,7 +64,9 @@ export default function RootLayout() {
       <ThemeProvider>
         <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
           <SetupProvider>
-            <RootNavigator />
+            <PoolProvider>
+              <RootNavigator />
+            </PoolProvider>
           </SetupProvider>
         </SQLiteProvider>
       </ThemeProvider>

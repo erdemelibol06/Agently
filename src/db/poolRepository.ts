@@ -1,0 +1,153 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+/**
+ * İçerik Havuzu. Bir "gün" = özel günün kimliği + o yılki başlangıç tarihi.
+ * Yalnızca dosya adı, kaynak ve tarih tutulur; kişisel veri yoktur.
+ */
+
+export type PoolSource = 'ai' | 'stock' | 'external';
+/** done: 3 alternatif üretimi bitti (sonradan kaldırılanlar yeniden üretilmez). */
+export type PoolDayStatus = 'pending' | 'done';
+
+export interface PoolItem {
+  id: number;
+  dayId: string;
+  occStart: string;
+  fileName: string;
+  source: PoolSource;
+  providerId: string | null;
+  providerName: string | null;
+  style: number | null;
+  author: string | null;
+  sourceUrl: string | null;
+  selected: boolean;
+}
+
+export interface PoolDay {
+  dayId: string;
+  occStart: string;
+  occEnd: string;
+  status: PoolDayStatus;
+}
+
+interface ItemRow {
+  id: number;
+  day_id: string;
+  occ_start: string;
+  file_name: string;
+  source: PoolSource;
+  provider_id: string | null;
+  provider_name: string | null;
+  style: number | null;
+  author: string | null;
+  source_url: string | null;
+  selected: number;
+}
+
+const toItem = (r: ItemRow): PoolItem => ({
+  id: r.id,
+  dayId: r.day_id,
+  occStart: r.occ_start,
+  fileName: r.file_name,
+  source: r.source,
+  providerId: r.provider_id,
+  providerName: r.provider_name,
+  style: r.style,
+  author: r.author,
+  sourceUrl: r.source_url,
+  selected: r.selected === 1,
+});
+
+export const poolKey = (dayId: string, occStart: string) => `${dayId}@${occStart}`;
+
+export async function getAllPoolItems(db: SQLiteDatabase): Promise<PoolItem[]> {
+  const rows = await db.getAllAsync<ItemRow>('SELECT * FROM pool_items ORDER BY occ_start, id');
+  return rows.map(toItem);
+}
+
+export async function getPoolItems(db: SQLiteDatabase, dayId: string, occStart: string): Promise<PoolItem[]> {
+  const rows = await db.getAllAsync<ItemRow>('SELECT * FROM pool_items WHERE day_id = ? AND occ_start = ? ORDER BY id', dayId, occStart);
+  return rows.map(toItem);
+}
+
+export async function addPoolItem(db: SQLiteDatabase, item: Omit<PoolItem, 'id' | 'selected'>): Promise<number> {
+  const r = await db.runAsync(
+    'INSERT INTO pool_items (day_id, occ_start, file_name, source, provider_id, provider_name, style, author, source_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    item.dayId,
+    item.occStart,
+    item.fileName,
+    item.source,
+    item.providerId,
+    item.providerName,
+    item.style,
+    item.author,
+    item.sourceUrl,
+  );
+  return r.lastInsertRowId;
+}
+
+/** Görseli havuzdan kaldırır; stok görselse adresi bir daha gelmemesi için kaydedilir. Silinecek dosya adını döndürür. */
+export async function removePoolItem(db: SQLiteDatabase, id: number): Promise<string | null> {
+  const row = await db.getFirstAsync<ItemRow>('SELECT * FROM pool_items WHERE id = ?', id);
+  if (!row) return null;
+  await db.withTransactionAsync(async () => {
+    if (row.source_url) await db.runAsync('INSERT OR IGNORE INTO pool_rejected (source_url) VALUES (?)', row.source_url);
+    await db.runAsync('DELETE FROM pool_items WHERE id = ?', id);
+  });
+  return row.file_name;
+}
+
+export async function setSelected(db: SQLiteDatabase, id: number, value: boolean): Promise<void> {
+  const row = await db.getFirstAsync<ItemRow>('SELECT * FROM pool_items WHERE id = ?', id);
+  if (!row) return;
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE pool_items SET selected = 0 WHERE day_id = ? AND occ_start = ?', row.day_id, row.occ_start);
+    if (value) await db.runAsync('UPDATE pool_items SET selected = 1 WHERE id = ?', id);
+  });
+}
+
+export async function getRejectedUrls(db: SQLiteDatabase): Promise<string[]> {
+  const rows = await db.getAllAsync<{ source_url: string }>('SELECT source_url FROM pool_rejected');
+  return rows.map((r) => r.source_url);
+}
+
+export async function getPoolDays(db: SQLiteDatabase): Promise<PoolDay[]> {
+  const rows = await db.getAllAsync<{ day_id: string; occ_start: string; occ_end: string; status: PoolDayStatus }>('SELECT * FROM pool_days');
+  return rows.map((r) => ({ dayId: r.day_id, occStart: r.occ_start, occEnd: r.occ_end, status: r.status }));
+}
+
+export async function setPoolDayStatus(db: SQLiteDatabase, day: PoolDay): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO pool_days (day_id, occ_start, occ_end, status, updated_at) VALUES (?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(day_id, occ_start) DO UPDATE SET status = excluded.status, occ_end = excluded.occ_end, updated_at = excluded.updated_at`,
+    day.dayId,
+    day.occStart,
+    day.occEnd,
+    day.status,
+  );
+}
+
+/** Gün kaydı yoksa "pending" olarak oluşturur (dışarıdan eklenen görsellerin temizliği için). */
+export async function ensurePoolDay(db: SQLiteDatabase, dayId: string, occStart: string, occEnd: string): Promise<void> {
+  await db.runAsync('INSERT OR IGNORE INTO pool_days (day_id, occ_start, occ_end, status) VALUES (?, ?, ?, ?)', dayId, occStart, occEnd, 'pending');
+}
+
+/** Tarihi geçmiş ve seçilmemiş görselleri temizler; silinecek dosya adlarını döndürür. */
+export async function purgePast(db: SQLiteDatabase, today: string): Promise<string[]> {
+  const old = await db.getAllAsync<{ file_name: string }>(
+    `SELECT i.file_name FROM pool_items i JOIN pool_days d ON d.day_id = i.day_id AND d.occ_start = i.occ_start
+     WHERE d.occ_end < ? AND i.selected = 0`,
+    today,
+  );
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `DELETE FROM pool_items WHERE selected = 0 AND EXISTS (SELECT 1 FROM pool_days d WHERE d.day_id = pool_items.day_id AND d.occ_start = pool_items.occ_start AND d.occ_end < ?)`,
+      today,
+    );
+    await db.runAsync(
+      `DELETE FROM pool_days WHERE occ_end < ? AND NOT EXISTS (SELECT 1 FROM pool_items i WHERE i.day_id = pool_days.day_id AND i.occ_start = pool_days.occ_start)`,
+      today,
+    );
+  });
+  return old.map((r) => r.file_name);
+}

@@ -23,6 +23,8 @@ export interface ImageRequest {
   stockQuery: string;
   /** Stok sonuçlarının açıklamasında geçerse sonucu eleyen kelimeler (konuya aykırı içerik). */
   avoid?: string[];
+  /** Daha önce kullanılan ya da reddedilen stok sayfa adresleri (tekrar gelmesin). */
+  excludeUrls?: string[];
 }
 
 /** Stok sonuçlarından konuya aykırı olanları eler, kalan ilk 8 içinden rastgele birini seçer. */
@@ -175,7 +177,7 @@ export async function generateImage(providerId: string, modelId: string, keys: K
       const data = await requestJson(`https://api.pexels.com/v1/search?query=${q}&orientation=portrait&per_page=30`, {
         headers: { Authorization: keys.apiKey },
       });
-      const photos: any[] = data?.photos ?? [];
+      const photos: any[] = (data?.photos ?? []).filter((x: any) => !req.excludeUrls?.includes(x.url));
       const p = pickStockResult(photos, (x) => `${x.alt ?? ''} ${x.url ?? ''}`, req.avoid);
       if (!p) throw new AiError('empty', 'Konuya uygun stok fotoğraf bulunamadı');
       return {
@@ -188,7 +190,7 @@ export async function generateImage(providerId: string, modelId: string, keys: K
       const data = await requestJson(
         `https://pixabay.com/api/?key=${encodeURIComponent(keys.apiKey)}&q=${q}&image_type=photo&orientation=vertical&safesearch=true&per_page=30`,
       );
-      const hits: any[] = data?.hits ?? [];
+      const hits: any[] = (data?.hits ?? []).filter((x: any) => !req.excludeUrls?.includes(x.pageURL));
       const h = pickStockResult(hits, (x) => `${x.tags ?? ''} ${x.pageURL ?? ''}`, req.avoid);
       if (!h) throw new AiError('empty', 'Konuya uygun stok fotoğraf bulunamadı');
       return {
