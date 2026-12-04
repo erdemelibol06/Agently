@@ -41,6 +41,9 @@ function RootNavigator() {
         <Stack.Protected guard={setupDone}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="ayarlar/[section]" options={{ title: '' }} />
+          <Stack.Screen name="gunler" options={{ title: 'Önemli günler' }} />
+          <Stack.Screen name="gun/[id]" options={{ title: '' }} />
+          <Stack.Screen name="gun/yeni" options={{ title: 'Özel gün ekle', presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Screen name="album/[id]" options={{ title: 'Albüm' }} />
       </Stack>

@@ -7,8 +7,8 @@ React Native + Expo (SDK 58) + TypeScript, veri tabanı telefonda SQLite.
 
 | Adım | Konu | Durum |
 |---|---|---|
-| 1 | Proje iskeleti, profil, kurulum sihirbazı | Tamamlandı, telefonda deneme bekliyor |
-| 2 | Önemli gün takvimi, Yaklaşan Paylaşımlar | Başlamadı |
+| 1 | Proje iskeleti, profil, kurulum sihirbazı | Tamamlandı, telefonda onaylandı |
+| 2 | Önemli gün takvimi, Yaklaşan Paylaşımlar | Tamamlandı, telefonda deneme bekliyor |
 | 3 | Yapay zekâ model yöneticisi | Başlamadı |
 | 4–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
 
@@ -27,6 +27,16 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - `src/lib/media.ts` – Seçilen görseller uygulamanın belge klasörüne kopyalanır; veri tabanında yalnızca dosya adı tutulur.
 - `src/lib/secrets.ts` – Yapay zekâ anahtarları iPhone Keychain'de (expo-secure-store), veri tabanında değil.
 - `src/config/aiProviders.json` – Sağlayıcı listesi; kod değişmeden güncellenebilir.
+
+## Önemli gün takvimi (2. adım)
+
+- Liste: `src/config/ozelGunler.json`. Kural türleri: `fixed`, `range`, `nthWeekday`, `weekStartingNthWeekday`, `table` (+ isteğe bağlı `fallback`).
+- Dini günler Diyanet takviminden yıl yıl `table` içine yazılır. Şu an Aralık 2026 – 2028 var; 2028 kandilleri ve Kadir Gecesi `estimated`. **Her yıl sonunda yeni yıl eklenmeli.**
+- Sigorta Haftası (TSB) her yıl değişir: 2025 = 29 Eylül–5 Ekim, 2026 = 5–11 Ekim. Tabloda olmayan yıllarda Ekim'in ilk pazartesisinden başlayan hafta "tahmini" olarak gösterilir; TSB duyurusu gelince tabloya eklenmeli.
+- Tarih motoru: `src/lib/calendar/engine.ts` (React'ten bağımsız). Testler: `npm test` (`tests/calendar.test.ts`).
+- Veri tabanı v2: `day_prefs` (kapatılan günler), `custom_days` (acenteye özel günler, kimlik `ozel-<id>`).
+- Ekranlar: Takvim sekmesi (7 gün / 15 gün / 1 ay), `gun/[id]` detay, `gun/yeni` özel gün ekleme, `gunler` tüm günler ve aç/kapa.
+- Anma günleri (`tone: solemn`) için içerikler ağırbaşlı olacak, tanıtım içermeyecek (4. ve 6. adımda uygulanacak).
 
 ## Kurallar
 
@@ -50,8 +60,11 @@ npx expo start
 ```
 Telefondaki Expo Go uygulamasıyla terminaldeki QR kodu okutun (bilgisayar ve telefon aynı Wi-Fi'da olmalı).
 
-Kontroller: `npm run typecheck`
+Kontroller: `npm run typecheck`, `npm test`
 
 ## Bilinen notlar
 
+- Windows PowerShell'de `npm` engellenirse: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- Expo Go ve Expo CLI aynı Expo hesabıyla giriş yapmış olmalı (`npx expo login`).
+- `react-dom` React ile aynı sürüme sabitlendi (19.3.0); aksi halde `npm install` ERESOLVE hatası verir.
 - Paketler `npx expo install` yerine Expo'nun SDK 58 uyumlu sürüm listesiyle (`expo/bundledNativeModules.json`) kuruldu.

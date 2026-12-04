@@ -8,3 +8,6 @@ export * from './ListRow';
 export * from './Screen';
 export * from './StepProgress';
 export * from './TextField';
+export * from './Badge';
+export * from './SegmentedControl';
+export * from './SwitchRow';

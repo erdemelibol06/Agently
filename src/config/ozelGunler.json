@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-04",
+  "note": "Önemli gün listesi. Kod değişmeden güncellenebilir. Dini günler ve Sigorta Haftası her yıl değişir; yeni yıllar 'dates' tablosuna eklenir. 'estimated: true' olan tarihler resmî duyuruyla kontrol edilmelidir.",
+  "categories": {
+    "milli": "Milli bayram",
+    "anma": "Anma günü",
+    "dini": "Dini gün",
+    "genel": "Genel gün",
+    "sigorta": "Sigorta ve güvenlik",
+    "yerel": "Ankara",
+    "mevsimsel": "Mevsimsel hatırlatma",
+    "ozel": "Acenteye özel"
+  },
+  "days": [
+    { "id": "yilbasi", "name": "Yılbaşı", "category": "genel", "description": "Yeni yıl kutlaması.", "rule": { "type": "fixed", "month": 1, "day": 1 } },
+    { "id": "calisan-gazeteciler", "name": "Çalışan Gazeteciler Günü", "category": "genel", "description": "Basın emekçilerinin günü.", "rule": { "type": "fixed", "month": 1, "day": 10 } },
+    { "id": "dunya-kanser-gunu", "name": "Dünya Kanser Günü", "category": "genel", "description": "Kansere karşı farkındalık günü; sağlık güvencesi konusu.", "rule": { "type": "fixed", "month": 2, "day": 4 } },
+    { "id": "6-subat-depremleri", "name": "6 Şubat Depremlerini Anma", "category": "anma", "description": "2023 Kahramanmaraş merkezli depremlerde hayatını kaybedenleri anma.", "tone": "solemn", "rule": { "type": "fixed", "month": 2, "day": 6 } },
+    { "id": "sevgililer-gunu", "name": "Sevgililer Günü", "category": "genel", "description": "Sevdiklerini koruma temasıyla paylaşım.", "rule": { "type": "fixed", "month": 2, "day": 14 } },
+    { "id": "sivil-savunma-gunu", "name": "Sivil Savunma Günü", "category": "sigorta", "description": "Afetlere hazırlık ve sivil savunma bilinci.", "rule": { "type": "fixed", "month": 2, "day": 28 } },
+    { "id": "deprem-haftasi", "name": "Deprem Haftası", "category": "sigorta", "description": "Depreme hazırlık haftası; zorunlu deprem sigortası (DASK) ve konut sigortası konusu.", "rule": { "type": "range", "start": { "month": 3, "day": 1 }, "end": { "month": 3, "day": 7 } } },
+    { "id": "kadinlar-gunu", "name": "Dünya Kadınlar Günü", "category": "genel", "description": "8 Mart Dünya Kadınlar Günü.", "rule": { "type": "fixed", "month": 3, "day": 8 } },
+    { "id": "tip-bayrami", "name": "Tıp Bayramı", "category": "genel", "description": "Sağlık çalışanlarının günü.", "rule": { "type": "fixed", "month": 3, "day": 14 } },
+    { "id": "canakkale", "name": "Çanakkale Zaferi ve Şehitleri Anma Günü", "category": "anma", "description": "18 Mart 1915 Çanakkale Deniz Zaferi.", "tone": "solemn", "rule": { "type": "fixed", "month": 3, "day": 18 } },
+    { "id": "nevruz", "name": "Nevruz", "category": "genel", "description": "Baharın gelişi.", "rule": { "type": "fixed", "month": 3, "day": 21 } },
+    { "id": "dunya-saglik-gunu", "name": "Dünya Sağlık Günü", "category": "sigorta", "description": "Sağlık ve tamamlayıcı sağlık sigortası konusu.", "rule": { "type": "fixed", "month": 4, "day": 7 } },
+    { "id": "23-nisan", "name": "Ulusal Egemenlik ve Çocuk Bayramı", "category": "milli", "description": "23 Nisan 1920, TBMM'nin açılışı.", "rule": { "type": "fixed", "month": 4, "day": 23 } },
+    { "id": "1-mayis", "name": "Emek ve Dayanışma Günü", "category": "genel", "description": "1 Mayıs.", "rule": { "type": "fixed", "month": 5, "day": 1 } },
+    { "id": "trafik-haftasi", "name": "Karayolu Trafik Güvenliği Haftası", "category": "sigorta", "description": "Mayıs'ın ilk cumartesisinden başlayan hafta; trafik sigortası ve kasko konusu.", "rule": { "type": "weekStartingNthWeekday", "month": 5, "weekday": 6, "n": 1, "lengthDays": 7 } },
+    { "id": "anneler-gunu", "name": "Anneler Günü", "category": "genel", "description": "Mayıs'ın ikinci pazarı.", "rule": { "type": "nthWeekday", "month": 5, "weekday": 0, "n": 2 } },
+    { "id": "19-mayis", "name": "Atatürk'ü Anma, Gençlik ve Spor Bayramı", "category": "milli", "description": "19 Mayıs 1919.", "rule": { "type": "fixed", "month": 5, "day": 19 } },
+    { "id": "babalar-gunu", "name": "Babalar Günü", "category": "genel", "description": "Haziran'ın üçüncü pazarı.", "rule": { "type": "nthWeekday", "month": 6, "weekday": 0, "n": 3 } },
+    { "id": "yaz-seyahat", "name": "Yaz tatili öncesi seyahat hatırlatması", "category": "mevsimsel", "description": "Tatil öncesi seyahat sağlık sigortası ve kasko hatırlatması.", "rule": { "type": "fixed", "month": 6, "day": 15 } },
+    { "id": "kabotaj-bayrami", "name": "Denizcilik ve Kabotaj Bayramı", "category": "genel", "description": "1 Temmuz; tekne ve yat sigortası konusu.", "rule": { "type": "fixed", "month": 7, "day": 1 } },
+    { "id": "15-temmuz", "name": "Demokrasi ve Milli Birlik Günü", "category": "anma", "description": "15 Temmuz şehitlerini anma.", "tone": "solemn", "rule": { "type": "fixed", "month": 7, "day": 15 } },
+    { "id": "17-agustos", "name": "17 Ağustos Marmara Depremini Anma", "category": "anma", "description": "1999 Marmara Depremi'nde hayatını kaybedenleri anma.", "tone": "solemn", "rule": { "type": "fixed", "month": 8, "day": 17 } },
+    { "id": "30-agustos", "name": "Zafer Bayramı", "category": "milli", "description": "30 Ağustos 1922 Başkomutanlık Meydan Muharebesi.", "rule": { "type": "fixed", "month": 8, "day": 30 } },
+    { "id": "okul-donemi", "name": "Okul dönemi hatırlatması", "category": "mevsimsel", "description": "Okulların açılışı öncesi ferdi kaza ve eğitim sigortası hatırlatması.", "rule": { "type": "fixed", "month": 9, "day": 1 } },
+    { "id": "itfaiye-haftasi", "name": "İtfaiye Haftası", "category": "sigorta", "description": "Yangın güvenliği; konut ve işyeri yangın sigortası konusu.", "rule": { "type": "range", "start": { "month": 9, "day": 25 }, "end": { "month": 10, "day": 1 } } },
+    {
+      "id": "sigorta-haftasi",
+      "name": "Sigorta Haftası",
+      "category": "sigorta",
+      "description": "Türkiye Sigorta Birliği'nin 2011'den beri düzenlediği sigorta farkındalık haftası. Tarihi her yıl TSB tarafından duyurulur.",
+      "rule": {
+        "type": "table",
+        "dates": [
+          { "start": "2025-09-29", "end": "2025-10-05" },
+          { "start": "2026-10-05", "end": "2026-10-11" }
+        ],
+        "fallback": { "type": "weekStartingNthWeekday", "month": 10, "weekday": 1, "n": 1, "lengthDays": 7 }
+      }
+    },
+    { "id": "ankara-baskent", "name": "Ankara'nın Başkent Oluşu", "category": "yerel", "description": "13 Ekim 1923'te Ankara başkent oldu.", "rule": { "type": "fixed", "month": 10, "day": 13 } },
+    { "id": "afet-risk-azaltma", "name": "Uluslararası Afet Risk Azaltma Günü", "category": "sigorta", "description": "Afet riskini azaltma farkındalığı.", "rule": { "type": "fixed", "month": 10, "day": 13 } },
+    { "id": "29-ekim", "name": "Cumhuriyet Bayramı", "category": "milli", "description": "29 Ekim 1923 Cumhuriyet'in ilanı.", "rule": { "type": "fixed", "month": 10, "day": 29 } },
+    { "id": "dunya-tasarruf-gunu", "name": "Dünya Tasarruf Günü", "category": "genel", "description": "Birikim ve geleceği güvenceye alma; hayat sigortası ve BES konusu.", "rule": { "type": "fixed", "month": 10, "day": 31 } },
+    { "id": "10-kasim", "name": "Atatürk'ü Anma Günü", "category": "anma", "description": "10 Kasım; Mustafa Kemal Atatürk'ü anma.", "tone": "solemn", "rule": { "type": "fixed", "month": 11, "day": 10 } },
+    { "id": "ogretmenler-gunu", "name": "Öğretmenler Günü", "category": "genel", "description": "24 Kasım.", "rule": { "type": "fixed", "month": 11, "day": 24 } },
+    { "id": "kis-lastigi", "name": "Kış lastiği hatırlatması", "category": "mevsimsel", "description": "Ticari araçlarda kış lastiği uygulaması 1 Aralık'ta başlar; kış öncesi kasko hatırlatması.", "rule": { "type": "fixed", "month": 12, "day": 1 } },
+    { "id": "kadin-haklari-gunu", "name": "Dünya Kadın Hakları Günü", "category": "genel", "description": "5 Aralık 1934'te Türk kadınına seçme ve seçilme hakkı tanındı.", "rule": { "type": "fixed", "month": 12, "day": 5 } },
+    { "id": "yerli-mali-haftasi", "name": "Yerli Malı Haftası", "category": "genel", "description": "Tutum, Yatırım ve Türk Malları Haftası.", "rule": { "type": "range", "start": { "month": 12, "day": 12 }, "end": { "month": 12, "day": 18 } } },
+    { "id": "ataturk-ankarada", "name": "Atatürk'ün Ankara'ya Gelişi", "category": "yerel", "description": "27 Aralık 1919'da Atatürk Ankara'ya geldi.", "rule": { "type": "fixed", "month": 12, "day": 27 } },
+
+    {
+      "id": "ramazan-baslangici",
+      "name": "Ramazan Ayının Başlangıcı",
+      "category": "dini",
+      "description": "İlk oruç günü (Diyanet takvimi).",
+      "rule": { "type": "table", "dates": [ { "start": "2027-02-08" }, { "start": "2028-01-28" } ] }
+    },
+    {
+      "id": "kadir-gecesi",
+      "name": "Kadir Gecesi",
+      "category": "dini",
+      "description": "Gece, belirtilen günün akşamı başlar.",
+      "rule": { "type": "table", "dates": [ { "start": "2027-03-05" }, { "start": "2028-02-22", "estimated": true } ] }
+    },
+    {
+      "id": "ramazan-bayrami",
+      "name": "Ramazan Bayramı",
+      "category": "dini",
+      "description": "Arefe bir gün öncesidir.",
+      "rule": { "type": "table", "dates": [ { "start": "2027-03-09", "end": "2027-03-11" }, { "start": "2028-02-26", "end": "2028-02-28" } ] }
+    },
+    {
+      "id": "kurban-bayrami",
+      "name": "Kurban Bayramı",
+      "category": "dini",
+      "description": "Arefe bir gün öncesidir.",
+      "rule": { "type": "table", "dates": [ { "start": "2027-05-16", "end": "2027-05-19" }, { "start": "2028-05-05", "end": "2028-05-08" } ] }
+    },
+    {
+      "id": "hicri-yilbasi",
+      "name": "Hicri Yılbaşı",
+      "category": "dini",
+      "description": "Hicri yılın ilk günü.",
+      "rule": { "type": "table", "dates": [ { "start": "2027-06-06" }, { "start": "2028-05-25" } ] }
+    },
+    {
+      "id": "asure-gunu",
+      "name": "Aşure Günü",
+      "category": "dini",
+      "description": "Muharrem ayının 10. günü.",
+      "rule": { "type": "table", "dates": [ { "start": "2027-06-15" }, { "start": "2028-06-03" } ] }
+    },
+    {
+      "id": "mevlid-kandili",
+      "name": "Mevlid Kandili",
+      "category": "dini",
+      "description": "Kandil gecesi belirtilen günün akşamı başlar.",
+      "rule": { "type": "table", "dates": [ { "start": "2027-08-13" }, { "start": "2028-08-02", "estimated": true } ] }
+    },
+    {
+      "id": "regaip-kandili",
+      "name": "Regaip Kandili",
+      "category": "dini",
+      "description": "Üç ayların başlangıcı. Kandil gecesi belirtilen günün akşamı başlar.",
+      "rule": { "type": "table", "dates": [ { "start": "2026-12-10" }, { "start": "2027-12-02" }, { "start": "2028-11-23", "estimated": true } ] }
+    },
+    {
+      "id": "mirac-kandili",
+      "name": "Miraç Kandili",
+      "category": "dini",
+      "description": "Kandil gecesi belirtilen günün akşamı başlar.",
+      "rule": { "type": "table", "dates": [ { "start": "2027-01-04" }, { "start": "2027-12-24" }, { "start": "2028-12-13", "estimated": true } ] }
+    },
+    {
+      "id": "berat-kandili",
+      "name": "Berat Kandili",
+      "category": "dini",
+      "description": "Kandil gecesi belirtilen günün akşamı başlar.",
+      "rule": { "type": "table", "dates": [ { "start": "2027-01-22" }, { "start": "2028-01-11", "estimated": true }, { "start": "2028-12-30", "estimated": true } ] }
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+import React from 'react';
+import { StyleSheet, Switch, View } from 'react-native';
+import { useTheme } from '@/theme';
+import { AppText } from './AppText';
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+  last?: boolean;
+}
+
+/** Card içinde kullanılan açma/kapama satırı. */
+export function SwitchRow({ title, subtitle, value, onValueChange, last }: Props) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.spacing.md,
+        paddingHorizontal: t.spacing.lg,
+        paddingVertical: t.spacing.md,
+        minHeight: 56,
+        borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth,
+        borderBottomColor: t.colors.border,
+      }}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="bodyStrong" color={value ? 'text' : 'textSecondary'}>
+          {title}
+        </AppText>
+        {subtitle ? (
+          <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+            {subtitle}
+          </AppText>
+        ) : null}
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ true: t.colors.primary, false: t.colors.borderStrong }}
+        accessibilityLabel={title}
+      />
+    </View>
+  );
+}

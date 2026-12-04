@@ -86,6 +86,16 @@ export default function SettingsScreen() {
           </View>
         ))}
 
+        <View style={{ gap: t.spacing.sm }}>
+          <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+            Takvim
+          </AppText>
+          <Card padded={false} style={{ overflow: 'hidden' }}>
+            <ListRow icon="calendar" title="Önemli günler" subtitle="Günleri açın, kapatın" onPress={() => router.push('/gunler')} />
+            <ListRow icon="plus" title="Özel gün ekle" onPress={() => router.push('/gun/yeni')} last />
+          </Card>
+        </View>
+
         {__DEV__ ? (
           <View style={{ gap: t.spacing.sm }}>
             <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>

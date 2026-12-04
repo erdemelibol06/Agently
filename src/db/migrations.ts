@@ -59,6 +59,22 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS idx_album_photos_album ON album_photos(album_id);
   `,
+  // v2 — önemli gün tercihleri ve acenteye özel günler
+  `
+  CREATE TABLE IF NOT EXISTS day_prefs (
+    day_id TEXT PRIMARY KEY NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1
+  );
+
+  CREATE TABLE IF NOT EXISTS custom_days (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    date TEXT NOT NULL,
+    yearly INTEGER NOT NULL DEFAULT 1,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';
