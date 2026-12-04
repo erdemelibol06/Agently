@@ -8,7 +8,21 @@ git pull
 npm install
 npx expo start
 ```
-Yeni paketler eklendi (şablon görseli kaydetme, bildirim, paylaşım, video), bu yüzden `npm install` gerekli.
+Yeni paketler eklendi (şablon görseli kaydetme, bildirim, paylaşım, video, Fotoğraflar'a kaydetme), bu yüzden `npm install` gerekli.
+
+## Önerilen deneme sırası
+1. **Ayarlar > Şablonlar**: varsayılan şablonu seçin, logo/telefon/web görünüyor mu bakın.
+2. **Ayarlar > Hashtagler**: yerel etiketlerinizi (ilçe, şehir) yazın.
+3. **Havuz**: üretimi başlatın; bir gün için 3 alternatif + metin gelince şablon değiştirin, **Düzenle** ile metne bakın, **Bunu seç ve onayla**.
+4. **Hazır**: içerik görünmeli. Detayına girip saati 2–3 dakika sonraya alın, uygulamayı kapatın; bildirim gelip dokununca detay açılmalı. **Paylaş** → Instagram → açıklamaya Yapıştır.
+5. **Takvim**: önümüzdeki Çarşamba Sigorta Sözlüğü terimi görünmeli (Muafiyet).
+6. **Ayarlar > Kaynak güncelleme**: **İlk taramayı başlat**; her kaynakta belge sayısı çıkıyor mu? (0 ya da "Ulaşılamadı" görürseniz söyleyin.)
+7. **Stüdyo > Intro**: **3 intro üret**, birini ana yapın. **Videoya intro ekle** ile bir video seçip önizleyin, introyu Fotoğraflar'a kaydedin.
+
+## Sizden yanıt beklediğim konular
+- **"+" ile ayarlar düğmesinin üst üste gelmesi:** Bu düğmenin Expo Go'nun kendi geliştirici düğmesi olduğunu düşünüyorum (TestFlight sürümünde görünmez). Değilse bir ekran görüntüsü atın, hemen düzelteyim.
+- Sözlük açıklamaları ve kaynak adresleri canlı siteden doğrulanamadı (7. ve 8. adım notları).
+- TestFlight için Apple Developer hesabı gerekiyor; açtığınızda `TESTFLIGHT.md`'deki adımları birlikte yapabiliriz.
 
 ## 5. adım — Şablonlar
 - 4 şablon yaptım: **Alt bant** (taslaktaki gibi), **Alt kart**, **Çerçeve**, **Sade**. Varsayılan: Alt bant.
@@ -48,3 +62,10 @@ Yeni paketler eklendi (şablon görseli kaydetme, bildirim, paylaşım, video), 
 - Varsayılan slogan **"Güvenceniz yanınızda"** (yasaklı ifade içermiyor). Ayarlar > Intro'dan değiştirebilir ya da silebilirsiniz; değiştirince mevcut introlar otomatik yenileniyor.
 - **Videoya ekleme:** Expo Go'da iki videoyu telefonda tek dosyada birleştirmek teknik olarak mümkün değil (yerel bir video modülü ve App Store derlemesi gerekiyor). Bu yüzden Stüdyo > **Videoya intro ekle** ekranı: videonuzu seçiyorsunuz, intro + video sırası önizlemede oynuyor, **Introyu Fotoğraflar'a kaydet** diyorsunuz; Instagram'da Reels oluştururken önce introyu sonra videoyu seçince Instagram birleştiriyor. "Başa ve sona" seçilirse intro iki kopya kaydediliyor.
 - Varsayılan ekleme yeri **başa**. Stüdyo sekmesi artık açık: Videoya intro ekle, Intro, Şablonlar, Hashtagler.
+
+## 11. adım — TestFlight hazırlığı
+- Derleme için Apple Developer Program üyeliği (yıllık ücretli) ve ücretsiz Expo hesabı gerekiyor; ben hesap açamadığım için **derlemeyi yapmadım**, her şeyi hazır bıraktım. Adım adım Türkçe rehber: **`TESTFLIGHT.md`**.
+- Expo'nun varsayılan simgesi yerine **Agently simgesi** yaptım: lacivert zemin üzerinde beyaz "A" ve küçük altın yıldız (`assets/icon.png`). Beğenmezseniz kendi simgenizi 1024×1024 PNG olarak aynı ada koymanız yeterli.
+- Uygulama kimliği `app.agently.ios`. Apple "kullanımda" derse rehberdeki gibi değiştirilecek.
+- Kodda hiçbir yerde "Elibollar" ya da sabit acente bilgisi yok; arkadaş acenteler kendi profillerini sihirbazla giriyor, veriler yalnızca kendi telefonlarında.
+- İzin metinleri Türkçe: fotoğraf arşivi (logo, albüm, video seçimi), Fotoğraflar'a kaydetme (intro), bildirimler.

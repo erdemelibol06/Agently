@@ -17,7 +17,7 @@ React Native + Expo (SDK 58) + TypeScript, veri tabanı telefonda SQLite.
 | 8 | Kaynak güncelleme (SEDDK, TSB) ve aylık bildirim | Tamamlandı, telefonda deneme bekliyor |
 | 9 | Paylaşıma Hazır ve zamanlı bildirim | Tamamlandı, telefonda deneme bekliyor |
 | 10 | Intro bölümü ve videolara eklenmesi | Tamamlandı, telefonda deneme bekliyor |
-| 11 | TestFlight dağıtımı ve arkadaş kopyaları | Başlamadı |
+| 11 | TestFlight dağıtımı ve arkadaş kopyaları | Hazırlandı; Apple Developer hesabıyla derleme bekliyor (`TESTFLIGHT.md`) |
 
 Onaylı ekran taslakları (Ana ekran, İçerik Havuzu, Paylaşıma Hazır):
 https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
@@ -116,6 +116,12 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Fotoğraf intro: yapay zekâ yalnızca soyut arka plan üretir (`src/lib/intro.ts`, testler `tests/intro.test.ts`); logo, acente adı, slogan, telefon ve web `IntroCanvas` ile 1080×1920 basılır (`ExportProvider` intro işi). Slogan değişince introlar yeniden basılır.
 - Video intro: galeriden seçilir (Canva/CapCut ile hazırlanmış).
 - Stüdyo > Videoya intro ekle: sıralamayı (başa / sona / ikisi) önizletir, introyu Fotoğraflar'a kaydeder. Expo Go'da video birleştirme yok; birleştirme Instagram Reels'te klipleri sırayla seçerek yapılır. Tek dosya birleştirme için ileride geliştirme derlemesi + yerel modül gerekir.
+
+## TestFlight (11. adım)
+
+- `eas.json`: development / preview / production profilleri; sürüm numarası EAS'te tutulur ve her derlemede artar.
+- `app.json`: ikon ve açılış görseli Agently'nin kendi simgesi (`assets/`), izin metinleri Türkçe, `ITSAppUsesNonExemptEncryption: false`.
+- Adım adım rehber: `TESTFLIGHT.md`. Uygulamada acenteye ait sabit bilgi yoktur; her kullanıcı sihirbazla kendi profilini girer.
 
 ## Kurallar
 
