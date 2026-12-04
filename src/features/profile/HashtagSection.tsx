@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Card, SegmentedControl, TextField } from '@/components';
-import { getProfile } from '@/db/repositories';
+import { AppText, Button, Card, SegmentedControl, TextField } from '@/components';
+import { getBranches, getProfile } from '@/db/repositories';
 import { loadHashtagPrefs, saveHashtagPrefs } from '@/features/content/contentService';
-import { buildHashtags, parseTagList } from '@/lib/hashtags';
+import { buildHashtags, parseTagList, suggestLocalTags } from '@/lib/hashtags';
 import { useTheme } from '@/theme';
 import { SectionScaffold, type SectionProps } from './SectionScaffold';
 
 const MAX_OPTIONS = [
-  { value: 8, label: '8' },
+  { value: 10, label: '10' },
   { value: 12, label: '12' },
   { value: 15, label: '15' },
 ];
@@ -22,13 +22,15 @@ export function HashtagSection({ chrome }: SectionProps) {
   const [local, setLocal] = useState('');
   const [max, setMax] = useState(12);
   const [agency, setAgency] = useState('');
+  const [fromAddress, setFromAddress] = useState<string[]>([]);
 
   useEffect(() => {
     (async () => {
-      const [p, profile] = await Promise.all([loadHashtagPrefs(db), getProfile(db).catch(() => null)]);
+      const [p, profile, branches] = await Promise.all([loadHashtagPrefs(db), getProfile(db).catch(() => null), getBranches(db).catch(() => [])]);
+      setFromAddress(suggestLocalTags([profile?.address ?? '', ...branches.map((b) => b.address)]));
       setFixed(p.fixed.join(' '));
       setLocal(p.local.join(' '));
-      setMax(p.max);
+      setMax(MAX_OPTIONS.some((o) => o.value === p.max) ? p.max : 12);
       setAgency(profile?.title ?? '');
       setReady(true);
     })();
@@ -43,8 +45,9 @@ export function HashtagSection({ chrome }: SectionProps) {
         dayTags: ['DepremHaftası', 'DepremeHazırlık'],
         agencyName: agency || undefined,
         prefs: { fixed: parseTagList(fixed), local: parseTagList(local), max },
+        addressLocal: fromAddress,
       }),
-    [fixed, local, max, agency],
+    [fixed, local, max, agency, fromAddress],
   );
 
   if (!ready) return null;
@@ -75,8 +78,15 @@ export function HashtagSection({ chrome }: SectionProps) {
         placeholder="ör. Ankara, Sincan, Etimesgut"
         autoCapitalize="words"
         autoCorrect={false}
-        hint="Şehir, ilçe ya da semt. Bölgedeki takipçilere ulaşmayı kolaylaştırır."
+        hint={
+          fromAddress.length > 0 && !local.trim()
+            ? `Boş bırakırsanız adresinizden çıkarılanlar kullanılır: ${fromAddress.join(', ')}.`
+            : 'Şehir, ilçe ya da semt. Her paylaşıma eklenir; bölgedeki takipçilere ulaşmayı kolaylaştırır.'
+        }
       />
+      {fromAddress.length > 0 && !local.trim() ? (
+        <Button title="Adresten doldur" variant="secondary" size="small" onPress={() => setLocal(fromAddress.join(', '))} style={{ alignSelf: 'flex-start' }} />
+      ) : null}
       <View style={{ gap: t.spacing.sm }}>
         <AppText variant="label">En fazla etiket sayısı</AppText>
         <SegmentedControl options={MAX_OPTIONS} value={max} onChange={setMax} accessibilityLabel="En fazla etiket sayısı" />
@@ -89,7 +99,7 @@ export function HashtagSection({ chrome }: SectionProps) {
           {preview.join(' ')}
         </AppText>
         <AppText variant="caption" color="textSecondary">
-          Anma, milli ve dini günlerde sigorta ürünü etiketleri (Kasko, DASK…) kullanılmaz.
+          Toplam 10–15 etiket hedeflenir. Anma, milli ve dini günlerde sigorta ürünü etiketleri (Kasko, DASK…) kullanılmaz. Gündem etiketleri (hava, mevsim, tatil…) paylaşımdan bir gün önce Hazır bölümünde eklenir.
         </AppText>
       </Card>
     </SectionScaffold>

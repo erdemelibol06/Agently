@@ -83,6 +83,10 @@ export interface Post {
   status: PostStatus;
   notificationId: string | null;
   sharedAt: string | null;
+  /** Hikâye (9:16) çıktısı; eski içeriklerde yok. */
+  storyFile: string | null;
+  /** Paylaşımdan bir gün önce eklenen gündem etiketleri. */
+  agendaTags: string;
 }
 
 interface PostRow {
@@ -98,6 +102,8 @@ interface PostRow {
   status: PostStatus;
   notification_id: string | null;
   shared_at: string | null;
+  story_file: string | null;
+  agenda_tags: string | null;
 }
 
 const toPost = (r: PostRow): Post => ({
@@ -113,6 +119,8 @@ const toPost = (r: PostRow): Post => ({
   status: r.status,
   notificationId: r.notification_id,
   sharedAt: r.shared_at,
+  storyFile: r.story_file ?? null,
+  agendaTags: r.agenda_tags ?? '',
 });
 
 export async function getPosts(db: SQLiteDatabase): Promise<Post[]> {
@@ -124,9 +132,9 @@ export async function getPost(db: SQLiteDatabase, id: number): Promise<Post | nu
   return r ? toPost(r) : null;
 }
 
-export async function addPost(db: SQLiteDatabase, p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt'>): Promise<number> {
+export async function addPost(db: SQLiteDatabase, p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags'>): Promise<number> {
   const r = await db.runAsync(
-    'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at, story_file) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     p.dayId,
     p.occStart,
     p.occEnd,
@@ -135,11 +143,12 @@ export async function addPost(db: SQLiteDatabase, p: Omit<Post, 'id' | 'status' 
     p.body,
     p.hashtags,
     p.scheduledAt,
+    p.storyFile,
   );
   return r.lastInsertRowId;
 }
 
-export async function updatePost(db: SQLiteDatabase, id: number, patch: Partial<Pick<Post, 'body' | 'hashtags' | 'scheduledAt' | 'status' | 'notificationId' | 'sharedAt'>>): Promise<void> {
+export async function updatePost(db: SQLiteDatabase, id: number, patch: Partial<Pick<Post, 'body' | 'hashtags' | 'scheduledAt' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'storyFile'>>): Promise<void> {
   const cols: Record<string, string> = {
     body: 'body',
     hashtags: 'hashtags',
@@ -147,6 +156,8 @@ export async function updatePost(db: SQLiteDatabase, id: number, patch: Partial<
     status: 'status',
     notificationId: 'notification_id',
     sharedAt: 'shared_at',
+    agendaTags: 'agenda_tags',
+    storyFile: 'story_file',
   };
   const keys = Object.keys(patch) as (keyof typeof patch)[];
   if (keys.length === 0) return;

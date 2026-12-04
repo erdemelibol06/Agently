@@ -3,6 +3,7 @@ import { StyleSheet, View, type HostInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { importFile } from '@/lib/media';
 import { PostCanvas, type Brand } from './PostCanvas';
+import { StoryCanvas } from './StoryCanvas';
 import { IntroCanvas } from '@/features/intro/IntroCanvas';
 import type { IntroLayout } from '@/lib/intro';
 import type { Headline, TemplateId, TemplatePrefs } from '@/lib/templates/templates';
@@ -18,6 +19,8 @@ export interface ExportJob {
   prefs: TemplatePrefs;
   brand: Brand;
   headline: Headline;
+  /** "story": 1080×1920 hikâye çıktısı. */
+  format?: 'post' | 'story';
 }
 
 /** 9:16 intro kartı (1080×1920). */
@@ -71,8 +74,9 @@ export function ExportProvider({ children }: { children: React.ReactNode }) {
       done = true;
       try {
         const intro = isIntro(running.job);
-        const uri = await captureRef(ref, { format: 'jpg', quality: 0.92, width: 1080, height: intro ? 1920 : 1350, result: 'tmpfile' });
-        running.resolve(await importFile(uri, intro ? 'intro' : 'post'));
+        const story = !intro && (running.job as ExportJob).format === 'story';
+        const uri = await captureRef(ref, { format: 'jpg', quality: 0.92, width: 1080, height: intro || story ? 1920 : 1350, result: 'tmpfile' });
+        running.resolve(await importFile(uri, intro ? 'intro' : story ? 'story' : 'post'));
       } catch (e) {
         running.reject(e);
       } finally {
@@ -92,6 +96,8 @@ export function ExportProvider({ children }: { children: React.ReactNode }) {
           <View ref={ref} collapsable={false} pointerEvents="none" style={styles.hidden}>
             {isIntro(running.job) ? (
               <IntroCanvas width={CANVAS_W} {...running.job} onImageLoad={() => setLoaded(true)} />
+            ) : running.job.format === 'story' ? (
+              <StoryCanvas width={CANVAS_W} {...running.job} onImageLoad={() => setLoaded(true)} />
             ) : (
               <PostCanvas width={CANVAS_W} {...running.job} onImageLoad={() => setLoaded(true)} />
             )}

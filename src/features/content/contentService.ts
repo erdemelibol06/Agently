@@ -2,14 +2,14 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { addPost, deletePoolText, getPost, getPoolText, savePoolText, type PoolText } from '@/db/contentRepository';
 import { scheduleReminder } from '@/features/ready/postService';
 import { removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolRepository';
-import { getProfile, getSetting, setSetting } from '@/db/repositories';
+import { getBranches, getProfile, getSetting, setSetting } from '@/db/repositories';
 import { generateText } from '@/features/ai/aiService';
 import { dayContextOf } from '@/features/ai/samples';
 import { findTerm, isGlossaryDay } from '@/features/calendar/occurrences';
 import { GLOSSARY_PREFIX, glossaryPostText } from '@/lib/glossary';
 import { buildPostTextRequest, cleanPostText, findBannedPhrases, type DayContext } from '@/lib/ai/prompts';
 import type { Occurrence } from '@/lib/calendar/engine';
-import { buildHashtags, parseHashtagPrefs, type HashtagPrefs } from '@/lib/hashtags';
+import { buildHashtags, parseHashtagPrefs, suggestLocalTags, type HashtagPrefs } from '@/lib/hashtags';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { defaultScheduleFor } from '@/lib/schedule';
 import { defaultHeadline, isTemplateId, type Headline } from '@/lib/templates/templates';
@@ -32,7 +32,7 @@ async function contextFor(db: SQLiteDatabase, o: Occurrence): Promise<DayContext
 }
 
 export async function hashtagsFor(db: SQLiteDatabase, o: Occurrence): Promise<string> {
-  const [prefs, profile] = await Promise.all([loadHashtagPrefs(db), getProfile(db).catch(() => null)]);
+  const [prefs, profile, branches] = await Promise.all([loadHashtagPrefs(db), getProfile(db).catch(() => null), getBranches(db).catch(() => [])]);
   return buildHashtags({
     dayName: o.name,
     category: o.category,
@@ -41,6 +41,7 @@ export async function hashtagsFor(db: SQLiteDatabase, o: Occurrence): Promise<st
     dayTags: o.tags,
     agencyName: profile?.title || undefined,
     prefs,
+    addressLocal: suggestLocalTags([profile?.address ?? '', ...branches.map((b) => b.address)]),
   }).join(' ');
 }
 
@@ -145,6 +146,14 @@ export async function approve(
     return { ok: false, message: `Görsel kaydedilemedi: ${e instanceof Error ? e.message : String(e)}` };
   }
 
+  // Hikâye (9:16) sürümü: hikâye şablonuyla; üretilemezse gönderi yine onaylanır.
+  let storyFile: string | null = null;
+  try {
+    storyFile = await exporter({ imageUri: mediaUri(item.fileName), template: prefs.storyId, prefs, brand, headline: headlineOf(o, text), format: 'story' });
+  } catch {
+    storyFile = null;
+  }
+
   const postId = await addPost(db, {
     dayId: o.dayId,
     occStart: o.start,
@@ -154,6 +163,7 @@ export async function approve(
     body: text?.body ?? '',
     hashtags: text?.hashtags ?? (await hashtagsFor(db, o)),
     scheduledAt: defaultScheduleFor(o.start),
+    storyFile,
   });
 
   const created = await getPost(db, postId);

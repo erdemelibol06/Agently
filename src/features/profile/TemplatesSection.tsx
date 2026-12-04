@@ -5,6 +5,7 @@ import { AppText, Card, SwitchRow } from '@/components';
 import { getAllPoolItems } from '@/db/poolRepository';
 import { sampleDay } from '@/features/ai/samples';
 import { PostCanvas, type Brand } from '@/features/templates/PostCanvas';
+import { StoryCanvas } from '@/features/templates/StoryCanvas';
 import { loadBrand, loadTemplatePrefs, saveTemplatePrefs } from '@/features/templates/useBrand';
 import { mediaUri } from '@/lib/media';
 import { TEMPLATES, type Headline, type TemplatePrefs } from '@/lib/templates/templates';
@@ -78,6 +79,45 @@ export function TemplatesSection({ chrome }: SectionProps) {
               </Pressable>
             );
           })}
+        </View>
+      </View>
+
+      <View style={{ gap: t.spacing.sm }}>
+        <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+          Hikâye (9:16) şablonu
+        </AppText>
+        <View style={{ flexDirection: 'row', gap: t.spacing.md, alignItems: 'flex-start' }}>
+          <View style={{ borderRadius: t.radius.md, overflow: 'hidden' }}>
+            <StoryCanvas width={mini * 0.8} imageUri={sample} template={prefs.storyId} prefs={prefs} brand={brand} headline={headline} />
+          </View>
+          <View style={{ flex: 1, gap: t.spacing.sm }}>
+            {TEMPLATES.map((tp) => {
+              const on = tp.id === prefs.storyId;
+              return (
+                <Pressable
+                  key={tp.id}
+                  onPress={() => set({ storyId: tp.id })}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  style={{
+                    paddingVertical: t.spacing.sm,
+                    paddingHorizontal: t.spacing.md,
+                    borderRadius: t.radius.md,
+                    borderWidth: on ? 2 : 1,
+                    borderColor: on ? t.colors.primary : t.colors.border,
+                    backgroundColor: on ? t.colors.infoSoft : t.colors.surface,
+                  }}
+                >
+                  <AppText variant="label" color={on ? 'primary' : 'text'}>
+                    {tp.name}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+            <AppText variant="caption" color="textSecondary">
+              Onaylanan her içeriğin bir de hikâye sürümü hazırlanır; Hazır bölümünden hikâye olarak paylaşabilirsiniz.
+            </AppText>
+          </View>
         </View>
       </View>
 

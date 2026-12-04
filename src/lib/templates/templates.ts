@@ -20,6 +20,8 @@ export const TEMPLATES: TemplateDef[] = [
 
 export interface TemplatePrefs {
   defaultId: TemplateId;
+  /** Hikâye (9:16) çıktısında ortadaki gönderinin şablonu. */
+  storyId: TemplateId;
   showLogo: boolean;
   showPhone: boolean;
   showWebsite: boolean;
@@ -28,6 +30,7 @@ export interface TemplatePrefs {
 
 export const DEFAULT_TEMPLATE_PREFS: TemplatePrefs = {
   defaultId: 'bant',
+  storyId: 'kart',
   showLogo: true,
   showPhone: true,
   showWebsite: true,
@@ -43,6 +46,7 @@ export function parseTemplatePrefs(json: string | null): TemplatePrefs {
     const j = json ? JSON.parse(json) : {};
     return {
       defaultId: isTemplateId(j.defaultId) ? j.defaultId : DEFAULT_TEMPLATE_PREFS.defaultId,
+      storyId: isTemplateId(j.storyId) ? j.storyId : DEFAULT_TEMPLATE_PREFS.storyId,
       showLogo: typeof j.showLogo === 'boolean' ? j.showLogo : true,
       showPhone: typeof j.showPhone === 'boolean' ? j.showPhone : true,
       showWebsite: typeof j.showWebsite === 'boolean' ? j.showWebsite : true,

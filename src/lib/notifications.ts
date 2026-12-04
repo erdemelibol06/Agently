@@ -55,6 +55,26 @@ export async function schedulePostReminder(post: { id: number; name: string; at:
 
 export async function cancelPostReminder(id: number): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(postId(id)).catch(() => {});
+  await Notifications.cancelScheduledNotificationAsync(agendaId(id)).catch(() => {});
+}
+
+const agendaId = (id: number) => `gundem-${id}`;
+
+/** Paylaşımdan bir gün önce: gündem etiketlerini ekleme hatırlatması (plan: "bir gün önce eklenir ve onaya düşer"). */
+export async function scheduleAgendaReminder(post: { id: number; name: string; at: Date }): Promise<void> {
+  await Notifications.cancelScheduledNotificationAsync(agendaId(post.id)).catch(() => {});
+  const at = new Date(post.at.getTime() - 24 * 3600_000);
+  if (at.getTime() <= Date.now() + 60_000) return;
+  if (!(await ensureNotificationPermission())) return;
+  await Notifications.scheduleNotificationAsync({
+    identifier: agendaId(post.id),
+    content: {
+      title: 'Yarın paylaşım var',
+      body: `${post.name}: gündem etiketlerini ekleyip onaylayın.`,
+      data: { url: `/hazir/${post.id}` },
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
+  });
 }
 
 export { Notifications };

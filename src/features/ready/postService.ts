@@ -3,14 +3,12 @@ import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import { deletePost, getPost, getPosts, updatePost, type Post } from '@/db/contentRepository';
 import { setPoolDayStatus } from '@/db/poolRepository';
-import { cancelPostReminder, schedulePostReminder } from '@/lib/notifications';
+import { captionOf } from '@/lib/caption';
+import { cancelPostReminder, scheduleAgendaReminder, schedulePostReminder } from '@/lib/notifications';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { fromLocalStamp, toLocalStamp } from '@/lib/schedule';
 
-/** Instagram'a yapıştırılacak metin: açıklama + boş satır + hashtagler. */
-export function captionOf(p: Pick<Post, 'body' | 'hashtags'>): string {
-  return [p.body.trim(), p.hashtags.trim()].filter(Boolean).join('\n\n');
-}
+export { captionOf };
 
 export async function copyCaption(p: Post): Promise<void> {
   await Clipboard.setStringAsync(captionOf(p));
@@ -20,10 +18,11 @@ export async function copyCaption(p: Post): Promise<void> {
  * Paylaş: metin panoya kopyalanır, ardından görselle iPhone paylaşım menüsü açılır
  * (Instagram dışarıdan açıklama kabul etmediği için metin yapıştırılır).
  */
-export async function sharePost(p: Post): Promise<'shared' | 'unavailable'> {
+export async function sharePost(p: Post, format: 'post' | 'story' = 'post'): Promise<'shared' | 'unavailable'> {
   await copyCaption(p);
   if (!(await Sharing.isAvailableAsync())) return 'unavailable';
-  await Sharing.shareAsync(mediaUri(p.fileName), { mimeType: 'image/jpeg', UTI: 'public.jpeg', dialogTitle: p.name });
+  const file = format === 'story' && p.storyFile ? p.storyFile : p.fileName;
+  await Sharing.shareAsync(mediaUri(file), { mimeType: 'image/jpeg', UTI: 'public.jpeg', dialogTitle: p.name });
   return 'shared';
 }
 
@@ -32,7 +31,9 @@ export async function scheduleReminder(db: SQLiteDatabase, p: Post): Promise<voi
     await cancelPostReminder(p.id);
     return;
   }
-  const id = await schedulePostReminder({ id: p.id, name: p.name, at: fromLocalStamp(p.scheduledAt) });
+  const at = fromLocalStamp(p.scheduledAt);
+  const id = await schedulePostReminder({ id: p.id, name: p.name, at });
+  if (!p.agendaTags.trim()) await scheduleAgendaReminder({ id: p.id, name: p.name, at }).catch(() => {});
   await updatePost(db, p.id, { notificationId: id });
 }
 
@@ -62,5 +63,13 @@ export async function removePost(db: SQLiteDatabase, id: number): Promise<void> 
   if (!p) return;
   await cancelPostReminder(id);
   deleteMedia(p.fileName);
+  deleteMedia(p.storyFile);
   await setPoolDayStatus(db, { dayId: p.dayId, occStart: p.occStart, occEnd: p.occEnd, status: 'pending' });
+}
+
+/** Gündem etiketlerini kaydeder; eklendiyse "bir gün önce" hatırlatması kaldırılır. */
+export async function saveAgendaTags(db: SQLiteDatabase, id: number, tags: string): Promise<void> {
+  await updatePost(db, id, { agendaTags: tags });
+  const p = await getPost(db, id);
+  if (p) await scheduleReminder(db, p);
 }

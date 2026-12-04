@@ -64,3 +64,39 @@ describe('hashtag', () => {
     assert.deepEqual(parseHashtagPrefs('{"local":["Ankara",3]}').local, ['Ankara']);
   });
 });
+
+import { mergeTags, suggestLocalTags, MAX_TOTAL_TAGS, MIN_TAGS } from '../src/lib/hashtags';
+import { captionOf } from '../src/lib/caption';
+
+describe('konum, sınırlar ve gündem', () => {
+  it('adresten mahalle, ilçe ve il çıkarılır', () => {
+    assert.deepEqual(suggestLocalTags(['Yenikent Mah. Atatürk Cad. No:5 Sincan/Ankara', 'Etimesgut / ANKARA']), ['Yenikent', 'Sincan', 'Ankara', 'Etimesgut']);
+    assert.deepEqual(suggestLocalTags(['', 'Merkez']), []);
+  });
+
+  it('ayarlarda konum yoksa adresten gelenler kullanılır, en az 10 etiket olur', () => {
+    const tags = buildHashtags({ dayName: 'Dünya Sağlık Günü', category: 'sigorta', prefs: { fixed: [], local: [], max: 15 }, addressLocal: ['Sincan', 'Ankara'] });
+    assert.ok(tags.includes('#Sincan') && tags.includes('#Ankara'));
+    assert.ok(tags.length >= MIN_TAGS && tags.length <= MAX_TOTAL_TAGS, String(tags.length));
+    assert.ok(tags.indexOf('#Sincan') < tags.indexOf('#Sigorta'), 'konum etiketleri ürün etiketlerinden önce');
+  });
+
+  it('anma günlerinde dolgu etiketi eklenmez', () => {
+    const tags = buildHashtags({ dayName: '10 Kasım', category: 'milli', solemn: true, prefs: { fixed: [], local: ['Ankara'], max: 15 } });
+    assert.ok(!tags.includes('#SigortaAcentesi'));
+  });
+
+  it('gündem etiketleri korunur, toplam 15 geçmez', () => {
+    const base = Array.from({ length: 14 }, (_, i) => `#Etiket${i}`).join(' ');
+    const merged = mergeTags(base, '#MilliMaç #Yağmur #Etiket1').split(' ');
+    assert.equal(merged.length, MAX_TOTAL_TAGS);
+    assert.ok(merged.includes('#MilliMaç') && merged.includes('#Yağmur'));
+    assert.equal(merged.filter((t) => t === '#Etiket1').length, 1);
+  });
+
+  it('paylaşım metni: açıklama, boş satır, etiketler', () => {
+    assert.equal(captionOf({ body: ' Merhaba ', hashtags: '#A #B' }), 'Merhaba\n\n#A #B');
+    assert.equal(captionOf({ body: 'Merhaba', hashtags: '#Ankara', agendaTags: '#Kar' }), 'Merhaba\n\n#Ankara #Kar');
+    assert.equal(captionOf({ body: '', hashtags: '' }), '');
+  });
+});
