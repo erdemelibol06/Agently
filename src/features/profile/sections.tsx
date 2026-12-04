@@ -1,6 +1,7 @@
 import React from 'react';
 import type { IconName } from '@/components';
 import { AiSection } from './AiSection';
+import { TemplatesSection } from './TemplatesSection';
 import { AlbumsSection } from './AlbumsSection';
 import { BranchesSection } from './BranchesSection';
 import { BrandSection } from './BrandSection';
@@ -29,22 +30,7 @@ export const SECTIONS: SectionDef[] = [
   { id: 'marka', group: 'Profil', title: 'Kurumsal kimlik', icon: 'palette', available: true, render: (c) => <BrandSection chrome={c} /> },
   { id: 'albumler', group: 'Profil', title: 'Fotoğraf albümleri', icon: 'folder', available: true, render: (c) => <AlbumsSection chrome={c} /> },
   { id: 'yapay-zeka', group: 'Yapay zekâ', title: 'Yapay zekâ modelleri', icon: 'key', available: true, render: (c) => <AiSection chrome={c} /> },
-  {
-    id: 'sablonlar',
-    group: 'Şablonlar',
-    title: 'Şablonlar',
-    icon: 'studio',
-    available: false,
-    render: (c) => (
-      <ComingSoonSection
-        chrome={c}
-        title="Şablonlar"
-        subtitle="Logo ve iletişim bilgilerinin görsellerdeki yeri."
-        icon="studio"
-        message="Kare gönderi, hikâye ve Reels şablonları ilerleyen bir adımda burada açılacak. Şimdilik devam edebilirsiniz."
-      />
-    ),
-  },
+  { id: 'sablonlar', group: 'Şablonlar', title: 'Şablonlar', icon: 'studio', available: true, render: (c) => <TemplatesSection chrome={c} /> },
   {
     id: 'intro',
     group: 'Intro',

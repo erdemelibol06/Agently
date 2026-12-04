@@ -21,6 +21,8 @@ export interface PoolItem {
   author: string | null;
   sourceUrl: string | null;
   selected: boolean;
+  /** Bu görsel için seçilen şablon; null ise varsayılan. */
+  template: string | null;
 }
 
 export interface PoolDay {
@@ -42,6 +44,7 @@ interface ItemRow {
   author: string | null;
   source_url: string | null;
   selected: number;
+  template: string | null;
 }
 
 const toItem = (r: ItemRow): PoolItem => ({
@@ -56,6 +59,7 @@ const toItem = (r: ItemRow): PoolItem => ({
   author: r.author,
   sourceUrl: r.source_url,
   selected: r.selected === 1,
+  template: r.template,
 });
 
 export const poolKey = (dayId: string, occStart: string) => `${dayId}@${occStart}`;
@@ -70,7 +74,7 @@ export async function getPoolItems(db: SQLiteDatabase, dayId: string, occStart: 
   return rows.map(toItem);
 }
 
-export async function addPoolItem(db: SQLiteDatabase, item: Omit<PoolItem, 'id' | 'selected'>): Promise<number> {
+export async function addPoolItem(db: SQLiteDatabase, item: Omit<PoolItem, 'id' | 'selected' | 'template'>): Promise<number> {
   const r = await db.runAsync(
     'INSERT INTO pool_items (day_id, occ_start, file_name, source, provider_id, provider_name, style, author, source_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     item.dayId,
@@ -104,6 +108,10 @@ export async function setSelected(db: SQLiteDatabase, id: number, value: boolean
     await db.runAsync('UPDATE pool_items SET selected = 0 WHERE day_id = ? AND occ_start = ?', row.day_id, row.occ_start);
     if (value) await db.runAsync('UPDATE pool_items SET selected = 1 WHERE id = ?', id);
   });
+}
+
+export async function setItemTemplate(db: SQLiteDatabase, id: number, template: string | null): Promise<void> {
+  await db.runAsync('UPDATE pool_items SET template = ? WHERE id = ?', template, id);
 }
 
 export async function getRejectedUrls(db: SQLiteDatabase): Promise<string[]> {

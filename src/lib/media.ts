@@ -94,6 +94,13 @@ export async function downloadImage(url: string, prefix: string, headers?: Recor
   return result.name;
 }
 
+/** Geçici bir dosyayı (ör. ekran yakalama) medya klasörüne kopyalar; dosya adını döndürür. */
+export async function importFile(uri: string, prefix: string, ext = 'jpg'): Promise<string> {
+  const name = `${prefix}-${uniqueId()}.${ext}`;
+  await new File(uri).copy(new File(mediaDirectory(), name));
+  return name;
+}
+
 export function deleteMedia(fileName: string | null | undefined): void {
   if (!fileName) return;
   try {

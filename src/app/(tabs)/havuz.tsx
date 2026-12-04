@@ -4,10 +4,13 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, EmptyState, IconButton, Screen } from '@/components';
-import { removePoolItem, setPoolDayStatus, setSelected } from '@/db/poolRepository';
+import { removePoolItem, setItemTemplate, setPoolDayStatus, setSelected } from '@/db/poolRepository';
 import { usePoolEngine, usePoolState } from '@/features/pool/PoolContext';
 import { chipLabel, itemSourceLabel } from '@/features/pool/labels';
 import { usePoolData, type PoolEntry } from '@/features/pool/usePoolData';
+import { PostCanvas } from '@/features/templates/PostCanvas';
+import { useBrand } from '@/features/templates/useBrand';
+import { defaultHeadline, isTemplateId, TEMPLATES } from '@/lib/templates/templates';
 import { formatRange, monthShort, parseIso } from '@/lib/calendar/engine';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { useTheme } from '@/theme';
@@ -21,6 +24,7 @@ export default function PoolScreen() {
   const params = useLocalSearchParams<{ key?: string }>();
   const { entries } = usePoolData();
   const { width } = useWindowDimensions();
+  const { brand, prefs } = useBrand();
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
   const carousel = useRef<ScrollViewInstance>(null);
@@ -52,6 +56,14 @@ export default function PoolScreen() {
   const gap = 12;
   const side = (width - cardW) / 2;
   const item = active?.items[index];
+  const headline = active ? defaultHeadline(active.occurrence) : { title: '', subtitle: '' };
+  const templateOf = (tpl: string | null) => (isTemplateId(tpl) ? tpl : (prefs?.defaultId ?? 'bant'));
+
+  const changeTemplate = async (id: string) => {
+    if (!item) return;
+    await setItemTemplate(db, item.id, id === prefs?.defaultId ? null : id);
+    engine.touch();
+  };
 
   const remove = () => {
     if (!item) return;
@@ -207,7 +219,18 @@ export default function PoolScreen() {
                       opacity: i === index ? 1 : 0.6,
                     }}
                   >
-                    <Image source={{ uri: mediaUri(it.fileName) }} style={{ flex: 1 }} contentFit="cover" transition={200} />
+                    {brand && prefs ? (
+                      <PostCanvas
+                        width={cardW - (i === index ? 6 : 0)}
+                        imageUri={mediaUri(it.fileName)}
+                        template={templateOf(it.template)}
+                        prefs={prefs}
+                        brand={brand}
+                        headline={headline}
+                      />
+                    ) : (
+                      <Image source={{ uri: mediaUri(it.fileName) }} style={{ flex: 1 }} contentFit="cover" transition={200} />
+                    )}
                     {it.selected ? (
                       <View style={{ position: 'absolute', top: 10, left: 10 }}>
                         <Badge label="Seçildi" tone="success" />
@@ -256,12 +279,41 @@ export default function PoolScreen() {
                   {itemSourceLabel(item)}
                 </AppText>
               ) : null}
+              {item && prefs ? (
+                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.spacing.xs, flexWrap: 'wrap' }}>
+                  {TEMPLATES.map((tp) => {
+                    const on = templateOf(item.template) === tp.id;
+                    return (
+                      <Pressable
+                        key={tp.id}
+                        onPress={() => changeTemplate(tp.id)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: on }}
+                        accessibilityLabel={`Şablon: ${tp.name}`}
+                        style={{
+                          height: 30,
+                          paddingHorizontal: 12,
+                          borderRadius: 15,
+                          justifyContent: 'center',
+                          backgroundColor: on ? t.colors.infoSoft : 'transparent',
+                          borderWidth: 1,
+                          borderColor: on ? t.colors.primary : t.colors.border,
+                        }}
+                      >
+                        <AppText variant="caption" color={on ? 'primary' : 'textSecondary'}>
+                          {tp.name}
+                        </AppText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
             </View>
           )}
 
           <Card style={{ gap: t.spacing.sm }}>
             <AppText variant="callout" color="textSecondary">
-              Paylaşım metni ve hashtagler 6. adımda burada görünecek. Logo, telefon ve yazılar 5. adımda şablonla görselin üstüne basılacak.
+              Paylaşım metni ve hashtagler 6. adımda burada görünecek.
             </AppText>
           </Card>
 

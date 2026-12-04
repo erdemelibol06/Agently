@@ -11,7 +11,8 @@ React Native + Expo (SDK 58) + TypeScript, veri tabanı telefonda SQLite.
 | 2 | Önemli gün takvimi, Yaklaşan Paylaşımlar | Tamamlandı, telefonda onaylandı |
 | 3 | Yapay zekâ model yöneticisi | Tamamlandı, telefonda onaylandı |
 | 4 | Görsel üretimi, İçerik Havuzu, 3 alternatif, Yenile | Tamamlandı, telefonda deneme bekliyor |
-| 5–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
+| 5 | Şablonlar ve görsellere uygulanması | Tamamlandı, telefonda deneme bekliyor |
+| 6–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
 
 Onaylı ekran taslakları (Ana ekran, İçerik Havuzu, Paylaşıma Hazır):
 https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
@@ -63,6 +64,14 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Tarihi geçen ve seçilmemiş görseller otomatik silinir.
 - Kuyruk mantığı `src/lib/pool/plan.ts` (testler `tests/pool.test.ts`), çalıştırıcı `src/features/pool/engine.ts`.
 - "Dışarıdan görsel ekle" (`disaridan-gorsel`): hazır istem kopyalanır, ChatGPT/Gemini/Copilot açılır, galeriden seçilen görsel 4:5 kırpılıp eklenir.
+
+## Şablonlar (5. adım)
+
+- 4 şablon (`src/lib/templates/templates.ts`): Alt bant, Alt kart, Çerçeve, Sade. Varsayılan şablon ve görünecek öğeler (logo, telefon, web, başlık) Ayarlar > Şablonlar'da; Havuz'da her görsel için ayrı şablon seçilebilir (`pool_items.template`, veri tabanı v5).
+- Çizim: `src/features/templates/PostCanvas.tsx`. Renkler profildeki kurumsal renklerden, yazı stili profildeki yazı stilinden gelir; zemine göre okunaklı yazı rengi otomatik seçilir.
+- Başlık = gün adı + tebrik cümlesi (`ozelGunler.json` → `greeting`). Anma günlerinde "Saygıyla anıyoruz"; farkındalık günlerinde (kanser, deprem haftası…) tebrik yok.
+- Dışa aktarım: `ExportProvider` şablonlu görseli ekranların arkasında görünmeden çizip 1080×1350 JPEG olarak kaydeder (react-native-view-shot). 6. adımdaki onayda kullanılır.
+- Şimdilik yalnızca 4:5 gönderi biçimi var; hikâye (9:16) gerekirse sonra eklenebilir.
 
 ## Kurallar
 

@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DATABASE_NAME, migrateDatabase } from '@/db/migrations';
 import { PoolProvider } from '@/features/pool/PoolContext';
 import { SetupProvider, useSetup } from '@/features/setup/SetupContext';
+import { ExportProvider } from '@/features/templates/ExportProvider';
 import { ThemeProvider, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -65,7 +66,9 @@ export default function RootLayout() {
         <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
           <SetupProvider>
             <PoolProvider>
-              <RootNavigator />
+              <ExportProvider>
+                <RootNavigator />
+              </ExportProvider>
             </PoolProvider>
           </SetupProvider>
         </SQLiteProvider>

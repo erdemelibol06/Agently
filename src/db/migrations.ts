@@ -119,6 +119,10 @@ const MIGRATIONS: string[] = [
     source_url TEXT PRIMARY KEY
   );
   `,
+  // v5 — görsel bazında şablon seçimi (boşsa varsayılan şablon)
+  `
+  ALTER TABLE pool_items ADD COLUMN template TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

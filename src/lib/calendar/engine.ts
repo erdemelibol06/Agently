@@ -37,6 +37,8 @@ export interface DayDefinition {
   tone?: 'solemn';
   /** Görsel için elle yazılmış İngilizce sahne ve stok arama kelimeleri. */
   visual?: DayVisual;
+  /** Görselde başlığın altındaki kısa tebrik/anma cümlesi. */
+  greeting?: string;
   rule: DayRule;
 }
 
@@ -52,6 +54,7 @@ export interface Occurrence {
   description?: string;
   tone?: 'solemn';
   visual?: DayVisual;
+  greeting?: string;
   start: IsoDate;
   end: IsoDate;
   /** Tarih resmî kaynakla doğrulanmadı, tahmini. */
@@ -206,6 +209,7 @@ export function upcomingOccurrences(defs: readonly DayDefinition[], opts: Upcomi
           description: def.description,
           tone: def.tone,
           visual: def.visual,
+          greeting: def.greeting,
           start: span.start,
           end: span.end,
           estimated: span.estimated,
