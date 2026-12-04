@@ -74,14 +74,19 @@ export default function PoolScreen() {
 
   const remove = () => {
     if (!item) return;
-    Alert.alert('Görsel kaldırılsın mı?', 'Bu görsel havuzdan silinir ve bir daha gösterilmez.', [
+    Alert.alert('Görsel kaldırılsın mı?', 'Bu görsel silinir ve bir daha gösterilmez. Yerine mümkünse başka bir modelle yeni bir görsel üretilir.', [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Kaldır',
         style: 'destructive',
         onPress: async () => {
           deleteMedia(await removePoolItem(db, item.id));
-          engine.touch();
+          if (active) {
+            const o = active.occurrence;
+            await setPoolDayStatus(db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'pending', avoidProvider: item.providerId });
+            engine.touch();
+            engine.start(active.key);
+          } else engine.touch();
         },
       },
     ]);

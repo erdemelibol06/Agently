@@ -30,6 +30,8 @@ export interface PoolDay {
   occStart: string;
   occEnd: string;
   status: PoolDayStatus;
+  /** Kaldırılan görseli üreten sağlayıcı; yerine üretilecek görselde sıranın sonuna alınır. */
+  avoidProvider?: string | null;
 }
 
 interface ItemRow {
@@ -120,18 +122,19 @@ export async function getRejectedUrls(db: SQLiteDatabase): Promise<string[]> {
 }
 
 export async function getPoolDays(db: SQLiteDatabase): Promise<PoolDay[]> {
-  const rows = await db.getAllAsync<{ day_id: string; occ_start: string; occ_end: string; status: PoolDayStatus }>('SELECT * FROM pool_days');
-  return rows.map((r) => ({ dayId: r.day_id, occStart: r.occ_start, occEnd: r.occ_end, status: r.status }));
+  const rows = await db.getAllAsync<{ day_id: string; occ_start: string; occ_end: string; status: PoolDayStatus; avoid_provider: string | null }>('SELECT * FROM pool_days');
+  return rows.map((r) => ({ dayId: r.day_id, occStart: r.occ_start, occEnd: r.occ_end, status: r.status, avoidProvider: r.avoid_provider }));
 }
 
 export async function setPoolDayStatus(db: SQLiteDatabase, day: PoolDay): Promise<void> {
   await db.runAsync(
-    `INSERT INTO pool_days (day_id, occ_start, occ_end, status, updated_at) VALUES (?, ?, ?, ?, datetime('now'))
-     ON CONFLICT(day_id, occ_start) DO UPDATE SET status = excluded.status, occ_end = excluded.occ_end, updated_at = excluded.updated_at`,
+    `INSERT INTO pool_days (day_id, occ_start, occ_end, status, avoid_provider, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(day_id, occ_start) DO UPDATE SET status = excluded.status, occ_end = excluded.occ_end, avoid_provider = excluded.avoid_provider, updated_at = excluded.updated_at`,
     day.dayId,
     day.occStart,
     day.occEnd,
     day.status,
+    day.avoidProvider ?? null,
   );
 }
 

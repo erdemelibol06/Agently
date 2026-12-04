@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it, test } from 'node:test';
 import { keyOf, planJobs } from '../src/lib/pool/plan';
 
 const occ = [
@@ -51,4 +51,16 @@ describe('üretim kuyruğu', () => {
     );
     assert.equal(jobs.length, 1);
   });
+});
+
+test('kaldırılan görselin yerine eksik alternatif, önceki sağlayıcı sona alınarak üretilir', () => {
+  const o = [{ dayId: 'a', start: '2026-12-05', end: '2026-12-05' }];
+  const items = [
+    { dayId: 'a', occStart: '2026-12-05', style: 0, selected: false },
+    { dayId: 'a', occStart: '2026-12-05', style: 2, selected: false },
+  ];
+  const jobs = planJobs(o, [{ dayId: 'a', occStart: '2026-12-05', status: 'pending', avoidProvider: 'gemini' }], items);
+  assert.deepEqual(jobs[0].styles, [1]);
+  assert.equal(jobs[0].avoidProvider, 'gemini');
+  assert.equal(planJobs(o, [{ dayId: 'a', occStart: '2026-12-05', status: 'done' }], items).length, 0);
 });

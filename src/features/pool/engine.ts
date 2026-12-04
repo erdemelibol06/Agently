@@ -169,7 +169,7 @@ export class PoolEngine {
             stockQuery: brief.stockQuery,
             avoid: stockAvoidTerms(ctx),
             excludeUrls: [...used, ...rejected],
-          });
+          }, { demote: job.avoidProvider });
           if (!r.ok) {
             // Aynı gün iki kez hiçbir hizmetten görsel alamazsa (ör. içerik filtresi) atlanır; kuyruk takılmaz.
             const n = (this.failures.get(key) ?? 0) + 1;

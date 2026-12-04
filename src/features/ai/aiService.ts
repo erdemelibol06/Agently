@@ -109,11 +109,14 @@ export function activeProvider(state: AiState, kind: ModelKind): { status: Provi
 interface RunOptions {
   /** Yalnızca bu sağlayıcıyı dene (Test et için). Kapalı olsa da denenir. */
   only?: string;
+  /** Bu sağlayıcı sıranın sonuna alınır (başka modelle yeniden üretim). */
+  demote?: string | null;
 }
 
 async function buildCandidates(db: SQLiteDatabase, kind: ModelKind, opts: RunOptions): Promise<Candidate[]> {
   const prefs = await loadPrefs(db);
-  const ids = opts.only ? [opts.only] : prefs.order[kind].filter((id) => prefs.enabled[id]);
+  let ids = opts.only ? [opts.only] : prefs.order[kind].filter((id) => prefs.enabled[id]);
+  if (opts.demote && ids.length > 1) ids = [...ids.filter((id) => id !== opts.demote), ...ids.filter((id) => id === opts.demote)];
   const out: Candidate[] = [];
   for (const id of ids) {
     const p = findProvider(id);

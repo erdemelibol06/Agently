@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, Screen } from '@/components';
 import { addPoolItem, ensurePoolDay } from '@/db/poolRepository';
-import { getProfile } from '@/db/repositories';
+import { getAlbumPhotos, getAlbums, getProfile, type AlbumPhoto } from '@/db/repositories';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
 import { findOccurrence } from '@/features/calendar/occurrences';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatRange, type Occurrence } from '@/lib/calendar/engine';
-import { pickExternalImage } from '@/lib/media';
+import { importFile, mediaUri, pickExternalImage } from '@/lib/media';
 import { useTheme } from '@/theme';
 
 const APPS = [
@@ -30,6 +31,15 @@ export default function ExternalImageScreen() {
   const [prompt, setPrompt] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [albums, setAlbums] = useState<{ id: number; name: string; photos: AlbumPhoto[] }[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      const list = await getAlbums(db);
+      const withPhotos = await Promise.all(list.map(async (a) => ({ id: a.id, name: a.name, photos: await getAlbumPhotos(db, a.id) })));
+      setAlbums(withPhotos.filter((a) => a.photos.length > 0));
+    })();
+  }, [db]);
 
   useEffect(() => {
     (async () => {
@@ -51,6 +61,36 @@ export default function ExternalImageScreen() {
     setCopied(true);
   };
 
+  const addToPool = async (fileName: string) => {
+    if (!occ) return;
+    await ensurePoolDay(db, occ.dayId, occ.start, occ.end);
+    await addPoolItem(db, {
+      dayId: occ.dayId,
+      occStart: occ.start,
+      fileName,
+      source: 'external',
+      providerId: null,
+      providerName: null,
+      style: null,
+      author: null,
+      sourceUrl: null,
+    });
+    engine.touch();
+    router.back();
+  };
+
+  /** Albüm fotoğrafı kopyalanarak eklenir; albümden silinse de havuzdaki görsel durur. */
+  const pickAlbumPhoto = async (p: AlbumPhoto) => {
+    if (adding) return;
+    setAdding(true);
+    try {
+      const ext = p.fileName.includes('.') ? p.fileName.slice(p.fileName.lastIndexOf('.') + 1) : 'jpg';
+      await addToPool(await importFile(mediaUri(p.fileName), 'ext', ext));
+    } finally {
+      setAdding(false);
+    }
+  };
+
   const pick = async () => {
     if (!occ) return;
     setAdding(true);
@@ -61,20 +101,7 @@ export default function ExternalImageScreen() {
         return;
       }
       if (res.status !== 'ok') return;
-      await ensurePoolDay(db, occ.dayId, occ.start, occ.end);
-      await addPoolItem(db, {
-        dayId: occ.dayId,
-        occStart: occ.start,
-        fileName: res.fileNames[0],
-        source: 'external',
-        providerId: null,
-        providerName: null,
-        style: null,
-        author: null,
-        sourceUrl: null,
-      });
-      engine.touch();
-      router.back();
+      await addToPool(res.fileNames[0]);
     } finally {
       setAdding(false);
     }
@@ -83,10 +110,31 @@ export default function ExternalImageScreen() {
   return (
     <Screen title="Dışarıdan görsel ekle" subtitle={occ ? `${occ.name} · ${formatRange(occ.start, occ.end)}` : undefined} hasNativeHeader>
       <View style={{ gap: t.spacing.lg }}>
+        {albums.length > 0 ? (
+          <Card style={{ gap: t.spacing.md }}>
+            <AppText variant="heading">Albümlerinizden seçin</AppText>
+            <AppText variant="caption" color="textSecondary">
+              Ofis ve personel fotoğraflarınız. Müşteri yüzü görünen fotoğrafları kullanmayın.
+            </AppText>
+            {albums.map((a) => (
+              <View key={a.id} style={{ gap: t.spacing.xs }}>
+                <AppText variant="label">{a.name}</AppText>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.sm }}>
+                  {a.photos.map((p) => (
+                    <Pressable key={p.id} onPress={() => pickAlbumPhoto(p)} disabled={adding || !occ} accessibilityRole="button" accessibilityLabel={`${a.name} fotoğrafını ekle`}>
+                      <Image source={{ uri: mediaUri(p.fileName) }} style={{ width: 80, height: 100, borderRadius: t.radius.sm, backgroundColor: t.colors.surfaceMuted }} contentFit="cover" />
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            ))}
+          </Card>
+        ) : null}
+
         <Card style={{ gap: t.spacing.md }}>
           <AppText variant="heading">1. İstemi kopyalayın</AppText>
           <AppText variant="caption" color="textSecondary">
-            Bu metin görselin konuyla uyumlu olması için hazırlandı. Logo, telefon ve yazılar 5. adımda şablonla eklenecek; görselde yazı istemeyin.
+            Bu metin görselin konuyla uyumlu olması için hazırlandı. Logo, telefon ve yazılar şablonla üstüne basılır; görselde yazı istemeyin.
           </AppText>
           <View style={{ backgroundColor: t.colors.surfaceMuted, borderRadius: t.radius.md, padding: t.spacing.md }}>
             <AppText variant="caption" selectable>

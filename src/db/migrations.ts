@@ -192,6 +192,12 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL
   );
   `,
+  // v10: kaldırılan görselin yerine başka sağlayıcıyla üretim, hikâye (9:16) çıktısı, gündem etiketleri.
+  `
+  ALTER TABLE pool_days ADD COLUMN avoid_provider TEXT;
+  ALTER TABLE posts ADD COLUMN story_file TEXT;
+  ALTER TABLE posts ADD COLUMN agenda_tags TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

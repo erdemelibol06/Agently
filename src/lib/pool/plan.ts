@@ -1,6 +1,7 @@
 /**
  * Üretim kuyruğu planı (React'ten bağımsız, test edilebilir).
- * Her özel gün için 3 alternatif; kullanıcının kaldırdıkları yeniden üretilmez ("done" olan gün atlanır).
+ * Her özel gün için 3 alternatif. "done" olan gün atlanır; kullanıcı bir görseli kaldırınca gün yeniden
+ * "pending" olur ve eksik alternatif, kaldırılanı üreten sağlayıcı sona alınarak üretilir.
  */
 
 export const ALTERNATIVES = 3;
@@ -23,12 +24,15 @@ export interface PlanDay {
   dayId: string;
   occStart: string;
   status: 'pending' | 'done';
+  avoidProvider?: string | null;
 }
 
 export interface Job<O extends PlanOccurrence> {
   occurrence: O;
   /** Üretilecek tarz numaraları (0, 1, 2). */
   styles: number[];
+  /** Bu sağlayıcı sıranın sonuna alınır (kaldırılan görselin yerine başka modelle üretim). */
+  avoidProvider: string | null;
 }
 
 export const keyOf = (dayId: string, start: string) => `${dayId}@${start}`;
@@ -40,6 +44,7 @@ export function planJobs<O extends PlanOccurrence>(
   priority?: string | null,
 ): Job<O>[] {
   const status = new Map(days.map((d) => [keyOf(d.dayId, d.occStart), d.status]));
+  const avoid = new Map(days.map((d) => [keyOf(d.dayId, d.occStart), d.avoidProvider ?? null]));
   const byKey = new Map<string, PlanItem[]>();
   for (const it of items) {
     const k = keyOf(it.dayId, it.occStart);
@@ -56,7 +61,7 @@ export function planJobs<O extends PlanOccurrence>(
     const needed = Math.max(0, ALTERNATIVES - existing.length);
     const styles = free.slice(0, needed);
     while (styles.length < needed) styles.push(styles.length % ALTERNATIVES);
-    jobs.push({ occurrence: o, styles });
+    jobs.push({ occurrence: o, styles, avoidProvider: avoid.get(k) ?? null });
   }
   if (priority) {
     const i = jobs.findIndex((j) => keyOf(j.occurrence.dayId, j.occurrence.start) === priority);
