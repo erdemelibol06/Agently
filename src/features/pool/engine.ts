@@ -1,5 +1,4 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { getCustomDays, getDisabledDayIds } from '@/db/calendarRepository';
 import {
   addPoolItem,
   getAllPoolItems,
@@ -13,9 +12,9 @@ import { getAllPoolTexts } from '@/db/contentRepository';
 import { generateImage, loadAiState } from '@/features/ai/aiService';
 import { ensureText } from '@/features/content/contentService';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
-import { allDefinitions } from '@/features/calendar/definitions';
+import { loadOccurrences } from '@/features/calendar/occurrences';
 import { stockAvoidTerms } from '@/lib/ai/prompts';
-import { todayIso, upcomingOccurrences, type Occurrence } from '@/lib/calendar/engine';
+import { todayIso, type Occurrence } from '@/lib/calendar/engine';
 import { deleteMedia } from '@/lib/media';
 import { keyOf, planJobs, PRODUCTION_DAYS } from '@/lib/pool/plan';
 
@@ -129,8 +128,7 @@ export class PoolEngine {
   }
 
   private async occurrences(): Promise<Occurrence[]> {
-    const [disabled, custom] = await Promise.all([getDisabledDayIds(this.db), getCustomDays(this.db)]);
-    return upcomingOccurrences(allDefinitions(custom), { from: todayIso(), days: PRODUCTION_DAYS, disabled });
+    return loadOccurrences(this.db, todayIso(), PRODUCTION_DAYS);
   }
 
   private async jobs() {

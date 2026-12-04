@@ -1,0 +1,726 @@
+{
+ "version": 1,
+ "note": "Sigorta Sözlüğü. Açıklamalar ilgili genel şartlardaki tanımlara dayanır; her terim paylaşılmadan önce Havuz'da onaylanır. Seri sırası bu listedeki sıradır.",
+ "terms": [
+  {
+   "id": "muafiyet",
+   "term": "Muafiyet",
+   "explanation": "Hasarın, poliçede belirlenen tutara ya da orana kadar olan kısmının sigortalı tarafından karşılanmasıdır. Bu tutarın üzerindeki hasar, poliçe şartlarına göre sigorta şirketince ödenir. Muafiyet tutarı poliçenizde yazar.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a magnifying glass over an insurance policy document with a small portion of a coin stack set aside",
+    "stock": "insurance policy document"
+   }
+  },
+  {
+   "id": "teminat",
+   "term": "Teminat",
+   "explanation": "Sigorta şirketinin, poliçede yazılı riskler gerçekleştiğinde karşılamayı üstlendiği güvencedir. Hangi durumların teminat altında olduğu ve teminat tutarı poliçede belirtilir.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a sturdy shield protecting a small house, a car and a family figure, clean concept",
+    "stock": "protection shield concept"
+   }
+  },
+  {
+   "id": "tenzili-muafiyet",
+   "term": "Tenzili muafiyet",
+   "explanation": "Hasar, poliçede belirlenen muafiyet tutarını aşarsa, muafiyet tutarı hasar bedelinden düşülerek ödeme yapılması şeklidir. Muafiyet tutarının altında kalan hasarlar sigortalıya aittir.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a calculator, a damage report form and coins being separated into two piles on a desk",
+    "stock": "calculator coins desk"
+   }
+  },
+  {
+   "id": "koasurans",
+   "term": "Koasürans",
+   "explanation": "Hasarın belirli bir oranının sigortalı tarafından, kalanının sigorta şirketi tarafından karşılanmasıdır. Örneğin %10 koasüransta hasarın %10'u sigortalıya, %90'ı şirkete aittir. Oranlar poliçede yazar.",
+   "source": "Sağlık Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a pie chart split into two parts beside a stethoscope and a policy document",
+    "stock": "pie chart percentage"
+   }
+  },
+  {
+   "id": "prim",
+   "term": "Prim",
+   "explanation": "Sigorta güvencesi karşılığında sigorta ettirenin sigorta şirketine ödediği bedeldir. Primin tutarı ve ödeme şekli poliçede belirtilir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a wallet and a calendar with payment dates marked next to an insurance document",
+    "stock": "payment calendar wallet"
+   }
+  },
+  {
+   "id": "police",
+   "term": "Poliçe",
+   "explanation": "Sigorta sözleşmesinin yazılı belgesidir. Tarafları, sigortanın konusunu, teminatları, süreyi, primi ve özel şartları gösterir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a neatly stamped insurance contract document with a pen on a wooden desk",
+    "stock": "contract document pen"
+   }
+  },
+  {
+   "id": "sigorta-ettiren",
+   "term": "Sigorta ettiren",
+   "explanation": "Sigorta şirketiyle sözleşmeyi yapan ve primi ödemeyi üstlenen kişidir. Sigortalı ile aynı kişi olabileceği gibi farklı bir kişi de olabilir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a hand signing a contract on a desk with a small house model nearby",
+    "stock": "signing contract hand"
+   }
+  },
+  {
+   "id": "sigortali",
+   "term": "Sigortalı",
+   "explanation": "Rizikonun gerçekleşmesi halinde zarara uğrayacak ve sigorta güvencesinden yararlanacak kişidir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a family silhouette standing under a large protective umbrella",
+    "stock": "family umbrella protection"
+   }
+  },
+  {
+   "id": "lehtar",
+   "term": "Lehtar",
+   "explanation": "Sigorta tazminatının ya da bedelinin kendisine ödenmesi kararlaştırılan kişidir. Özellikle hayat sigortalarında poliçede lehtar olarak belirtilen kişiye ödeme yapılır.",
+   "source": "Hayat Sigortası Genel Şartları",
+   "visual": {
+    "scene": "an envelope being handed from one hand to another, warm light, trust",
+    "stock": "handing envelope trust"
+   }
+  },
+  {
+   "id": "riziko",
+   "term": "Riziko",
+   "explanation": "Gerçekleşmesi belirsiz olan ve sigorta ile güvence altına alınan tehlikedir. Riziko gerçekleşince sigorta şirketinin ödeme yükümlülüğü doğar.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "storm clouds gathering over a small protected house model on a table",
+    "stock": "storm clouds house"
+   }
+  },
+  {
+   "id": "hasar",
+   "term": "Hasar",
+   "explanation": "Sigortalı varlıkta meydana gelen ve poliçe kapsamında değerlendirilen zarar ya da kayıptır.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a car with a dented bumper photographed calmly in a parking lot",
+    "stock": "car dent damage"
+   }
+  },
+  {
+   "id": "tazminat",
+   "term": "Tazminat",
+   "explanation": "Teminat altındaki bir hasar gerçekleştiğinde, sigorta şirketinin poliçe şartlarına göre ödediği bedeldir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a hand receiving a check-like payment slip beside a repaired car model",
+    "stock": "payment insurance claim"
+   }
+  },
+  {
+   "id": "sigorta-bedeli",
+   "term": "Sigorta bedeli",
+   "explanation": "Sigortalı varlık için poliçede yazan ve sigorta şirketinin bir hasarda ödeyeceği azami tutarı belirleyen değerdir.",
+   "source": "Yangın Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a price tag attached to a small house model on a clean table",
+    "stock": "house price tag"
+   }
+  },
+  {
+   "id": "eksik-sigorta",
+   "term": "Eksik sigorta",
+   "explanation": "Sigorta bedelinin, sigortalı varlığın gerçek değerinden düşük belirlenmesidir. Bu durumda hasar, sigorta bedelinin gerçek değere oranı kadar ödenir.",
+   "source": "Yangın Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a balance scale with a house model on one side and fewer coins on the other",
+    "stock": "balance scale house"
+   }
+  },
+  {
+   "id": "askin-sigorta",
+   "term": "Aşkın sigorta",
+   "explanation": "Sigorta bedelinin, sigortalı varlığın gerçek değerinden yüksek belirlenmesidir. Sigorta, gerçek değeri aşan kısım için hüküm doğurmaz; tazminat gerçek zarardan fazla olamaz.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a balance scale tipping with too many coins against a small house model",
+    "stock": "balance scale coins"
+   }
+  },
+  {
+   "id": "rayic-deger",
+   "term": "Rayiç değer",
+   "explanation": "Bir varlığın hasar tarihindeki piyasa satış değeridir. Kasko sigortasında araç tazminatları genellikle hasar tarihindeki rayiç değere göre hesaplanır.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a car model with a market price chart in the background",
+    "stock": "car market value"
+   }
+  },
+  {
+   "id": "pert",
+   "term": "Pert (tam hasar)",
+   "explanation": "Aracın onarımının teknik olarak mümkün olmadığı ya da onarım masrafının, poliçe şartlarında belirtilen sınırı aştığı hasar durumudur.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a heavily damaged car on a tow truck at dusk, no people",
+    "stock": "tow truck car"
+   }
+  },
+  {
+   "id": "kismi-hasar",
+   "term": "Kısmi hasar",
+   "explanation": "Sigortalı varlığın tamamen kaybolmadığı, onarımla eski haline getirilebildiği hasar durumudur.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a mechanic's tools beside a car with a small scratch being repaired",
+    "stock": "car repair tools"
+   }
+  },
+  {
+   "id": "ekspertiz",
+   "term": "Ekspertiz",
+   "explanation": "Hasarın nedenini, kapsamını ve tutarını belirlemek için uzman tarafından yapılan inceleme ve değerlendirmedir.",
+   "source": "5684 Sayılı Sigortacılık Kanunu",
+   "visual": {
+    "scene": "an expert's clipboard and camera beside a damaged car door",
+    "stock": "inspection clipboard car"
+   }
+  },
+  {
+   "id": "eksper",
+   "term": "Eksper",
+   "explanation": "Hasarın nedenini ve tutarını tespit etmekle görevli, lisanslı bağımsız uzmandır.",
+   "source": "5684 Sayılı Sigortacılık Kanunu",
+   "visual": {
+    "scene": "a professional with a tablet inspecting a car, seen from behind",
+    "stock": "inspector tablet car"
+   }
+  },
+  {
+   "id": "rucu",
+   "term": "Rücu",
+   "explanation": "Tazminatı ödeyen sigorta şirketinin, hasara neden olan sorumlu kişiye ödediği tutar kadar başvurma hakkıdır.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "two arrows forming a circle around a small car and a document",
+    "stock": "circle arrows document"
+   }
+  },
+  {
+   "id": "halefiyet",
+   "term": "Halefiyet",
+   "explanation": "Tazminatı ödeyen sigorta şirketinin, ödediği miktar kadar sigortalının hasara sebep olanlara karşı haklarını devralmasıdır.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a baton being passed between two hands, symbolic transfer",
+    "stock": "passing baton hands"
+   }
+  },
+  {
+   "id": "zeyilname",
+   "term": "Zeyilname",
+   "explanation": "Poliçe yürürlükteyken yapılan değişiklikleri (adres, araç, teminat değişikliği gibi) gösteren ek belgedir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a policy document with an attached addendum page and a paper clip",
+    "stock": "document paper clip"
+   }
+  },
+  {
+   "id": "vade",
+   "term": "Vade",
+   "explanation": "Sigorta sözleşmesinin başlangıç ve bitiş tarihleri arasındaki süredir. Teminat bu süre içinde geçerlidir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a desk calendar with start and end dates circled",
+    "stock": "calendar dates"
+   }
+  },
+  {
+   "id": "yenileme",
+   "term": "Poliçe yenileme",
+   "explanation": "Süresi biten poliçenin aynı ya da güncellenmiş şartlarla yeni dönem için tekrar düzenlenmesidir. Kesintisiz güvence için vade bitmeden yenilenmesi önemlidir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a calendar page turning to a new year beside a policy document",
+    "stock": "calendar renewal"
+   }
+  },
+  {
+   "id": "hasarsizlik-indirimi",
+   "term": "Hasarsızlık indirimi",
+   "explanation": "Poliçe döneminde hasar bildirimi olmayan sigortalılara, yenilemede şirketin tarifesine göre uygulanan prim indirimidir.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a car with a small green check mark badge on a clean road",
+    "stock": "safe driving car"
+   }
+  },
+  {
+   "id": "basamak",
+   "term": "Basamak (trafik sigortası)",
+   "explanation": "Zorunlu trafik sigortasında hasar geçmişine göre belirlenen kademedir. Hasarsız geçen dönemler basamağı yükseltir, hasar ödenen dönemler düşürür.",
+   "source": "Karayolları Motorlu Araçlar Zorunlu Mali Sorumluluk Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a staircase with a small toy car climbing the steps",
+    "stock": "stairs toy car"
+   }
+  },
+  {
+   "id": "zorunlu-trafik",
+   "term": "Zorunlu trafik sigortası",
+   "explanation": "Motorlu aracın, üçüncü kişilere verebileceği bedeni ve maddi zararları poliçedeki limitlerle karşılayan, yasal olarak yaptırılması zorunlu sigortadır. Aracın kendi hasarını karşılamaz.",
+   "source": "Karayolları Motorlu Araçlar Zorunlu Mali Sorumluluk Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a car on a city road with a pedestrian crossing and traffic lights",
+    "stock": "traffic road car"
+   }
+  },
+  {
+   "id": "kasko",
+   "term": "Kasko",
+   "explanation": "Sigortalı aracın kendisinde meydana gelen çarpma, çalınma, yanma gibi hasarları poliçe şartlarına göre karşılayan isteğe bağlı sigortadır.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a shiny car parked in a garage under a soft protective light",
+    "stock": "car garage"
+   }
+  },
+  {
+   "id": "ihtiyari-mali-sorumluluk",
+   "term": "İhtiyari mali sorumluluk (İMM)",
+   "explanation": "Trafik sigortası limitlerini aşan üçüncü kişi zararlarını, poliçede belirtilen limite kadar karşılayan ek teminattır. Genellikle kasko poliçesine eklenir.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "two cars at an intersection with an extra layer of protective shield",
+    "stock": "cars intersection"
+   }
+  },
+  {
+   "id": "ikame-arac",
+   "term": "İkame araç",
+   "explanation": "Kasko poliçesinde varsa, sigortalı araç hasar nedeniyle serviste kaldığı sürede belirli gün ve şartlarla verilen geçici araçtır.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "car keys handed over at a service desk, rental car in background",
+    "stock": "car keys service"
+   }
+  },
+  {
+   "id": "anlasmali-servis",
+   "term": "Anlaşmalı servis",
+   "explanation": "Sigorta şirketinin onarım için anlaşma yaptığı servislerdir. Anlaşmalı serviste onarımda ödeme genellikle doğrudan şirket ile servis arasında yapılır.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a clean modern car service workshop with a car on a lift",
+    "stock": "car service workshop"
+   }
+  },
+  {
+   "id": "deprem-sigortasi",
+   "term": "Zorunlu deprem sigortası (DASK)",
+   "explanation": "Konutlarda depremin ve deprem sonucu oluşan yangın, infilak, tsunami ve yer kaymasının bina üzerinde doğrudan neden olduğu maddi zararları, poliçe limitine kadar karşılayan zorunlu sigortadır.",
+   "source": "Zorunlu Deprem Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a modern apartment building standing firm with a protective shield overlay",
+    "stock": "earthquake building safety"
+   }
+  },
+  {
+   "id": "konut-sigortasi",
+   "term": "Konut sigortası",
+   "explanation": "Evi ve ev eşyalarını yangın, hırsızlık, su baskını gibi risklere karşı poliçe şartlarına göre güvence altına alan sigortadır.",
+   "source": "Konut Paket Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a cozy living room with soft light and a small protective umbrella icon motif",
+    "stock": "cozy home interior"
+   }
+  },
+  {
+   "id": "yangin-sigortasi",
+   "term": "Yangın sigortası",
+   "explanation": "Sigortalı varlıkta yangın, yıldırım ve infilak sonucu oluşan maddi zararları poliçe şartlarına göre karşılayan sigortadır.",
+   "source": "Yangın Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a fire extinguisher and smoke detector in a modern home",
+    "stock": "fire extinguisher home"
+   }
+  },
+  {
+   "id": "ek-teminat",
+   "term": "Ek teminat",
+   "explanation": "Ana teminata ek olarak, ayrıca seçilip poliçeye eklenen güvencelerdir. Örneğin yangın poliçesine eklenen sel-su baskını ya da fırtına teminatı.",
+   "source": "Yangın Sigortası Genel Şartları",
+   "visual": {
+    "scene": "puzzle pieces fitting together around a small house model",
+    "stock": "puzzle pieces house"
+   }
+  },
+  {
+   "id": "istisna",
+   "term": "İstisna (teminat dışı haller)",
+   "explanation": "Poliçe kapsamında olmayan, sigorta şirketinin karşılamadığı durumlardır. Genel şartlarda ve poliçede ayrıca yazılır; okunması önemlidir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a magnifying glass highlighting the fine print of a document",
+    "stock": "fine print magnifier"
+   }
+  },
+  {
+   "id": "hasar-ihbari",
+   "term": "Hasar ihbarı",
+   "explanation": "Rizikonun gerçekleştiğini sigorta şirketine bildirmektir. Genel şartlarda belirtilen sürelerde ve şekilde yapılması gerekir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a smartphone showing a call icon beside car keys and a policy document",
+    "stock": "phone call notification"
+   }
+  },
+  {
+   "id": "kaza-tespit-tutanagi",
+   "term": "Kaza tespit tutanağı",
+   "explanation": "Maddi hasarlı trafik kazalarında tarafların olayı birlikte yazıp imzaladığı belgedir. Hasar başvurusunda kullanılır.",
+   "source": "Karayolları Motorlu Araçlar Zorunlu Mali Sorumluluk Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a clipboard with a blank accident report form and a pen on a car hood",
+    "stock": "accident report form"
+   }
+  },
+  {
+   "id": "sigorta-suresi",
+   "term": "Sigorta süresi",
+   "explanation": "Teminatın geçerli olduğu süredir. Poliçede başlangıç ve bitiş tarihi ile saati yazar.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "an hourglass beside a policy document on a desk",
+    "stock": "hourglass document"
+   }
+  },
+  {
+   "id": "bekleme-suresi",
+   "term": "Bekleme süresi",
+   "explanation": "Özellikle sağlık sigortalarında, poliçe başladıktan sonra belirli teminatların kullanılabilmesi için geçmesi gereken süredir.",
+   "source": "Sağlık Sigortası Genel Şartları",
+   "visual": {
+    "scene": "an hourglass next to a stethoscope on a clean surface",
+    "stock": "hourglass stethoscope"
+   }
+  },
+  {
+   "id": "tamamlayici-saglik",
+   "term": "Tamamlayıcı sağlık sigortası",
+   "explanation": "SGK ile anlaşmalı özel hastanelerde, SGK'nın karşılamadığı fark ücretlerini poliçe şartlarına göre karşılayan sağlık sigortasıdır.",
+   "source": "Sağlık Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a modern hospital corridor with soft light, empty and clean",
+    "stock": "hospital corridor"
+   }
+  },
+  {
+   "id": "ozel-saglik",
+   "term": "Özel sağlık sigortası",
+   "explanation": "Yatarak ve ayakta tedavi giderlerini, poliçede belirtilen limit, kurum ve şartlar dahilinde karşılayan sağlık sigortasıdır.",
+   "source": "Sağlık Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a stethoscope, a medical card and a policy document arranged neatly",
+    "stock": "health insurance card"
+   }
+  },
+  {
+   "id": "anlasmali-kurum",
+   "term": "Anlaşmalı kurum",
+   "explanation": "Sigorta şirketinin sağlık hizmeti için anlaşma yaptığı hastane, klinik ve laboratuvarlardır. Anlaşmalı kurumlarda işlemler genellikle doğrudan şirketle yapılır.",
+   "source": "Sağlık Sigortası Genel Şartları",
+   "visual": {
+    "scene": "the entrance of a modern clinic building on a sunny day",
+    "stock": "modern clinic building"
+   }
+  },
+  {
+   "id": "limit",
+   "term": "Limit",
+   "explanation": "Sigorta şirketinin bir teminat için ödeyeceği en yüksek tutardır. Olay başı, yıllık ya da kişi başı olarak belirlenebilir.",
+   "source": "Sağlık Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a gauge meter showing a maximum line, minimal clean design",
+    "stock": "gauge meter"
+   }
+  },
+  {
+   "id": "yatarak-tedavi",
+   "term": "Yatarak tedavi",
+   "explanation": "Hastanede yatışı gerektiren tedavilerdir. Sağlık poliçelerinde ayrı bir teminat olarak yer alır.",
+   "source": "Sağlık Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a neat hospital room with a bed by a bright window, no people",
+    "stock": "hospital room"
+   }
+  },
+  {
+   "id": "ayakta-tedavi",
+   "term": "Ayakta tedavi",
+   "explanation": "Hastanede yatış gerektirmeyen muayene, tahlil, görüntüleme gibi tedavilerdir. Poliçede ayrıca seçilebilen bir teminattır.",
+   "source": "Sağlık Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a doctor's desk with a stethoscope and appointment card",
+    "stock": "doctor desk"
+   }
+  },
+  {
+   "id": "mevcut-hastalik",
+   "term": "Mevcut hastalık",
+   "explanation": "Sigorta başlangıcından önce var olan hastalık ve rahatsızlıklardır. Poliçede kapsam dışı tutulabilir ya da özel şartlara bağlanabilir.",
+   "source": "Sağlık Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a medical history folder and glasses on a table",
+    "stock": "medical folder"
+   }
+  },
+  {
+   "id": "hayat-sigortasi",
+   "term": "Hayat sigortası",
+   "explanation": "Sigortalının vefatı ya da poliçede belirtilen diğer durumlarda, lehtara poliçedeki bedelin ödendiği sigortadır.",
+   "source": "Hayat Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a family's hands stacked together, warm light",
+    "stock": "family hands together"
+   }
+  },
+  {
+   "id": "kredi-hayat",
+   "term": "Kredi hayat sigortası",
+   "explanation": "Kredi borcunun, sigortalının vefatı ya da poliçede yazan diğer hallerde poliçe şartlarına göre kapatılmasını sağlayan hayat sigortasıdır.",
+   "source": "Hayat Sigortası Genel Şartları",
+   "visual": {
+    "scene": "house keys on top of a loan document with a small protective umbrella",
+    "stock": "house keys loan"
+   }
+  },
+  {
+   "id": "ferdi-kaza",
+   "term": "Ferdi kaza sigortası",
+   "explanation": "Ani ve dış etkenle meydana gelen kazalar sonucu vefat, sürekli sakatlık ya da tedavi masraflarını poliçe şartlarına göre karşılayan sigortadır.",
+   "source": "Ferdi Kaza Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a bicycle helmet, a first aid kit and sneakers on a bench",
+    "stock": "safety helmet first aid"
+   }
+  },
+  {
+   "id": "surekli-sakatlik",
+   "term": "Sürekli sakatlık",
+   "explanation": "Kaza sonucu vücut fonksiyonlarında kalıcı kayıp oluşmasıdır. Ferdi kaza poliçelerinde oranına göre tazminat ödenir.",
+   "source": "Ferdi Kaza Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a supportive hand on a shoulder silhouette, calm and caring",
+    "stock": "support hand shoulder"
+   }
+  },
+  {
+   "id": "seyahat-saglik",
+   "term": "Seyahat sağlık sigortası",
+   "explanation": "Yurt dışı seyahatlerinde ani hastalık ve kaza sonucu oluşan tedavi giderlerini poliçe limitine kadar karşılayan sigortadır. Vize başvurularında da istenir.",
+   "source": "Seyahat Sağlık Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a passport, boarding pass and a small first aid kit on a suitcase",
+    "stock": "passport travel"
+   }
+  },
+  {
+   "id": "nakliyat",
+   "term": "Nakliyat sigortası",
+   "explanation": "Yurt içi ya da yurt dışı taşınan malları, taşıma sırasında oluşabilecek hasar ve kayıplara karşı güvence altına alan sigortadır.",
+   "source": "Nakliyat Emtia Sigortası Genel Şartları",
+   "visual": {
+    "scene": "cargo containers and a truck at a sunny logistics yard",
+    "stock": "cargo truck containers"
+   }
+  },
+  {
+   "id": "isyeri-sigortasi",
+   "term": "İşyeri sigortası",
+   "explanation": "İşyerini, demirbaşları ve emtiayı yangın, hırsızlık, su baskını gibi risklere karşı poliçe şartlarına göre güvence altına alan paket sigortadır.",
+   "source": "Yangın Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a small modern shop front with a protective shield motif",
+    "stock": "small shop front"
+   }
+  },
+  {
+   "id": "mesleki-sorumluluk",
+   "term": "Mesleki sorumluluk sigortası",
+   "explanation": "Meslek faaliyeti sırasında yapılan hata ve ihmaller nedeniyle üçüncü kişilere verilen zararları poliçe şartlarına göre karşılayan sigortadır.",
+   "source": "Sorumluluk Sigortaları Genel Şartları",
+   "visual": {
+    "scene": "a professional's desk with a laptop, documents and a balance scale",
+    "stock": "professional desk scale"
+   }
+  },
+  {
+   "id": "ucuncu-sahis",
+   "term": "Üçüncü şahıs sorumluluk",
+   "explanation": "Sigortalının, sözleşmenin tarafı olmayan kişilere verdiği zararlardan doğan yasal sorumluluğunu karşılayan teminattır.",
+   "source": "Sorumluluk Sigortaları Genel Şartları",
+   "visual": {
+    "scene": "two separate houses side by side with a protective line between them",
+    "stock": "neighbor houses"
+   }
+  },
+  {
+   "id": "acente",
+   "term": "Sigorta acentesi",
+   "explanation": "Sigorta şirketi adına sigorta sözleşmelerine aracılık eden, poliçe düzenleyen ve sigortalılara hizmet veren yetkili kuruluştur.",
+   "source": "5684 Sayılı Sigortacılık Kanunu",
+   "visual": {
+    "scene": "a friendly modern office desk with brochures and a welcoming chair",
+    "stock": "modern office desk"
+   }
+  },
+  {
+   "id": "broker",
+   "term": "Sigorta brokeri",
+   "explanation": "Sigortalı adına hareket ederek, sigorta şirketleriyle görüşen ve uygun teminatı bulmaya aracılık eden kuruluştur.",
+   "source": "5684 Sayılı Sigortacılık Kanunu",
+   "visual": {
+    "scene": "two hands shaking over a table with documents, seen close up",
+    "stock": "handshake documents"
+   }
+  },
+  {
+   "id": "cayma-hakki",
+   "term": "Cayma hakkı",
+   "explanation": "Mevzuatta belirtilen durumlarda, sigorta ettirenin poliçe başladıktan sonra belirli süre içinde sözleşmeden vazgeçebilme hakkıdır. Süre ve şartlar sigorta türüne göre değişir.",
+   "source": "5684 Sayılı Sigortacılık Kanunu",
+   "visual": {
+    "scene": "a hand holding a pen hovering over a cancel box on a form",
+    "stock": "form checkbox pen"
+   }
+  },
+  {
+   "id": "iptal-iade",
+   "term": "İptal ve prim iadesi",
+   "explanation": "Poliçe süresi dolmadan sona erdiğinde, kalan süreye ait primin poliçe şartlarına göre geri ödenmesidir.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "coins returning into a wallet next to a calendar",
+    "stock": "wallet coins return"
+   }
+  },
+  {
+   "id": "meteorolojik",
+   "term": "Doğal afet teminatı",
+   "explanation": "Fırtına, sel, su baskını, dolu, yer kayması gibi doğa olaylarının neden olduğu zararları, poliçede yer alması halinde karşılayan teminattır.",
+   "source": "Yangın Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a house model under rain clouds with a protective umbrella",
+    "stock": "rain umbrella house"
+   }
+  },
+  {
+   "id": "hirsizlik",
+   "term": "Hırsızlık teminatı",
+   "explanation": "Sigortalı varlığın çalınması ya da çalınmaya teşebbüs sırasında oluşan zararları poliçe şartlarına göre karşılayan teminattır.",
+   "source": "Konut Paket Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a secure door lock and a key on a modern front door",
+    "stock": "door lock security"
+   }
+  },
+  {
+   "id": "cam-kirilmasi",
+   "term": "Cam kırılması teminatı",
+   "explanation": "Bina ya da araç camlarının kırılmasıyla oluşan zararları poliçe şartlarına göre karşılayan teminattır.",
+   "source": "Konut Paket Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a modern window with a small crack and sunlight streaming through",
+    "stock": "window glass"
+   }
+  },
+  {
+   "id": "su-hasari",
+   "term": "Dahili su hasarı",
+   "explanation": "Bina içindeki su tesisatının patlaması, taşması gibi nedenlerle oluşan zararları poliçe şartlarına göre karşılayan teminattır.",
+   "source": "Konut Paket Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a water pipe under a kitchen sink with a wrench beside it",
+    "stock": "water pipe wrench"
+   }
+  },
+  {
+   "id": "enflasyon-klozu",
+   "term": "Enflasyon klozu",
+   "explanation": "Poliçe süresi içinde fiyat artışları nedeniyle sigorta bedelinin yetersiz kalmasını önlemek için bedelin belirli oranda artırılmasını sağlayan şarttır.",
+   "source": "Yangın Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a rising graph line next to a small house model and coins",
+    "stock": "rising graph house"
+   }
+  },
+  {
+   "id": "kloz",
+   "term": "Kloz",
+   "explanation": "Poliçeye eklenen ve teminatın kapsamını genişleten, daraltan ya da özel bir durumu düzenleyen özel şarttır.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a highlighted paragraph in a contract with a pen",
+    "stock": "contract highlight"
+   }
+  },
+  {
+   "id": "genel-sartlar",
+   "term": "Genel şartlar",
+   "explanation": "Her sigorta türü için mevzuatla belirlenen ve o türdeki tüm poliçelerde geçerli olan temel kurallardır. Özel şartlar genel şartlara aykırı olamaz.",
+   "source": "5684 Sayılı Sigortacılık Kanunu",
+   "visual": {
+    "scene": "a stack of bound rule books on a wooden shelf",
+    "stock": "rule books shelf"
+   }
+  },
+  {
+   "id": "ozel-sartlar",
+   "term": "Özel şartlar",
+   "explanation": "Genel şartlara ek olarak, sigorta ettiren ile şirket arasında kararlaştırılan ve poliçede yazan şartlardır.",
+   "source": "Türk Ticaret Kanunu (Sigorta Hukuku)",
+   "visual": {
+    "scene": "a single document with a ribbon bookmark on top of a stack",
+    "stock": "document bookmark"
+   }
+  },
+  {
+   "id": "mini-kasko",
+   "term": "Mini kasko",
+   "explanation": "Kaskonun bazı teminatlarını (örneğin yalnızca yanma, çalınma ya da doğal afet) içeren, kapsamı daraltılmış kasko türüdür.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a small toy car under a small umbrella on a table",
+    "stock": "toy car umbrella"
+   }
+  },
+  {
+   "id": "hukuksal-koruma",
+   "term": "Hukuksal koruma",
+   "explanation": "Sigortalının poliçe kapsamındaki uyuşmazlıklarda avukat ve yargılama giderlerini limit dahilinde karşılayan teminattır.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a gavel and a balance scale on a desk, soft light",
+    "stock": "gavel scale"
+   }
+  },
+  {
+   "id": "asistans",
+   "term": "Asistans hizmeti",
+   "explanation": "Poliçede varsa çekici, yol yardımı, acil tesisat gibi ihtiyaç anında verilen destek hizmetleridir.",
+   "source": "Kasko Sigortası Genel Şartları",
+   "visual": {
+    "scene": "a tow truck helping a car on a roadside at sunset",
+    "stock": "roadside assistance"
+   }
+  }
+ ]
+}

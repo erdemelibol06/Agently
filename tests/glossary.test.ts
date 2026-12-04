@@ -1,0 +1,67 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+import { briefFromVisual, briefViolations, findBannedPhrases } from '../src/lib/ai/prompts';
+import { weekdayOf } from '../src/lib/calendar/engine';
+import { assignTerms, glossaryPostText, glossarySlots, parseGlossaryPrefs, type GlossaryTerm } from '../src/lib/glossary';
+
+const TERMS: GlossaryTerm[] = JSON.parse(readFileSync(new URL('../src/config/sigortaSozlugu.json', import.meta.url), 'utf8')).terms;
+
+describe('Sigorta Sözlüğü', () => {
+  it('50-150 terim, benzersiz, seri planlanan sırayla başlar', () => {
+    assert.ok(TERMS.length >= 50 && TERMS.length <= 150, String(TERMS.length));
+    assert.equal(new Set(TERMS.map((t) => t.id)).size, TERMS.length);
+    assert.deepEqual(TERMS.slice(0, 4).map((t) => t.term), ['Muafiyet', 'Teminat', 'Tenzili muafiyet', 'Koasürans']);
+  });
+
+  it('açıklamalarda yasaklı ifade yok, her terimin kaynağı ve görsel sahnesi var', () => {
+    for (const t of TERMS) {
+      assert.deepEqual(findBannedPhrases(t.explanation), [], t.id);
+      assert.ok(t.source.length > 5, t.id);
+      assert.ok(t.explanation.length > 40, t.id);
+      const ctx = { name: t.term, dateText: '', category: 'sozluk', visual: t.visual };
+      const b = briefFromVisual(ctx)!;
+      assert.deepEqual(briefViolations(b, ctx), [], t.id);
+      assert.doesNotMatch(b.imagePrompt, /turkey|turkish|istanbul/i, t.id);
+    }
+  });
+
+  it('paylaşım metni kaynağı gösterir', () => {
+    const text = glossaryPostText(TERMS[0], 'Örnek Sigorta');
+    assert.match(text, /^Muafiyet nedir\?/);
+    assert.match(text, /Kaynak: Kasko Sigortası Genel Şartları/);
+    assert.match(text, /Örnek Sigorta/);
+  });
+
+  it('seçilen hafta gününe yerleşir', () => {
+    const slots = glossarySlots({ enabled: true, weekday: 3, everyWeeks: 1, anchor: null }, '2026-12-04', 30);
+    assert.equal(slots.length, 4);
+    assert.ok(slots.every((d) => weekdayOf(d) === 3));
+    assert.equal(slots[0], '2026-12-09');
+  });
+
+  it('iki haftada bir çapaya göre hizalanır', () => {
+    const p = { enabled: true, weekday: 3, everyWeeks: 2 as const, anchor: '2026-12-16' };
+    assert.deepEqual(glossarySlots(p, '2026-12-04', 30), ['2026-12-16', '2026-12-30']);
+  });
+
+  it('kapalıysa tarih yok', () => {
+    assert.deepEqual(glossarySlots({ enabled: false, weekday: 3, everyWeeks: 1, anchor: null }, '2026-12-04', 30), []);
+  });
+
+  it('atamalar korunur, yeni tarihlere sıradaki kullanılmamış terim', () => {
+    const ids = ['a', 'b', 'c', 'd'];
+    const prev = new Map([['2026-12-02', 'a'], ['2026-12-09', 'b']]);
+    const r = assignTerms(['2026-12-09', '2026-12-16', '2026-12-23'], prev, ids);
+    assert.deepEqual([...r.entries()], [['2026-12-09', 'b'], ['2026-12-16', 'c'], ['2026-12-23', 'd']]);
+    const done = assignTerms(['2027-01-06'], new Map([['x', 'a'], ['y', 'b'], ['z', 'c'], ['w', 'd']]), ids);
+    assert.equal(done.size, 0);
+  });
+
+  it('bozuk ayar varsayılana döner', () => {
+    const p = parseGlossaryPrefs('{bozuk');
+    assert.equal(p.enabled, true);
+    assert.equal(p.weekday, 3);
+  });
+});

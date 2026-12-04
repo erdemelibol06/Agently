@@ -1,7 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { getCustomDays, getDisabledDayIds } from '@/db/calendarRepository';
 import { getProfile } from '@/db/repositories';
-import { allDefinitions } from '@/features/calendar/definitions';
+import { loadOccurrences } from '@/features/calendar/occurrences';
 import {
   briefFromVisual,
   buildImageBriefRequest,
@@ -12,13 +11,12 @@ import {
   type DayContext,
   type ImageBrief,
 } from '@/lib/ai/prompts';
-import { formatRange, todayIso, upcomingOccurrences, type Occurrence } from '@/lib/calendar/engine';
+import { formatRange, todayIso, type Occurrence } from '@/lib/calendar/engine';
 import { generateImage, generateText } from './aiService';
 
 /** Deneme için en yakın açık özel gün; yoksa genel bir konu. */
 export async function sampleDay(db: SQLiteDatabase): Promise<DayContext> {
-  const [disabled, custom, profile] = await Promise.all([getDisabledDayIds(db), getCustomDays(db), getProfile(db).catch(() => null)]);
-  const list = upcomingOccurrences(allDefinitions(custom), { from: todayIso(), days: 60, disabled });
+  const [list, profile] = await Promise.all([loadOccurrences(db, todayIso(), 60), getProfile(db).catch(() => null)]);
   const o = list[0];
   const agencyName = profile?.title || undefined;
   if (!o) return { name: 'Sigorta bilinci', dateText: 'genel paylaşım', agencyName, category: 'sigorta' };

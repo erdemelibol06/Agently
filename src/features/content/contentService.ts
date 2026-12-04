@@ -4,6 +4,8 @@ import { removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolReposi
 import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { generateText } from '@/features/ai/aiService';
 import { dayContextOf } from '@/features/ai/samples';
+import { findTerm, isGlossaryDay } from '@/features/calendar/occurrences';
+import { GLOSSARY_PREFIX, glossaryPostText } from '@/lib/glossary';
 import { buildPostTextRequest, cleanPostText, findBannedPhrases, type DayContext } from '@/lib/ai/prompts';
 import type { Occurrence } from '@/lib/calendar/engine';
 import { buildHashtags, parseHashtagPrefs, type HashtagPrefs } from '@/lib/hashtags';
@@ -45,6 +47,14 @@ export type TextResult = { ok: true; body: string; providerName: string; banned:
 
 /** Paylaşım metni üretir; yasaklı ifade çıkarsa en fazla iki kez yeniden ister. */
 export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?: string): Promise<TextResult> {
+  // Sözlük: açıklama kaynaktaki tanıma dayanır, yapay zekâya yazdırılmaz.
+  if (isGlossaryDay(o.dayId)) {
+    const term = findTerm(o.dayId.slice(GLOSSARY_PREFIX.length));
+    if (!term) return { ok: false, message: 'Terim bulunamadı.' };
+    const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
+    const body = glossaryPostText(term, agencyName);
+    return { ok: true, body, providerName: 'Sigorta Sözlüğü', banned: findBannedPhrases(body) };
+  }
   const ctx = await contextFor(db, o);
   let last: { body: string; providerName: string; banned: string[] } | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {

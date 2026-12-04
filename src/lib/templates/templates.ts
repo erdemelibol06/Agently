@@ -59,8 +59,8 @@ export interface Headline {
 }
 
 /** Görsel başlığı: gün adı + tebrik/anma cümlesi. */
-export function defaultHeadline(day: { name: string; greeting?: string; tone?: 'solemn' }): Headline {
-  return { title: day.name, subtitle: day.greeting ?? (day.tone === 'solemn' ? 'Saygıyla anıyoruz' : '') };
+export function defaultHeadline(day: { name: string; greeting?: string; tone?: 'solemn'; headline?: string }): Headline {
+  return { title: day.headline ?? day.name, subtitle: day.greeting ?? (day.tone === 'solemn' ? 'Saygıyla anıyoruz' : '') };
 }
 
 /** Görselde gösterilecek web adresi: "https://www." kısmı atılır. */

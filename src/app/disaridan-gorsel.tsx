@@ -4,13 +4,12 @@ import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, Screen } from '@/components';
-import { getCustomDays } from '@/db/calendarRepository';
 import { addPoolItem, ensurePoolDay } from '@/db/poolRepository';
 import { getProfile } from '@/db/repositories';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
-import { allDefinitions } from '@/features/calendar/definitions';
+import { findOccurrence } from '@/features/calendar/occurrences';
 import { usePoolEngine } from '@/features/pool/PoolContext';
-import { addDays, formatRange, upcomingOccurrences, type Occurrence } from '@/lib/calendar/engine';
+import { formatRange, type Occurrence } from '@/lib/calendar/engine';
 import { pickExternalImage } from '@/lib/media';
 import { useTheme } from '@/theme';
 
@@ -34,9 +33,7 @@ export default function ExternalImageScreen() {
 
   useEffect(() => {
     (async () => {
-      const custom = await getCustomDays(db);
-      const list = upcomingOccurrences(allDefinitions(custom), { from: addDays(start, -1), days: 3 });
-      const o = list.find((x) => x.dayId === id && x.start === start) ?? null;
+      const o = await findOccurrence(db, id, start);
       setOcc(o);
       if (!o) return;
       const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;

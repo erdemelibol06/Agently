@@ -11,6 +11,7 @@ export function itemSourceLabel(i: PoolItem): string {
 
 /** Çip etiketi: "9 Ara · Yerli Malı Haftası" (uzunsa kısaltılır). */
 export function chipLabel(dateShort: string, name: string): string {
-  const n = name.length > 22 ? `${name.slice(0, 21).trimEnd()}…` : name;
+  const short = name.replace(/^Sigorta Sözlüğü · /, 'Sözlük · ');
+  const n = short.length > 22 ? `${short.slice(0, 21).trimEnd()}…` : short;
   return `${dateShort} · ${n}`;
 }

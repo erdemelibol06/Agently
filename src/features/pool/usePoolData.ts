@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { getCustomDays, getDisabledDayIds } from '@/db/calendarRepository';
 import { getAllPoolTexts, getPosts, type PoolText, type Post } from '@/db/contentRepository';
 import { getAllPoolItems, getPoolDays, type PoolItem } from '@/db/poolRepository';
-import { allDefinitions } from '@/features/calendar/definitions';
+import { loadOccurrences } from '@/features/calendar/occurrences';
 import type { BadgeTone } from '@/components';
-import { todayIso, upcomingOccurrences, type Occurrence } from '@/lib/calendar/engine';
+import { todayIso, type Occurrence } from '@/lib/calendar/engine';
 import { keyOf, PRODUCTION_DAYS } from '@/lib/pool/plan';
 import { usePoolState } from './PoolContext';
 import type { EngineState } from './engine';
@@ -29,15 +28,13 @@ export function usePoolData(): { entries: PoolEntry[] | null; reload: () => Prom
   const [entries, setEntries] = useState<PoolEntry[] | null>(null);
 
   const reload = useCallback(async () => {
-    const [disabled, custom, items, days, texts, posts] = await Promise.all([
-      getDisabledDayIds(db),
-      getCustomDays(db),
+    const [occ, items, days, texts, posts] = await Promise.all([
+      loadOccurrences(db, todayIso(), PRODUCTION_DAYS),
       getAllPoolItems(db),
       getPoolDays(db),
       getAllPoolTexts(db),
       getPosts(db),
     ]);
-    const occ = upcomingOccurrences(allDefinitions(custom), { from: todayIso(), days: PRODUCTION_DAYS, disabled });
     const done = new Set(days.filter((d) => d.status === 'done').map((d) => keyOf(d.dayId, d.occStart)));
     setEntries(
       occ.map((o) => {

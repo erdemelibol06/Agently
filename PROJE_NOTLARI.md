@@ -13,7 +13,8 @@ React Native + Expo (SDK 58) + TypeScript, veri tabanı telefonda SQLite.
 | 4 | Görsel üretimi, İçerik Havuzu, 3 alternatif, Yenile | Tamamlandı, telefonda deneme bekliyor |
 | 5 | Şablonlar ve görsellere uygulanması | Tamamlandı, telefonda deneme bekliyor |
 | 6 | Metin ve hashtag üretimi, Düzenle ve onay akışı | Tamamlandı, telefonda deneme bekliyor |
-| 7–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
+| 7 | Sigorta Sözlüğü | Tamamlandı, telefonda deneme bekliyor |
+| 8–11 | Planın Geliştirme Sırası bölümüne göre | Başlamadı |
 
 Onaylı ekran taslakları (Ana ekran, İçerik Havuzu, Paylaşıma Hazır):
 https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
@@ -82,6 +83,14 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Hashtag sırası: güne özel (`ozelGunler.json` → `tags`) → konuya göre ürün etiketleri → sabit etiketler → acente adı → yerel etiketler. Ayarlar > Hashtagler.
 - Düzenle (`metin-duzenle`): metin, hashtagler, görsel başlığı ve alt başlığı. Düzenlenen hashtag/başlık "Metni Yenile"de korunur.
 - "Bunu seç ve onayla": şablonlu görsel 1080×1350 kaydedilir → `posts` tablosuna (Paylaşıma Hazır) geçer; varsayılan saat özel günün ilk günü 10.00 (geçtiyse 15 dk sonrası). Günün diğer alternatifleri silinir.
+
+## Sigorta Sözlüğü (7. adım)
+
+- Terimler `src/config/sigortaSozlugu.json` (72 terim; açıklama, kaynak genel şart, görsel sahnesi). Sıra = seri sırası.
+- Takvime yerleşim `src/lib/glossary.ts`: seçilen hafta günü, her hafta ya da iki haftada bir. Hangi tarihe hangi terim düştüğü `glossary_slots` tablosunda (veri tabanı v7) saklanır; atanmış tarih değişmez, yeni tarihlere sıradaki kullanılmamış terim gelir.
+- Tüm ekranlar günleri `src/features/calendar/occurrences.ts` → `loadOccurrences` ile alır (özel günler + acenteye özel + sözlük).
+- Sözlük metni yapay zekâ kullanmaz: açıklama + kaynak + acente imzası. Görsel üretimi diğer günlerle aynı.
+- Not: Ortamdan TSB/SEDDK'ya erişilemediği için liste genel şartlardaki standart tanımlardan hazırlandı; onay Havuz'da.
 
 ## Kurallar
 

@@ -153,6 +153,13 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `,
+  // v7 — Sigorta Sözlüğü: hangi tarihte hangi terim
+  `
+  CREATE TABLE IF NOT EXISTS glossary_slots (
+    date TEXT PRIMARY KEY,
+    term_id TEXT NOT NULL
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

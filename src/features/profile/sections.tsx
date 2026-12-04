@@ -3,6 +3,7 @@ import type { IconName } from '@/components';
 import { AiSection } from './AiSection';
 import { TemplatesSection } from './TemplatesSection';
 import { HashtagSection } from './HashtagSection';
+import { GlossarySection } from './GlossarySection';
 import { AlbumsSection } from './AlbumsSection';
 import { BranchesSection } from './BranchesSection';
 import { BrandSection } from './BrandSection';
@@ -11,7 +12,7 @@ import { IdentitySection } from './IdentitySection';
 import type { SectionChrome } from './SectionScaffold';
 import { SocialSection } from './SocialSection';
 
-export type SectionId = 'kimlik' | 'subeler' | 'sosyal' | 'marka' | 'albumler' | 'yapay-zeka' | 'sablonlar' | 'hashtagler' | 'intro' | 'kaynaklar';
+export type SectionId = 'kimlik' | 'subeler' | 'sosyal' | 'marka' | 'albumler' | 'yapay-zeka' | 'sablonlar' | 'hashtagler' | 'intro' | 'sozluk' | 'kaynaklar';
 
 export interface SectionDef {
   id: SectionId;
@@ -49,6 +50,7 @@ export const SECTIONS: SectionDef[] = [
       />
     ),
   },
+  { id: 'sozluk', group: 'Kaynaklar', title: 'Sigorta Sözlüğü', icon: 'info', available: true, render: (c) => <GlossarySection chrome={c} /> },
   {
     id: 'kaynaklar',
     group: 'Kaynaklar',

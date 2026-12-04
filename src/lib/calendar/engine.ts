@@ -58,6 +58,8 @@ export interface Occurrence {
   visual?: DayVisual;
   greeting?: string;
   tags?: string[];
+  /** Görsel başlığı gün adından farklıysa (ör. "Muafiyet nedir?"). */
+  headline?: string;
   start: IsoDate;
   end: IsoDate;
   /** Tarih resmî kaynakla doğrulanmadı, tahmini. */

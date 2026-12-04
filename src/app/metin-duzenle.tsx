@@ -3,13 +3,12 @@ import { Alert, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Screen, TextField } from '@/components';
-import { getCustomDays } from '@/db/calendarRepository';
 import { getPoolText, savePoolText } from '@/db/contentRepository';
-import { allDefinitions } from '@/features/calendar/definitions';
+import { findOccurrence } from '@/features/calendar/occurrences';
 import { hashtagsFor } from '@/features/content/contentService';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { findBannedPhrases } from '@/lib/ai/prompts';
-import { addDays, upcomingOccurrences, type Occurrence } from '@/lib/calendar/engine';
+import type { Occurrence } from '@/lib/calendar/engine';
 import { parseTagList } from '@/lib/hashtags';
 import { defaultHeadline } from '@/lib/templates/templates';
 import { useTheme } from '@/theme';
@@ -31,8 +30,7 @@ export default function EditTextScreen() {
 
   useEffect(() => {
     (async () => {
-      const custom = await getCustomDays(db);
-      const o = upcomingOccurrences(allDefinitions(custom), { from: addDays(start, -1), days: 3 }).find((x) => x.dayId === id && x.start === start) ?? null;
+      const o = await findOccurrence(db, id, start);
       setOcc(o);
       if (!o) return;
       const text = await getPoolText(db, id, start);

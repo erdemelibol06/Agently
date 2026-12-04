@@ -8,7 +8,8 @@ import { ProductionCard } from '@/features/pool/ProductionCard';
 import { usePoolState } from '@/features/pool/PoolContext';
 import { entryBadge, usePoolData } from '@/features/pool/usePoolData';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
-import { todayIso, upcomingOccurrences } from '@/lib/calendar/engine';
+import { addDays, todayIso } from '@/lib/calendar/engine';
+import { isGlossaryDay } from '@/features/calendar/occurrences';
 import { useTheme } from '@/theme';
 
 const RANGES = [
@@ -34,13 +35,14 @@ export default function UpcomingScreen() {
     }, []),
   );
 
-  const list = useMemo(
-    () => (data ? upcomingOccurrences(data.definitions, { from: today, days: range, disabled: data.disabled }) : []),
-    [data, today, range],
-  );
+  // Özel günler + Sigorta Sözlüğü (üretim penceresi 30 gün; liste seçilen aralığa göre süzülür).
+  const list = useMemo(() => {
+    const end = addDays(today, range);
+    return (entries ?? []).map((e) => e.occurrence).filter((o) => o.start <= end);
+  }, [entries, today, range]);
 
   const rangeLabel = RANGES.find((r) => r.value === range)?.label ?? '';
-  const subtitle = data ? `Önümüzdeki ${rangeLabel} · ${list.length} özel gün` : 'Yükleniyor…';
+  const subtitle = entries ? `Önümüzdeki ${rangeLabel} · ${list.length} paylaşım günü` : 'Yükleniyor…';
 
   return (
     <Screen
@@ -54,7 +56,7 @@ export default function UpcomingScreen() {
         <ProductionCard />
         <SegmentedControl options={RANGES} value={range} onChange={setRange} accessibilityLabel="Zaman aralığı" />
 
-        {!data ? (
+        {!entries ? (
           <ActivityIndicator color={t.colors.textSecondary} style={{ marginTop: t.spacing.huge }} />
         ) : list.length === 0 ? (
           <EmptyState
@@ -79,6 +81,8 @@ export default function UpcomingScreen() {
                       ? router.push({ pathname: '/hazir/[id]', params: { id: String(e.post.id) } })
                       : hasItems
                       ? router.push({ pathname: '/havuz', params: { key: e.key } })
+                      : isGlossaryDay(o.dayId)
+                      ? router.push({ pathname: '/sozluk/[id]', params: { id: o.dayId.slice('sozluk-'.length), start: o.start } })
                       : router.push({ pathname: '/gun/[id]', params: { id: o.dayId, start: o.start, end: o.end, estimated: o.estimated ? '1' : '0' } })
                   }
                 />
