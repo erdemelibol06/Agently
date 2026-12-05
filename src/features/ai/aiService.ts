@@ -111,11 +111,14 @@ interface RunOptions {
   only?: string;
   /** Bu sağlayıcı sıranın sonuna alınır (başka modelle yeniden üretim). */
   demote?: string | null;
+  /** Bu sağlayıcılar sıranın başına alınır (gerçek fotoğraf günlerinde stok siteleri). */
+  prefer?: string[];
 }
 
 async function buildCandidates(db: SQLiteDatabase, kind: ModelKind, opts: RunOptions): Promise<Candidate[]> {
   const prefs = await loadPrefs(db);
   let ids = opts.only ? [opts.only] : prefs.order[kind].filter((id) => prefs.enabled[id]);
+  if (opts.prefer?.length) ids = [...ids.filter((id) => opts.prefer!.includes(id)), ...ids.filter((id) => !opts.prefer!.includes(id))];
   if (opts.demote && ids.length > 1) ids = [...ids.filter((id) => id !== opts.demote), ...ids.filter((id) => id === opts.demote)];
   const out: Candidate[] = [];
   for (const id of ids) {

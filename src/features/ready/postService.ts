@@ -21,6 +21,10 @@ export async function copyCaption(p: Post): Promise<void> {
 export async function sharePost(p: Post, format: 'post' | 'story' = 'post'): Promise<'shared' | 'unavailable'> {
   await copyCaption(p);
   if (!(await Sharing.isAvailableAsync())) return 'unavailable';
+  if (p.kind === 'video') {
+    await Sharing.shareAsync(mediaUri(p.fileName), { mimeType: 'video/mp4', UTI: 'public.movie', dialogTitle: p.name });
+    return 'shared';
+  }
   const file = format === 'story' && p.storyFile ? p.storyFile : p.fileName;
   await Sharing.shareAsync(mediaUri(file), { mimeType: 'image/jpeg', UTI: 'public.jpeg', dialogTitle: p.name });
   return 'shared';
@@ -64,6 +68,7 @@ export async function removePost(db: SQLiteDatabase, id: number): Promise<void> 
   await cancelPostReminder(id);
   deleteMedia(p.fileName);
   deleteMedia(p.storyFile);
+  deleteMedia(p.thumbFile);
   await setPoolDayStatus(db, { dayId: p.dayId, occStart: p.occStart, occEnd: p.occEnd, status: 'pending' });
 }
 

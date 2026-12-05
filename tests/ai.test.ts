@@ -238,7 +238,7 @@ describe('mevzuat kontrolü ve komutlar', () => {
 });
 
 import { pickStockResult } from '../src/lib/ai/adapters';
-import { briefFromVisual, briefViolations, stockAvoidTerms, type DayContext } from '../src/lib/ai/prompts';
+import { briefFromVisual, briefViolations, prefersRealPhoto, stockAvoidTerms, type DayContext } from '../src/lib/ai/prompts';
 import type { DayDefinition } from '../src/lib/calendar/engine';
 
 const BUILTIN_DAYS_FOR_TEST: DayDefinition[] = JSON.parse(readFileSync(new URL('../src/config/ozelGunler.json', import.meta.url), 'utf8')).days;
@@ -261,7 +261,9 @@ describe('görsel ve konu uyumu', () => {
       const ctx = ctxOf(d.id);
       for (const v of [0, 1, 2]) {
         const b = briefFromVisual(ctx, v)!;
-        assert.doesNotMatch(`${b.imagePrompt} ${b.stockQuery}`, /turkey|turkish|istanbul|ankara/i, d.id);
+        const allowed = (d.visual?.places ?? []).map((w) => w.toLowerCase());
+        const banned = ['turkey', 'turkish', 'istanbul', 'ankara'].filter((w) => !allowed.includes(w));
+        assert.doesNotMatch(`${b.imagePrompt} ${b.stockQuery}`, new RegExp(banned.join('|'), 'i'), d.id);
         assert.deepEqual(briefViolations(b, ctx), [], d.id);
       }
     }
@@ -281,6 +283,18 @@ describe('görsel ve konu uyumu', () => {
     assert.deepEqual(briefViolations({ imagePrompt: 'a mosque lantern', stockQuery: 'ramadan lantern' }, ctxOf('ramazan-baslangici')), []);
     assert.ok(!stockAvoidTerms(ctxOf('29-ekim')).includes('flag'));
     assert.ok(stockAvoidTerms(ctxOf('ogretmenler-gunu')).includes('flag'));
+  });
+
+  it('Atatürk günlerinde gerçek fotoğraf ve yer adı korunur', () => {
+    const ctx = ctxOf('ataturk-ankarada');
+    assert.ok(prefersRealPhoto(ctx));
+    assert.equal(ctx.visual?.album, 'ataturk');
+    assert.equal(briefFromVisual(ctx, 0)!.stockQuery, 'Ataturk');
+    assert.match(briefFromVisual(ctx, 0)!.imagePrompt, /citadel|Ankara/);
+    assert.match(briefFromVisual(ctxOf('ankara-baskent'), 0)!.imagePrompt, /Ankara/);
+    assert.ok(!stockAvoidTerms(ctxOf('istanbulun-fethi')).includes('istanbul'));
+    assert.ok(stockAvoidTerms(ctxOf('ogretmenler-gunu')).includes('istanbul'));
+    for (const id of ['10-kasim', '29-ekim', '19-mayis', '30-agustos', '23-nisan']) assert.equal(ctxOf(id).visual?.album, 'ataturk', id);
   });
 
   it('stok sonuçlarından konuya aykırı olanlar elenir', () => {

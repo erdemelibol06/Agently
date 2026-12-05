@@ -87,6 +87,10 @@ export interface Post {
   storyFile: string | null;
   /** Paylaşımdan bir gün önce eklenen gündem etiketleri. */
   agendaTags: string;
+  /** 'video': hazır video olduğu gibi paylaşılır. */
+  kind: 'image' | 'video';
+  /** Videonun küçük resmi (listelerde gösterilir). */
+  thumbFile: string | null;
 }
 
 interface PostRow {
@@ -104,6 +108,8 @@ interface PostRow {
   shared_at: string | null;
   story_file: string | null;
   agenda_tags: string | null;
+  kind: string | null;
+  thumb_file: string | null;
 }
 
 const toPost = (r: PostRow): Post => ({
@@ -121,6 +127,8 @@ const toPost = (r: PostRow): Post => ({
   sharedAt: r.shared_at,
   storyFile: r.story_file ?? null,
   agendaTags: r.agenda_tags ?? '',
+  kind: r.kind === 'video' ? 'video' : 'image',
+  thumbFile: r.thumb_file ?? null,
 });
 
 export async function getPosts(db: SQLiteDatabase): Promise<Post[]> {
@@ -132,9 +140,12 @@ export async function getPost(db: SQLiteDatabase, id: number): Promise<Post | nu
   return r ? toPost(r) : null;
 }
 
-export async function addPost(db: SQLiteDatabase, p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags'>): Promise<number> {
+export async function addPost(
+  db: SQLiteDatabase,
+  p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'kind' | 'thumbFile'> & { kind?: 'image' | 'video'; thumbFile?: string | null },
+): Promise<number> {
   const r = await db.runAsync(
-    'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at, story_file) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at, story_file, kind, thumb_file) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     p.dayId,
     p.occStart,
     p.occEnd,
@@ -144,6 +155,8 @@ export async function addPost(db: SQLiteDatabase, p: Omit<Post, 'id' | 'status' 
     p.hashtags,
     p.scheduledAt,
     p.storyFile,
+    p.kind ?? 'image',
+    p.thumbFile ?? null,
   );
   return r.lastInsertRowId;
 }

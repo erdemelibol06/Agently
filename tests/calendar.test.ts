@@ -105,8 +105,10 @@ describe('yaklaşan günler', () => {
       'kadin-haklari-gunu', // 5 Ara
       'regaip-kandili', // 10 Ara
       'yerli-mali-haftasi', // 12 Ara
+      'kurtulus-gaziantep', // 25 Ara
       'ataturk-ankarada', // 27 Ara
       'yilbasi', // 1 Oca 2027
+      'kurtulus-mersin', // 3 Oca 2027
     ]);
   });
 
@@ -134,7 +136,7 @@ describe('yaklaşan günler', () => {
 
   it('yıl başını aşan pencerede yeni yılın günlerini bulur', () => {
     const ids = upcomingOccurrences(config.days, { from: '2026-12-28', days: 30 }).map((o) => o.dayId);
-    assert.deepEqual(ids, ['yilbasi', 'mirac-kandili', 'calisan-gazeteciler', 'berat-kandili']);
+    assert.deepEqual(ids, ['yilbasi', 'kurtulus-mersin', 'mirac-kandili', 'kurtulus-adana', 'calisan-gazeteciler', 'berat-kandili']);
   });
 });
 

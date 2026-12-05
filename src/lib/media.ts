@@ -101,7 +101,11 @@ export async function importFile(uri: string, prefix: string, ext = 'jpg'): Prom
   return name;
 }
 
-export function deleteMedia(fileName: string | null | undefined): void {
+export function deleteMedia(fileName: string | string[] | null | undefined): void {
+  if (Array.isArray(fileName)) {
+    fileName.forEach((f) => deleteMedia(f));
+    return;
+  }
   if (!fileName) return;
   try {
     const f = new File(Paths.document, MEDIA_DIR, fileName);
@@ -120,6 +124,21 @@ export async function pickVideo(prefix: string): Promise<VideoPickResult> {
   if (res.canceled || res.assets.length === 0) return { status: 'cancelled' };
   const a = res.assets[0];
   return { status: 'ok', fileName: await importAsset(a, prefix), durationMs: a.duration ?? null };
+}
+
+/** Videonun ilk saniyesinden küçük resim çıkarır ve kaydeder; başarısızsa null. */
+export async function makeVideoThumb(fileName: string): Promise<string | null> {
+  try {
+    const VideoThumbnails = await import('expo-video-thumbnails');
+    const r = await VideoThumbnails.getThumbnailAsync(mediaUri(fileName), { time: 1000, quality: 0.8 });
+    return await importFile(r.uri, 'thumb', 'jpg');
+  } catch {
+    return null;
+  }
+}
+
+export function isVideoFile(fileName: string): boolean {
+  return /\.(mp4|mov|m4v)$/i.test(fileName);
 }
 
 /** Uygulama klasöründeki dosyayı Fotoğraflar'a kaydeder (yalnızca yazma izni istenir). */

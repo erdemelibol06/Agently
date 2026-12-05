@@ -16,6 +16,11 @@ import { useBrand } from '@/features/templates/useBrand';
 import { isTemplateId, TEMPLATES } from '@/lib/templates/templates';
 import { formatRange, monthShort, parseIso } from '@/lib/calendar/engine';
 import { deleteMedia, mediaUri } from '@/lib/media';
+import { LoopingVideo } from '@/features/intro/IntroThumb';
+import { MediaThumb } from '@/features/media/MediaThumb';
+import { setDayEnabled } from '@/db/calendarRepository';
+import { deletePoolText } from '@/db/contentRepository';
+import { isGlossaryDay } from '@/features/calendar/occurrences';
 import { useTheme } from '@/theme';
 
 export default function PoolScreen() {
@@ -149,6 +154,30 @@ export default function PoolScreen() {
     ]);
   };
 
+  /** Günü takvimden kapatır: alternatifleri ve taslak metni silinir, bir daha üretilmez. */
+  const closeDay = () => {
+    if (!active) return;
+    const o = active.occurrence;
+    Alert.alert(
+      `${o.name} kapatılsın mı?`,
+      'Bu gün için içerik hazırlanmaz; alternatif görseller ve taslak metin silinir. Tekrar açmak için Ayarlar > Önemli günler.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Günü kapat',
+          style: 'destructive',
+          onPress: async () => {
+            await setDayEnabled(db, o.dayId, false);
+            for (const i of active.items) deleteMedia(await removePoolItem(db, i.id));
+            await deletePoolText(db, o.dayId, o.start);
+            setActiveKey(null);
+            engine.touch();
+          },
+        },
+      ],
+    );
+  };
+
   const addExternal = () => {
     if (!active) return;
     const o = active.occurrence;
@@ -209,11 +238,14 @@ export default function PoolScreen() {
             })}
           </ScrollView>
 
-          <View style={{ gap: 2 }}>
-            <AppText variant="heading">{active.occurrence.name}</AppText>
-            <AppText variant="caption" color="textSecondary">
-              {formatRange(active.occurrence.start, active.occurrence.end)}
-            </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant="heading">{active.occurrence.name}</AppText>
+              <AppText variant="caption" color="textSecondary">
+                {formatRange(active.occurrence.start, active.occurrence.end)}
+              </AppText>
+            </View>
+            {!isGlossaryDay(active.occurrence.dayId) ? <Button title="Günü kapat" variant="secondary" size="small" onPress={closeDay} /> : null}
           </View>
 
           {active.items.length === 0 ? (
@@ -265,7 +297,13 @@ export default function PoolScreen() {
                       opacity: i === index ? 1 : 0.6,
                     }}
                   >
-                    {brand && prefs ? (
+                    {it.kind === 'video' ? (
+                      i === index ? (
+                        <LoopingVideo uri={mediaUri(it.fileName)} style={{ flex: 1 }} />
+                      ) : (
+                        <MediaThumb fileName={it.fileName} kind="video" thumbFile={it.thumbFile} style={{ width: cardW, height: (cardW * 5) / 4 }} />
+                      )
+                    ) : brand && prefs ? (
                       <PostCanvas
                         width={cardW - (i === index ? 6 : 0)}
                         imageUri={mediaUri(it.fileName)}
@@ -320,7 +358,12 @@ export default function PoolScreen() {
                   {itemSourceLabel(item)}
                 </AppText>
               ) : null}
-              {item && prefs ? (
+              {item?.kind === 'video' ? (
+                <AppText variant="caption" color="textTertiary" align="center">
+                  Hazır video şablonsuz, olduğu gibi paylaşılır.
+                </AppText>
+              ) : null}
+              {item && prefs && item.kind !== 'video' ? (
                 <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.spacing.xs, flexWrap: 'wrap' }}>
                   {TEMPLATES.map((tp) => {
                     const on = templateOf(item.template) === tp.id;
@@ -390,7 +433,7 @@ export default function PoolScreen() {
             </View>
           ) : null}
 
-          <Button title="Dışarıdan görsel ekle" variant="ghost" icon="image" onPress={addExternal} />
+          <Button title="Dışarıdan görsel ya da video ekle" variant="ghost" icon="image" onPress={addExternal} />
         </View>
       )}
     </Screen>

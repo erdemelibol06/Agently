@@ -17,6 +17,16 @@ import { mediaUri } from '@/lib/media';
 import { fromLocalStamp } from '@/lib/schedule';
 import { captionOf } from '@/lib/caption';
 import { useTheme } from '@/theme';
+import { useVideoPlayer, VideoView } from 'expo-video';
+
+function PostVideo({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri, (p) => {
+    p.loop = true;
+    p.muted = true;
+    p.play();
+  });
+  return <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls />;
+}
 
 export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -127,7 +137,11 @@ export default function PostScreen() {
             accessibilityLabel="Paylaşım biçimi"
           />
         ) : null}
-        {format === 'story' && post.storyFile ? (
+        {post.kind === 'video' ? (
+          <View style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: t.radius.lg, overflow: 'hidden', backgroundColor: '#000' }}>
+            <PostVideo uri={mediaUri(post.fileName)} />
+          </View>
+        ) : format === 'story' && post.storyFile ? (
           <Image source={{ uri: mediaUri(post.storyFile) }} style={{ width: '70%', alignSelf: 'center', aspectRatio: 9 / 16, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceMuted }} contentFit="cover" />
         ) : (
           <Image source={{ uri: mediaUri(post.fileName) }} style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceMuted }} contentFit="cover" />
@@ -207,7 +221,9 @@ export default function PostScreen() {
           <Button title="Paylaş" icon="share" flex onPress={share} />
         </View>
         <AppText variant="caption" color="textSecondary">
-          Paylaş'a basınca metin ve etiketler panoya kopyalanır, paylaşım menüsü görselle açılır. Instagram ya da Facebook'u seçin, açıklama kutusuna basılı tutup Yapıştır'ı seçin. Menüdeki “Görüntüyü Kaydet” ile görseli Fotoğraflar'a da kaydedebilirsiniz.
+          {post.kind === 'video'
+            ? "Paylaş'a basınca metin ve etiketler panoya kopyalanır, paylaşım menüsü videoyla açılır. Instagram'ı (Reels) ya da Facebook'u seçin, açıklama kutusuna Yapıştır'ı seçin. Intro eklemek isterseniz Stüdyo > Videoya intro ekle'yi kullanın."
+            : "Paylaş'a basınca metin ve etiketler panoya kopyalanır, paylaşım menüsü görselle açılır. Instagram ya da Facebook'u seçin, açıklama kutusuna basılı tutup Yapıştır'ı seçin. Menüdeki “Görüntüyü Kaydet” ile görseli Fotoğraflar'a da kaydedebilirsiniz."}
         </AppText>
 
         {isShared ? (

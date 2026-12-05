@@ -30,7 +30,7 @@ export interface DayContext {
   /** ozelGunler.json kategorisi: milli, anma, dini, genel, sigorta, yerel, mevsimsel, ozel. */
   category?: string;
   /** Elle yazılmış İngilizce sahne ve stok kelimeleri (varsa yapay zekâya sorulmaz). */
-  visual?: { scene: string; stock: string };
+  visual?: { scene: string; stock: string; photo?: string[]; album?: string; places?: string[] };
 }
 
 const RULES = [
@@ -112,9 +112,17 @@ const FLAG_WORDS = /\bflags?\b/i;
 const isReligious = (day: DayContext) => day.category === 'dini';
 const allowsFlag = (day: DayContext) => day.category === 'milli' || !!day.visual?.scene.match(FLAG_WORDS);
 
-function tidy(text: string): string {
-  return text.replace(PLACE_WORDS, '').replace(/\s{2,}/g, ' ').replace(/\s+([,.])/g, '$1').trim();
+/** Ülke/şehir adlarını siler; günün kendi yer adları (ör. Ankara'nın başkent oluşu) korunur. */
+function tidy(text: string, keep: string[] = []): string {
+  const allowed = keep.map((k) => k.toLocaleLowerCase('tr-TR'));
+  return text
+    .replace(PLACE_WORDS, (w) => (allowed.includes(w.toLocaleLowerCase('tr-TR')) ? w : ''))
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.])/g, '$1')
+    .trim();
 }
+
+const placesOf = (day: DayContext) => day.visual?.places ?? [];
 
 function compose(scene: string, day: DayContext, variant: number): string {
   const style = IMAGE_STYLES[((variant % IMAGE_STYLES.length) + IMAGE_STYLES.length) % IMAGE_STYLES.length];
@@ -126,7 +134,8 @@ function compose(scene: string, day: DayContext, variant: number): string {
 
 /** Stok sonuçlarında (Pexels "alt", Pixabay "tags") bulunursa sonucu eleyen kelimeler. */
 export function stockAvoidTerms(day: DayContext): string[] {
-  const out = ['istanbul', 'bosphorus', 'hagia', 'galata', 'cappadocia', 'skyline'];
+  const keep = placesOf(day).map((w) => w.toLowerCase());
+  const out = ['istanbul', 'bosphorus', 'hagia', 'galata', 'cappadocia', 'skyline'].filter((w) => !keep.includes(w));
   if (!isReligious(day)) out.push('mosque', 'minaret', 'church', 'cathedral', 'temple', 'islam', 'muslim', 'prayer', 'quran', 'ramadan');
   else out.push('church', 'cathedral', 'temple', 'christmas', 'bible');
   if (!allowsFlag(day)) out.push('flag');
@@ -146,7 +155,16 @@ export function briefViolations(brief: ImageBrief, day: DayContext): string[] {
 /** Elle yazılmış sahne varsa doğrudan tarif üretir; yoksa null (yapay zekâya sorulmalı). */
 export function briefFromVisual(day: DayContext, variant = 0): ImageBrief | null {
   if (!day.visual) return null;
-  return { imagePrompt: compose(day.visual.scene, day, variant), stockQuery: tidy(day.visual.stock) };
+  const keep = placesOf(day);
+  const photos = day.visual.photo ?? [];
+  // Gerçek fotoğraf günlerinde her alternatif farklı bir stok aramasıyla gelir.
+  const stock = photos.length > 0 ? photos[((variant % photos.length) + photos.length) % photos.length] : day.visual.stock;
+  return { imagePrompt: compose(tidy(day.visual.scene, keep), day, variant), stockQuery: tidy(stock, keep) };
+}
+
+/** Gerçek fotoğraf öncelikli gün mü? (Atatürk, milli günler, şehir günleri) */
+export function prefersRealPhoto(day: DayContext): boolean {
+  return (day.visual?.photo?.length ?? 0) > 0;
 }
 
 /** Yalnızca elle yazılmış sahnesi olmayan (acenteye özel) günler için kullanılır. */

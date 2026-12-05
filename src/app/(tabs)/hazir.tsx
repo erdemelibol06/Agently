@@ -1,6 +1,5 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
-import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, EmptyState, Icon, Screen } from '@/components';
@@ -9,8 +8,8 @@ import { getSocialAccounts } from '@/db/repositories';
 import { confirmShared } from '@/features/ready/confirmShared';
 import { copyCaption, sharePost } from '@/features/ready/postService';
 import { formatLong, relativeLabel, todayIso } from '@/lib/calendar/engine';
-import { mediaUri } from '@/lib/media';
 import { Notifications } from '@/lib/notifications';
+import { MediaThumb } from '@/features/media/MediaThumb';
 import { useTheme } from '@/theme';
 
 const timeOf = (stamp: string) => stamp.slice(11, 16);
@@ -87,7 +86,7 @@ export default function ReadyScreen() {
         opacity: done ? 0.7 : 1,
       })}
     >
-      <Image source={{ uri: mediaUri(p.fileName) }} style={{ width: 44, height: 55, borderRadius: 8, backgroundColor: t.colors.surfaceMuted }} contentFit="cover" />
+      <MediaThumb fileName={p.fileName} kind={p.kind} thumbFile={p.thumbFile} style={{ width: 44, height: 55, borderRadius: 8, backgroundColor: t.colors.surfaceMuted }} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <AppText variant="bodyStrong" numberOfLines={1}>
           {p.name}
@@ -131,7 +130,7 @@ export default function ReadyScreen() {
               </AppText>
               <Card style={{ gap: t.spacing.md }}>
                 <Pressable onPress={() => router.push({ pathname: '/hazir/[id]', params: { id: String(next.id) } })} style={{ flexDirection: 'row', gap: t.spacing.md }}>
-                  <Image source={{ uri: mediaUri(next.fileName) }} style={{ width: 112, height: 140, borderRadius: 12, backgroundColor: t.colors.surfaceMuted }} contentFit="cover" />
+                  <MediaThumb fileName={next.fileName} kind={next.kind} thumbFile={next.thumbFile} style={{ width: 112, height: 140, borderRadius: 12, backgroundColor: t.colors.surfaceMuted }} />
                   <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
                     <AppText variant="heading">{next.name}</AppText>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

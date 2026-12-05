@@ -137,21 +137,26 @@ export async function approve(
   const banned = findBannedPhrases(text?.body ?? '');
   if (banned.length > 0) return { ok: false, message: `Metinde kullanılmaması gereken ifade var: ${banned.join(', ')}. Lütfen düzenleyin.` };
 
-  const [brand, prefs] = await Promise.all([loadBrand(db), loadTemplatePrefs(db)]);
-  const template = isTemplateId(item.template) ? item.template : prefs.defaultId;
+  const isVideo = item.kind === 'video';
   let fileName: string;
-  try {
-    fileName = await exporter({ imageUri: mediaUri(item.fileName), template, prefs, brand, headline: headlineOf(o, text) });
-  } catch (e) {
-    return { ok: false, message: `Görsel kaydedilemedi: ${e instanceof Error ? e.message : String(e)}` };
-  }
-
-  // Hikâye (9:16) sürümü: hikâye şablonuyla; üretilemezse gönderi yine onaylanır.
   let storyFile: string | null = null;
-  try {
-    storyFile = await exporter({ imageUri: mediaUri(item.fileName), template: prefs.storyId, prefs, brand, headline: headlineOf(o, text), format: 'story' });
-  } catch {
-    storyFile = null;
+  if (isVideo) {
+    // Hazır video olduğu gibi paylaşılır; dosya havuzdan içeriğe devredilir.
+    fileName = item.fileName;
+  } else {
+    const [brand, prefs] = await Promise.all([loadBrand(db), loadTemplatePrefs(db)]);
+    const template = isTemplateId(item.template) ? item.template : prefs.defaultId;
+    try {
+      fileName = await exporter({ imageUri: mediaUri(item.fileName), template, prefs, brand, headline: headlineOf(o, text) });
+    } catch (e) {
+      return { ok: false, message: `Görsel kaydedilemedi: ${e instanceof Error ? e.message : String(e)}` };
+    }
+    // Hikâye (9:16) sürümü: hikâye şablonuyla; üretilemezse gönderi yine onaylanır.
+    try {
+      storyFile = await exporter({ imageUri: mediaUri(item.fileName), template: prefs.storyId, prefs, brand, headline: headlineOf(o, text), format: 'story' });
+    } catch {
+      storyFile = null;
+    }
   }
 
   const postId = await addPost(db, {
@@ -164,12 +169,18 @@ export async function approve(
     hashtags: text?.hashtags ?? (await hashtagsFor(db, o)),
     scheduledAt: defaultScheduleFor(o.start),
     storyFile,
+    kind: isVideo ? 'video' : 'image',
+    thumbFile: isVideo ? item.thumbFile : null,
   });
 
   const created = await getPost(db, postId);
   if (created) await scheduleReminder(db, created).catch(() => {});
 
-  for (const i of allItems) deleteMedia(await removePoolItem(db, i.id));
+  for (const i of allItems) {
+    const files = await removePoolItem(db, i.id);
+    // Seçilen videonun dosyaları artık içeriğe ait; silinmez.
+    deleteMedia(isVideo && i.id === item.id ? [] : files);
+  }
   await deletePoolText(db, o.dayId, o.start);
   await setPoolDayStatus(db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'done' });
   return { ok: true, postId };

@@ -52,6 +52,7 @@ function RootNavigator() {
           <Stack.Screen name="metin-duzenle" options={{ title: '', presentation: 'modal' }} />
           <Stack.Screen name="hazir/[id]" options={{ title: '' }} />
           <Stack.Screen name="video-intro" options={{ title: "" }} />
+          <Stack.Screen name="gundem" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="album/[id]" options={{ title: 'Albüm' }} />
         <Stack.Screen name="ai/[provider]" options={{ title: '' }} />

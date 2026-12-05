@@ -3,7 +3,8 @@ import type { PoolItem } from '@/db/poolRepository';
 export const STYLE_LABELS = ['Fotoğraf gerçekçi', 'Sade çizim', 'Yumuşak 3D'];
 
 export function itemSourceLabel(i: PoolItem): string {
-  if (i.source === 'external') return 'Dışarıdan eklendi';
+  if (i.source === 'album') return `Albümünüzden · ${i.providerName ?? ''}`.trim();
+  if (i.source === 'external') return i.kind === 'video' ? 'Hazır video' : 'Dışarıdan eklendi';
   if (i.source === 'stock') return `${i.providerName ?? 'Stok'}${i.author ? ` · Fotoğraf: ${i.author}` : ''}`;
   const style = i.style !== null ? STYLE_LABELS[i.style] : null;
   return `${i.providerName ?? 'Yapay zekâ'}${style ? ` · ${style}` : ''}`;

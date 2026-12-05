@@ -41,12 +41,20 @@ export interface DayDefinition {
   greeting?: string;
   /** Güne özel hashtagler ("#" olmadan). */
   tags?: string[];
+  /** Şehre özel gün: acentenin adresinde bu şehir yoksa varsayılan olarak kapalı. */
+  city?: string;
   rule: DayRule;
 }
 
 export interface DayVisual {
   scene: string;
   stock: string;
+  /** Gerçek fotoğraf öncelikli gün: stok sitelerinde sırayla aranacak kelimeler (yapay zekâ yalnızca sembolik sahne çizer). */
+  photo?: string[];
+  /** Önce bu albümdeki fotoğraflar kullanılır (ör. 'ataturk' → adında "Atatürk" geçen albüm). */
+  album?: string;
+  /** Bu günde istemden silinmeyecek yer adları (ör. ankara). */
+  places?: string[];
 }
 
 export interface Occurrence {

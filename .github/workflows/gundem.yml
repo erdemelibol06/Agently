@@ -1,0 +1,46 @@
+name: Gündem bildirimi
+
+# Saatte bir Google'ın Türkiye gündem listesini kontrol eder ve yeni öne çıkan
+# konuları Agently uygulamasına bildirim olarak gönderir. Ücretsizdir.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gundem
+  cancel-in-progress: false
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            src/lib/trends.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Önceki durumu yükle
+        uses: actions/cache/restore@v4
+        with:
+          path: .gundem
+          key: gundem-${{ github.run_id }}
+          restore-keys: gundem-
+      - name: Gündemi kontrol et
+        env:
+          EXPO_PUSH_TOKENS: ${{ secrets.EXPO_PUSH_TOKENS }}
+        run: node scripts/gundem-bildirim.mjs
+      - name: Durumu kaydet
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .gundem
+          key: gundem-${{ github.run_id }}

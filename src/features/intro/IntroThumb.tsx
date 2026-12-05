@@ -32,7 +32,7 @@ export function IntroPreview({ intro, width }: { intro: Intro; width: number }) 
   return <LoopingVideo uri={mediaUri(intro.fileName)} style={style} />;
 }
 
-function LoopingVideo({ uri, style }: { uri: string; style: object }) {
+export function LoopingVideo({ uri, style }: { uri: string; style: object }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
     p.muted = true;

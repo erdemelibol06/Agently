@@ -198,6 +198,24 @@ const MIGRATIONS: string[] = [
   ALTER TABLE posts ADD COLUMN story_file TEXT;
   ALTER TABLE posts ADD COLUMN agenda_tags TEXT NOT NULL DEFAULT '';
   `,
+  // v11: hazır videolar (havuz ve paylaşım), gündem (viral konu) kayıtları.
+  `
+  ALTER TABLE pool_items ADD COLUMN kind TEXT NOT NULL DEFAULT 'image';
+  ALTER TABLE pool_items ADD COLUMN thumb_file TEXT;
+  ALTER TABLE posts ADD COLUMN kind TEXT NOT NULL DEFAULT 'image';
+  ALTER TABLE posts ADD COLUMN thumb_file TEXT;
+  CREATE TABLE IF NOT EXISTS trends (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    traffic INTEGER NOT NULL DEFAULT 0,
+    news_title TEXT NOT NULL DEFAULT '',
+    news_source TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new',
+    first_seen TEXT NOT NULL,
+    last_seen TEXT NOT NULL
+  );
+  INSERT INTO albums (name) SELECT 'Atatürk ve Milli Günler' WHERE NOT EXISTS (SELECT 1 FROM albums WHERE name LIKE '%Atat%');
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

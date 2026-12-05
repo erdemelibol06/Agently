@@ -5,7 +5,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
  * Yalnızca dosya adı, kaynak ve tarih tutulur; kişisel veri yoktur.
  */
 
-export type PoolSource = 'ai' | 'stock' | 'external';
+export type PoolSource = 'ai' | 'stock' | 'external' | 'album';
 /** done: 3 alternatif üretimi bitti (sonradan kaldırılanlar yeniden üretilmez). */
 export type PoolDayStatus = 'pending' | 'done';
 
@@ -23,7 +23,13 @@ export interface PoolItem {
   selected: boolean;
   /** Bu görsel için seçilen şablon; null ise varsayılan. */
   template: string | null;
+  /** Hazır video ise 'video' (şablon uygulanmaz, olduğu gibi paylaşılır). */
+  kind: MediaKind;
+  /** Videonun küçük resmi. */
+  thumbFile: string | null;
 }
+
+export type MediaKind = 'image' | 'video';
 
 export interface PoolDay {
   dayId: string;
@@ -47,6 +53,8 @@ interface ItemRow {
   source_url: string | null;
   selected: number;
   template: string | null;
+  kind: MediaKind | null;
+  thumb_file: string | null;
 }
 
 const toItem = (r: ItemRow): PoolItem => ({
@@ -62,6 +70,8 @@ const toItem = (r: ItemRow): PoolItem => ({
   sourceUrl: r.source_url,
   selected: r.selected === 1,
   template: r.template,
+  kind: r.kind === 'video' ? 'video' : 'image',
+  thumbFile: r.thumb_file ?? null,
 });
 
 export const poolKey = (dayId: string, occStart: string) => `${dayId}@${occStart}`;
@@ -76,9 +86,12 @@ export async function getPoolItems(db: SQLiteDatabase, dayId: string, occStart: 
   return rows.map(toItem);
 }
 
-export async function addPoolItem(db: SQLiteDatabase, item: Omit<PoolItem, 'id' | 'selected' | 'template'>): Promise<number> {
+export async function addPoolItem(
+  db: SQLiteDatabase,
+  item: Omit<PoolItem, 'id' | 'selected' | 'template' | 'kind' | 'thumbFile'> & { kind?: MediaKind; thumbFile?: string | null },
+): Promise<number> {
   const r = await db.runAsync(
-    'INSERT INTO pool_items (day_id, occ_start, file_name, source, provider_id, provider_name, style, author, source_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO pool_items (day_id, occ_start, file_name, source, provider_id, provider_name, style, author, source_url, kind, thumb_file) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     item.dayId,
     item.occStart,
     item.fileName,
@@ -88,19 +101,21 @@ export async function addPoolItem(db: SQLiteDatabase, item: Omit<PoolItem, 'id' 
     item.style,
     item.author,
     item.sourceUrl,
+    item.kind ?? 'image',
+    item.thumbFile ?? null,
   );
   return r.lastInsertRowId;
 }
 
-/** Görseli havuzdan kaldırır; stok görselse adresi bir daha gelmemesi için kaydedilir. Silinecek dosya adını döndürür. */
-export async function removePoolItem(db: SQLiteDatabase, id: number): Promise<string | null> {
+/** Görseli havuzdan kaldırır; stok görselse adresi bir daha gelmemesi için kaydedilir. Silinecek dosya adlarını döndürür. */
+export async function removePoolItem(db: SQLiteDatabase, id: number): Promise<string[]> {
   const row = await db.getFirstAsync<ItemRow>('SELECT * FROM pool_items WHERE id = ?', id);
-  if (!row) return null;
+  if (!row) return [];
   await db.withTransactionAsync(async () => {
     if (row.source_url) await db.runAsync('INSERT OR IGNORE INTO pool_rejected (source_url) VALUES (?)', row.source_url);
     await db.runAsync('DELETE FROM pool_items WHERE id = ?', id);
   });
-  return row.file_name;
+  return row.thumb_file ? [row.file_name, row.thumb_file] : [row.file_name];
 }
 
 export async function setSelected(db: SQLiteDatabase, id: number, value: boolean): Promise<void> {
@@ -145,8 +160,8 @@ export async function ensurePoolDay(db: SQLiteDatabase, dayId: string, occStart:
 
 /** Tarihi geçmiş ve seçilmemiş görselleri temizler; silinecek dosya adlarını döndürür. */
 export async function purgePast(db: SQLiteDatabase, today: string): Promise<string[]> {
-  const old = await db.getAllAsync<{ file_name: string }>(
-    `SELECT i.file_name FROM pool_items i JOIN pool_days d ON d.day_id = i.day_id AND d.occ_start = i.occ_start
+  const old = await db.getAllAsync<{ file_name: string; thumb_file: string | null }>(
+    `SELECT i.file_name, i.thumb_file FROM pool_items i JOIN pool_days d ON d.day_id = i.day_id AND d.occ_start = i.occ_start
      WHERE d.occ_end < ? AND i.selected = 0`,
     today,
   );
@@ -160,5 +175,5 @@ export async function purgePast(db: SQLiteDatabase, today: string): Promise<stri
       today,
     );
   });
-  return old.map((r) => r.file_name);
+  return old.flatMap((r) => (r.thumb_file ? [r.file_name, r.thumb_file] : [r.file_name]));
 }

@@ -44,7 +44,7 @@ export function AlbumsSection({ chrome }: SectionProps) {
     <SectionScaffold
       chrome={chrome}
       title="Fotoğraf albümleri"
-      subtitle="İçerik üretirken kullanılabilecek kendi fotoğraflarınız. Sonra da ekleyebilirsiniz."
+      subtitle="İçerik üretirken kullanılabilecek kendi fotoğraflarınız. “Atatürk ve Milli Günler” albümüne eklediğiniz gerçek fotoğraflar 10 Kasım, 29 Ekim, 19 Mayıs gibi günlerde ilk alternatif olarak kullanılır."
       onSubmit={() => true}
     >
       <PrivacyNotice />

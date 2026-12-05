@@ -89,3 +89,25 @@ Planı baştan sona yeniden okuyup eksik kalan maddeleri tamamladım:
 - **Yeni modern şablonlar** (varsayılan artık bunlar): **Gradyan** (tam görsel + marka renginde derin geçiş, büyük başlık), **Cam panel** (buzlu cam kart), **Dinamik** (eğik marka bloğu ve altın şerit), **Editoryal** (dergi düzeni, krem zemin). Eski 4 şablon "Klasik" grubunda duruyor. Hikâye için varsayılan Cam panel.
 - Başlığın üstünde küçük **tarih etiketi** (ör. "5 ARALIK") var; Şablonlar ekranından kapatılabilir.
 - **Görseller:** yapay zekâya giden tarifler zenginleştirildi: sinematik ışık, profesyonel reklam fotoğrafı kalitesi, konuyu anlatan 3-4 somut detay, katmanlı kompozisyon. 3 alternatif artık "sinematik fotoğraf / editoryal yaşam fotoğrafı / premium 3D" (eski düz çizim stili kaldırıldı). Cloudflare görselleri daha fazla adımla (8) üretiliyor. Sabah birkaç günü **Yenile** ile yeniden üretip karşılaştırın.
+
+## Video, gün kapatma, yeni günler ve gündem
+- **Hazır video:** Havuz'da **Dışarıdan görsel ya da video ekle > Galeriden video seç**. Video şablonsuz, olduğu gibi paylaşılır; metin ve etiketler yine hazırlanır. Hazır ekranında video oynar, Paylaş ile Instagram (Reels) ya da Facebook'a gider.
+- **Günü kapat:** Havuz'da gün adının yanındaki **Günü kapat** düğmesi o günün alternatiflerini siler ve bir daha üretmez. Tekrar açmak için Ayarlar > Önemli günler.
+- **Atatürk'lü günler:** Yapay zekâ Atatürk'ü çizmez. 10 Kasım, 29 Ekim, 19 Mayıs, 30 Ağustos, 23 Nisan, Atatürk'ün Ankara'ya gelişi gibi günlerde:
+  - İlk alternatif, Ayarlar > Fotoğraf albümleri'ndeki **"Atatürk ve Milli Günler"** albümünden gelir. Albüm otomatik oluşturuldu; içine gerçek fotoğraflar ekleyin.
+  - Sonraki alternatifler önce Pexels/Pixabay'deki gerçek fotoğraflardan aranır (Atatürk, Anıtkabir, Ankara). Yapay zekâ yalnızca o günü anlatan sembolik bir sahne çizer; Ankara'ya geliş günü için örneğin 1919 kışında kaleye doğru gelen otomobil ve karşılayan halk.
+  - Ankara, İstanbul, Çanakkale gibi yer adları artık o günün görsel tarifinde korunuyor.
+- **Görsel tarifleri:** listedeki tüm günlerin sahneleri daha ayrıntılı ve konuya özel olacak şekilde yeniden yazıldı.
+- **Gün sayısı 46'dan 93'e çıktı.** Eklenenler:
+  - İstanbul'un Fethi, Polis Haftası, Avukatlar Günü, Hemşireler Günü, Eczacılık Günü, Dünya Çiftçiler Günü, Jandarma'nın kuruluşu, Basın Bayramı, Muhtarlar Günü, Gaziler Günü.
+  - İstiklal Marşı'nın kabulü, Harf Devrimi.
+  - Dünya Şoförler Günü, Trafik Kazası Kurbanlarını Anma Günü, Dünya İlk Yardım Günü.
+  - Orman Haftası, Su, Çevre, Sigarasız, Kalp, Turizm, Yaşlılar, Hayvanları Koruma, Çocuk Hakları, Engelliler günleri ve 25 Kasım.
+  - 21 şehrin kurtuluş günü ve Hatay'ın anavatana katılışı.
+  - "Doktorlar günü" olarak Tıp Bayramı (14 Mart) zaten listedeydi.
+- **Şehir günleri:** kurtuluş günleri yalnızca profil ya da şube adresinde o şehir geçiyorsa varsayılan olarak açık. Diğer şehirlerinkini Ayarlar > Önemli günler > Şehir günleri'nden açabilirsiniz.
+- Bazı meslek günlerinin (ör. Diş Hekimleri, Muhasebeciler) tarihini güvenilir bir kaynaktan doğrulayamadığım için eklemedim. İsterseniz tarihini söyleyin ya da Takvim'den "Özel gün ekle" ile ekleyin.
+- **Gündem:** Stüdyo > **Gündem** ekranı Google'ın Türkiye gündem listesini gösterir.
+  - **İçerik hazırla** deyince başlığı ve tonu (Tebrik / Bilgi / Geçmiş olsun) seçersiniz. Bugün için 3 görsel ve metin Havuz'da hazırlanır. Kulüp arması, logo ve gerçek kişi kullanılmaz.
+  - Siyaset, ölüm ve suç konuları "hassas" olarak gizlenir.
+  - Uygulama kapalıyken bildirim için GitHub'da ücretsiz saatlik görev var. Kurulum adımları **`GUNDEM.md`** dosyasında; Expo hesabı (eas init) ve GitHub'a bir gizli değer eklemek gerekiyor.

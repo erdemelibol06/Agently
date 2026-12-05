@@ -137,6 +137,12 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - `Headline.eyebrow` = `dateEyebrow(start)`; `TemplatePrefs.showDate`.
 - Görsel istemleri: `IMAGE_STYLES` (3 stil) + `QUALITY` (`src/lib/ai/prompts.ts`); stil metinlerinde "flag" ve dini kelimeler geçmemeli (`briefViolations` tüm istemi tarar).
 
+## Video, şehir günleri, gerçek fotoğraf, gündem
+
+- Veri tabanı v11: `pool_items.kind/thumb_file`, `posts.kind/thumb_file` (hazır video; küçük resim `expo-video-thumbnails`), `trends` tablosu, "Atatürk ve Milli Günler" albümü.
+- `DayVisual.photo` (stok öncelikli aramalar, `RunOptions.prefer`), `album` (engine `addAlbumPhoto`, kaynak `album`), `places` (tidy'de korunan yer adları). `DayDefinition.city` + `src/lib/calendar/cities.ts` (`effectiveDisabled`, `loadDisabled`).
+- Gündem: `src/lib/trends.ts` (içe aktarma yok; hem uygulama hem `scripts/gundem-bildirim.mjs` kullanır), `src/features/trends/trendService.ts`, `src/app/gundem.tsx`. GitHub Actions `.github/workflows/gundem.yml` (saatlik, durum `actions/cache`), Expo push; kurulum `GUNDEM.md`.
+
 ## Kurallar
 
 - Müşteri kişisel verisi hiçbir tabloda, dosyada veya istekte yer almaz.

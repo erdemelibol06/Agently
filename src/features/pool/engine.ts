@@ -13,9 +13,14 @@ import { generateImage, loadAiState } from '@/features/ai/aiService';
 import { ensureText } from '@/features/content/contentService';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
 import { loadOccurrences } from '@/features/calendar/occurrences';
-import { stockAvoidTerms } from '@/lib/ai/prompts';
+import { prefersRealPhoto, stockAvoidTerms } from '@/lib/ai/prompts';
+import { getAlbumPhotos, getAlbums } from '@/db/repositories';
+import { deleteMedia, importFile, mediaUri } from '@/lib/media';
+
+const STOCK_PROVIDERS = ['pexels', 'pixabay'];
+const foldName = (s: string) =>
+  s.replace(/İ/g, 'i').toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c] ?? c);
 import { todayIso, type Occurrence } from '@/lib/calendar/engine';
-import { deleteMedia } from '@/lib/media';
 import { keyOf, planJobs, PRODUCTION_DAYS } from '@/lib/pool/plan';
 
 /**
@@ -163,13 +168,18 @@ export class PoolEngine {
           if (!this.state.auto) break;
           const [items, rejected] = await Promise.all([getAllPoolItems(this.db), getRejectedUrls(this.db)]);
           const used = items.map((i) => i.sourceUrl).filter((u): u is string => !!u);
+          // Atatürk ve milli günlerde ilk alternatif, varsa acentenin kendi albümünden gerçek fotoğraftır.
+          if (style === job.styles[0] && ctx.visual?.album && (await this.addAlbumPhoto(o, ctx.visual.album, [...used, ...rejected]))) {
+            this.set({ version: this.state.version + 1 });
+            continue;
+          }
           const brief = await prepareImageBrief(this.db, ctx, style);
           const r = await generateImage(this.db, {
             prompt: brief.imagePrompt,
             stockQuery: brief.stockQuery,
             avoid: stockAvoidTerms(ctx),
             excludeUrls: [...used, ...rejected],
-          }, { demote: job.avoidProvider });
+          }, { demote: job.avoidProvider, prefer: prefersRealPhoto(ctx) ? STOCK_PROVIDERS : undefined });
           if (!r.ok) {
             // Aynı gün iki kez hiçbir hizmetten görsel alamazsa (ör. içerik filtresi) atlanır; kuyruk takılmaz.
             const n = (this.failures.get(key) ?? 0) + 1;
@@ -215,6 +225,29 @@ export class PoolEngine {
     } finally {
       this.running = false;
     }
+  }
+
+  /** Adı albüm anahtarını içeren albümden (ör. "Atatürk ve Milli Günler") henüz kullanılmamış bir fotoğraf ekler. */
+  private async addAlbumPhoto(o: Occurrence, key: string, exclude: string[]): Promise<boolean> {
+    const album = (await getAlbums(this.db)).find((a) => foldName(a.name).includes(key));
+    if (!album) return false;
+    const photos = (await getAlbumPhotos(this.db, album.id)).filter((p) => !exclude.includes(`album:${p.id}`));
+    if (photos.length === 0) return false;
+    const p = photos[Math.floor(Math.random() * photos.length)];
+    const ext = p.fileName.includes('.') ? p.fileName.slice(p.fileName.lastIndexOf('.') + 1) : 'jpg';
+    const fileName = await importFile(mediaUri(p.fileName), 'alb', ext);
+    await addPoolItem(this.db, {
+      dayId: o.dayId,
+      occStart: o.start,
+      fileName,
+      source: 'album',
+      providerId: null,
+      providerName: album.name,
+      style: null,
+      author: null,
+      sourceUrl: `album:${p.id}`,
+    });
+    return true;
   }
 
   /** Metin hizmeti yoksa ya da hata verirse görsel üretimi durmaz. */

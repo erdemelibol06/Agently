@@ -15,6 +15,12 @@ export async function getDisabledDayIds(db: SQLiteDatabase): Promise<Set<string>
   return new Set(rows.map((r) => r.day_id));
 }
 
+/** Kullanıcının açık/kapalı tercihleri (yalnızca dokunulmuş günler). */
+export async function getDayPrefs(db: SQLiteDatabase): Promise<Map<string, boolean>> {
+  const rows = await db.getAllAsync<{ day_id: string; enabled: number }>('SELECT day_id, enabled FROM day_prefs');
+  return new Map(rows.map((r) => [r.day_id, r.enabled === 1]));
+}
+
 export async function setDayEnabled(db: SQLiteDatabase, dayId: string, enabled: boolean): Promise<void> {
   await db.runAsync(
     'INSERT INTO day_prefs (day_id, enabled) VALUES (?, ?) ON CONFLICT(day_id) DO UPDATE SET enabled = excluded.enabled',

@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import glossaryConfig from '@/config/sigortaSozlugu.json';
-import { getCustomDays, getDisabledDayIds } from '@/db/calendarRepository';
+import { getCustomDays } from '@/db/calendarRepository';
 import { getSetting, setSetting } from '@/db/repositories';
 import { addDays, todayIso, upcomingOccurrences, type IsoDate, type Occurrence } from '@/lib/calendar/engine';
 import {
@@ -12,7 +12,7 @@ import {
   type GlossaryPrefs,
   type GlossaryTerm,
 } from '@/lib/glossary';
-import { allDefinitions } from './definitions';
+import { allDefinitions, loadDisabled } from './definitions';
 
 export const GLOSSARY: GlossaryTerm[] = glossaryConfig.terms as GlossaryTerm[];
 const PREFS_KEY = 'glossary_prefs';
@@ -85,7 +85,7 @@ async function glossaryOccurrences(db: SQLiteDatabase, from: IsoDate, days: numb
 
 /** Özel günler + acenteye özel günler + Sigorta Sözlüğü, tarih sırasıyla. */
 export async function loadOccurrences(db: SQLiteDatabase, from: IsoDate, days: number): Promise<Occurrence[]> {
-  const [disabled, custom] = await Promise.all([getDisabledDayIds(db), getCustomDays(db)]);
+  const [disabled, custom] = await Promise.all([loadDisabled(db), getCustomDays(db)]);
   const base = upcomingOccurrences(allDefinitions(custom), { from, days, disabled });
   const gloss = await glossaryOccurrences(db, from, days);
   return [...base, ...gloss].sort((a, b) => (a.start === b.start ? a.name.localeCompare(b.name, 'tr') : a.start < b.start ? -1 : 1));

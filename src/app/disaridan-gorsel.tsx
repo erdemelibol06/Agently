@@ -11,7 +11,7 @@ import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
 import { findOccurrence } from '@/features/calendar/occurrences';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatRange, type Occurrence } from '@/lib/calendar/engine';
-import { importFile, mediaUri, pickExternalImage } from '@/lib/media';
+import { importFile, makeVideoThumb, mediaUri, pickExternalImage, pickVideo } from '@/lib/media';
 import { useTheme } from '@/theme';
 
 const APPS = [
@@ -61,7 +61,7 @@ export default function ExternalImageScreen() {
     setCopied(true);
   };
 
-  const addToPool = async (fileName: string) => {
+  const addToPool = async (fileName: string, video?: { thumbFile: string | null }) => {
     if (!occ) return;
     await ensurePoolDay(db, occ.dayId, occ.start, occ.end);
     await addPoolItem(db, {
@@ -74,6 +74,8 @@ export default function ExternalImageScreen() {
       style: null,
       author: null,
       sourceUrl: null,
+      kind: video ? 'video' : 'image',
+      thumbFile: video?.thumbFile ?? null,
     });
     engine.touch();
     router.back();
@@ -102,6 +104,22 @@ export default function ExternalImageScreen() {
       }
       if (res.status !== 'ok') return;
       await addToPool(res.fileNames[0]);
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const pickVideoFile = async () => {
+    if (!occ) return;
+    setAdding(true);
+    try {
+      const res = await pickVideo('vid');
+      if (res.status === 'denied') {
+        Alert.alert('İzin gerekli', 'Video eklemek için Ayarlar > Agently bölümünden fotoğraflara erişim izni verin.');
+        return;
+      }
+      if (res.status !== 'ok') return;
+      await addToPool(res.fileName, { thumbFile: await makeVideoThumb(res.fileName) });
     } finally {
       setAdding(false);
     }
@@ -162,6 +180,14 @@ export default function ExternalImageScreen() {
             Seçtiğiniz görsel 4:5 olarak kırpılıp bu günün alternatiflerine eklenir.
           </AppText>
           <Button title="Galeriden seç" icon="image" disabled={!occ} loading={adding} onPress={pick} />
+        </Card>
+
+        <Card style={{ gap: t.spacing.md }}>
+          <AppText variant="heading">Hazır video ekleyin</AppText>
+          <AppText variant="caption" color="textSecondary">
+            Elinizdeki tanıtım ya da Reels videosunu bu güne ekleyin. Video şablonsuz, olduğu gibi paylaşılır; metin ve etiketler yine hazırlanır. Müşteri yüzü görünen videoları kullanmayın.
+          </AppText>
+          <Button title="Galeriden video seç" icon="play" variant="secondary" disabled={!occ} loading={adding} onPress={pickVideoFile} />
         </Card>
       </View>
     </Screen>
