@@ -6,6 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Icon, Screen, SwitchRow, TextField } from '@/components';
 import { findProvider, setProviderEnabled } from '@/features/ai/aiService';
 import { saveToGallery } from '@/features/gallery/galleryService';
+import { PriceCard } from '@/features/ai/PriceCard';
 import { AttemptList, chainFailureText } from '@/features/ai/AttemptList';
 import { sampleDay, sampleImage, sampleText } from '@/features/ai/samples';
 import { formatTime, statusBadge, useAiState } from '@/features/ai/status';
@@ -201,6 +202,15 @@ export default function ProviderScreen() {
             <Button title="Kayıt sayfasını aç" variant="secondary" icon="external" onPress={() => Linking.openURL(provider.signupUrl)} />
           ) : null}
         </Card>
+
+        {provider.paid && provider.pricing ? (
+          <PriceCard
+            provider={provider}
+            usedToday={s?.models.find((m) => m.model.kind === 'image')?.availability.used ?? 0}
+            dailyLimit={provider.models.find((m) => m.kind === 'image')?.dailyLimit ?? null}
+            customModel={stored.model?.trim() || null}
+          />
+        ) : null}
 
         <View style={{ gap: t.spacing.md }}>
           {provider.keyFields.map((f) => (

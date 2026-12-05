@@ -8,6 +8,7 @@ import { activeProvider, moveProvider, setProviderEnabled } from '@/features/ai/
 import { visionCheckers } from '@/features/ai/vision';
 import { CATEGORY_NOTE, statusBadge, usageLine, useAiState } from '@/features/ai/status';
 import type { ModelKind } from '@/lib/ai/types';
+import { formatUsd } from '@/lib/ai/pricing';
 import { useTheme } from '@/theme';
 import { SectionScaffold, type SectionProps } from './SectionScaffold';
 
@@ -123,7 +124,7 @@ export function AiSection({ chrome }: SectionProps) {
                     <AppText variant="bodyStrong" style={{ flexShrink: 1 }} numberOfLines={1}>
                       {s.provider.name}
                     </AppText>
-                    {s.provider.paid ? <Badge label="Ücretli" tone="warning" /> : null}
+                    {s.provider.paid ? <Badge label={s.provider.pricing ? `Ücretli · ${formatUsd(s.provider.pricing.perImage)}` : "Ücretli"} tone="warning" /> : null}
                   </View>
                   <AppText variant="caption" color="textSecondary" numberOfLines={1}>
                     {CATEGORY_NOTE[s.provider.category]}

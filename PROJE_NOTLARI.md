@@ -254,3 +254,8 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Yeni denetim (`relevance.ts`): ölçüt "hedeflenen sahnenin ana konusu görünüyor mu ve konuya uyuyor mu". Sözlükte sembolik sahne beklenir. Sorunlar sabit listeden seçilir; yalnızca `unrelated, prominent_text, logo, watermark, deformed, flag, religious, festive` eler. Küçük/bulanık yazı `minor_text` (elemez). Eşik 7 → 6.
 - İstem (`prompts.ts` compose): sahnede belge/takvim/ekran/tabela vb. varsa "okunur yazı olmasın, boş ya da bulanık" eklenir (`TEXT_PRONE`).
 - İnceleme: Galeri'de her görselin istemi/stok araması saklanır (v19 `gallery.prompt`) ve ayrıntıda "Kullanılan istem" kutusunda görünür; Deneme ekranı da istemi gösterir, denetimi gerçekte kullanılan sahneyle yapar.
+
+## Ücretli modellerde gerçek maliyet
+- `aiModels.json` içinde her ücretli hizmette `pricing` (USD, görsel başına; uygulamanın gönderdiği ayarlara göre; `checkedAt` 2026-12, fiyat sayfası `url`). Hesap yardımcıları `src/lib/ai/pricing.ts` (testli).
+- Değerler (Aralık 2026): OpenAI gpt-image-2.6 yüksek 1024×1536 $0,041 · Gemini 3 Pro Image 1K $0,134 · FLUX.2 pro (BFL) 1024×1280 $0,03–0,045 · Ideogram 3 Default $0,06 · Recraft V4.1 $0,035 · Stability Ultra $0,08 · Grok Imagine 2.0 $0,04–0,08 (genelde $0,06) · fal FLUX.2 pro 768×1024 $0,03.
+- Hizmet ekranında anahtar alanının hemen üstünde "Gerçek maliyet" kartı (görsel başına, 10 görsel, günlük üst sınır, bugünkü tahmini harcama, fiyat sayfası). Liste rozetinde "Ücretli · $…". Fiyatlar değişirse yalnızca JSON güncellenir.

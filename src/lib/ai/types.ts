@@ -29,6 +29,8 @@ export interface ProviderConfig {
   experimental?: boolean;
   /** Ücretli hizmet: varsayılan kapalı, yalnızca kullanıcı açarsa kullanılır. */
   paid?: boolean;
+  /** Ücretli hizmetlerde görsel başına maliyet (uygulamanın gönderdiği ayarlarla). */
+  pricing?: ProviderPricing;
   /** Kullanıcının adresini kendisinin girdiği genel OpenAI uyumlu hizmet. */
   custom?: boolean;
   signupUrl: string;
@@ -77,3 +79,17 @@ export const ERROR_LABELS: Record<AiErrorType, string> = {
   'not-configured': 'Anahtar girilmedi',
   empty: 'Sonuç bulunamadı',
 };
+
+export interface ProviderPricing {
+  currency: 'USD';
+  /** Uygulamanın ayarlarıyla bir görselin tahmini maliyeti. */
+  perImage: number;
+  min?: number;
+  max?: number;
+  /** Fiyatın hesaplandığı ayar (ör. "1024×1536, yüksek kalite"). */
+  setting: string;
+  note?: string;
+  /** Fiyatın kontrol edildiği ay (YYYY-MM). */
+  checkedAt: string;
+  url: string;
+}
