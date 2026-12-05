@@ -226,3 +226,14 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Önceki sürümden kalan denetlenmemiş görseller (`pool_items.checked = 0`, yapay zekâ ve stok) için Havuz'da "Şimdi denetle" kartı var (`features/pool/audit.ts`). İlgisiz olanlar silinir, gün yeniden üretilir.
 - Albüm ve dışarıdan eklenen görseller kullanıcının seçimi olduğu için denetlenmez. Deneme ekranı her örnek görselin denetim sonucunu gösterir.
 - Canlı anahtarla denenmedi (bu ortamda anahtar yok). İstek biçimleri sahte yanıtlarla test edildi.
+
+## Düzeltmeler (Görselleri yenile ve model sırası)
+
+- **Görselleri yenile başka konuya geçiyordu:**
+  - Sebep 1: Havuz yalnızca görseli olan günleri gösteriyordu. Yenilenen günün görselleri silinince ekran ilk güne (çoğu zaman o an üretilen Sözlük gününe) atlıyordu. Artık seçili gün (`activeKey`) görseli yokken de ekranda kalıyor ve "Sırada…" ya da "üretiliyor ve denetleniyor" yazıyor.
+  - Sebep 2: Ayarlarda "Tamam"a basmak `saveGlossaryPrefs` / `saveSeriesPrefs`'i çalıştırıyordu. Bu, görseli olmayan gelecek atamaları siliyor ve iki haftada bir seçeneğinde başlangıç tarihini kaydırıyordu; yenilenen güne başka terim atanıyordu. Artık ayar değişmediyse hiçbir şeye dokunulmuyor (`samePrefs`).
+- **Model sırası:**
+  - Sebep 1: Kota hatası alan model gün sonuna kadar engelli kalıyordu; başarılı bir istek engeli kaldırmıyordu. Artık `recordSuccess` engeli kaldırıyor.
+  - Sebep 2: Denetimde elenen görselin modeli hemen sona alınıyordu. Artık ancak aynı gün içinde iki görseli elenirse sona alınıyor.
+  - Gerçek fotoğraf günlerinde stok sitelerinin öne alınması kaldırıldı; sıra her zaman kullanıcının sırası.
+  - Ayarlar'da "Şu an ilk kullanılacak: X" satırı var. Üstte duran ama kapalı hizmetler için uyarı ve "Şimdi aç" düğmesi gösteriliyor. Kapalı bir hizmette Test et başarılı olursa "Açılsın mı?" diye soruluyor.

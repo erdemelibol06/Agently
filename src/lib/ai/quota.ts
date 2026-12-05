@@ -93,9 +93,10 @@ export function availability(model: ModelConfig, raw: UsageRecord | null | undef
   return { status: 'ok', remaining: limit === null ? null : limit - u.count, used: u.count, limit };
 }
 
+/** Başarılı istek: sayaç artar ve önceki "kota doldu" engeli kalkar (ör. faturalandırma açıldıktan sonra Test et). */
 export function recordSuccess(model: ModelConfig, raw: UsageRecord | null | undefined, now: Date): UsageRecord {
   const u = normalizeUsage(model, raw, now);
-  return { ...u, count: u.count + 1, hourCount: u.hourCount + 1 };
+  return { ...u, count: u.count + 1, hourCount: u.hourCount + 1, blockedUntil: null };
 }
 
 /**

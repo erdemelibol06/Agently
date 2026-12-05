@@ -3,7 +3,7 @@ import config from '@/config/sigortaUrunleri.json';
 import { getSetting, setSetting } from '@/db/repositories';
 import { getSourceItems, type SourceItem } from '@/features/sources/sourceService';
 import { todayIso, type IsoDate, type Occurrence } from '@/lib/calendar/engine';
-import { assignTerms, glossarySlots, nextWeekday, parseGlossaryPrefs, type GlossaryPrefs } from '@/lib/glossary';
+import { assignTerms, glossarySlots, nextWeekday, parseGlossaryPrefs, samePrefs, type GlossaryPrefs } from '@/lib/glossary';
 import {
   mergeProducts,
   parseProductDayId,
@@ -137,6 +137,8 @@ export async function loadSeriesPrefs(db: SQLiteDatabase): Promise<GlossaryPrefs
 
 /** Ayar değişince gelecekteki, henüz görseli olmayan seri atamaları silinir. */
 export async function saveSeriesPrefs(db: SQLiteDatabase, prefs: GlossaryPrefs): Promise<void> {
+  // Ayar değişmediyse dokunulmaz (görseli yenilenen günün konusu değişmesin).
+  if (samePrefs(await loadSeriesPrefs(db), prefs)) return;
   const today = todayIso();
   await setSetting(db, SERIES_KEY, JSON.stringify({ ...prefs, anchor: prefs.enabled ? nextWeekday(today, prefs.weekday) : prefs.anchor }));
   await db.runAsync(

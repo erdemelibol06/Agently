@@ -359,3 +359,14 @@ describe('görsel çeşitliliği ve yeni sağlayıcılar', () => {
     for (const p of cfg.products) assert.ok((p.visual.scenes ?? []).length >= 1, p.id);
   });
 });
+
+describe('kota engeli', () => {
+  it('başarılı istek önceki "kota doldu" engelini kaldırır (ör. faturalandırma açıldıktan sonra)', () => {
+    const m = { id: 'x', kind: 'image' as const, dailyLimit: null, reset: 'pacific' as const };
+    const now = new Date('2026-12-05T12:00:00Z');
+    const blocked = recordQuotaError(m, null, now);
+    assert.equal(availability(m, blocked, now).status, 'blocked');
+    const ok = recordSuccess(m, blocked, now);
+    assert.equal(availability(m, ok, now).status, 'ok');
+  });
+});

@@ -13,6 +13,7 @@ import {
   type GlossaryPrefs,
   type GlossaryTerm,
   type TermEntry,
+  samePrefs,
 } from '@/lib/glossary';
 import { allDefinitions, loadDisabled } from './definitions';
 import { isProductDay, loadProducts, productDayOccurrence, productOccurrences } from '@/features/products/productService';
@@ -131,6 +132,8 @@ export async function loadGlossaryPrefs(db: SQLiteDatabase): Promise<GlossaryPre
 
 /** Ayar değişince gelecekteki (henüz onaylanmamış, görseli olmayan) atamalar silinir; seri yeni günlere kayar. */
 export async function saveGlossaryPrefs(db: SQLiteDatabase, prefs: GlossaryPrefs): Promise<void> {
+  // Ayar değişmediyse hiçbir şeye dokunulmaz: aksi halde görseli henüz gelmemiş (ör. yenilenen) günlere başka terim atanırdı.
+  if (samePrefs(await loadGlossaryPrefs(db), prefs)) return;
   const today = todayIso();
   const next = { ...prefs, anchor: prefs.enabled ? nextWeekday(today, prefs.weekday) : prefs.anchor };
   await setSetting(db, PREFS_KEY, JSON.stringify(next));

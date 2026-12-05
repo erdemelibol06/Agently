@@ -16,7 +16,7 @@ import { ensureText } from '@/features/content/contentService';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
 import { checkRelevance, visionCheckers } from '@/features/ai/vision';
 import { loadOccurrences } from '@/features/calendar/occurrences';
-import { prefersRealPhoto, stockAvoidTerms } from '@/lib/ai/prompts';
+import { stockAvoidTerms } from '@/lib/ai/prompts';
 import { getAlbumPhotos, getAlbums } from '@/db/repositories';
 import { deleteMedia, importFile, mediaUri } from '@/lib/media';
 
@@ -176,7 +176,9 @@ export class PoolEngine {
         let noBrief = false;
         let rejectedCount = 0;
         let checks = 0;
-        let lastRejectedProvider: string | null = null;
+        // Sizin sıranız korunur: bir model ancak aynı günde iki görseli elenirse o gün için sona alınır.
+        const rejectionsBy = new Map<string, number>();
+        let demoted: string | null = null;
         const topic = { name: o.name, description: ctx.description, category: ctx.category, solemn: ctx.solemn };
 
         // Görsel denetimi yapılamıyorsa hiç görsel üretilmez: denetlenmemiş (olası alakasız) görsel Havuz'a girmez.
@@ -211,7 +213,7 @@ export class PoolEngine {
               stockQuery: brief.stockQuery,
               avoid: stockAvoidTerms(ctx),
               excludeUrls: excluded,
-            }, { demote: lastRejectedProvider ?? job.avoidProvider, prefer: prefersRealPhoto(ctx) ? STOCK_PROVIDERS : undefined });
+            }, { demote: demoted ?? job.avoidProvider });
             if (!r.ok) {
               // Aynı gün iki kez hiçbir hizmetten görsel alamazsa (ör. içerik filtresi) atlanır; kuyruk takılmaz.
               const n = (this.failures.get(key) ?? 0) + 1;
@@ -240,7 +242,9 @@ export class PoolEngine {
             if (verdict.status === 'rejected') {
               deleteMedia(r.value.fileName);
               if (sourceUrl) await rejectUrl(this.db, sourceUrl);
-              lastRejectedProvider = provider.providerId;
+              const nRej = (rejectionsBy.get(provider.providerId) ?? 0) + 1;
+              rejectionsBy.set(provider.providerId, nRej);
+              if (nRej >= 2) demoted = provider.providerId;
               rejectedCount++;
               continue;
             }

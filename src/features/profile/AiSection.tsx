@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Icon, IconButton } from '@/components';
 import { SETTINGS, setSetting } from '@/db/repositories';
-import { moveProvider } from '@/features/ai/aiService';
+import { activeProvider, moveProvider, setProviderEnabled } from '@/features/ai/aiService';
 import { visionCheckers } from '@/features/ai/vision';
 import { CATEGORY_NOTE, statusBadge, usageLine, useAiState } from '@/features/ai/status';
 import type { ModelKind } from '@/lib/ai/types';
@@ -32,8 +32,23 @@ export function AiSection({ chrome }: SectionProps) {
     reload();
   };
 
+  /** Sırada üstte duran ama kapalı olan (anahtarı girilmiş) hizmetler: sıralama beklendiği gibi işlemez. */
+  const skippedAbove = (kind: ModelKind) => {
+    const out: string[] = [];
+    for (const id of state.prefs.order[kind]) {
+      const s = state.providers[id];
+      // Anahtarı isteğe bağlı deneysel hizmetler (Pollinations) bilerek kapalı tutulur; uyarıya girmez.
+      if (!s || !s.configured || (s.provider.experimental && !s.enabled)) continue;
+      if (s.enabled) break;
+      out.push(id);
+    }
+    return out;
+  };
+
   const renderList = (kind: ModelKind, title: string, hint: string) => {
     const ids = state.prefs.order[kind];
+    const first = activeProvider(state, kind);
+    const skipped = skippedAbove(kind);
     return (
       <View style={{ gap: t.spacing.sm }}>
         <View style={{ paddingHorizontal: t.spacing.xs, gap: 2 }}>
@@ -44,6 +59,26 @@ export function AiSection({ chrome }: SectionProps) {
             {hint}
           </AppText>
         </View>
+        {skipped.length > 0 ? (
+          <Card style={{ gap: t.spacing.sm, backgroundColor: t.colors.warningSoft }}>
+            <AppText variant="caption" color="text">
+              {skipped.map((id) => state.providers[id].provider.name).join(', ')} sırada üstte ama kapalı; bu yüzden atlanıyor. Kullanmak için açın (istediğinizde yeniden kapatabilirsiniz).
+            </AppText>
+            <Button
+              title={skipped.length === 1 ? 'Şimdi aç' : 'Hepsini aç'}
+              size="small"
+              onPress={async () => {
+                for (const id of skipped) await setProviderEnabled(db, id, true);
+                reload();
+              }}
+            />
+          </Card>
+        ) : null}
+        {typeof first === 'object' ? (
+          <AppText variant="caption" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+            Şu an ilk kullanılacak: {first.status.provider.name}
+          </AppText>
+        ) : null}
         <Card padded={false} style={{ overflow: 'hidden' }}>
           {ids.map((id, i) => {
             const s = state.providers[id];

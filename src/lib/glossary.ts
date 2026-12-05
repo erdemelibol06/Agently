@@ -13,6 +13,11 @@ export interface GlossaryTerm {
   visual: { scene: string; stock: string };
 }
 
+/** Seri ayarı değişti mi? (Başlangıç tarihi hariç: o, kayıt sırasında hesaplanır.) */
+export function samePrefs(a: GlossaryPrefs, b: GlossaryPrefs): boolean {
+  return a.enabled === b.enabled && a.weekday === b.weekday && a.everyWeeks === b.everyWeeks;
+}
+
 export interface GlossaryPrefs {
   enabled: boolean;
   /** 0 = Pazar … 6 = Cumartesi */

@@ -55,8 +55,9 @@ export default function PoolScreen() {
 
   // Havuzda gösterilecek günler: görseli olanlar ve şu an üretilen.
   const visible = useMemo(
-    () => (entries ?? []).filter((e) => !e.post && (e.items.length > 0 || e.key === es.currentKey || (e.done && !!e.imageNote))),
-    [entries, es.currentKey],
+    // Seçili gün, görselleri yenilenirken (henüz görseli yokken) de ekranda kalır; başka bir güne atlanmaz.
+    () => (entries ?? []).filter((e) => !e.post && (e.items.length > 0 || e.key === es.currentKey || e.key === activeKey || (e.done && !!e.imageNote))),
+    [entries, es.currentKey, activeKey],
   );
   const waiting = visible.filter((e) => e.items.length > 0).length;
   const noImage = (e: PoolEntry) => e.items.length === 0 && e.done && !!e.imageNote && e.key !== es.currentKey;
@@ -146,6 +147,7 @@ export default function PoolScreen() {
         text: 'Kaldır',
         style: 'destructive',
         onPress: async () => {
+          if (active) setActiveKey(active.key);
           deleteMedia(await removePoolItem(db, item.id));
           if (active) {
             const o = active.occurrence;
@@ -214,6 +216,7 @@ export default function PoolScreen() {
       {
         text: 'Yenile',
         onPress: async () => {
+          setActiveKey(active.key);
           for (const i of active.items) deleteMedia(await removePoolItem(db, i.id));
           const o = active.occurrence;
           await setPoolDayStatus(db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'pending' });
@@ -276,6 +279,7 @@ export default function PoolScreen() {
   /** Uygun görsel bulunamayan günde üretimi baştan dener (farklı sahne ve modellerle). */
   const retryImages = async () => {
     if (!active) return;
+    setActiveKey(active.key);
     const o = active.occurrence;
     await setPoolDayStatus(db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'pending' });
     engine.touch();
@@ -453,8 +457,8 @@ export default function PoolScreen() {
               }}
             >
               <ActivityIndicator color={t.colors.textSecondary} />
-              <AppText variant="caption" color="textSecondary">
-                Görseller üretiliyor…
+              <AppText variant="caption" color="textSecondary" align="center" style={{ paddingHorizontal: t.spacing.lg }}>
+                {generatingHere ? 'Görseller üretiliyor ve denetleniyor…' : es.currentKey ? 'Sırada: önce şu an üretilen gün bitecek, sonra bu günün görselleri hazırlanacak.' : 'Görseller hazırlanacak…'}
               </AppText>
             </View>
           ) : (

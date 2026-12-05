@@ -100,6 +100,19 @@ export default function ProviderScreen() {
       }
       const anyOk = !!out.text || !!out.fileName;
       setResult(anyOk ? { ...out, partial: out.errors.join('\n') || undefined } : { ok: false, message: out.errors.join('\n'), attempts: out.attempts });
+      // Test başarılı ama hizmet sırada kapalıysa: sıradaki yerinde kullanılmaz; açmayı öner.
+      if (anyOk && s && !s.enabled) {
+        Alert.alert('Test başarılı', `${provider.name} şu an kapalı olduğu için sırada kullanılmıyor. Açılsın mı?`, [
+          { text: 'Kapalı kalsın', style: 'cancel' },
+          {
+            text: 'Aç',
+            onPress: async () => {
+              await setProviderEnabled(db, provider.id, true);
+              reload();
+            },
+          },
+        ]);
+      }
     } catch (e) {
       setResult({ ok: false, message: e instanceof Error ? e.message : String(e), attempts: [] });
     } finally {
