@@ -7,7 +7,8 @@
       "groq",
       "gemini",
       "openrouter",
-      "mistral"
+      "mistral",
+      "custom"
     ],
     "image": [
       "cloudflare",
@@ -243,6 +244,47 @@
         {
           "id": "photos",
           "kind": "image",
+          "dailyLimit": null,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "custom",
+      "name": "Özel hizmet (OpenAI uyumlu)",
+      "category": "text",
+      "defaultEnabled": false,
+      "custom": true,
+      "signupUrl": "",
+      "keyFields": [
+        {
+          "id": "baseUrl",
+          "label": "Adres (Base URL)",
+          "placeholder": "https://api.ornek.com/v1",
+          "secret": false
+        },
+        {
+          "id": "apiKey",
+          "label": "API anahtarı",
+          "placeholder": "sk-..."
+        },
+        {
+          "id": "model",
+          "label": "Model adı",
+          "placeholder": "ör. llama-3.3-70b",
+          "secret": false
+        }
+      ],
+      "guide": [
+        "Yalnızca kendi sitesinden aldığınız, güvendiğiniz resmi bir hizmeti girin (ör. bir yapay zekâ şirketinin kendi API'si). Paylaşım metinleriniz bu adrese gönderilir.",
+        "Hizmetin belgelerinde \"OpenAI uyumlu\" (OpenAI compatible) yazan adresi \"Adres\" kutusuna yazın. Adres https ile başlamalı ve genellikle /v1 ile biter.",
+        "Hizmetin kendi panelinden aldığınız API anahtarını ve kullanmak istediğiniz model adını yazın.",
+        "\"Test et\" ile deneyin, sonra \"Sırada kullan\"ı açın. Varsayılan olarak sıranın en sonundadır; ücretsiz hizmetlerin kotası dolunca devreye girer."
+      ],
+      "models": [
+        {
+          "id": "custom",
+          "kind": "text",
           "dailyLimit": null,
           "reset": "utc"
         }

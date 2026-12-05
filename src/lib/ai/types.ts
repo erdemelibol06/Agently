@@ -27,6 +27,8 @@ export interface ProviderConfig {
   category: ProviderCategory;
   defaultEnabled: boolean;
   experimental?: boolean;
+  /** Kullanıcının adresini kendisinin girdiği genel OpenAI uyumlu hizmet. */
+  custom?: boolean;
   signupUrl: string;
   keyFields: KeyField[];
   guide: string[];

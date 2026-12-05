@@ -186,13 +186,13 @@ describe('aiModels.json', () => {
       assert.ok(p.models.length > 0, p.id);
       assert.ok(p.keyFields.length > 0, p.id);
       assert.ok(p.guide.length > 0, p.id);
-      assert.match(p.signupUrl, /^https:\/\//);
+      if (!p.custom) assert.match(p.signupUrl, /^https:\/\//);
     }
   });
 
   it('görsel sırası: Cloudflare, Gemini, Pollinations, Pexels, Pixabay', () => {
     assert.deepEqual(cfg.defaultOrder.image, ['cloudflare', 'gemini', 'pollinations', 'pexels', 'pixabay']);
-    assert.deepEqual(cfg.defaultOrder.text, ['groq', 'gemini', 'openrouter', 'mistral']);
+    assert.deepEqual(cfg.defaultOrder.text, ['groq', 'gemini', 'openrouter', 'mistral', 'custom']);
   });
 
   it('sıralardaki her sağlayıcı o türde model sunuyor', () => {

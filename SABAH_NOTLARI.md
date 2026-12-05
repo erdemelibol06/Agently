@@ -78,3 +78,8 @@ Planı baştan sona yeniden okuyup eksik kalan maddeleri tamamladım:
 - Uygulama kimliği `app.agently.ios`. Apple "kullanımda" derse rehberdeki gibi değiştirilecek.
 - Kodda hiçbir yerde "Elibollar" ya da sabit acente bilgisi yok; arkadaş acenteler kendi profillerini sihirbazla giriyor, veriler yalnızca kendi telefonlarında.
 - İzin metinleri Türkçe: fotoğraf arşivi (logo, albüm, video seçimi), Fotoğraflar'a kaydetme (intro), bildirimler.
+
+## Özel hizmet (OpenAI uyumlu)
+- Ayarlar > Yapay zekâ modelleri'nin en altında **"Özel hizmet (OpenAI uyumlu)"** var. Adres (https zorunlu), API anahtarı ve model adı girilir; **Test et** ile denenir.
+- Varsayılan olarak **kapalı** ve metin sırasının **en sonunda**: ücretsiz hizmetlerin kotası dolunca devreye girer. Yalnızca metin yazımında kullanılır.
+- Güvenlik: şifresiz (http) adres, yerel ağ adresi ve kullanıcı adı/şifre içeren adres kabul edilmez; anahtar telefonun güvenli deposunda (Keychain) durur. Ekranda aracı/yeniden satıcı siteleri girmeme uyarısı var.

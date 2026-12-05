@@ -1,4 +1,5 @@
 import { requestJson } from './http';
+import { normalizeBaseUrl } from './custom';
 import { AiError } from './types';
 
 /**
@@ -93,6 +94,11 @@ export async function generateText(providerId: string, modelId: string, keys: Ke
   switch (providerId) {
     case 'groq':
       return { text: await openAiCompatible('https://api.groq.com/openai/v1', keys.apiKey, modelId, req), model: modelId };
+    case 'custom': {
+      const model = (keys.model ?? '').trim();
+      if (!model) throw new AiError('not-configured', 'Model adı girilmemiş');
+      return { text: await openAiCompatible(normalizeBaseUrl(keys.baseUrl ?? ''), keys.apiKey, model, req), model };
+    }
     case 'mistral':
       return { text: await openAiCompatible('https://api.mistral.ai/v1', keys.apiKey, modelId, req), model: modelId };
     case 'openrouter': {

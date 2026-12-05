@@ -11,6 +11,7 @@ import { formatTime, statusBadge, useAiState } from '@/features/ai/status';
 import type { Attempt } from '@/lib/ai/chain';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { deleteKeys, getKeys, setKey } from '@/lib/secrets';
+import { normalizeBaseUrl } from '@/lib/ai/custom';
 import { useTheme } from '@/theme';
 
 type TestResult =
@@ -48,23 +49,33 @@ export default function ProviderScreen() {
   const hasStored = Object.keys(stored).length > 0;
   const canTest = provider.keyFields.every((f) => f.optional || stored[f.id] || values[f.id]?.trim());
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
+    let toSave = values;
+    if (provider.custom && values.baseUrl?.trim()) {
+      try {
+        toSave = { ...values, baseUrl: normalizeBaseUrl(values.baseUrl) };
+      } catch (e) {
+        Alert.alert('Adres geçersiz', e instanceof Error ? e.message : String(e));
+        return false;
+      }
+    }
     setSaving(true);
     try {
       for (const f of provider.keyFields) {
-        const v = values[f.id]?.trim();
+        const v = toSave[f.id]?.trim();
         if (v) await setKey(provider.id, f.id, v);
       }
       setValues({});
       await loadKeys();
       await reload();
+      return true;
     } finally {
       setSaving(false);
     }
   };
 
   const test = async () => {
-    if (dirty) await save();
+    if (dirty && !(await save())) return;
     setTesting(true);
     setResult(null);
     try {
@@ -117,6 +128,15 @@ export default function ProviderScreen() {
     <Screen title={provider.name} hasNativeHeader headerRight={badge ? <Badge label={badge.label} tone={badge.tone} /> : undefined}>
       <Stack.Screen options={{ title: '' }} />
       <View style={{ gap: t.spacing.lg }}>
+        {provider.custom ? (
+          <Card style={{ flexDirection: 'row', gap: t.spacing.md, backgroundColor: t.colors.warningSoft }}>
+            <Icon name="info" size={20} color={t.colors.warning} />
+            <AppText variant="caption" color="text" style={{ flex: 1 }}>
+              Metin istekleriniz ve anahtarınız girdiğiniz adrese gönderilir. "Ücretsiz token", çekiliş, kripto ödeme ya da anahtar yeniden satışı sunan aracı siteleri girmeyin; anahtarı doğrudan hizmetin kendi sitesinden alın.{stored.baseUrl ? `\nKayıtlı adres: ${stored.baseUrl}` : ''}
+            </AppText>
+          </Card>
+        ) : null}
+
         {provider.experimental ? (
           <Card style={{ flexDirection: 'row', gap: t.spacing.md, backgroundColor: t.colors.warningSoft }}>
             <Icon name="info" size={20} color={t.colors.warning} />
@@ -153,7 +173,9 @@ export default function ProviderScreen() {
               </AppText>
             </View>
           ))}
-          <Button title="Kayıt sayfasını aç" variant="secondary" icon="external" onPress={() => Linking.openURL(provider.signupUrl)} />
+          {provider.signupUrl ? (
+            <Button title="Kayıt sayfasını aç" variant="secondary" icon="external" onPress={() => Linking.openURL(provider.signupUrl)} />
+          ) : null}
         </Card>
 
         <View style={{ gap: t.spacing.md }}>
