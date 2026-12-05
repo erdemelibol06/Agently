@@ -216,6 +216,17 @@ const MIGRATIONS: string[] = [
   );
   INSERT INTO albums (name) SELECT 'Atatürk ve Milli Günler' WHERE NOT EXISTS (SELECT 1 FROM albums WHERE name LIKE '%Atat%');
   `,
+  // v12: sigorta ürünleri içerikleri (elle planlanan ve haftalık seri).
+  `
+  CREATE TABLE IF NOT EXISTS product_slots (
+    date TEXT NOT NULL,
+    day_id TEXT NOT NULL,
+    origin TEXT NOT NULL DEFAULT 'manual',
+    skipped INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (date, day_id)
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

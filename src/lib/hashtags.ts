@@ -68,7 +68,7 @@ const TOPICS: { re: RegExp; tags: string[] }[] = [
 const FILLER = ['#SigortaAcentesi', '#SigortaBilinci', '#Sigortacılık', '#Bilgilendirme', '#GüvencedeKalın', '#RiskYönetimi', '#SigortaDünyası', '#FarkındalıkGünü'];
 
 /** Sigorta ürünü etiketleri yalnızca bu kategorilerde; anma, milli ve dini günlerde kullanılmaz. */
-const PRODUCT_CATEGORIES = new Set(['sigorta', 'mevsimsel', 'genel', 'ozel', 'sozluk']);
+const PRODUCT_CATEGORIES = new Set(['sigorta', 'mevsimsel', 'genel', 'ozel', 'sozluk', 'urun']);
 
 export function buildHashtags(input: HashtagInput): string[] {
   const out: string[] = [];

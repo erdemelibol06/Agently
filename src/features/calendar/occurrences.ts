@@ -13,6 +13,7 @@ import {
   type GlossaryTerm,
 } from '@/lib/glossary';
 import { allDefinitions, loadDisabled } from './definitions';
+import { isProductDay, productDayOccurrence, productOccurrences } from '@/features/products/productService';
 
 export const GLOSSARY: GlossaryTerm[] = glossaryConfig.terms as GlossaryTerm[];
 const PREFS_KEY = 'glossary_prefs';
@@ -88,11 +89,13 @@ export async function loadOccurrences(db: SQLiteDatabase, from: IsoDate, days: n
   const [disabled, custom] = await Promise.all([loadDisabled(db), getCustomDays(db)]);
   const base = upcomingOccurrences(allDefinitions(custom), { from, days, disabled });
   const gloss = await glossaryOccurrences(db, from, days);
-  return [...base, ...gloss].sort((a, b) => (a.start === b.start ? a.name.localeCompare(b.name, 'tr') : a.start < b.start ? -1 : 1));
+  const products = await productOccurrences(db, from, days);
+  return [...base, ...gloss, ...products].sort((a, b) => (a.start === b.start ? a.name.localeCompare(b.name, 'tr') : a.start < b.start ? -1 : 1));
 }
 
 /** Belirli bir günün (kimlik + başlangıç) bilgisi; ekranlar arası geçişte kullanılır. */
 export async function findOccurrence(db: SQLiteDatabase, dayId: string, start: IsoDate): Promise<Occurrence | null> {
+  if (isProductDay(dayId)) return productDayOccurrence(dayId, start);
   if (isGlossaryDay(dayId)) {
     const term = findTerm(dayId.slice(GLOSSARY_PREFIX.length));
     return term ? glossaryOccurrence(term, start) : null;

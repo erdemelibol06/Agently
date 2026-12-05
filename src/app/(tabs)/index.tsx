@@ -10,6 +10,7 @@ import { entryBadge, usePoolData } from '@/features/pool/usePoolData';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
 import { addDays, todayIso } from '@/lib/calendar/engine';
 import { isGlossaryDay } from '@/features/calendar/occurrences';
+import { productOf } from '@/features/products/productService';
 import { useTheme } from '@/theme';
 
 const RANGES = [
@@ -81,6 +82,8 @@ export default function UpcomingScreen() {
                       ? router.push({ pathname: '/hazir/[id]', params: { id: String(e.post.id) } })
                       : hasItems
                       ? router.push({ pathname: '/havuz', params: { key: e.key } })
+                      : productOf(o.dayId)
+                      ? router.push({ pathname: '/urunler/[id]', params: { id: productOf(o.dayId)!.product.id } })
                       : isGlossaryDay(o.dayId)
                       ? router.push({ pathname: '/sozluk/[id]', params: { id: o.dayId.slice('sozluk-'.length), start: o.start } })
                       : router.push({ pathname: '/gun/[id]', params: { id: o.dayId, start: o.start, end: o.end, estimated: o.estimated ? '1' : '0' } })

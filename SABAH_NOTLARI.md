@@ -111,3 +111,11 @@ Planı baştan sona yeniden okuyup eksik kalan maddeleri tamamladım:
   - **İçerik hazırla** deyince başlığı ve tonu (Tebrik / Bilgi / Geçmiş olsun) seçersiniz. Bugün için 3 görsel ve metin Havuz'da hazırlanır. Kulüp arması, logo ve gerçek kişi kullanılmaz.
   - Siyaset, ölüm ve suç konuları "hassas" olarak gizlenir.
   - Uygulama kapalıyken bildirim için GitHub'da ücretsiz saatlik görev var. Kurulum adımları **`GUNDEM.md`** dosyasında; Expo hesabı (eas init) ve GitHub'a bir gizli değer eklemek gerekiyor.
+
+## Sigorta ürünleri
+- Stüdyo → **Sigorta ürünleri**: trafik, kasko, İMM, DASK, konut, işyeri, tamamlayıcı ve özel sağlık, seyahat, ferdi kaza, hayat, BES, nakliyat, sorumluluk, tarım, evcil hayvan, tekne ve zorunlu koltuk sigortası (18 ürün).
+- Her ürünün konuları var (Nedir, Neleri kapsar, Kimler için, Hasar anında ne yapmalı, Bilmeniz gerekenler). Konu seçip tarih verince 3 görsel ve paylaşım metni Havuz'da hazırlanır.
+- Metinler yalnızca ürün bilgileriyle yazılır, sonuna kaynak eklenir. Havuz'daki "Kaynak kontrolü" kartı kaynakta olmayan rakamları ve kesin vaatleri gösterir; sorun varsa onaydan önce uyarır.
+- Kaynak güncelleme (TSB, SEDDK) taramasında bir ürünle ilgili yeni başlık çıkarsa ürün listesinde "Kontrol" rozeti, ürün sayfasında ve Havuz'da uyarı görünür; "Kontrol ettim" ile kapatılır.
+- Haftalık ürün serisi varsayılan olarak açık: her Pazartesi sıradaki ürün konusu Takvim'e gelir. Ürünler ekranından kapatılabilir ya da günü değiştirilebilir.
+

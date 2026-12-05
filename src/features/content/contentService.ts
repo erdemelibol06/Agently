@@ -7,6 +7,8 @@ import { generateText } from '@/features/ai/aiService';
 import { dayContextOf } from '@/features/ai/samples';
 import { findTerm, isGlossaryDay } from '@/features/calendar/occurrences';
 import { GLOSSARY_PREFIX, glossaryPostText } from '@/lib/glossary';
+import { PRODUCT_CONFIG, productOf } from '@/features/products/productService';
+import { buildProductTextRequest, checkProductText, fallbackProductText, withSource, type Product, type ProductTopic } from '@/lib/products';
 import { buildPostTextRequest, cleanPostText, findBannedPhrases, type DayContext } from '@/lib/ai/prompts';
 import type { Occurrence } from '@/lib/calendar/engine';
 import { buildHashtags, parseHashtagPrefs, suggestLocalTags, type HashtagPrefs } from '@/lib/hashtags';
@@ -57,6 +59,8 @@ export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?
     const body = glossaryPostText(term, agencyName);
     return { ok: true, body, providerName: 'Sigorta Sözlüğü', banned: findBannedPhrases(body) };
   }
+  const prod = productOf(o.dayId);
+  if (prod) return writeProductText(db, prod.product, prod.topic, previous);
   const ctx = await contextFor(db, o);
   let last: { body: string; providerName: string; banned: string[] } | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -78,6 +82,28 @@ export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?
     if (last.banned.length === 0 && body.length > 0) break;
   }
   return { ok: true, ...last! };
+}
+
+/**
+ * Sigorta ürünü metni: yalnızca bilgi tabanındaki (genel şartlara dayanan) bilgilerle yazılır,
+ * kaynak kontrolünden geçmezse en fazla iki kez yeniden istenir. Metin hizmeti yoksa bilgiler doğrudan kullanılır.
+ */
+async function writeProductText(db: SQLiteDatabase, product: Product, topic: ProductTopic, previous?: string): Promise<TextResult> {
+  const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
+  let best: { body: string; providerName: string; banned: string[]; issues: number } | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await generateText(db, buildProductTextRequest(PRODUCT_CONFIG, product, topic, agencyName, attempt === 0 ? previous : best?.body));
+    if (!r.ok) break;
+    const body = withSource(cleanPostText(r.value.text), product);
+    const cand = { body, providerName: r.used.providerName, banned: findBannedPhrases(body), issues: checkProductText(body, product).length };
+    if (!best || cand.banned.length + cand.issues < best.banned.length + best.issues) best = cand;
+    if (cand.banned.length === 0 && cand.issues === 0) break;
+  }
+  if (!best || best.banned.length > 0) {
+    const body = withSource(fallbackProductText(PRODUCT_CONFIG, product, topic, agencyName), product);
+    return { ok: true, body, providerName: 'Sigorta ürünleri bilgi tabanı', banned: findBannedPhrases(body) };
+  }
+  return { ok: true, body: best.body, providerName: best.providerName, banned: best.banned };
 }
 
 /** Üretim kuyruğu için: günün metni yoksa yazar. Metin hizmeti yoksa sessizce geçer. */

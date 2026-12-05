@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -21,6 +21,8 @@ import { MediaThumb } from '@/features/media/MediaThumb';
 import { setDayEnabled } from '@/db/calendarRepository';
 import { deletePoolText } from '@/db/contentRepository';
 import { isGlossaryDay } from '@/features/calendar/occurrences';
+import { productOf, productSourceStatus, skipProductContent } from '@/features/products/productService';
+import { checkProductText, issueLabel } from '@/lib/products';
 import { useTheme } from '@/theme';
 
 export default function PoolScreen() {
@@ -69,6 +71,17 @@ export default function PoolScreen() {
   const item = active?.items[index];
   const headline = active ? headlineOf(active.occurrence, active.text) : { title: '', subtitle: '' };
   const banned = findBannedPhrases(active?.text?.body ?? '');
+  const prod = active ? productOf(active.occurrence.dayId) : null;
+  const issues = prod && active?.text?.body ? checkProductText(active.text.body, prod.product) : [];
+  const [sourceAlerts, setSourceAlerts] = useState<{ url: string; title: string }[]>([]);
+  useEffect(() => {
+    if (!prod) {
+      setSourceAlerts([]);
+      return;
+    }
+    productSourceStatus(db, [prod.product]).then((m) => setSourceAlerts(m.get(prod.product.id)?.alerts ?? []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, prod?.product.id]);
   const templateOf = (tpl: string | null) => (isTemplateId(tpl) ? tpl : (prefs?.defaultId ?? 'bant'));
 
   const changeTemplate = async (id: string) => {
@@ -102,6 +115,15 @@ export default function PoolScreen() {
     if (!active.text?.body) {
       const go = await new Promise<boolean>((resolve) =>
         Alert.alert('Metin yok', 'Bu içerik paylaşım metni olmadan onaylansın mı? Metni sonra Hazır bölümünde de yazabilirsiniz.', [
+          { text: 'Vazgeç', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Onayla', onPress: () => resolve(true) },
+        ]),
+      );
+      if (!go) return;
+    }
+    if (issues.length > 0) {
+      const go = await new Promise<boolean>((resolve) =>
+        Alert.alert('Kaynak kontrolü', `Metinde kaynakta olmayan ifadeler var:\n${issues.map(issueLabel).join('\n')}\n\nYine de onaylansın mı?`, [
           { text: 'Vazgeç', style: 'cancel', onPress: () => resolve(false) },
           { text: 'Onayla', onPress: () => resolve(true) },
         ]),
@@ -158,6 +180,23 @@ export default function PoolScreen() {
   const closeDay = () => {
     if (!active) return;
     const o = active.occurrence;
+    if (prod) {
+      Alert.alert('İçerik kaldırılsın mı?', 'Bu ürün içeriği takvimden çıkarılır; görselleri ve taslak metni silinir.', [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Kaldır',
+          style: 'destructive',
+          onPress: async () => {
+            await skipProductContent(db, o.dayId, o.start);
+            for (const i of active.items) deleteMedia(await removePoolItem(db, i.id));
+            await deletePoolText(db, o.dayId, o.start);
+            setActiveKey(null);
+            engine.touch();
+          },
+        },
+      ]);
+      return;
+    }
     Alert.alert(
       `${o.name} kapatılsın mı?`,
       'Bu gün için içerik hazırlanmaz; alternatif görseller ve taslak metin silinir. Tekrar açmak için Ayarlar > Önemli günler.',
@@ -245,7 +284,7 @@ export default function PoolScreen() {
                 {formatRange(active.occurrence.start, active.occurrence.end)}
               </AppText>
             </View>
-            {!isGlossaryDay(active.occurrence.dayId) ? <Button title="Günü kapat" variant="secondary" size="small" onPress={closeDay} /> : null}
+            {!isGlossaryDay(active.occurrence.dayId) ? <Button title={prod ? 'Kaldır' : 'Günü kapat'} variant="secondary" size="small" onPress={closeDay} /> : null}
           </View>
 
           {active.items.length === 0 ? (
@@ -425,6 +464,38 @@ export default function PoolScreen() {
               />
             </View>
           </Card>
+
+          {prod ? (
+            <Card style={{ gap: t.spacing.sm }}>
+              <AppText variant="label">Kaynak kontrolü</AppText>
+              <AppText variant="caption" color="textSecondary">
+                Metin yalnızca bilgi tabanındaki bilgilerle yazılır. Kaynak: {prod.product.source}.
+              </AppText>
+              {!active.text?.body ? null : issues.length === 0 ? (
+                <AppText variant="caption" color="success">
+                  ✓ Kaynakta olmayan rakam ya da kesin vaat bulunmadı.
+                </AppText>
+              ) : (
+                issues.map((i) => (
+                  <AppText key={i.text} variant="caption" color="danger">
+                    {issueLabel(i)}
+                  </AppText>
+                ))
+              )}
+              {sourceAlerts.length > 0 ? (
+                <View style={{ gap: 4 }}>
+                  <AppText variant="caption" color="warning">
+                    Kaynak güncellemesinde bu ürünle ilgili yeni mevzuat var. Paylaşmadan önce bilgileri kontrol edin:
+                  </AppText>
+                  {sourceAlerts.slice(0, 3).map((a) => (
+                    <AppText key={a.url} variant="caption" color="primary" onPress={() => Linking.openURL(a.url)}>
+                      {a.title}
+                    </AppText>
+                  ))}
+                </View>
+              ) : null}
+            </Card>
+          ) : null}
 
           {item ? (
             <View style={{ flexDirection: 'row', gap: t.spacing.md }}>

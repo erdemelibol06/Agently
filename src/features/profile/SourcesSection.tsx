@@ -63,7 +63,7 @@ export function SourcesSection({ chrome }: SectionProps) {
     <SectionScaffold
       chrome={chrome}
       title="Kaynak güncelleme"
-      subtitle="TSB genel şartları ile SEDDK yönetmelik, genelge, tebliğ ve duyuruları taranır; yeni belgeler burada listelenir."
+      subtitle="TSB genel şartları ile SEDDK yönetmelik, genelge, tebliğ ve duyuruları taranır; yeni belgeler burada listelenir ve ilgili sigorta ürünü (Stüdyo > Sigorta ürünleri) kontrol için işaretlenir; o ürünün içeriklerinde Havuz'da uyarı çıkar."
       submitLabel={chrome.mode === 'settings' ? 'Tamam' : undefined}
       onSubmit={async () => {
         await setReminderEnabled(db, reminder);

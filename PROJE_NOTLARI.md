@@ -143,6 +143,12 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - `DayVisual.photo` (stok öncelikli aramalar, `RunOptions.prefer`), `album` (engine `addAlbumPhoto`, kaynak `album`), `places` (tidy'de korunan yer adları). `DayDefinition.city` + `src/lib/calendar/cities.ts` (`effectiveDisabled`, `loadDisabled`).
 - Gündem: `src/lib/trends.ts` (içe aktarma yok; hem uygulama hem `scripts/gundem-bildirim.mjs` kullanır), `src/features/trends/trendService.ts`, `src/app/gundem.tsx`. GitHub Actions `.github/workflows/gundem.yml` (saatlik, durum `actions/cache`), Expo push; kurulum `GUNDEM.md`.
 
+## Sigorta ürünleri
+- Bilgi tabanı `src/config/sigortaUrunleri.json` (18 ürün, konu başına bilgi; her ürünün `source` genel şartı/kanunu, `match` mevzuat eşleme ifadesi). Yıllık değişen rakamlar (limit, oran, süre) bilerek yazılmadı. Saf mantık `src/lib/products.ts` (test: `tests/products.test.ts`), servis `src/features/products/productService.ts`.
+- Ürün içerikleri gün kimliği `urun-<ürün>.<konu>` ile normal Havuz/onay akışından geçer. Planlanan günler `product_slots` tablosunda (migrasyon v12; `origin` manual|seri, `skipped`). Haftalık seri varsayılan açık (Pazartesi), ayar `product_series`.
+- Metin `contentService.writeProductText`: yalnızca bilgilerle yazdırılır, `checkProductText` ile kaynakta olmayan rakam ve kesin vaat aranır, sona "Kaynak: …" eklenir; yapay zekâ yoksa bilgi metni kullanılır.
+- Mevzuat bağlantısı: Kaynak güncelleme taramasındaki (TSB/SEDDK) yeni başlıklar `productAlerts` ile ürüne eşlenir; ilk tarama taban sayılır, "Kontrol ettim" tarihi `product_source_ack` ayarında. Ekranlar: `src/app/urunler/index.tsx`, `src/app/urunler/[id].tsx`, Havuz'da "Kaynak kontrolü" kartı.
+
 ## Kurallar
 
 - Müşteri kişisel verisi hiçbir tabloda, dosyada veya istekte yer almaz.

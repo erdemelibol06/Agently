@@ -1,0 +1,722 @@
+{
+  "version": 1,
+  "checkedAt": "2026-12-05",
+  "note": "Sigorta ürünleri bilgi tabanı. Her bilgi ilgili genel şart ya da kanuna dayanır; rakam, oran ve limit içermez (bunlar yıllık değişir). Kaynak güncellemesinde ilgili ürün işaretlenir; bilgiler kontrol edilince checkedAt güncellenir.",
+  "groups": {
+    "arac": "Araç",
+    "konut": "Konut",
+    "isyeri": "İşyeri ve ticari",
+    "saglik": "Sağlık ve seyahat",
+    "hayat": "Hayat ve birikim",
+    "diger": "Diğer"
+  },
+  "topics": {
+    "nedir": "{short} nedir?",
+    "kapsam": "{short} neleri kapsar?",
+    "kimler": "{short} kimler için?",
+    "hasar": "Hasar anında ne yapmalı?",
+    "ipucu": "{short}: bilmeniz gerekenler"
+  },
+  "products": [
+    {
+      "id": "trafik",
+      "name": "Zorunlu Trafik Sigortası",
+      "short": "Trafik sigortası",
+      "group": "arac",
+      "mandatory": true,
+      "source": "Karayolları Motorlu Araçlar Zorunlu Mali Sorumluluk Sigortası Genel Şartları",
+      "match": "trafik|zorunlu mali sorumluluk|motorlu araç",
+      "tagline": "Yolda sorumluluğunuz güvencede",
+      "tags": [
+        "TrafikSigortası",
+        "ZorunluTrafikSigortası"
+      ],
+      "visual": {
+        "scene": "a modern family car on a city road at golden hour with other cars and pedestrians around, a calm protective atmosphere",
+        "stock": "car traffic city road",
+        "hasarScene": "two drivers seen from behind calmly filling in an accident report form next to their cars on the roadside, hazard lights on, daylight"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Zorunlu trafik sigortası, Karayolları Trafik Kanunu gereği trafiğe çıkan her motorlu araç için yaptırılması zorunlu bir sorumluluk sigortasıdır."
+        },
+        {
+          "topic": "nedir",
+          "text": "Aracın işletilmesi sırasında üçüncü kişilere verilen bedeni ve maddi zararları, poliçedeki teminat limitlerine kadar karşılar."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Kendi aracınızdaki hasarı karşılamaz; kendi aracınız için kasko gerekir."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Teminat limitleri her yıl yeniden belirlenir; güncel limitler poliçenizde yazar."
+        },
+        {
+          "topic": "kimler",
+          "text": "Trafiğe çıkan tüm motorlu araçların sahipleri için zorunludur; sigortası olmayan araçlar trafikten men edilebilir."
+        },
+        {
+          "topic": "hasar",
+          "text": "Maddi hasarlı kazalarda taraflar anlaşırsa Kaza Tespit Tutanağı birlikte doldurulabilir."
+        },
+        {
+          "topic": "hasar",
+          "text": "Yaralanma ya da ölüm olan kazalarda polis veya jandarmaya haber verilmelidir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçenizi süresi dolmadan yenilemek, hem denetimlerde hem de olası bir kazada sorun yaşamamanızı sağlar."
+        }
+      ]
+    },
+    {
+      "id": "kasko",
+      "name": "Kasko Sigortası",
+      "short": "Kasko",
+      "group": "arac",
+      "mandatory": false,
+      "source": "Kasko Sigortası Genel Şartları",
+      "match": "kasko",
+      "tagline": "Aracınız her yolda güvencede",
+      "tags": [
+        "Kasko",
+        "KaskoSigortası"
+      ],
+      "visual": {
+        "scene": "a shiny modern car parked in front of a stylish home at dusk, soft light reflecting on its body, sense of care and protection",
+        "stock": "car insurance new car",
+        "hasarScene": "a car with a dented bumper on a quiet road, the driver seen from behind photographing the damage with a phone, a tow truck arriving in the distance"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Kasko, aracınızda meydana gelebilecek hasarları poliçede belirtilen teminatlar kapsamında karşılayan isteğe bağlı bir sigortadır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Genel şartlara göre çarpma, çarpışma, devrilme, yanma, çalınma ve çalınmaya teşebbüs gibi riskler ana teminat kapsamındadır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Deprem, sel gibi bazı riskler poliçeye ek teminat olarak eklenebilir."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Muafiyet ve ek teminatlar poliçeden poliçeye değişir; poliçenizi okumanız önemlidir."
+        },
+        {
+          "topic": "hasar",
+          "text": "Hasarı öğrendiğinizde sigorta şirketine genel şartlarda belirtilen süre içinde bildirim yapmanız gerekir."
+        },
+        {
+          "topic": "hasar",
+          "text": "Hasar ödemesi, genel şartlara göre aracın hasar tarihindeki piyasa (rayiç) değeri esas alınarak yapılır."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Aracınıza sonradan eklenen aksesuar ve donanımları poliçenize bildirmeniz, hasarda sorun yaşamamanızı sağlar."
+        }
+      ]
+    },
+    {
+      "id": "imm",
+      "name": "İhtiyari Mali Mesuliyet Sigortası",
+      "short": "İMM",
+      "group": "arac",
+      "mandatory": false,
+      "source": "Karayolları Motorlu Araçlar İhtiyari Mali Mesuliyet Sigortası Genel Şartları",
+      "match": "ihtiyari mali mesuliyet",
+      "tagline": "Trafik sigortasının ötesinde güvence",
+      "tags": [
+        "İMM",
+        "İhtiyariMaliMesuliyet"
+      ],
+      "visual": {
+        "scene": "a busy multi-lane highway at sunset with luxury cars and trucks, a calm family car in the foreground, sense of extra protection",
+        "stock": "highway traffic sunset"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "İhtiyari Mali Mesuliyet (İMM) sigortası, trafik sigortası limitlerini aşan üçüncü kişi zararları için ek güvence sağlayan isteğe bağlı bir sigortadır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Üçüncü kişilere verilen bedeni ve maddi zararları, trafik sigortasının üzerinde kalan kısım için poliçedeki limite kadar karşılar."
+        },
+        {
+          "topic": "kimler",
+          "text": "Genellikle kasko poliçesine ek teminat olarak ya da ayrı bir poliçe olarak alınabilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Yüksek değerli araçların bulunduğu trafikte, trafik sigortası limitleri bir kazanın maliyetini karşılamaya yetmeyebilir; İMM limitinizi buna göre seçebilirsiniz."
+        }
+      ]
+    },
+    {
+      "id": "dask",
+      "name": "Zorunlu Deprem Sigortası (DASK)",
+      "short": "Zorunlu deprem sigortası",
+      "group": "konut",
+      "mandatory": true,
+      "source": "Zorunlu Deprem Sigortası Genel Şartları",
+      "match": "deprem|dask|doğal afet",
+      "tagline": "Evinizin temeli güvencede",
+      "tags": [
+        "DASK",
+        "ZorunluDepremSigortası",
+        "Deprem"
+      ],
+      "visual": {
+        "scene": "a sturdy modern apartment building with a strong reinforced frame standing at sunrise, a family seen from behind looking at their home with confidence",
+        "stock": "earthquake resistant building home"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Zorunlu Deprem Sigortası, Doğal Afet Sigortaları Kurumu (DASK) güvencesiyle sunulan, konutlar için zorunlu bir sigortadır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Deprem ve depremin neden olduğu yangın, infilak, tsunami ve yer kaymasının binada doğrudan neden olduğu maddi zararları teminat tutarına kadar karşılar."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Ev eşyalarını karşılamaz; eşyalarınız için konut sigortası yaptırmanız gerekir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Tapuya kayıtlı meskenler için zorunludur; tapu işlemlerinde ve elektrik, su, doğalgaz aboneliklerinde poliçe istenir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Teminat tutarı sınırlı olduğundan, konutunuzun tam değerini güvenceye almak için konut sigortasının deprem teminatıyla tamamlayabilirsiniz."
+        }
+      ]
+    },
+    {
+      "id": "konut",
+      "name": "Konut Sigortası",
+      "short": "Konut sigortası",
+      "group": "konut",
+      "mandatory": false,
+      "source": "Yangın Sigortası Genel Şartları",
+      "match": "konut|yangın",
+      "tagline": "Eviniz ve eşyalarınız güvencede",
+      "tags": [
+        "KonutSigortası",
+        "EvimGüvende"
+      ],
+      "visual": {
+        "scene": "a warm cozy living room with a sofa, bookshelves, a television and plants, soft evening light, a family seen from behind relaxing, safe home atmosphere",
+        "stock": "cozy home living room",
+        "hasarScene": "a kitchen with a leaking pipe under the sink and water on the floor, a person seen from behind calling for help with a phone, calm and solution oriented"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Konut sigortası, evinizi ve eşyalarınızı yangın, hırsızlık, su baskını gibi risklere karşı poliçedeki teminatlar kapsamında güvenceye alan isteğe bağlı bir sigortadır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Bina ve eşya ayrı ayrı ya da birlikte sigortalanabilir."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Deprem teminatı, zorunlu deprem sigortasının üzerinde kalan tutar için ek olarak alınabilir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Ev sahipleri binayı ve eşyalarını, kiracılar ise kendi eşyalarını sigortalatabilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Sigorta bedelinin güncel değere yakın olması, hasarda eksik sigorta nedeniyle ödemenin azalmasının önüne geçer."
+        }
+      ]
+    },
+    {
+      "id": "isyeri",
+      "name": "İşyeri Sigortası",
+      "short": "İşyeri sigortası",
+      "group": "isyeri",
+      "mandatory": false,
+      "source": "Yangın Sigortası Genel Şartları",
+      "match": "işyeri|yangın",
+      "tagline": "İşinizin sürekliliği güvencede",
+      "tags": [
+        "İşyeriSigortası",
+        "KOBİ"
+      ],
+      "visual": {
+        "scene": "a modern small shop and office interior with shelves of goods, a computer and a cash desk, the owner seen from behind opening the shutters in the morning",
+        "stock": "small business shop owner"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "İşyeri sigortası; işyeri binasını, demirbaşları, makineleri ve emtiayı yangın, hırsızlık, su baskını gibi risklere karşı poliçedeki teminatlar kapsamında güvenceye alır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Hasar nedeniyle işin durması halinde oluşan kâr kaybı, ek teminat olarak poliçeye eklenebilir."
+        },
+        {
+          "topic": "kapsam",
+          "text": "İşyerinde üçüncü kişilere verilebilecek zararlar için sorumluluk teminatı eklenebilir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Mağaza, ofis, atölye ve depo gibi her ölçekteki işletme için uygundur."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Stok ve demirbaş değerleri yıl içinde değiştiğinde poliçeyi güncellemek, hasarda eksik sigorta durumunu önler."
+        }
+      ]
+    },
+    {
+      "id": "tss",
+      "name": "Tamamlayıcı Sağlık Sigortası",
+      "short": "Tamamlayıcı sağlık sigortası",
+      "group": "saglik",
+      "mandatory": false,
+      "source": "Sağlık Sigortası Genel Şartları",
+      "match": "sağlık|tamamlayıcı",
+      "tagline": "Sağlığınız için ek güvence",
+      "tags": [
+        "TamamlayıcıSağlık",
+        "TSS",
+        "SağlıkSigortası"
+      ],
+      "visual": {
+        "scene": "a bright modern private hospital reception with friendly staff, a patient seen from behind being welcomed, clean and calm healthcare atmosphere",
+        "stock": "private hospital reception"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Tamamlayıcı sağlık sigortası, SGK kapsamındaki kişilerin SGK ile anlaşmalı özel hastanelerde ödediği fark ücretlerini poliçe kapsamında karşılayan bir sağlık sigortasıdır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Yatarak tedavi ve isteğe bağlı olarak ayakta tedavi teminatları seçilebilir; teminatlar poliçeye göre değişir."
+        },
+        {
+          "topic": "kimler",
+          "text": "SGK kapsamında sağlık hizmeti alabilen kişiler yaptırabilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçe başlangıcında mevcut hastalıkların doğru beyan edilmesi gerekir; bazı durumlar kapsam dışında kalabilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Anlaşmalı hastane listesi poliçeden poliçeye değişir; tercih ettiğiniz hastaneyi kontrol etmenizde fayda var."
+        }
+      ]
+    },
+    {
+      "id": "oss",
+      "name": "Özel Sağlık Sigortası",
+      "short": "Özel sağlık sigortası",
+      "group": "saglik",
+      "mandatory": false,
+      "source": "Sağlık Sigortası Genel Şartları",
+      "match": "sağlık",
+      "tagline": "Sağlığınız her an güvencede",
+      "tags": [
+        "ÖzelSağlıkSigortası",
+        "SağlıkSigortası"
+      ],
+      "visual": {
+        "scene": "a caring doctor seen from behind talking with a family in a bright modern clinic room, a stethoscope and medical tablet on the desk",
+        "stock": "doctor family clinic"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Özel sağlık sigortası, poliçede belirtilen teminatlar kapsamında tedavi masraflarını karşılayan isteğe bağlı bir sigortadır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Yatarak ve ayakta tedavi teminatları poliçe kapsamına göre seçilebilir."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Bazı teminatlarda bekleme süresi uygulanabilir; süreler poliçenizde yazar."
+        },
+        {
+          "topic": "kimler",
+          "text": "Bireysel olarak, aile poliçesi olarak ya da işverenler tarafından çalışanlar için grup poliçesi şeklinde yaptırılabilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçe öncesi sağlık beyanının eksiksiz yapılması, ileride tedavi masraflarının ödenmesinde sorun yaşanmaması için önemlidir."
+        }
+      ]
+    },
+    {
+      "id": "seyahat",
+      "name": "Seyahat Sağlık Sigortası",
+      "short": "Seyahat sağlık sigortası",
+      "group": "saglik",
+      "mandatory": false,
+      "source": "Seyahat Sağlık Sigortası Genel Şartları",
+      "match": "seyahat",
+      "tagline": "Yolculuğunuz güvencede",
+      "tags": [
+        "SeyahatSağlıkSigortası",
+        "Seyahat"
+      ],
+      "visual": {
+        "scene": "travellers seen from behind with suitcases walking through a bright modern airport terminal toward a large window with an airplane outside, passport in hand",
+        "stock": "airport travel suitcase"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Seyahat sağlık sigortası, seyahat sırasında ortaya çıkan ani hastalık ve kazalara bağlı tedavi masraflarını poliçe kapsamında karşılar."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Bagaj kaybı, uçuş gecikmesi gibi riskler bazı poliçelerde ek teminat olarak sunulur."
+        },
+        {
+          "topic": "kimler",
+          "text": "Schengen ülkeleri başta olmak üzere birçok ülkenin vize başvurusunda seyahat sağlık sigortası istenir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçenin tüm seyahat süresini ve gideceğiniz ülkeleri kapsadığını yola çıkmadan kontrol edin."
+        }
+      ]
+    },
+    {
+      "id": "ferdi-kaza",
+      "name": "Ferdi Kaza Sigortası",
+      "short": "Ferdi kaza sigortası",
+      "group": "hayat",
+      "mandatory": false,
+      "source": "Ferdi Kaza Sigortası Genel Şartları",
+      "match": "ferdi kaza",
+      "tagline": "Beklenmedik anlara karşı güvence",
+      "tags": [
+        "FerdiKaza",
+        "FerdiKazaSigortası"
+      ],
+      "visual": {
+        "scene": "a person seen from behind cycling on a scenic park path on a sunny morning, a helmet on, active and safe lifestyle",
+        "stock": "active lifestyle cycling park"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Ferdi kaza sigortası, ani ve harici bir olay sonucu meydana gelen kazalara karşı güvence sağlayan bir sigortadır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Kaza sonucu vefat, sürekli sakatlık ve tedavi masrafları gibi teminatlar poliçe kapsamına göre sunulur."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Hastalıklar ferdi kaza sigortasının kapsamında değildir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Bireysel olarak ya da aile ve çalışanlar için grup poliçesi şeklinde yaptırılabilir."
+        }
+      ]
+    },
+    {
+      "id": "hayat",
+      "name": "Hayat Sigortası",
+      "short": "Hayat sigortası",
+      "group": "hayat",
+      "mandatory": false,
+      "source": "Hayat Sigortası Genel Şartları",
+      "match": "hayat",
+      "tagline": "Sevdikleriniz için güvence",
+      "tags": [
+        "HayatSigortası",
+        "Gelecek"
+      ],
+      "visual": {
+        "scene": "a family seen from behind walking together on a beach at sunset, parents holding the hands of two children, warmth and long-term security",
+        "stock": "family beach sunset"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Hayat sigortası, sigortalının vefatı halinde poliçede belirlenen tutarın lehdarlara ödenmesini sağlayan bir sigortadır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Maluliyet gibi riskler poliçeye ek teminat olarak eklenebilir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Bankalar kredi kullandırırken kredi borcunu güvenceye almak için hayat sigortası isteyebilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Lehdar bilgilerinizi hayatınızdaki değişikliklere göre güncel tutmanız önemlidir."
+        }
+      ]
+    },
+    {
+      "id": "bes",
+      "name": "Bireysel Emeklilik Sistemi (BES)",
+      "short": "Bireysel emeklilik",
+      "group": "hayat",
+      "mandatory": false,
+      "source": "4632 Sayılı Bireysel Emeklilik Tasarruf ve Yatırım Sistemi Kanunu",
+      "match": "emeklilik",
+      "tagline": "Geleceğiniz için düzenli birikim",
+      "tags": [
+        "BES",
+        "BireyselEmeklilik",
+        "Birikim"
+      ],
+      "visual": {
+        "scene": "a glass jar filling with coins next to a small growing plant and a calendar on a sunny desk, a senior couple seen from behind enjoying a garden in the background",
+        "stock": "savings retirement planning"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Bireysel emeklilik sistemi, emeklilik dönemi için düzenli birikim yapmayı sağlayan, devlet tarafından desteklenen gönüllü bir tasarruf sistemidir."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Sisteme ödenen katkı paylarına, mevzuatta belirtilen koşullarla devlet katkısı eklenir."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Birikimler seçtiğiniz emeklilik yatırım fonlarında değerlendirilir; fon getirileri piyasa koşullarına göre değişir ve geçmiş getiri gelecek için bir gösterge değildir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Çalışanlar için ayrıca işveren aracılığıyla otomatik katılım sistemi uygulanır."
+        }
+      ]
+    },
+    {
+      "id": "nakliyat",
+      "name": "Nakliyat Sigortası",
+      "short": "Nakliyat sigortası",
+      "group": "isyeri",
+      "mandatory": false,
+      "source": "Nakliyat Emtia Sigortası Genel Şartları",
+      "match": "nakliyat|emtia",
+      "tagline": "Yükünüz yolda güvencede",
+      "tags": [
+        "NakliyatSigortası",
+        "Lojistik"
+      ],
+      "visual": {
+        "scene": "a cargo truck driving on a mountain highway at sunrise with shipping containers, a cargo ship and port cranes in the distance, global logistics",
+        "stock": "cargo truck logistics"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Nakliyat sigortası, taşınan malların kara, deniz, hava veya demiryolu ile taşınması sırasında uğrayabileceği zararlara karşı güvence sağlar."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Teminat kapsamı seçilen klozlara göre değişir; dar kapsamlı ya da geniş kapsamlı (tüm riskler) poliçe yapılabilir."
+        },
+        {
+          "topic": "kimler",
+          "text": "İthalat, ihracat ve yurt içi taşımacılık yapan tüm işletmeler için uygundur."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Ambalajın taşımaya uygun olması ve sevkiyat belgelerinin eksiksiz tutulması, hasar sürecini kolaylaştırır."
+        }
+      ]
+    },
+    {
+      "id": "sorumluluk",
+      "name": "Mesleki Sorumluluk Sigortası",
+      "short": "Mesleki sorumluluk sigortası",
+      "group": "isyeri",
+      "mandatory": false,
+      "source": "Sorumluluk Sigortaları Genel Şartları",
+      "match": "sorumluluk",
+      "tagline": "Mesleğinizi güvenle yapın",
+      "tags": [
+        "MeslekiSorumluluk",
+        "SorumlulukSigortası"
+      ],
+      "visual": {
+        "scene": "professionals in an architect office, a doctor and a lawyer seen from behind at work in bright modern spaces, collage-like editorial composition",
+        "stock": "professional office work"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Mesleki sorumluluk sigortası, mesleki faaliyet sırasında yapılan hata veya ihmal sonucu üçüncü kişilere verilen zararlara karşı güvence sağlar."
+        },
+        {
+          "topic": "kimler",
+          "text": "Hekimler için tıbbi kötü uygulamaya ilişkin zorunlu mali sorumluluk sigortası gibi, bazı meslekler için sorumluluk sigortası zorunludur."
+        },
+        {
+          "topic": "kimler",
+          "text": "Mühendis, mimar, avukat, mali müşavir gibi meslek sahipleri isteğe bağlı olarak yaptırabilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçenin hangi dönemde yapılan işleri ve hangi dönemde bildirilen talepleri kapsadığını kontrol edin."
+        }
+      ]
+    },
+    {
+      "id": "tarim",
+      "name": "Tarım Sigortası (TARSİM)",
+      "short": "Tarım sigortası",
+      "group": "diger",
+      "mandatory": false,
+      "source": "5363 Sayılı Tarım Sigortaları Kanunu",
+      "match": "tarım|tarsim",
+      "tagline": "Emeğiniz güvencede",
+      "tags": [
+        "TarımSigortası",
+        "TARSİM",
+        "Çiftçi"
+      ],
+      "visual": {
+        "scene": "a farmer seen from behind standing in a lush green orchard with ripe fruit at sunrise, a greenhouse and a tractor in the background",
+        "stock": "farmer orchard harvest"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Tarım sigortaları, Tarım Sigortaları Havuzu (TARSİM) güvencesiyle sunulan devlet destekli sigortalardır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Bitkisel ürün, sera, büyükbaş ve küçükbaş hayvan, arıcılık ve su ürünleri gibi alanlarda poliçe yapılabilir."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Dolu, fırtına, hortum, yangın, sel ve don gibi riskler ürün türüne göre teminat kapsamında yer alabilir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Prim desteğinden yararlanmak için Çiftçi Kayıt Sistemi gibi ilgili kayıtların bulunması gerekir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Ekim ve dikim dönemlerine göre poliçe başlangıç tarihlerini kaçırmamak önemlidir."
+        }
+      ]
+    },
+    {
+      "id": "evcil",
+      "name": "Evcil Hayvan Sigortası",
+      "short": "Evcil hayvan sigortası",
+      "group": "diger",
+      "mandatory": false,
+      "source": "Poliçe özel şartları",
+      "match": "evcil|hayvan",
+      "tagline": "Can dostunuz güvencede",
+      "tags": [
+        "EvcilHayvanSigortası",
+        "CanDostlarımız"
+      ],
+      "visual": {
+        "scene": "a happy dog and a cat at a bright veterinary clinic, a caring vet seen from behind gently examining the dog, warm and friendly atmosphere",
+        "stock": "veterinarian dog cat"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Evcil hayvan sigortası, kedi ve köpekler için veteriner tedavi masraflarını poliçe kapsamında karşılayan bir sigortadır."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Evcil hayvanınızın üçüncü kişilere verebileceği zararlar için sorumluluk teminatı da sunulabilir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Kedi ve köpeklerin mikroçip ile kayıt altına alınması mevzuat gereği zorunludur; poliçelerde de kayıt bilgisi istenir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçe başlangıcında hayvanınızın yaşı ve sağlık durumu sorulur; teminatlar buna göre belirlenir."
+        }
+      ]
+    },
+    {
+      "id": "tekne",
+      "name": "Tekne ve Yat Sigortası",
+      "short": "Tekne sigortası",
+      "group": "diger",
+      "mandatory": false,
+      "source": "Poliçe özel şartları ve Enstitü Yat Klozları",
+      "match": "tekne|yat|deniz",
+      "tagline": "Denizde güvenle yol alın",
+      "tags": [
+        "TekneSigortası",
+        "YatSigortası",
+        "Denizcilik"
+      ],
+      "visual": {
+        "scene": "a white motor yacht anchored in a calm turquoise bay at sunset, a small marina in the distance, elegant and safe",
+        "stock": "yacht bay marina"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Tekne ve yat sigortası, teknenin gövdesi, makinesi ve donanımında oluşabilecek hasarlara karşı poliçe kapsamında güvence sağlar."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Üçüncü kişilere verilebilecek zararlar için sorumluluk teminatı poliçeye eklenebilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Teknenin karada beklediği kış dönemi ile seyir dönemine ait şartları poliçenizde kontrol edin."
+        }
+      ]
+    },
+    {
+      "id": "koltuk",
+      "name": "Zorunlu Koltuk Ferdi Kaza Sigortası",
+      "short": "Zorunlu koltuk sigortası",
+      "group": "arac",
+      "mandatory": true,
+      "source": "Karayolu Yolcu Taşımacılığı Zorunlu Koltuk Ferdi Kaza Sigortası Genel Şartları",
+      "match": "koltuk",
+      "tagline": "Yolcularınız güvencede",
+      "tags": [
+        "ZorunluKoltukSigortası",
+        "YolcuTaşımacılığı"
+      ],
+      "visual": {
+        "scene": "a modern intercity coach bus driving on a scenic highway at golden hour, passengers seen through the windows relaxing, safe journey",
+        "stock": "coach bus highway"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Zorunlu koltuk ferdi kaza sigortası, karayolunda ticari yolcu taşımacılığı yapan araçlardaki yolculara kaza halinde güvence sağlar."
+        },
+        {
+          "topic": "kimler",
+          "text": "Yolcu taşımacılığı yapan işletmeler için zorunludur."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Kaza sonucu vefat, sürekli sakatlık ve tedavi masrafları teminat kapsamındadır; limitler poliçede yazar."
+        }
+      ]
+    }
+  ]
+}

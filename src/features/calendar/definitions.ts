@@ -5,7 +5,7 @@ import { getBranches, getProfile } from '@/db/repositories';
 import { effectiveDisabled } from '@/lib/calendar/cities';
 import { parseIso, type DayDefinition } from '@/lib/calendar/engine';
 
-export const CATEGORY_LABELS: Record<string, string> = config.categories;
+export const CATEGORY_LABELS: Record<string, string> = { ...config.categories, sozluk: 'Sigorta Sözlüğü', urun: 'Sigorta ürünü' };
 
 /** Yapılandırma dosyasındaki hazır günler. */
 export const BUILTIN_DAYS: DayDefinition[] = config.days as DayDefinition[];

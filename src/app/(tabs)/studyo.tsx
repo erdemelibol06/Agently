@@ -24,9 +24,10 @@ export default function StudioScreen() {
   const open = (section: 'sablonlar' | 'hashtagler' | 'intro') => router.push({ pathname: '/ayarlar/[section]', params: { section } });
 
   return (
-    <Screen title="Stüdyo" subtitle="Gündem, şablonlar, intro ve videolar" hasTabBar>
+    <Screen title="Stüdyo" subtitle="Ürünler, gündem, şablonlar ve videolar" hasTabBar>
       <View style={{ gap: t.spacing.lg }}>
         <Card padded={false}>
+          <ListRow icon="info" title="Sigorta ürünleri" subtitle="Trafik, kasko, DASK, sağlık… kaynaklı bilgilendirici içerikler" onPress={() => router.push('/urunler')} />
           <ListRow icon="sparkle" title="Gündem" subtitle="Viral konular, maçlar: tek dokunuşla paylaşım hazırla" onPress={() => router.push('/gundem')} />
           <ListRow icon="play" title="Videoya intro ekle" subtitle="Ana introyu videonuzun başına veya sonuna ekleyin" onPress={() => router.push('/video-intro')} />
           <ListRow icon="sparkle" title="Intro" subtitle={intros.length ? `${intros.length} intro · ana intro seçili` : 'Henüz intro yok'} onPress={() => open('intro')} />
