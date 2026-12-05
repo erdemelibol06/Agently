@@ -137,6 +137,15 @@ export default function ProviderScreen() {
           </Card>
         ) : null}
 
+        {provider.paid ? (
+          <Card style={{ flexDirection: 'row', gap: t.spacing.md, backgroundColor: t.colors.warningSoft }}>
+            <Icon name="info" size={20} color={t.colors.warning} />
+            <AppText variant="caption" color="text" style={{ flex: 1 }}>
+              Ücretli hizmet: Ürettiğiniz her görsel bu sağlayıcıdaki hesabınızdan ücretlendirilir. Varsayılan olarak kapalıdır; "Sırada kullan"ı açmadıkça hiç kullanılmaz. Açıksa uygulama günde en fazla 20 görsel üretir.
+            </AppText>
+          </Card>
+        ) : null}
+
         {provider.experimental ? (
           <Card style={{ flexDirection: 'row', gap: t.spacing.md, backgroundColor: t.colors.warningSoft }}>
             <Icon name="info" size={20} color={t.colors.warning} />

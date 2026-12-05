@@ -76,7 +76,12 @@ export function AiSection({ chrome }: SectionProps) {
                   </AppText>
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <AppText variant="bodyStrong">{s.provider.name}</AppText>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs }}>
+                    <AppText variant="bodyStrong" style={{ flexShrink: 1 }} numberOfLines={1}>
+                      {s.provider.name}
+                    </AppText>
+                    {s.provider.paid ? <Badge label="Ücretli" tone="warning" /> : null}
+                  </View>
                   <AppText variant="caption" color="textSecondary" numberOfLines={1}>
                     {CATEGORY_NOTE[s.provider.category]}
                     {s.configured && s.enabled ? ` · ${usageLine(s, kind)}` : ''}
@@ -105,7 +110,7 @@ export function AiSection({ chrome }: SectionProps) {
     <SectionScaffold
       chrome={chrome}
       title="Yapay zekâ ve görseller"
-      subtitle="Uygulama yalnızca ücretsiz hizmetleri sırayla kullanır. Kotası dolan atlanır."
+      subtitle="Ücretsiz hizmetler sırayla kullanılır, kotası dolan atlanır. Ücretli modeller yalnızca siz açarsanız devreye girer."
       submitLabel={chrome.mode === 'settings' ? 'Tamam' : undefined}
       onSubmit={async () => {
         await setSetting(db, SETTINGS.aiUseFreeModels, 'true');
@@ -123,7 +128,11 @@ export function AiSection({ chrome }: SectionProps) {
         </View>
       </Card>
 
-      {renderList('image', 'Görsel sırası', 'Önce yapay zekâ görselleri, sonra stok fotoğraflar denenir.')}
+      {renderList(
+        'image',
+        'Görsel sırası',
+        'Önce yapay zekâ görselleri, sonra stok fotoğraflar denenir. Ücretli bir modeli açıp "Sırayı düzenle" ile en üste alırsanız ilk o denenir.',
+      )}
       {renderList('text', 'Metin sırası', 'Paylaşım metinleri ve görsel tarifleri için.')}
 
       <View style={{ flexDirection: 'row', gap: t.spacing.md }}>

@@ -174,11 +174,26 @@ describe('aiModels.json', () => {
     defaultOrder: { text: string[]; image: string[] };
   };
 
-  it('kimlikler benzersiz, ücretli sağlayıcı ve Unsplash yok', () => {
+  it('kimlikler benzersiz, Unsplash yok', () => {
     const ids = cfg.providers.map((p) => p.id);
     assert.equal(new Set(ids).size, ids.length);
     assert.equal(ids.includes('unsplash'), false);
-    assert.equal(ids.includes('openai'), false);
+  });
+
+  it('ücretli sağlayıcılar varsayılan kapalı, yalnızca görsel, günlük 20 ile sınırlı, ücretsizlerden sonra', () => {
+    const paid = cfg.providers.filter((p) => p.paid);
+    assert.ok(paid.length >= 6);
+    const order = cfg.defaultOrder.image;
+    for (const p of paid) {
+      assert.equal(p.defaultEnabled, false, p.id);
+      assert.equal(p.category, 'image', p.id);
+      for (const m of p.models) assert.equal(m.dailyLimit, 20, p.id);
+      assert.ok(order.indexOf(p.id) > order.indexOf('gemini'), p.id);
+      assert.ok(order.indexOf(p.id) < order.indexOf('pexels'), p.id);
+      assert.ok(p.guide.some((g) => /Ücretli/.test(g)), p.id);
+    }
+    // Ücretsiz sağlayıcılardan hiçbiri ücretli işaretli değil.
+    for (const id of ['groq', 'gemini', 'cloudflare', 'cloudflare-lucid', 'pexels']) assert.equal(cfg.providers.find((p) => p.id === id)?.paid, undefined);
   });
 
   it('her sağlayıcının en az bir modeli, anahtar alanı ve rehberi var', () => {
@@ -190,8 +205,9 @@ describe('aiModels.json', () => {
     }
   });
 
-  it('görsel sırası: Lucid Origin, FLUX.2, FLUX.1, Gemini, Pollinations, Pexels, Pixabay', () => {
-    assert.deepEqual(cfg.defaultOrder.image, ['cloudflare-lucid', 'cloudflare-flux2', 'cloudflare', 'gemini', 'pollinations', 'pexels', 'pixabay']);
+  it('görsel sırası: önce ücretsiz yapay zekâ, sonra ücretli (kapalı), en sonda stok', () => {
+    const free = cfg.defaultOrder.image.filter((id) => !cfg.providers.find((p) => p.id === id)?.paid);
+    assert.deepEqual(free, ['cloudflare-lucid', 'cloudflare-flux2', 'cloudflare', 'gemini', 'pollinations', 'pexels', 'pixabay']);
     assert.deepEqual(cfg.defaultOrder.text, ['groq', 'gemini', 'openrouter', 'mistral', 'custom']);
   });
 

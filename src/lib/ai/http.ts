@@ -12,7 +12,7 @@ function parseRetryAfter(value: string | null): number | undefined {
 
 /** Hata ayrıntısından anahtar benzeri dizileri temizler; ekranda gösterilecek kısa metin. */
 function shortMessage(body: string): string {
-  const cleaned = body.replace(/(sk|gsk|AIza|sk-or)[-_A-Za-z0-9]{8,}/g, '•••').replace(/\s+/g, ' ').trim();
+  const cleaned = body.replace(/(sk|gsk|AIza|sk-or|xai)[-_A-Za-z0-9]{8,}/g, '•••').replace(/\s+/g, ' ').trim();
   try {
     const j = JSON.parse(cleaned);
     const m = j?.error?.message ?? j?.errors?.[0]?.message ?? j?.message ?? j?.error;

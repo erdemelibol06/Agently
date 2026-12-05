@@ -51,7 +51,12 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Yalnızca ücretsiz hizmetler. Her kullanıcı kendi ücretsiz hesabını açıp anahtarını girer; anahtarlar Keychain'de, yalnızca o cihazda.
 - Görsel sırası: Cloudflare Workers AI (FLUX) → Google Gemini → Pollinations (deneysel, kapalı) → Pexels → Pixabay.
 - Metin sırası: Groq → Google Gemini → OpenRouter (ücretsiz modeller) → Mistral (deneysel, kapalı).
-- Unsplash Erdem'in kararıyla çıkarıldı. Claude görsel üretemediği için sağlayıcı değil. Ücretli model yok.
+- Unsplash Erdem'in kararıyla çıkarıldı (05.12.2026'da tekrar soruldu: eklenmeyecek). Claude görsel üretemediği için sağlayıcı değil.
+- **Ücretli görsel modelleri (Erdem'in isteğiyle, isteğe bağlı):** OpenAI GPT Image, Nano Banana Pro (Gemini, aynı anahtar ve faturalandırma), FLUX.2 Pro (BFL, kuyruk ve sorgu), Ideogram 3.0, Recraft, Stable Image Ultra, Grok Imagine (xAI), fal.ai (model seçmeli).
+  - Hepsi `paid: true`, varsayılan kapalı. Sırada ücretsiz yapay zekâ modellerinden sonra, stok fotoğraflardan önce gelir; kullanıcı sırayı değiştirebilir.
+  - Günlük 20 görsel sınırı var (beklenmedik fatura çıkmasın).
+  - Her birinde isteğe bağlı "Model adı" alanı var, çünkü model adları sık değişiyor. Belgelere bu ortamdan ulaşılamadı; adresler ve model adları arama sonuçlarından alındı. Canlı deneme yapılmadı.
+  - Sözlük, metin ve diğer işler yine yalnızca ücretsiz modellerle yapılır.
 - Kota: veri tabanı v3 `ai_usage` tablosu; günlük/saatlik sayaç, 429 gelince sağlayıcı sıfırlanma saatine kadar atlanır (Gemini Pasifik saatiyle, diğerleri UTC).
 - Ağ ve anahtar hataları kotadan düşmez; diğer hatalar düşer.
 - Ekranlar: Ayarlar > Yapay zekâ modelleri (sıra, durum), `ai/[provider]` (anahtar alma rehberi, kaydet, test et, sil), `ai/deneme` (örnek metin/görsel), Takvim'de görsel kota etiketi.

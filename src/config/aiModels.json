@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "updatedAt": "2026-12-05",
-  "note": "Yapay zekâ ve stok görsel sağlayıcıları. Kotalar sık değişir; 'dailyLimit' tahminidir ve uygulama gerçek kullanımı ayrıca sayar. null = bilinmiyor. Sıra, kullanıcı Ayarlar'dan değiştirmedikçe bu dosyadaki sıradır. Ücretli sağlayıcı yoktur.",
+  "note": "Yapay zekâ ve stok görsel sağlayıcıları. Kotalar sık değişir; 'dailyLimit' tahminidir ve uygulama gerçek kullanımı ayrıca sayar. null = bilinmiyor. Sıra, kullanıcı Ayarlar'dan değiştirmedikçe bu dosyadaki sıradır. Ücretli sağlayıcılar ('paid': true) varsayılan olarak kapalıdır; yalnızca kullanıcı açarsa ve kendi anahtarını girerse kullanılır. Beklenmedik fatura çıkmasın diye günlük sınırları uygulama içinde 20 görseldir.",
   "defaultOrder": {
     "text": [
       "groq",
@@ -15,6 +15,14 @@
       "cloudflare-flux2",
       "cloudflare",
       "gemini",
+      "openai-image",
+      "gemini-pro-image",
+      "bfl",
+      "ideogram",
+      "recraft",
+      "stability",
+      "xai-image",
+      "fal",
       "pollinations",
       "pexels",
       "pixabay"
@@ -230,6 +238,284 @@
           "id": "@cf/black-forest-labs/flux-1-schnell",
           "kind": "image",
           "dailyLimit": null,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "openai-image",
+      "name": "OpenAI GPT Image",
+      "category": "image",
+      "defaultEnabled": false,
+      "paid": true,
+      "signupUrl": "https://platform.openai.com/api-keys",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı",
+          "placeholder": "sk-..."
+        },
+        {
+          "id": "model",
+          "label": "Model adı",
+          "placeholder": "gpt-image-2.6",
+          "secret": false,
+          "optional": true
+        }
+      ],
+      "guide": [
+        "ChatGPT'nin görsel modeli; tarife çok iyi uyar, fotoğraf gerçekliği yüksektir.",
+        "platform.openai.com adresinde hesap açın, Billing bölümünden ödeme yöntemi ekleyip bakiye yükleyin (ChatGPT Plus aboneliği API'yi kapsamaz).",
+        "API keys > Create new secret key ile anahtar oluşturup aşağıya yapıştırın.",
+        "Ücretlidir: her görsel sağlayıcının hesabınızdan ücretlendirilir (genellikle görsel başına birkaç sent; güncel fiyat sağlayıcının fiyat sayfasındadır). Uygulama günde en fazla 20 görsel üretir.",
+        "Model adı boş bırakılırsa önerilen model kullanılır. Sağlayıcı yeni bir model çıkarırsa adını buraya yazabilirsiniz."
+      ],
+      "models": [
+        {
+          "id": "gpt-image-2.6",
+          "kind": "image",
+          "dailyLimit": 20,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "gemini-pro-image",
+      "name": "Nano Banana Pro (Gemini)",
+      "category": "image",
+      "defaultEnabled": false,
+      "paid": true,
+      "signupUrl": "https://aistudio.google.com/apikey",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı",
+          "placeholder": "AIza..."
+        },
+        {
+          "id": "model",
+          "label": "Model adı",
+          "placeholder": "gemini-3-pro-image",
+          "secret": false,
+          "optional": true
+        }
+      ],
+      "guide": [
+        "Google'ın en yüksek kaliteli görsel modeli (Gemini 3 Pro Image).",
+        "Google Gemini için girdiğiniz anahtarı kullanır. Ücretli modeller için Google AI Studio'da projenize faturalandırma (Billing) açmanız gerekir; açılmamışsa \"Kota doldu\" hatası alırsınız.",
+        "Ücretlidir: her görsel sağlayıcının hesabınızdan ücretlendirilir (genellikle görsel başına birkaç sent; güncel fiyat sağlayıcının fiyat sayfasındadır). Uygulama günde en fazla 20 görsel üretir.",
+        "Daha ucuz seçenek isterseniz model adına gemini-3.1-flash-image (Nano Banana 2) yazabilirsiniz. Model adı boş bırakılırsa önerilen model kullanılır. Sağlayıcı yeni bir model çıkarırsa adını buraya yazabilirsiniz."
+      ],
+      "models": [
+        {
+          "id": "gemini-3-pro-image",
+          "kind": "image",
+          "dailyLimit": 20,
+          "reset": "utc"
+        }
+      ],
+      "keysFrom": "gemini"
+    },
+    {
+      "id": "bfl",
+      "name": "FLUX.2 Pro (Black Forest Labs)",
+      "category": "image",
+      "defaultEnabled": false,
+      "paid": true,
+      "signupUrl": "https://dashboard.bfl.ai",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı"
+        },
+        {
+          "id": "model",
+          "label": "Model adı",
+          "placeholder": "flux-2-pro",
+          "secret": false,
+          "optional": true
+        }
+      ],
+      "guide": [
+        "FLUX modellerinin yapımcısının kendi servisi; gerçekçi fotoğraflarda çok başarılıdır.",
+        "dashboard.bfl.ai adresinde hesap açın, kredi satın alın ve API Keys bölümünden anahtar oluşturun.",
+        "Ücretlidir: her görsel sağlayıcının hesabınızdan ücretlendirilir (genellikle görsel başına birkaç sent; güncel fiyat sağlayıcının fiyat sayfasındadır). Uygulama günde en fazla 20 görsel üretir.",
+        "Model adı olarak flux-2-max (daha kaliteli) ya da flux-2-flex de yazılabilir. Model adı boş bırakılırsa önerilen model kullanılır. Sağlayıcı yeni bir model çıkarırsa adını buraya yazabilirsiniz."
+      ],
+      "models": [
+        {
+          "id": "flux-2-pro",
+          "kind": "image",
+          "dailyLimit": 20,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "ideogram",
+      "name": "Ideogram 3.0",
+      "category": "image",
+      "defaultEnabled": false,
+      "paid": true,
+      "signupUrl": "https://ideogram.ai/manage-api",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı"
+        }
+      ],
+      "guide": [
+        "Grafik tasarım ve afiş tarzında güçlü bir model.",
+        "ideogram.ai'de hesap açın, Settings > API bölümünden ödeme bilgisi ekleyip anahtar oluşturun.",
+        "Ücretlidir: her görsel sağlayıcının hesabınızdan ücretlendirilir (genellikle görsel başına birkaç sent; güncel fiyat sağlayıcının fiyat sayfasındadır). Uygulama günde en fazla 20 görsel üretir."
+      ],
+      "models": [
+        {
+          "id": "ideogram-v3",
+          "kind": "image",
+          "dailyLimit": 20,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "recraft",
+      "name": "Recraft",
+      "category": "image",
+      "defaultEnabled": false,
+      "paid": true,
+      "signupUrl": "https://www.recraft.ai/profile/api",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı"
+        },
+        {
+          "id": "model",
+          "label": "Model adı",
+          "placeholder": "recraftv4_1",
+          "secret": false,
+          "optional": true
+        }
+      ],
+      "guide": [
+        "Tasarımcılar için geliştirilmiş, kurumsal görünümlü görseller üreten model.",
+        "recraft.ai'de hesap açın, profil > API bölümünden kredi alıp anahtar oluşturun.",
+        "Ücretlidir: her görsel sağlayıcının hesabınızdan ücretlendirilir (genellikle görsel başına birkaç sent; güncel fiyat sağlayıcının fiyat sayfasındadır). Uygulama günde en fazla 20 görsel üretir.",
+        "Model adı boş bırakılırsa önerilen model kullanılır. Sağlayıcı yeni bir model çıkarırsa adını buraya yazabilirsiniz."
+      ],
+      "models": [
+        {
+          "id": "recraftv4_1",
+          "kind": "image",
+          "dailyLimit": 20,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "stability",
+      "name": "Stable Image Ultra (Stability AI)",
+      "category": "image",
+      "defaultEnabled": false,
+      "paid": true,
+      "signupUrl": "https://platform.stability.ai/account/keys",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı",
+          "placeholder": "sk-..."
+        },
+        {
+          "id": "model",
+          "label": "Model adı",
+          "placeholder": "ultra",
+          "secret": false,
+          "optional": true
+        }
+      ],
+      "guide": [
+        "Stability AI'nin en kaliteli görsel modeli.",
+        "platform.stability.ai'de hesap açın, kredi satın alın ve Account > API Keys bölümünden anahtarı kopyalayın.",
+        "Ücretlidir: her görsel sağlayıcının hesabınızdan ücretlendirilir (genellikle görsel başına birkaç sent; güncel fiyat sağlayıcının fiyat sayfasındadır). Uygulama günde en fazla 20 görsel üretir.",
+        "Daha ucuz seçenek için model adına core yazabilirsiniz."
+      ],
+      "models": [
+        {
+          "id": "ultra",
+          "kind": "image",
+          "dailyLimit": 20,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "xai-image",
+      "name": "Grok Imagine (xAI)",
+      "category": "image",
+      "defaultEnabled": false,
+      "paid": true,
+      "signupUrl": "https://console.x.ai",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı",
+          "placeholder": "xai-..."
+        },
+        {
+          "id": "model",
+          "label": "Model adı",
+          "placeholder": "grok-imagine-image-2.0",
+          "secret": false,
+          "optional": true
+        }
+      ],
+      "guide": [
+        "xAI'nin (Grok) görsel modeli.",
+        "console.x.ai adresinde hesap açın, kredi yükleyin ve API Keys bölümünden anahtar oluşturun.",
+        "Ücretlidir: her görsel sağlayıcının hesabınızdan ücretlendirilir (genellikle görsel başına birkaç sent; güncel fiyat sağlayıcının fiyat sayfasındadır). Uygulama günde en fazla 20 görsel üretir.",
+        "Model adı boş bırakılırsa önerilen model kullanılır. Sağlayıcı yeni bir model çıkarırsa adını buraya yazabilirsiniz."
+      ],
+      "models": [
+        {
+          "id": "grok-imagine-image-2.0",
+          "kind": "image",
+          "dailyLimit": 20,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "fal",
+      "name": "fal.ai (çok modelli)",
+      "category": "image",
+      "defaultEnabled": false,
+      "paid": true,
+      "signupUrl": "https://fal.ai/dashboard/keys",
+      "keyFields": [
+        {
+          "id": "apiKey",
+          "label": "API anahtarı"
+        },
+        {
+          "id": "model",
+          "label": "Model adı",
+          "placeholder": "fal-ai/flux-2-pro",
+          "secret": false,
+          "optional": true
+        }
+      ],
+      "guide": [
+        "Tek anahtarla onlarca görsel modeline (FLUX, Seedream, Imagen, Recraft…) erişim sağlayan servis.",
+        "fal.ai'de hesap açın, kredi yükleyin ve Dashboard > Keys bölümünden anahtar oluşturun.",
+        "Ücretlidir: her görsel sağlayıcının hesabınızdan ücretlendirilir (genellikle görsel başına birkaç sent; güncel fiyat sağlayıcının fiyat sayfasındadır). Uygulama günde en fazla 20 görsel üretir.",
+        "Model adına fal.ai'deki model sayfasının adresindeki kimliği yazın (ör. fal-ai/flux-2-pro). Model adı boş bırakılırsa önerilen model kullanılır. Sağlayıcı yeni bir model çıkarırsa adını buraya yazabilirsiniz."
+      ],
+      "models": [
+        {
+          "id": "fal-ai/flux-2-pro",
+          "kind": "image",
+          "dailyLimit": 20,
           "reset": "utc"
         }
       ]

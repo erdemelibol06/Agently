@@ -152,6 +152,46 @@ function cloudflareImage(data: any): ImagePayload {
   return { type: 'base64', data: b64, mimeType: b64.startsWith('iVBOR') ? 'image/png' : 'image/jpeg' };
 }
 
+/** Kullanıcının yazdığı model adı; boşsa önerilen model. */
+const modelOf = (keys: Keys, fallback: string) => (keys.model ?? '').trim() || fallback;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** OpenAI biçimli yanıt: data[0].b64_json ya da data[0].url. */
+function openAiImage(data: any): ImagePayload {
+  const item = data?.data?.[0];
+  if (typeof item?.b64_json === 'string' && item.b64_json) {
+    return { type: 'base64', data: item.b64_json, mimeType: item.b64_json.startsWith('/9j/') ? 'image/jpeg' : 'image/png' };
+  }
+  if (typeof item?.url === 'string' && item.url) return { type: 'url', url: item.url };
+  throw new AiError('empty', 'Görsel üretilemedi');
+}
+
+/** Black Forest Labs: istek kuyruğa alınır, sonuç hazır olana dek sorulur. */
+async function bflImage(keys: Keys, model: string, prompt: string): Promise<ImagePayload> {
+  const headers = { 'x-key': keys.apiKey, accept: 'application/json' };
+  const job = await requestJson(`https://api.bfl.ai/v1/${encodeURIComponent(model)}`, {
+    headers,
+    body: { prompt, width: 1024, height: 1280, output_format: 'jpeg' },
+  });
+  const pollUrl: string | undefined = job?.polling_url ?? (job?.id ? `https://api.bfl.ai/v1/get_result?id=${encodeURIComponent(job.id)}` : undefined);
+  if (!pollUrl) throw new AiError('server', 'İstek kuyruğa alınamadı');
+  const deadline = Date.now() + 150_000;
+  while (Date.now() < deadline) {
+    await sleep(2000);
+    const r = await requestJson(pollUrl, { method: 'GET', headers });
+    const status = String(r?.status ?? '');
+    if (status === 'Ready') {
+      const url = r?.result?.sample;
+      if (typeof url !== 'string' || !url) throw new AiError('empty', 'Görsel üretilemedi');
+      return { type: 'url', url };
+    }
+    if (/moderated/i.test(status)) throw new AiError('bad-request', 'İstem içerik denetimine takıldı');
+    if (/error|failed|not found/i.test(status)) throw new AiError('server', status);
+  }
+  throw new AiError('network', 'Zaman aşımı');
+}
+
 export async function generateImage(providerId: string, modelId: string, keys: Keys, req: ImageRequest): Promise<ImageResult> {
   const prompt = req.prompt + NO_TEXT_SUFFIX;
   switch (providerId) {
@@ -201,6 +241,94 @@ export async function generateImage(providerId: string, modelId: string, keys: K
       const inline = parts.find((p) => p?.inlineData?.data)?.inlineData;
       if (!inline) throw new AiError('empty', 'Görsel üretilemedi');
       return { image: { type: 'base64', data: inline.data, mimeType: inline.mimeType ?? 'image/png' }, attribution: { sourceName: 'Google Gemini' } };
+    }
+    /* ---------- Ücretli (kullanıcı açarsa) ---------- */
+    case 'openai-image': {
+      const data = await requestJson('https://api.openai.com/v1/images/generations', {
+        headers: { Authorization: `Bearer ${keys.apiKey}` },
+        body: { model: modelOf(keys, modelId), prompt, size: '1024x1536', quality: 'high', n: 1 },
+        timeoutMs: 180_000,
+      });
+      return { image: openAiImage(data), attribution: { sourceName: 'OpenAI GPT Image' } };
+    }
+    case 'gemini-pro-image': {
+      const model = modelOf(keys, modelId);
+      const data = await requestJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        headers: { 'x-goog-api-key': keys.apiKey },
+        body: {
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '4:5' } },
+        },
+        timeoutMs: 150_000,
+      });
+      const parts: any[] = data?.candidates?.[0]?.content?.parts ?? [];
+      const inline = parts.find((p) => p?.inlineData?.data)?.inlineData;
+      if (!inline) throw new AiError('empty', 'Görsel üretilemedi');
+      return { image: { type: 'base64', data: inline.data, mimeType: inline.mimeType ?? 'image/png' }, attribution: { sourceName: 'Google Gemini (Nano Banana Pro)' } };
+    }
+    case 'bfl':
+      return { image: await bflImage(keys, modelOf(keys, modelId), prompt), attribution: { sourceName: 'Black Forest Labs (FLUX.2)' } };
+    case 'ideogram': {
+      const form = new FormData();
+      form.append('prompt', prompt);
+      form.append('aspect_ratio', '4x5');
+      form.append('rendering_speed', 'DEFAULT');
+      form.append('magic_prompt', 'OFF');
+      const data = await requestJson('https://api.ideogram.ai/v1/ideogram-v3/generate', {
+        headers: { 'Api-Key': keys.apiKey },
+        body: form,
+        timeoutMs: 150_000,
+      });
+      const url = data?.data?.[0]?.url;
+      if (typeof url !== 'string' || !url) throw new AiError('empty', 'Görsel üretilemedi');
+      return { image: { type: 'url', url }, attribution: { sourceName: 'Ideogram' } };
+    }
+    case 'recraft': {
+      const data = await requestJson('https://external.api.recraft.ai/v1/images/generations', {
+        headers: { Authorization: `Bearer ${keys.apiKey}` },
+        body: { prompt, model: modelOf(keys, modelId), n: 1 },
+        timeoutMs: 150_000,
+      });
+      return { image: openAiImage(data), attribution: { sourceName: 'Recraft' } };
+    }
+    case 'stability': {
+      const model = modelOf(keys, modelId).replace(/[^a-z0-9-]/gi, '');
+      const form = new FormData();
+      form.append('prompt', prompt);
+      form.append('aspect_ratio', '4:5');
+      form.append('output_format', 'jpeg');
+      const data = await requestJson(`https://api.stability.ai/v2beta/stable-image/generate/${model}`, {
+        headers: { Authorization: `Bearer ${keys.apiKey}`, Accept: 'application/json' },
+        body: form,
+        timeoutMs: 150_000,
+      });
+      const b64 = data?.image;
+      if (typeof b64 !== 'string' || !b64) throw new AiError('empty', 'Görsel üretilemedi');
+      return { image: { type: 'base64', data: b64, mimeType: 'image/jpeg' }, attribution: { sourceName: 'Stability AI' } };
+    }
+    case 'xai-image': {
+      const data = await requestJson('https://api.x.ai/v1/images/generations', {
+        headers: { Authorization: `Bearer ${keys.apiKey}` },
+        body: { model: modelOf(keys, modelId), prompt, n: 1 },
+        timeoutMs: 150_000,
+      });
+      return { image: openAiImage(data), attribution: { sourceName: 'xAI Grok Imagine' } };
+    }
+    case 'fal': {
+      const model = modelOf(keys, modelId).replace(/^\/+|\/+$/g, '');
+      const data = await requestJson(`https://fal.run/${model.split('/').map(encodeURIComponent).join('/')}`, {
+        headers: { Authorization: `Key ${keys.apiKey}` },
+        body: { prompt, image_size: 'portrait_4_3', num_images: 1 },
+        timeoutMs: 180_000,
+      });
+      const img = data?.images?.[0] ?? data?.image;
+      const url = typeof img === 'string' ? img : img?.url;
+      if (typeof url !== 'string' || !url) throw new AiError('empty', 'Görsel üretilemedi');
+      if (url.startsWith('data:')) {
+        const [, mime, b64] = /^data:([^;]+);base64,(.*)$/.exec(url) ?? [];
+        if (b64) return { image: { type: 'base64', data: b64, mimeType: mime }, attribution: { sourceName: 'fal.ai' } };
+      }
+      return { image: { type: 'url', url }, attribution: { sourceName: `fal.ai (${model})` } };
     }
     case 'pollinations': {
       const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1080&height=1350&model=${encodeURIComponent(modelId)}&nologo=true&safe=true&seed=${Math.floor(Math.random() * 1e6)}`;
