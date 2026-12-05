@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { buildPostTextRequest, cleanPostText } from '../src/lib/ai/prompts';
-import { defaultScheduleFor, fromLocalStamp, toLocalStamp } from '../src/lib/schedule';
+import { defaultScheduleFor, formatTime, fromLocalStamp, parseTime, scheduleWithTime, toLocalStamp } from '../src/lib/schedule';
 
 describe('paylaşım zamanı', () => {
   it('gelecekteki gün için saat 10.00', () => {
@@ -29,5 +29,23 @@ describe('metin', () => {
   });
   it('yenilemede önceki metin verilir', () => {
     assert.match(buildPostTextRequest({ name: 'X', dateText: '' }, 'eski metin').user, /eski metin/);
+  });
+});
+
+describe('Havuz\'da seçilen paylaşım saati', () => {
+  const now = new Date(2026, 11, 5, 9, 0);
+  it('seçilen saat kullanılır, geçersiz ya da boşsa 10.00', () => {
+    assert.equal(scheduleWithTime('2026-12-09', '14:35', now), '2026-12-09T14:35');
+    assert.equal(scheduleWithTime('2026-12-09', null, now), '2026-12-09T10:00');
+    assert.equal(scheduleWithTime('2026-12-09', '25:00', now), '2026-12-09T10:00');
+  });
+  it('seçilen an geçmişse yakın bir zamana alınır', () => {
+    assert.equal(scheduleWithTime('2026-12-05', '08:00', now), '2026-12-05T10:00');
+    assert.equal(scheduleWithTime('2026-12-04', '20:00', now), '2026-12-05T09:15');
+  });
+  it('saat biçimi', () => {
+    assert.deepEqual(parseTime('7:05'), { h: 7, m: 5 });
+    assert.equal(parseTime('ab'), null);
+    assert.equal(formatTime(7, 5), '07:05');
   });
 });

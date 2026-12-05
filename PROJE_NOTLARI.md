@@ -199,3 +199,10 @@ Kontroller: `npm run typecheck`, `npm test`
   - Takvimden bir gün ya da kendi konunuz seçilir. "Senaryo yaz", açılış yazısı, 3 sahne (her biri dikey video istemi ve ekran yazısı) ve kapanış üretir (`src/lib/video.ts`).
   - Video, ücretsiz bir dış araçta (CapCut, Canva, Meta AI…) üretilir. Expo Go'da video üretimi ya da kodlama yok, ücretsiz bir video API'si de yok.
   - "Videoyu seç ve güne ekle" videoyu o günün Havuz'una koyar; metin ve hashtag'ler hazırlanır. Kendi konu, tek seferlik özel gün olarak eklenir.
+
+## Havuz'da paylaşım zamanı (v16)
+
+- Havuz'da her günün üstünde "Paylaşım zamanı" kartı var. Saat her gün için seçilebilir (`pool_days.share_time`, boşsa 10.00).
+- Sigorta ürünü içeriklerinde tarih de seçilebilir (bugünden itibaren 30 gün içinde). `moveProductContent` içeriği takvimde yeni güne taşır; görseller, metin ve saat de onunla gider. Eski gün boş kalır, seri kaymaz. Aynı konu o gün zaten planlıysa taşınmaz.
+- Onaylanınca Hazır'daki zaman bu seçimden gelir (`scheduleWithTime`). Seçilen an geçmişse "şimdi + 15 dk" kullanılır.
+- Sözlük ve özel günlerde tarih sabittir, yalnızca saat değişir.

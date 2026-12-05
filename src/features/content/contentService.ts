@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { addPost, deletePoolText, getPost, getPoolText, savePoolText, type PoolText } from '@/db/contentRepository';
 import { scheduleReminder } from '@/features/ready/postService';
-import { removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolRepository';
+import { getShareTime, removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolRepository';
 import { getBranches, getProfile, getSetting, setSetting } from '@/db/repositories';
 import { generateText } from '@/features/ai/aiService';
 import { dayContextOf } from '@/features/ai/samples';
@@ -14,7 +14,7 @@ import { buildPostTextRequest, cleanPostText, findBannedPhrases, type DayContext
 import type { Occurrence } from '@/lib/calendar/engine';
 import { buildHashtags, parseHashtagPrefs, suggestLocalTags, type HashtagPrefs } from '@/lib/hashtags';
 import { deleteMedia, mediaUri } from '@/lib/media';
-import { defaultScheduleFor } from '@/lib/schedule';
+import { scheduleWithTime } from '@/lib/schedule';
 import { defaultHeadline, isTemplateId, type Headline, type TemplateId } from '@/lib/templates/templates';
 import type { ExportJob } from '@/features/templates/ExportProvider';
 import { loadBrand, loadTemplatePrefs } from '@/features/templates/useBrand';
@@ -249,7 +249,7 @@ export async function approve(
     fileName,
     body: text?.body ?? '',
     hashtags: text?.hashtags ?? (await hashtagsFor(db, o)),
-    scheduledAt: defaultScheduleFor(o.start),
+    scheduledAt: scheduleWithTime(o.start, await getShareTime(db, o.dayId, o.start)),
     storyFile,
     kind: isVideo ? 'video' : 'image',
     thumbFile: isVideo ? item.thumbFile : null,

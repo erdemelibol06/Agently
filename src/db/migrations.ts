@@ -249,6 +249,10 @@ const MIGRATIONS: string[] = [
   ALTER TABLE pool_texts ADD COLUMN extras TEXT;
   ALTER TABLE posts ADD COLUMN slides TEXT;
   `,
+  // v16: Havuz'da seçilen paylaşım saati ("HH:MM"; boşsa 10.00).
+  `
+  ALTER TABLE pool_days ADD COLUMN share_time TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

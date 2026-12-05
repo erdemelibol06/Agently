@@ -194,6 +194,31 @@ export async function planProductContent(db: SQLiteDatabase, productId: string, 
   return dayId;
 }
 
+/**
+ * Ürün içeriğini başka bir güne taşır: takvimdeki yeri, Havuz'daki görselleri, metni ve seçilen saat birlikte gider.
+ * Aynı konu o gün zaten planlıysa taşımaz.
+ */
+export async function moveProductContent(db: SQLiteDatabase, dayId: string, from: IsoDate, to: IsoDate): Promise<'ok' | 'exists'> {
+  if (from === to) return 'ok';
+  const clash = await db.getFirstAsync<{ x: number }>('SELECT 1 AS x FROM product_slots WHERE day_id = ? AND date = ? AND skipped = 0', dayId, to);
+  if (clash) return 'exists';
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    await txn.runAsync(
+      "INSERT INTO product_slots (date, day_id, origin, skipped) VALUES (?, ?, 'manual', 0) ON CONFLICT(date, day_id) DO UPDATE SET skipped = 0, origin = 'manual'",
+      to,
+      dayId,
+    );
+    // Eski gün boş kalır (seride sıradaki konu kaymaz; "Kaldır" ile aynı davranış).
+    await txn.runAsync('UPDATE product_slots SET skipped = 1 WHERE day_id = ? AND date = ?', dayId, from);
+    await txn.runAsync('UPDATE pool_items SET occ_start = ? WHERE day_id = ? AND occ_start = ?', to, dayId, from);
+    await txn.runAsync('DELETE FROM pool_texts WHERE day_id = ? AND occ_start = ?', dayId, to);
+    await txn.runAsync('UPDATE pool_texts SET occ_start = ? WHERE day_id = ? AND occ_start = ?', to, dayId, from);
+    await txn.runAsync('DELETE FROM pool_days WHERE day_id = ? AND occ_start = ?', dayId, to);
+    await txn.runAsync('UPDATE pool_days SET occ_start = ?, occ_end = ? WHERE day_id = ? AND occ_start = ?', to, to, dayId, from);
+  });
+  return 'ok';
+}
+
 /** Havuz'dan "Kaldır": içerik takvimden çıkar (seride sıradaki konu bir sonraki haftaya geçer). */
 export async function skipProductContent(db: SQLiteDatabase, dayId: string, date: IsoDate): Promise<void> {
   await db.runAsync('UPDATE product_slots SET skipped = 1 WHERE day_id = ? AND date = ?', dayId, date);

@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, EmptyState, IconButton, Screen } from '@/components';
-import { removePoolItem, setItemTemplate, setPoolDayStatus } from '@/db/poolRepository';
+import { removePoolItem, setItemTemplate, setPoolDayStatus, setShareTime } from '@/db/poolRepository';
 import { approve, ensureCardExtras, headlineOf, regenerateText } from '@/features/content/contentService';
 import { useExporter } from '@/features/templates/ExportProvider';
 import { findBannedPhrases } from '@/lib/ai/prompts';
@@ -21,7 +22,9 @@ import { MediaThumb } from '@/features/media/MediaThumb';
 import { setDayEnabled } from '@/db/calendarRepository';
 import { deletePoolText } from '@/db/contentRepository';
 import { isGlossaryDay } from '@/features/calendar/occurrences';
-import { productOf, productSourceStatus, skipProductContent } from '@/features/products/productService';
+import { moveProductContent, productOf, productSourceStatus, skipProductContent } from '@/features/products/productService';
+import { keyOf, PRODUCTION_DAYS } from '@/lib/pool/plan';
+import { DEFAULT_POST_HOUR, formatTime, fromLocalStamp, parseTime, scheduleWithTime } from '@/lib/schedule';
 import { checkProductText, issueLabel } from '@/lib/products';
 import { useTheme } from '@/theme';
 
@@ -230,6 +233,40 @@ export default function PoolScreen() {
 
   const generatingHere = active && es.currentKey === active.key;
 
+  // Paylaşım zamanı: ürün içeriklerinde tarih de değişir (içerik takvimde yeni güne taşınır), diğer günlerde yalnızca saat.
+  const shareAt = (() => {
+    if (!active) return new Date();
+    const [y, mo, d] = active.occurrence.start.split('-').map(Number);
+    const tm = parseTime(active.shareTime) ?? { h: DEFAULT_POST_HOUR, m: 0 };
+    return new Date(y, mo - 1, d, tm.h, tm.m);
+  })();
+  const plannedLabel = active ? fromLocalStamp(scheduleWithTime(active.occurrence.start, active.shareTime)) : null;
+  const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const lastDay = new Date(today.getTime() + (PRODUCTION_DAYS - 1) * 86400_000);
+
+  const changeShareDate = async (d: Date) => {
+    if (!active || !prod) return;
+    const o = active.occurrence;
+    const to = toIso(d);
+    if (to === o.start) return;
+    const r = await moveProductContent(db, o.dayId, o.start, to);
+    if (r === 'exists') {
+      Alert.alert('Bu gün dolu', 'Aynı konu o gün için zaten planlı. Başka bir gün seçin.');
+      return;
+    }
+    setActiveKey(keyOf(o.dayId, to));
+    engine.touch();
+  };
+
+  const changeShareTime = async (d: Date) => {
+    if (!active) return;
+    const o = active.occurrence;
+    await setShareTime(db, o.dayId, o.start, o.end, formatTime(d.getHours(), d.getMinutes()));
+    engine.touch();
+  };
+
   return (
     <Screen
       title="İçerik Havuzu"
@@ -291,6 +328,45 @@ export default function PoolScreen() {
             </View>
             {!isGlossaryDay(active.occurrence.dayId) ? <Button title={prod ? 'Kaldır' : 'Günü kapat'} variant="secondary" size="small" onPress={closeDay} /> : null}
           </View>
+
+          <Card style={{ gap: t.spacing.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+              <AppText variant="label" style={{ flex: 1 }}>
+                Paylaşım zamanı
+              </AppText>
+              {prod ? (
+                <DateTimePicker
+                  value={shareAt}
+                  mode="date"
+                  display="compact"
+                  locale="tr-TR"
+                  accentColor={t.colors.primary}
+                  themeVariant={t.scheme}
+                  minimumDate={today}
+                  maximumDate={lastDay}
+                  onChange={(_, d) => d && changeShareDate(d)}
+                />
+              ) : null}
+              <DateTimePicker
+                value={shareAt}
+                mode="time"
+                display="compact"
+                locale="tr-TR"
+                accentColor={t.colors.primary}
+                themeVariant={t.scheme}
+                minuteInterval={5}
+                onChange={(_, d) => d && changeShareTime(d)}
+              />
+            </View>
+            <AppText variant="caption" color="textSecondary">
+              {prod
+                ? 'Tarihi değiştirirseniz içerik takvimde o güne taşınır. '
+                : ''}
+              {plannedLabel && !Number.isNaN(plannedLabel.getTime())
+                ? `Onaylayınca Hazır'a ${plannedLabel.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${formatTime(plannedLabel.getHours(), plannedLabel.getMinutes())} olarak geçer ve bu saatte bildirim gelir.`
+                : ''}
+            </AppText>
+          </Card>
 
           {active.items.length === 0 ? (
             <View

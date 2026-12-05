@@ -18,6 +18,32 @@ export function fromLocalStamp(s: string): Date {
  * Varsayılan paylaşım zamanı: özel günün ilk günü saat 10.00.
  * O saat geçtiyse (gün başlamış ya da bugün) en yakın 5 dakikaya yuvarlanmış "şimdi + 15 dk".
  */
+/** "HH:MM" biçimini doğrular; geçersizse null. */
+export function parseTime(value: string | null | undefined): { h: number; m: number } | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec((value ?? '').trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h < 24 && min < 60 ? { h, m: min } : null;
+}
+
+export function formatTime(h: number, m: number): string {
+  return `${pad(h)}:${pad(m)}`;
+}
+
+/**
+ * Havuz'da seçilen saatle paylaşım zamanı. Saat seçilmediyse varsayılan (10.00).
+ * Seçilen an geçmişse ya da 10 dakikadan yakınsa varsayılan kuraldaki "şimdi + 15 dk" kullanılır.
+ */
+export function scheduleWithTime(occStart: string, time: string | null | undefined, now: Date = new Date()): string {
+  const t = parseTime(time);
+  if (!t) return defaultScheduleFor(occStart, now);
+  const [y, mo, d] = occStart.split('-').map(Number);
+  const planned = new Date(y, mo - 1, d, t.h, t.m);
+  if (planned.getTime() > now.getTime() + 10 * 60_000) return toLocalStamp(planned);
+  return defaultScheduleFor(occStart, now);
+}
+
 export function defaultScheduleFor(occStart: string, now: Date = new Date(), hour = DEFAULT_POST_HOUR): string {
   const [y, mo, d] = occStart.split('-').map(Number);
   const planned = new Date(y, mo - 1, d, hour, 0);

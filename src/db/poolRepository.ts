@@ -38,6 +38,8 @@ export interface PoolDay {
   status: PoolDayStatus;
   /** Kaldırılan görseli üreten sağlayıcı; yerine üretilecek görselde sıranın sonuna alınır. */
   avoidProvider?: string | null;
+  /** Havuz'da seçilen paylaşım saati ("HH:MM"). */
+  shareTime?: string | null;
 }
 
 interface ItemRow {
@@ -144,8 +146,27 @@ export async function getRejectedUrls(db: SQLiteDatabase): Promise<string[]> {
 }
 
 export async function getPoolDays(db: SQLiteDatabase): Promise<PoolDay[]> {
-  const rows = await db.getAllAsync<{ day_id: string; occ_start: string; occ_end: string; status: PoolDayStatus; avoid_provider: string | null }>('SELECT * FROM pool_days');
-  return rows.map((r) => ({ dayId: r.day_id, occStart: r.occ_start, occEnd: r.occ_end, status: r.status, avoidProvider: r.avoid_provider }));
+  const rows = await db.getAllAsync<{ day_id: string; occ_start: string; occ_end: string; status: PoolDayStatus; avoid_provider: string | null; share_time: string | null }>(
+    'SELECT * FROM pool_days',
+  );
+  return rows.map((r) => ({ dayId: r.day_id, occStart: r.occ_start, occEnd: r.occ_end, status: r.status, avoidProvider: r.avoid_provider, shareTime: r.share_time }));
+}
+
+export async function getShareTime(db: SQLiteDatabase, dayId: string, occStart: string): Promise<string | null> {
+  const r = await db.getFirstAsync<{ share_time: string | null }>('SELECT share_time FROM pool_days WHERE day_id = ? AND occ_start = ?', dayId, occStart);
+  return r?.share_time ?? null;
+}
+
+/** Havuz'da seçilen paylaşım saatini kaydeder (gün kaydı yoksa oluşturur). */
+export async function setShareTime(db: SQLiteDatabase, dayId: string, occStart: string, occEnd: string, time: string | null): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO pool_days (day_id, occ_start, occ_end, status, share_time) VALUES (?, ?, ?, 'pending', ?)
+     ON CONFLICT(day_id, occ_start) DO UPDATE SET share_time = excluded.share_time`,
+    dayId,
+    occStart,
+    occEnd,
+    time,
+  );
 }
 
 export async function setPoolDayStatus(db: SQLiteDatabase, day: PoolDay): Promise<void> {
