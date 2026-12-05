@@ -24,7 +24,7 @@ export function AiSection({ chrome }: SectionProps) {
   const [editing, setEditing] = useState(false);
   const [checker, setChecker] = useState<string | null | undefined>(undefined);
   const fx = useUsdTry();
-  const [smart, setSmart] = useState(false);
+  const [smart, setSmart] = useState(true);
   const [stats, setStats] = useState<ImageStat[]>([]);
 
   useEffect(() => {

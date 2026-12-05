@@ -116,9 +116,9 @@ interface RunOptions {
 
 const SMART_KEY = 'ai_smart_image_order';
 
-/** "Konuya göre en iyi model" açık mı? (varsayılan kapalı: kullanıcının sırası geçerli) */
+/** "Konuya göre en iyi model" açık mı? Varsayılan açık; kullanıcı kapatırsa yalnızca kendi sırası geçerli. */
 export async function getSmartImageOrder(db: SQLiteDatabase): Promise<boolean> {
-  return (await getSetting(db, SMART_KEY)) === '1';
+  return (await getSetting(db, SMART_KEY)) !== '0';
 }
 
 export async function setSmartImageOrder(db: SQLiteDatabase, on: boolean): Promise<void> {
