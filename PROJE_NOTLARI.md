@@ -237,3 +237,14 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
   - Sebep 2: Denetimde elenen görselin modeli hemen sona alınıyordu. Artık ancak aynı gün içinde iki görseli elenirse sona alınıyor.
   - Gerçek fotoğraf günlerinde stok sitelerinin öne alınması kaldırıldı; sıra her zaman kullanıcının sırası.
   - Ayarlar'da "Şu an ilk kullanılacak: X" satırı var. Üstte duran ama kapalı hizmetler için uyarı ve "Şimdi aç" düğmesi gösteriliyor. Kapalı bir hizmette Test et başarılı olursa "Açılsın mı?" diye soruluyor.
+
+## Galeri (Stüdyo > Galeri)
+- Tablo `gallery` (migration v18): file_name, thumb_file, kind, origin ('uploaded' | 'generated'), topic, provider_name, author, source_url, note, ref (UNIQUE, ör. `pool:12`). Kişisel veri yok.
+- Galeri her dosyanın **kendi kopyasını** tutar (`gal-…`); Havuz'daki dosya paylaşım/yenileme/tarih geçince silinse de galeri etkilenmez. Galeriden bir güne eklerken de yeni kopya açılır (pool source `'gallery'`, `checked=1`).
+- Otomatik kayıt:
+  - Motor: denetimden geçen her AI/stok görseli (`generated`, ref `pool:<id>`); denetimde elenen görseller de ücret boşa gitmesin diye `note` (elenme gerekçesi) ile kaydedilir. Galeride "Uymadı" etiketiyle görünür, toplu silinebilir.
+  - Dışarıdan görsel/video (disaridan-gorsel) ve Video hazırla: `uploaded`. Albüm fotoğrafları galeriye kopyalanmaz (zaten albümde).
+  - Hizmet "Test et" ve Deneme ekranındaki görseller: `generated`.
+  - Galeri öncesindeki Havuz görselleri bir kez aktarılır (`backfillGallery`, ayar `gallery_backfill_v1`; motor çalışınca ve Galeri açılınca).
+- Ekranlar: `galeri/index` (Tümü / Yüklenen / Oluşturulan, Fotoğraflar'dan çoklu görsel+video ekleme; `id`/`start` parametresiyle seçim modu), `galeri/[id]` (önizleme, "Bir güne ekle" — önümüzdeki 30 gün, Fotoğraflar'a kaydet, Sil). Dışarıdan görsel ekranında "Galeriden seçin" şeridi.
+- Not: Galeri dosyaları kendiliğinden silinmez; yer kaplarsa kullanıcı siler.

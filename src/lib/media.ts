@@ -149,3 +149,27 @@ export async function saveToPhotos(fileNames: string[]): Promise<'ok' | 'denied'
   for (const f of fileNames) await MediaLibrary.saveToLibraryAsync(mediaUri(f));
   return 'ok';
 }
+
+export type MediaPickResult =
+  | { status: 'ok'; files: { fileName: string; kind: 'image' | 'video' }[] }
+  | { status: 'cancelled' }
+  | { status: 'denied' };
+
+/** Galeri için: Fotoğraflar'dan birden fazla görsel ve video seçip uygulama klasörüne kopyalar. */
+export async function pickGalleryMedia(): Promise<MediaPickResult> {
+  if (!(await ensurePermission())) return { status: 'denied' };
+  const res = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images', 'videos'],
+    quality: 0.9,
+    allowsMultipleSelection: true,
+    selectionLimit: 30,
+    videoMaxDuration: 600,
+  });
+  if (res.canceled || res.assets.length === 0) return { status: 'cancelled' };
+  const files: { fileName: string; kind: 'image' | 'video' }[] = [];
+  for (const a of res.assets) {
+    const kind = a.type === 'video' ? 'video' : 'image';
+    files.push({ fileName: await importAsset(a, kind === 'video' ? 'galvid' : 'gal'), kind });
+  }
+  return { status: 'ok', files };
+}

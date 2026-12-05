@@ -5,6 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, Screen } from '@/components';
 import { AttemptList, chainFailureText } from '@/features/ai/AttemptList';
 import { sampleDay, sampleImage, sampleText } from '@/features/ai/samples';
+import { saveToGallery } from '@/features/gallery/galleryService';
 import { checkRelevance } from '@/features/ai/vision';
 import type { Attempt } from '@/lib/ai/chain';
 import { findBannedPhrases, type DayContext } from '@/lib/ai/prompts';
@@ -58,6 +59,16 @@ export default function TrialScreen() {
         // Havuz'daki gibi görsel denetimi: sonuç burada gösterilir (deneme görseli elenmez).
         setCheck('Konuya uygunluğu denetleniyor…');
         const v = await checkRelevance(db, r.value.fileName, { name: day.name, description: day.description, category: day.category, solemn: day.solemn, scene: day.visual?.scene });
+        // Deneme görseli de kota/ücret harcar: Galeri'ye kaydedilir, sonra kullanılabilir.
+        await saveToGallery(db, {
+          fileName: r.value.fileName,
+          origin: 'generated',
+          topic: day.name,
+          providerName: r.used.providerName,
+          author: at?.author ?? null,
+          sourceUrl: at?.sourceUrl ?? null,
+          note: v.status === 'rejected' ? v.verdict.reason || 'Konuya uymadı' : null,
+        });
         setCheck(
           v.status === 'unavailable'
             ? `Denetim yapılamadı: ${v.message}`
@@ -74,7 +85,7 @@ export default function TrialScreen() {
   const banned = text?.ok ? findBannedPhrases(text.value) : [];
 
   return (
-    <Screen title="Deneme" subtitle="Sıradaki hizmetlerle örnek üretir. Sonuçlar kaydedilmez." hasNativeHeader>
+    <Screen title="Deneme" subtitle="Sıradaki hizmetlerle örnek üretir. Görseller Galeri'ye de kaydedilir." hasNativeHeader>
       <View style={{ gap: t.spacing.lg }}>
         <Card style={{ gap: 2 }}>
           <AppText variant="overline" color="textSecondary">

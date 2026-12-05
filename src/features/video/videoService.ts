@@ -1,3 +1,4 @@
+import { saveToGallery } from '@/features/gallery/galleryService';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { addCustomDay } from '@/db/calendarRepository';
 import { addPoolItem, ensurePoolDay, setPoolDayStatus } from '@/db/poolRepository';
@@ -38,7 +39,7 @@ export async function addVideoToDay(db: SQLiteDatabase, o: Occurrence, fileName:
   // Yalnızca video için açılan konularda ayrıca görsel üretilmez (kota harcanmaz).
   if (onlyVideo) await setPoolDayStatus(db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'done' });
   else await ensurePoolDay(db, o.dayId, o.start, o.end);
-  await addPoolItem(db, {
+  const poolId = await addPoolItem(db, {
     dayId: o.dayId,
     occStart: o.start,
     fileName,
@@ -51,6 +52,7 @@ export async function addVideoToDay(db: SQLiteDatabase, o: Occurrence, fileName:
     kind: 'video',
     thumbFile,
   });
+  await saveToGallery(db, { fileName, kind: 'video', thumbFile, origin: 'uploaded', topic: o.name, ref: `pool:${poolId}` });
   await ensureText(db, o);
   return keyOf(o.dayId, o.start);
 }

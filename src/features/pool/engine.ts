@@ -13,6 +13,7 @@ import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { getAllPoolTexts } from '@/db/contentRepository';
 import { generateImage, loadAiState } from '@/features/ai/aiService';
 import { ensureText } from '@/features/content/contentService';
+import { backfillGallery, saveToGallery } from '@/features/gallery/galleryService';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
 import { checkRelevance, visionCheckers } from '@/features/ai/vision';
 import { loadOccurrences } from '@/features/calendar/occurrences';
@@ -161,6 +162,8 @@ export class PoolEngine {
     this.running = true;
     this.clearTimer();
     try {
+      // Galeri öncesinden kalan Havuz görselleri, silinmeden önce bir kez Galeri'ye aktarılır.
+      await backfillGallery(this.db).catch(() => {});
       (await purgePast(this.db, todayIso())).forEach(deleteMedia);
       const agencyName = (await getProfile(this.db).catch(() => null))?.title || undefined;
       let jobs = await this.jobs();
@@ -240,6 +243,16 @@ export class PoolEngine {
               return;
             }
             if (verdict.status === 'rejected') {
+              // Ücret/kota harcanmış görsel kaybolmasın: Galeri'ye "konuya uymadı" notuyla kaydedilir, başka konuda kullanılabilir.
+              await saveToGallery(this.db, {
+                fileName: r.value.fileName,
+                origin: 'generated',
+                topic: o.name,
+                providerName: provider.providerName,
+                author: r.value.attribution?.author ?? null,
+                sourceUrl,
+                note: verdict.verdict.reason || 'Konuya uymadı',
+              });
               deleteMedia(r.value.fileName);
               if (sourceUrl) await rejectUrl(this.db, sourceUrl);
               const nRej = (rejectionsBy.get(provider.providerId) ?? 0) + 1;
@@ -260,6 +273,15 @@ export class PoolEngine {
               sourceUrl,
             });
             await markChecked(this.db, newId);
+            await saveToGallery(this.db, {
+              fileName: r.value.fileName,
+              origin: 'generated',
+              topic: o.name,
+              providerName: provider.providerName,
+              author: r.value.attribution?.author ?? null,
+              sourceUrl,
+              ref: `pool:${newId}`,
+            });
             this.set({ version: this.state.version + 1 });
             break;
           }

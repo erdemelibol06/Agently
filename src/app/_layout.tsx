@@ -56,6 +56,8 @@ function RootNavigator() {
           <Stack.Screen name="urunler/[id]" options={{ title: '' }} />
           <Stack.Screen name="urunler/duzenle" options={{ title: '' }} />
           <Stack.Screen name="sozluk/duzenle" options={{ title: '' }} />
+          <Stack.Screen name="galeri/index" options={{ title: '' }} />
+          <Stack.Screen name="galeri/[id]" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="album/[id]" options={{ title: 'Albüm' }} />
         <Stack.Screen name="ai/[provider]" options={{ title: '' }} />

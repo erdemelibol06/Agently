@@ -258,6 +258,24 @@ const MIGRATIONS: string[] = [
   ALTER TABLE pool_days ADD COLUMN image_note TEXT;
   ALTER TABLE pool_items ADD COLUMN checked INTEGER NOT NULL DEFAULT 0;
   `,
+  // v18: Galeri — yüklenen ve üretilen görseller/videolar, sonradan başka konularda kullanılmak üzere saklanır.
+  `
+  CREATE TABLE IF NOT EXISTS gallery (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    file_name TEXT NOT NULL,
+    thumb_file TEXT,
+    kind TEXT NOT NULL DEFAULT 'image',
+    origin TEXT NOT NULL,
+    topic TEXT,
+    provider_name TEXT,
+    author TEXT,
+    source_url TEXT,
+    note TEXT,
+    ref TEXT UNIQUE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS gallery_origin ON gallery (origin, id);
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

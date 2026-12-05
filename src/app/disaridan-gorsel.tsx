@@ -1,15 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, Screen } from '@/components';
+import { getGalleryItems, type GalleryItem } from '@/db/galleryRepository';
 import { addPoolItem, ensurePoolDay } from '@/db/poolRepository';
 import { getAlbumPhotos, getAlbums, getProfile, type AlbumPhoto } from '@/db/repositories';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
 import { fallbackBrief } from '@/lib/ai/prompts';
 import { findOccurrence } from '@/features/calendar/occurrences';
+import { saveToGallery, addGalleryItemToDay } from '@/features/gallery/galleryService';
+import { MediaThumb } from '@/features/media/MediaThumb';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatRange, type Occurrence } from '@/lib/calendar/engine';
 import { importFile, makeVideoThumb, mediaUri, pickExternalImage, pickVideo } from '@/lib/media';
@@ -33,6 +36,7 @@ export default function ExternalImageScreen() {
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [albums, setAlbums] = useState<{ id: number; name: string; photos: AlbumPhoto[] }[]>([]);
+  const [gallery, setGallery] = useState<GalleryItem[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -57,16 +61,36 @@ export default function ExternalImageScreen() {
     })();
   }, [db, id, start]);
 
+  // Galeri ekranından seçim yapılıp dönüldüğünde liste tazelenir.
+  useFocusEffect(
+    useCallback(() => {
+      getGalleryItems(db).then(setGallery).catch(() => {});
+    }, [db]),
+  );
+
+  const pickGallery = async (galleryId: number) => {
+    if (!occ || adding) return;
+    setAdding(true);
+    try {
+      if (await addGalleryItemToDay(db, galleryId, occ)) {
+        engine.touch();
+        router.back();
+      }
+    } finally {
+      setAdding(false);
+    }
+  };
+
   const copy = async () => {
     if (!prompt) return;
     await Clipboard.setStringAsync(prompt);
     setCopied(true);
   };
 
-  const addToPool = async (fileName: string, video?: { thumbFile: string | null }) => {
+  const addToPool = async (fileName: string, video?: { thumbFile: string | null }, skipGallery = false) => {
     if (!occ) return;
     await ensurePoolDay(db, occ.dayId, occ.start, occ.end);
-    await addPoolItem(db, {
+    const poolId = await addPoolItem(db, {
       dayId: occ.dayId,
       occStart: occ.start,
       fileName,
@@ -79,6 +103,16 @@ export default function ExternalImageScreen() {
       kind: video ? 'video' : 'image',
       thumbFile: video?.thumbFile ?? null,
     });
+    if (!skipGallery) {
+      await saveToGallery(db, {
+        fileName,
+        kind: video ? 'video' : 'image',
+        thumbFile: video?.thumbFile ?? null,
+        origin: 'uploaded',
+        topic: occ.name,
+        ref: `pool:${poolId}`,
+      });
+    }
     engine.touch();
     router.back();
   };
@@ -89,7 +123,8 @@ export default function ExternalImageScreen() {
     setAdding(true);
     try {
       const ext = p.fileName.includes('.') ? p.fileName.slice(p.fileName.lastIndexOf('.') + 1) : 'jpg';
-      await addToPool(await importFile(mediaUri(p.fileName), 'ext', ext));
+      // Albüm fotoğrafları zaten albümde durur; galeriye ayrıca kopyalanmaz.
+      await addToPool(await importFile(mediaUri(p.fileName), 'ext', ext), undefined, true);
     } finally {
       setAdding(false);
     }
@@ -130,6 +165,30 @@ export default function ExternalImageScreen() {
   return (
     <Screen title="Dışarıdan görsel ekle" subtitle={occ ? `${occ.name} · ${formatRange(occ.start, occ.end)}` : undefined} hasNativeHeader>
       <View style={{ gap: t.spacing.lg }}>
+        {gallery.length > 0 ? (
+          <Card style={{ gap: t.spacing.md }}>
+            <AppText variant="heading">Galeriden seçin</AppText>
+            <AppText variant="caption" color="textSecondary">
+              Daha önce yüklediğiniz ya da üretilen görseller. Yeniden üretmeden, ücretsiz kullanılır.
+            </AppText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.sm }}>
+              {gallery.slice(0, 20).map((g) => (
+                <Pressable key={g.id} onPress={() => pickGallery(g.id)} disabled={adding || !occ} accessibilityRole="button" accessibilityLabel={g.topic ? `Galeri görseli: ${g.topic}` : 'Galeri görseli'}>
+                  <MediaThumb fileName={g.fileName} kind={g.kind} thumbFile={g.thumbFile} style={{ width: 80, height: 100, borderRadius: t.radius.sm, backgroundColor: t.colors.surfaceMuted }} />
+                </Pressable>
+              ))}
+            </ScrollView>
+            {occ ? (
+              <Button
+                title={`Tüm galeri (${gallery.length})`}
+                variant="secondary"
+                size="small"
+                onPress={() => router.push({ pathname: '/galeri', params: { id: occ.dayId, start: occ.start } })}
+              />
+            ) : null}
+          </Card>
+        ) : null}
+
         {albums.length > 0 ? (
           <Card style={{ gap: t.spacing.md }}>
             <AppText variant="heading">Albümlerinizden seçin</AppText>
@@ -177,11 +236,11 @@ export default function ExternalImageScreen() {
         </Card>
 
         <Card style={{ gap: t.spacing.md }}>
-          <AppText variant="heading">3. Galeriden seçin</AppText>
+          <AppText variant="heading">3. Fotoğraflar'dan seçin</AppText>
           <AppText variant="caption" color="textSecondary">
-            Seçtiğiniz görsel 4:5 olarak kırpılıp bu günün alternatiflerine eklenir.
+            Seçtiğiniz görsel 4:5 olarak kırpılıp bu günün alternatiflerine eklenir ve Agently Galerisi'ne de kaydedilir.
           </AppText>
-          <Button title="Galeriden seç" icon="image" disabled={!occ} loading={adding} onPress={pick} />
+          <Button title="Fotoğraflar'dan seç" icon="image" disabled={!occ} loading={adding} onPress={pick} />
         </Card>
 
         <Card style={{ gap: t.spacing.md }}>
@@ -189,7 +248,7 @@ export default function ExternalImageScreen() {
           <AppText variant="caption" color="textSecondary">
             Elinizdeki tanıtım ya da Reels videosunu bu güne ekleyin. Video şablonsuz, olduğu gibi paylaşılır; metin ve etiketler yine hazırlanır. Müşteri yüzü görünen videoları kullanmayın.
           </AppText>
-          <Button title="Galeriden video seç" icon="play" variant="secondary" disabled={!occ} loading={adding} onPress={pickVideoFile} />
+          <Button title="Fotoğraflar'dan video seç" icon="play" variant="secondary" disabled={!occ} loading={adding} onPress={pickVideoFile} />
         </Card>
       </View>
     </Screen>

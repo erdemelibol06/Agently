@@ -5,6 +5,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Icon, Screen, SwitchRow, TextField } from '@/components';
 import { findProvider, setProviderEnabled } from '@/features/ai/aiService';
+import { saveToGallery } from '@/features/gallery/galleryService';
 import { AttemptList, chainFailureText } from '@/features/ai/AttemptList';
 import { sampleDay, sampleImage, sampleText } from '@/features/ai/samples';
 import { formatTime, statusBadge, useAiState } from '@/features/ai/status';
@@ -96,6 +97,7 @@ export default function ProviderScreen() {
           tempFiles.current = [r.value.fileName];
           out.fileName = r.value.fileName;
           out.source = at ? (at.author ? `${at.sourceName} · ${at.author}` : at.sourceName) : undefined;
+          await saveToGallery(db, { fileName: r.value.fileName, origin: 'generated', topic: day.name, providerName: provider.name, author: at?.author ?? null, sourceUrl: at?.sourceUrl ?? null });
         } else out.errors.push(`Görsel: ${chainFailureText(r.reason)}`);
       }
       const anyOk = !!out.text || !!out.fileName;

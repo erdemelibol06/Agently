@@ -5,7 +5,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
  * Yalnızca dosya adı, kaynak ve tarih tutulur; kişisel veri yoktur.
  */
 
-export type PoolSource = 'ai' | 'stock' | 'external' | 'album';
+export type PoolSource = 'ai' | 'stock' | 'external' | 'album' | 'gallery';
 /** done: 3 alternatif üretimi bitti (sonradan kaldırılanlar yeniden üretilmez). */
 export type PoolDayStatus = 'pending' | 'done';
 
