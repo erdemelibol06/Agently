@@ -83,3 +83,9 @@ Planı baştan sona yeniden okuyup eksik kalan maddeleri tamamladım:
 - Ayarlar > Yapay zekâ modelleri'nin en altında **"Özel hizmet (OpenAI uyumlu)"** var. Adres (https zorunlu), API anahtarı ve model adı girilir; **Test et** ile denenir.
 - Varsayılan olarak **kapalı** ve metin sırasının **en sonunda**: ücretsiz hizmetlerin kotası dolunca devreye girer. Yalnızca metin yazımında kullanılır.
 - Güvenlik: şifresiz (http) adres, yerel ağ adresi ve kullanıcı adı/şifre içeren adres kabul edilmez; anahtar telefonun güvenli deposunda (Keychain) durur. Ekranda aracı/yeniden satıcı siteleri girmeme uyarısı var.
+
+## Logo, premium şablonlar ve görsel kalitesi
+- **Logo:** artık yalnızca yüklediğiniz logo, kendi en-boy oranıyla çiziliyor; etrafına uzatılmış kutu/zemin eklenmiyor. Logonuz beyazsa ve açık renkli şablonda (Editoryal, Alt kart) görünmüyorsa Ayarlar > Şablonlar > **Logo zemini**'nden "Açık" ya da "Koyu" seçin; logonun hemen arkasına dar bir zemin konur.
+- **Yeni modern şablonlar** (varsayılan artık bunlar): **Gradyan** (tam görsel + marka renginde derin geçiş, büyük başlık), **Cam panel** (buzlu cam kart), **Dinamik** (eğik marka bloğu ve altın şerit), **Editoryal** (dergi düzeni, krem zemin). Eski 4 şablon "Klasik" grubunda duruyor. Hikâye için varsayılan Cam panel.
+- Başlığın üstünde küçük **tarih etiketi** (ör. "5 ARALIK") var; Şablonlar ekranından kapatılabilir.
+- **Görseller:** yapay zekâya giden tarifler zenginleştirildi: sinematik ışık, profesyonel reklam fotoğrafı kalitesi, konuyu anlatan 3-4 somut detay, katmanlı kompozisyon. 3 alternatif artık "sinematik fotoğraf / editoryal yaşam fotoğrafı / premium 3D" (eski düz çizim stili kaldırıldı). Cloudflare görselleri daha fazla adımla (8) üretiliyor. Sabah birkaç günü **Yenile** ile yeniden üretip karşılaştırın.

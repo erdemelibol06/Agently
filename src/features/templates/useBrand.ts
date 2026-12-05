@@ -3,7 +3,8 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { mediaUri } from '@/lib/media';
-import { parseTemplatePrefs, type TemplatePrefs } from '@/lib/templates/templates';
+import { parseTemplatePrefs, TEMPLATE_PREFS_VERSION, type TemplatePrefs } from '@/lib/templates/templates';
+import { Image } from 'expo-image';
 import type { Brand } from './PostCanvas';
 
 const PREFS_KEY = 'template_prefs';
@@ -13,14 +14,33 @@ export async function loadTemplatePrefs(db: SQLiteDatabase): Promise<TemplatePre
 }
 
 export async function saveTemplatePrefs(db: SQLiteDatabase, prefs: TemplatePrefs): Promise<void> {
-  await setSetting(db, PREFS_KEY, JSON.stringify(prefs));
+  await setSetting(db, PREFS_KEY, JSON.stringify({ ...prefs, v: TEMPLATE_PREFS_VERSION }));
+}
+
+const aspectCache = new Map<string, number | null>();
+
+/** Logonun en/boy oranı; logo yalnızca kendi boyutunda çizilsin diye (geniş beyaz kutu olmadan). */
+async function logoAspectOf(uri: string | null): Promise<number | null> {
+  if (!uri) return null;
+  if (aspectCache.has(uri)) return aspectCache.get(uri)!;
+  let aspect: number | null = null;
+  try {
+    const ref = await Image.loadAsync(uri);
+    if (ref.width > 0 && ref.height > 0) aspect = ref.width / ref.height;
+  } catch {
+    aspect = null;
+  }
+  aspectCache.set(uri, aspect);
+  return aspect;
 }
 
 export async function loadBrand(db: SQLiteDatabase): Promise<Brand> {
   const p = await getProfile(db);
+  const logoUri = p.logoFile ? mediaUri(p.logoFile) : null;
   return {
     agencyName: p.title,
-    logoUri: p.logoFile ? mediaUri(p.logoFile) : null,
+    logoUri,
+    logoAspect: await logoAspectOf(logoUri),
     phone: p.phone,
     website: p.website,
     primary: p.primaryColor,

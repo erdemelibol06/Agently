@@ -96,10 +96,14 @@ export interface ImageBrief {
 
 /** Aynı sahne için farklı görünümler (3 alternatif ve "Yenile" için). */
 export const IMAGE_STYLES = [
-  'Photorealistic, clean and modern, soft natural light, shallow depth of field, premium editorial look',
-  'Elegant minimal flat illustration, soft gradients, harmonious corporate blue and warm accent colors',
-  'Refined soft 3D render, gentle studio lighting, calm pastel palette, minimal background',
+  'High-end commercial photography, cinematic golden-hour lighting with soft rim light, shot on a full-frame camera with a 50mm lens, shallow depth of field, rich realistic textures, refined color grading with deep navy and warm amber tones',
+  'Award-winning editorial lifestyle photography, bright airy natural window light, carefully art-directed set with layered foreground and background props, crisp detail, elegant muted palette with one warm accent color, magazine cover quality',
+  'Premium stylized 3D render, octane-style global illumination, glossy and matte materials, soft volumetric light and subtle reflections, sophisticated deep blue and gold palette, clean studio backdrop with depth',
 ];
+
+/** Her tarife eklenen ortak kalite ve kompozisyon yönergesi. */
+const QUALITY =
+  'Clear single focal subject with meaningful storytelling details that make the theme instantly recognizable; balanced rule-of-thirds composition with depth (foreground, subject, background); professional advertising campaign quality, ultra detailed, sharp focus, natural proportions';
 
 const PLACE_WORDS = /\b(turkey|turkish|türkiye|turkiye|istanbul|ankara|izmir|anatolia\w*|bosphorus|ottoman)\b/gi;
 const RELIGIOUS_WORDS = /\b(mosques?|minarets?|church(es)?|cathedrals?|temples?|synagogues?|islam\w*|christian\w*|religio\w*|prayer|praying|quran|bible)\b/i;
@@ -114,8 +118,10 @@ function tidy(text: string): string {
 
 function compose(scene: string, day: DayContext, variant: number): string {
   const style = IMAGE_STYLES[((variant % IMAGE_STYLES.length) + IMAGE_STYLES.length) % IMAGE_STYLES.length];
-  const mood = day.solemn ? ' Calm, respectful and muted colors; no celebration, no festive elements.' : '';
-  return `${scene.replace(/\.\s*$/, '')}. ${style}.${mood} Vertical 4:5 composition.`;
+  const mood = day.solemn
+    ? ' Calm, respectful, dignified atmosphere with muted desaturated colors and soft low-key light; no celebration, no festive elements.'
+    : ' Warm, optimistic and trustworthy atmosphere.';
+  return `${scene.replace(/\.\s*$/, '')}. ${style}. ${QUALITY}.${mood} Vertical 4:5 composition.`;
 }
 
 /** Stok sonuçlarında (Pexels "alt", Pixabay "tags") bulunursa sonucu eleyen kelimeler. */
@@ -153,18 +159,19 @@ export function buildImageBriefRequest(day: DayContext): TextRequest {
       '- The scene must literally and clearly depict the THEME of the occasion with concrete objects or people seen from behind (e.g. "women\'s rights" → a woman casting a vote; "teachers\' day" → a teacher\'s desk with books and an apple).',
       '- Never mention any country, city, nationality or landmark.',
       '- No religious buildings or symbols, no flags, no famous or real people, no text, letters or logos.',
+      '- Make it rich and specific, like a high-end ad campaign shot, never a plain or empty generic scene.',
       '- Keep it positive, warm and professional.',
     ].join('\n'),
     user: [
       `Occasion (Turkish name): ${day.name}`,
       day.description ? `Details (Turkish): ${day.description}` : '',
       day.solemn ? 'It is a solemn day of remembrance: calm, respectful, no celebration.' : '',
-      'scene: one sentence describing only WHAT is shown (subject, objects, setting). Do not describe style.',
+      'scene: one or two vivid sentences (max 60 words) describing only WHAT is shown: the main subject, 3-4 concrete storytelling props that make the theme unmistakable, the setting and the time of day. Avoid generic stock clichés (handshakes, plain umbrellas, empty offices). Do not describe photographic style.',
       'stockQuery: 2-4 simple English keywords describing the same subject, for a stock photo search.',
     ]
       .filter(Boolean)
       .join('\n'),
-    maxTokens: 250,
+    maxTokens: 350,
     json: true,
   };
 }
@@ -194,7 +201,7 @@ export function fallbackBrief(day: DayContext, variant = 0): ImageBrief {
       imagePrompt: compose(
         day.solemn
           ? 'A single white flower and a softly lit candle on a dark calm background, quiet remembrance'
-          : 'A protective umbrella sheltering a small house, a car and a family silhouette, trust and security concept',
+          : 'A young family seen from behind walking hand in hand toward their modern home at dusk, a car parked in the driveway, warm light glowing in the windows, a sense of safety and trust',
         day,
         variant,
       ),

@@ -50,7 +50,7 @@ export default function ExternalImageScreen() {
       const brief = await prepareImageBrief(db, dayContextOf(o, agencyName), 0);
       setPrompt(
         `Create a vertical 4:5 (1080x1350 px) image for an Instagram post. ${brief.imagePrompt} ` +
-          'Absolutely no text, letters, numbers, logos or watermarks. Leave calm empty space at the top for a headline. No recognizable real people.',
+          'Absolutely no text, letters, numbers, logos or watermarks. Keep calm, uncluttered areas near the top and bottom edges for headline overlays. No recognizable real people.',
       );
     })();
   }, [db, id, start]);

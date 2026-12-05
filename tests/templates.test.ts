@@ -3,16 +3,30 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import type { DayDefinition } from '../src/lib/calendar/engine';
-import { defaultHeadline, displayWebsite, parseTemplatePrefs, readableOn, titleSize } from '../src/lib/templates/templates';
+import { dateEyebrow, defaultHeadline, displayWebsite, parseTemplatePrefs, readableOn, shade, TEMPLATES, titleSize, withAlpha } from '../src/lib/templates/templates';
 
 const DAYS: DayDefinition[] = JSON.parse(readFileSync(new URL('../src/config/ozelGunler.json', import.meta.url), 'utf8')).days;
 
 describe('şablonlar', () => {
   it('bozuk ayar varsayılana döner', () => {
-    assert.equal(parseTemplatePrefs(null).defaultId, 'bant');
+    assert.equal(parseTemplatePrefs(null).defaultId, 'gradyan');
     assert.equal(parseTemplatePrefs('{bozuk').showLogo, true);
-    assert.equal(parseTemplatePrefs('{"defaultId":"yok","showPhone":false}').defaultId, 'bant');
+    assert.equal(parseTemplatePrefs('{"defaultId":"yok","showPhone":false,"v":2}').defaultId, 'gradyan');
+    assert.equal(parseTemplatePrefs('{"defaultId":"kose","v":2}').defaultId, 'kose');
+    // Eski (yalnızca klasik şablonların olduğu) kayıtlar modern varsayılana geçer, diğer tercihler korunur.
+    assert.equal(parseTemplatePrefs('{"defaultId":"bant","showPhone":false}').defaultId, 'gradyan');
+    assert.equal(parseTemplatePrefs('{}').logoPlate, 'none');
+    assert.equal(parseTemplatePrefs('{"logoPlate":"light"}').logoPlate, 'light');
     assert.equal(parseTemplatePrefs('{"defaultId":"kose","showPhone":false}').showPhone, false);
+  });
+
+  it('tarih etiketi ve renk yardımcıları', () => {
+    assert.equal(dateEyebrow('2026-12-05'), '5 ARALIK');
+    assert.equal(dateEyebrow('2027-01-01'), '1 OCAK');
+    assert.equal(defaultHeadline({ name: 'Yılbaşı', start: '2026-12-31' }).eyebrow, '31 ARALIK');
+    assert.equal(shade('#FFFFFF', 0.5), '#808080');
+    assert.equal(withAlpha('#2B59C3', 0.5), 'rgba(43,89,195,0.5)');
+    assert.ok(TEMPLATES.filter((t) => t.group === 'modern').length >= 4);
   });
 
   it('web adresi sadeleşir', () => {

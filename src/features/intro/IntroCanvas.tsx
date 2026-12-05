@@ -4,7 +4,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { displayWebsite, readableOn } from '@/lib/templates/templates';
 import type { IntroLayout } from '@/lib/intro';
-import type { Brand } from '@/features/templates/PostCanvas';
+import { BrandLogo, type Brand } from '@/features/templates/PostCanvas';
+import type { LogoPlate } from '@/lib/templates/templates';
 import { fonts } from '@/theme';
 
 /**
@@ -17,36 +18,26 @@ interface Props {
   layout: IntroLayout;
   brand: Brand;
   slogan: string;
+  /** Logo zemini (Şablonlar ayarı). */
+  plate?: LogoPlate;
   onImageLoad?: () => void;
 }
 
-const INK = '#13233F';
 
-export function IntroCanvas({ width, imageUri, layout, brand, slogan, onImageLoad }: Props) {
+export function IntroCanvas({ width, imageUri, layout, brand, slogan, plate = 'none', onImageLoad }: Props) {
   const k = width / 1080;
   const height = width * (16 / 9);
   const site = displayWebsite(brand.website);
   const contactLine = [brand.phone, site].filter(Boolean).join('  ·  ');
 
-  const logo = (h: number) => (
-    <View style={{ height: h * k, minWidth: 260 * k, maxWidth: 760 * k, borderRadius: 32 * k, backgroundColor: '#FFFFFF', paddingHorizontal: 40 * k, paddingVertical: 24 * k, alignItems: 'center', justifyContent: 'center' }}>
-      {brand.logoUri ? (
-        <Image source={{ uri: brand.logoUri }} style={{ height: (h - 48) * k, width: 680 * k }} contentFit="contain" />
-      ) : (
-        <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 64 * k, color: INK, textAlign: 'center' }}>
-          {brand.agencyName}
-        </Text>
-      )}
-    </View>
-  );
+  // Logo yoksa acente adı aşağıda büyük yazılır; logo kutusu çizilmez.
+  const logo = (h: number, onDark = true) => (brand.logoUri ? <BrandLogo brand={brand} plate={plate} h={h} maxW={760} k={k} onDark={onDark} /> : null);
 
   const words = (color: string, align: 'center' | 'left') => (
     <View style={{ gap: 18 * k, alignItems: align === 'center' ? 'center' : 'flex-start' }}>
-      {brand.logoUri ? (
-        <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 72 * k, lineHeight: 82 * k, color, textAlign: align }}>
-          {brand.agencyName}
-        </Text>
-      ) : null}
+      <Text numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 72 * k, lineHeight: 82 * k, color, textAlign: align }}>
+        {brand.agencyName}
+      </Text>
       {slogan ? (
         <Text numberOfLines={2} style={{ fontFamily: fonts.semibold, fontSize: 48 * k, color, opacity: 0.92, textAlign: align }}>
           {slogan}
@@ -66,7 +57,7 @@ export function IntroCanvas({ width, imageUri, layout, brand, slogan, onImageLoa
       <>
         <LinearGradient colors={['rgba(8,16,32,0.15)', 'rgba(8,16,32,0.55)', 'rgba(8,16,32,0.15)']} style={StyleSheet.absoluteFill} />
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 90 * k, gap: 64 * k }}>
-          {logo(240)}
+          {logo(260)}
           {words('#FFFFFF', 'center')}
         </View>
       </>
@@ -85,7 +76,7 @@ export function IntroCanvas({ width, imageUri, layout, brand, slogan, onImageLoa
     const fg = readableOn(brand.primary);
     body = (
       <View style={{ position: 'absolute', left: 0, right: 0, top: 640 * k, minHeight: 640 * k, backgroundColor: brand.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 90 * k, paddingVertical: 70 * k, gap: 48 * k }}>
-        {logo(200)}
+        {logo(200, fg === '#FFFFFF')}
         {words(fg, 'center')}
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 14 * k, backgroundColor: brand.secondary }} />
       </View>

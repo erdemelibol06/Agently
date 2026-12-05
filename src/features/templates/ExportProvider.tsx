@@ -30,6 +30,7 @@ export interface IntroExportJob {
   layout: IntroLayout;
   brand: Brand;
   slogan: string;
+  plate?: import('@/lib/templates/templates').LogoPlate;
 }
 
 type AnyJob = ExportJob | IntroExportJob;

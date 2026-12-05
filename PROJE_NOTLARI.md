@@ -130,6 +130,13 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Dışarıdan görsel ekranında albümden seçme (fotoğraf kopyalanır).
 - Web üzerinde Playwright ile duman testi yapıldı (geçici kopyada; `expo-secure-store` ve `expo-notifications` web'de taklit edildi, `withExclusiveTransactionAsync` web'de desteklenmediği için yalnızca o kopyada değiştirildi). Projede web desteği yoktur, yalnızca iPhone hedeflenir.
 
+## Premium şablonlar
+
+- `TemplateId`: modern `gradyan`, `cam`, `dinamik`, `editoryal`; klasik `bant`, `kart`, `cerceve`, `kose`. `TEMPLATE_PREFS_VERSION = 2`: eski kayıtlar modern varsayılana geçer.
+- `BrandLogo` (PostCanvas): logo `Brand.logoAspect` oranıyla (useBrand `Image.loadAsync`), isteğe bağlı dar `logoPlate` zemini; logo yoksa acente adı yazı olarak.
+- `Headline.eyebrow` = `dateEyebrow(start)`; `TemplatePrefs.showDate`.
+- Görsel istemleri: `IMAGE_STYLES` (3 stil) + `QUALITY` (`src/lib/ai/prompts.ts`); stil metinlerinde "flag" ve dini kelimeler geçmemeli (`briefViolations` tüm istemi tarar).
+
 ## Kurallar
 
 - Müşteri kişisel verisi hiçbir tabloda, dosyada veya istekte yer almaz.

@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { addIntro, getIntros, removeIntro } from '@/db/introRepository';
 import { getSetting, setSetting } from '@/db/repositories';
 import { generateImage } from '@/features/ai/aiService';
-import { loadBrand } from '@/features/templates/useBrand';
+import { loadBrand, loadTemplatePrefs } from '@/features/templates/useBrand';
 import type { IntroExportJob } from '@/features/templates/ExportProvider';
 import { INTRO_AVOID, INTRO_BATCH, introBrief, parseIntroPrefs, type IntroLayout, type IntroPrefs } from '@/lib/intro';
 import { deleteMedia, mediaUri, pickVideo } from '@/lib/media';
@@ -48,7 +48,7 @@ export async function generateIntros(db: SQLiteDatabase, exporter: IntroExporter
       continue;
     }
     try {
-      const fileName = await exporter({ kind: 'intro', imageUri: mediaUri(r.value.fileName), layout: brief.layout, brand, slogan: prefs.slogan });
+      const fileName = await exporter({ kind: 'intro', imageUri: mediaUri(r.value.fileName), layout: brief.layout, brand, slogan: prefs.slogan, plate: (await loadTemplatePrefs(db)).logoPlate });
       await addIntro(db, { kind: 'image', fileName, sourceFile: r.value.fileName, layout: brief.layout, providerName: r.used.providerName, durationMs: null });
       created++;
     } catch (e) {
@@ -68,7 +68,7 @@ export async function redrawIntros(db: SQLiteDatabase, exporter: IntroExporter):
   let n = 0;
   for (const it of intros) {
     if (it.kind !== 'image' || !it.sourceFile) continue;
-    const fileName = await exporter({ kind: 'intro', imageUri: mediaUri(it.sourceFile), layout: (it.layout ?? 'merkez') as IntroLayout, brand, slogan: prefs.slogan });
+    const fileName = await exporter({ kind: 'intro', imageUri: mediaUri(it.sourceFile), layout: (it.layout ?? 'merkez') as IntroLayout, brand, slogan: prefs.slogan, plate: (await loadTemplatePrefs(db)).logoPlate });
     await db.runAsync('UPDATE intros SET file_name = ? WHERE id = ?', fileName, it.id);
     deleteMedia(it.fileName);
     n++;

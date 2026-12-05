@@ -141,7 +141,7 @@ export async function generateText(providerId: string, modelId: string, keys: Ke
 /* ---------- Görsel ---------- */
 
 const NO_TEXT_SUFFIX =
-  ' Absolutely no text, letters, numbers, logos or watermarks in the image. Leave calm empty space at the top for a headline. No recognizable real people.';
+  ' Absolutely no text, letters, numbers, logos or watermarks in the image. Keep calm, uncluttered areas near the top and bottom edges for headline overlays. No recognizable real people.';
 
 export async function generateImage(providerId: string, modelId: string, keys: Keys, req: ImageRequest): Promise<ImageResult> {
   const prompt = req.prompt + NO_TEXT_SUFFIX;
@@ -150,7 +150,7 @@ export async function generateImage(providerId: string, modelId: string, keys: K
       const accountId = encodeURIComponent(keys.accountId.trim());
       const data = await requestJson(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${modelId}`, {
         headers: { Authorization: `Bearer ${keys.apiToken}` },
-        body: { prompt, steps: 6 },
+        body: { prompt, steps: 8 },
         timeoutMs: 90_000,
       });
       const b64 = data?.result?.image;

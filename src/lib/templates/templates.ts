@@ -3,19 +3,28 @@
  * React'ten bağımsız; ölçüler 1080 px genişliğe göre yazılır, çizimde ölçeklenir.
  */
 
-export type TemplateId = 'bant' | 'kart' | 'cerceve' | 'kose';
+export type TemplateId = 'gradyan' | 'cam' | 'dinamik' | 'editoryal' | 'bant' | 'kart' | 'cerceve' | 'kose';
+
+/** Logonun arkasındaki zemin: yok (yalnızca logo), açık ya da koyu küçük zemin. */
+export type LogoPlate = 'none' | 'light' | 'dark';
 
 export interface TemplateDef {
   id: TemplateId;
   name: string;
   description: string;
+  /** "Modern" ya da "Klasik" grubu. */
+  group: 'modern' | 'klasik';
 }
 
 export const TEMPLATES: TemplateDef[] = [
-  { id: 'bant', name: 'Alt bant', description: 'Başlık üstte, logo ve iletişim altta renkli bantta' },
-  { id: 'kart', name: 'Alt kart', description: 'Altta beyaz kart içinde başlık ve iletişim' },
-  { id: 'cerceve', name: 'Çerçeve', description: 'Kurumsal renkte çerçeve, bilgiler çerçevede' },
-  { id: 'kose', name: 'Sade', description: 'Köşede küçük logo, altta başlık ve telefon' },
+  { id: 'gradyan', name: 'Gradyan', description: 'Tam ekran görsel, kurumsal renkte derin geçiş, büyük başlık', group: 'modern' },
+  { id: 'cam', name: 'Cam panel', description: 'Buzlu cam görünümlü panelde başlık ve iletişim', group: 'modern' },
+  { id: 'dinamik', name: 'Dinamik', description: 'Eğik renk bloğu ve vurgu şeridiyle hareketli düzen', group: 'modern' },
+  { id: 'editoryal', name: 'Editoryal', description: 'Dergi düzeni: açık zemin, çerçeveli görsel, zarif başlık', group: 'modern' },
+  { id: 'bant', name: 'Alt bant', description: 'Başlık üstte, logo ve iletişim altta renkli bantta', group: 'klasik' },
+  { id: 'kart', name: 'Alt kart', description: 'Altta beyaz kart içinde başlık ve iletişim', group: 'klasik' },
+  { id: 'cerceve', name: 'Çerçeve', description: 'Kurumsal renkte çerçeve, bilgiler çerçevede', group: 'klasik' },
+  { id: 'kose', name: 'Sade', description: 'Köşede küçük logo, altta başlık ve telefon', group: 'klasik' },
 ];
 
 export interface TemplatePrefs {
@@ -26,27 +35,38 @@ export interface TemplatePrefs {
   showPhone: boolean;
   showWebsite: boolean;
   showHeadline: boolean;
+  /** Başlığın üstünde tarih etiketi (ör. "5 ARALIK"). */
+  showDate: boolean;
+  logoPlate: LogoPlate;
 }
 
 export const DEFAULT_TEMPLATE_PREFS: TemplatePrefs = {
-  defaultId: 'bant',
-  storyId: 'kart',
+  defaultId: 'gradyan',
+  storyId: 'cam',
   showLogo: true,
   showPhone: true,
   showWebsite: true,
   showHeadline: true,
+  showDate: true,
+  logoPlate: 'none',
 };
 
 export function isTemplateId(v: unknown): v is TemplateId {
   return typeof v === 'string' && TEMPLATES.some((t) => t.id === v);
 }
 
+export const TEMPLATE_PREFS_VERSION = 2;
+
 export function parseTemplatePrefs(json: string | null): TemplatePrefs {
   try {
     const j = json ? JSON.parse(json) : {};
+    // Sürüm 2'den önce kaydedilen tercihlerde (yalnızca klasik şablonlar varken) modern varsayılanlara geçilir.
+    const legacy = j.v !== TEMPLATE_PREFS_VERSION;
     return {
-      defaultId: isTemplateId(j.defaultId) ? j.defaultId : DEFAULT_TEMPLATE_PREFS.defaultId,
-      storyId: isTemplateId(j.storyId) ? j.storyId : DEFAULT_TEMPLATE_PREFS.storyId,
+      defaultId: !legacy && isTemplateId(j.defaultId) ? j.defaultId : DEFAULT_TEMPLATE_PREFS.defaultId,
+      storyId: !legacy && isTemplateId(j.storyId) ? j.storyId : DEFAULT_TEMPLATE_PREFS.storyId,
+      showDate: typeof j.showDate === 'boolean' ? j.showDate : true,
+      logoPlate: j.logoPlate === 'light' || j.logoPlate === 'dark' ? j.logoPlate : 'none',
       showLogo: typeof j.showLogo === 'boolean' ? j.showLogo : true,
       showPhone: typeof j.showPhone === 'boolean' ? j.showPhone : true,
       showWebsite: typeof j.showWebsite === 'boolean' ? j.showWebsite : true,
@@ -60,11 +80,41 @@ export function parseTemplatePrefs(json: string | null): TemplatePrefs {
 export interface Headline {
   title: string;
   subtitle: string;
+  /** Başlığın üstündeki küçük etiket (tarih). */
+  eyebrow?: string;
 }
 
-/** Görsel başlığı: gün adı + tebrik/anma cümlesi. */
-export function defaultHeadline(day: { name: string; greeting?: string; tone?: 'solemn'; headline?: string }): Headline {
-  return { title: day.headline ?? day.name, subtitle: day.greeting ?? (day.tone === 'solemn' ? 'Saygıyla anıyoruz' : '') };
+const MONTHS = ['OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN', 'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK'];
+
+/** "2026-12-05" → "5 ARALIK" */
+export function dateEyebrow(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return '';
+  return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1] ?? ''}`.trim();
+}
+
+/** Görsel başlığı: gün adı + tebrik/anma cümlesi (+ tarih etiketi). */
+export function defaultHeadline(day: { name: string; greeting?: string; tone?: 'solemn'; headline?: string; start?: string }): Headline {
+  const h: Headline = { title: day.headline ?? day.name, subtitle: day.greeting ?? (day.tone === 'solemn' ? 'Saygıyla anıyoruz' : '') };
+  if (day.start) h.eyebrow = dateEyebrow(day.start);
+  return h;
+}
+
+/** "#2B59C3" rengini siyaha doğru koyulaştırır (0–1). Geçişlerde derinlik için. */
+export function shade(hex: string, amount: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return '#0B1220';
+  const n = parseInt(m[1], 16);
+  const f = (c: number) => Math.round(c * (1 - amount)).toString(16).padStart(2, '0');
+  return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
+}
+
+/** Rengi saydamlıkla yazar: ("#2B59C3", 0.5) → "rgba(43,89,195,0.5)". */
+export function withAlpha(hex: string, alpha: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return `rgba(11,18,32,${alpha})`;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
 /** Görselde gösterilecek web adresi: "https://www." kısmı atılır. */

@@ -117,7 +117,7 @@ export async function regenerateText(db: SQLiteDatabase, o: Occurrence): Promise
 
 export function headlineOf(o: Occurrence, text: PoolText | null): Headline {
   const d = defaultHeadline(o);
-  return { title: text?.title ?? d.title, subtitle: text?.subtitle ?? d.subtitle };
+  return { title: text?.title ?? d.title, subtitle: text?.subtitle ?? d.subtitle, eyebrow: d.eyebrow };
 }
 
 export type ApproveResult = { ok: true; postId: number } | { ok: false; message: string };
