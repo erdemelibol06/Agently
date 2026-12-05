@@ -148,6 +148,8 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Ürün içerikleri gün kimliği `urun-<ürün>.<konu>` ile normal Havuz/onay akışından geçer. Planlanan günler `product_slots` tablosunda (migrasyon v12; `origin` manual|seri, `skipped`). Haftalık seri varsayılan açık (Pazartesi), ayar `product_series`.
 - Metin `contentService.writeProductText`: yalnızca bilgilerle yazdırılır, `checkProductText` ile kaynakta olmayan rakam ve kesin vaat aranır; paylaşım metninde kaynak satırı olmaz (`stripSource`, sözlük metninde de yok); yapay zekâ yoksa bilgi metni kullanılır.
 - Mevzuat bağlantısı: Kaynak güncelleme taramasındaki (TSB/SEDDK) yeni başlıklar `productAlerts` ile ürüne eşlenir; ilk tarama taban sayılır, "Kontrol ettim" tarihi `product_source_ack` ayarında. Ekranlar: `src/app/urunler/index.tsx`, `src/app/urunler/[id].tsx`, Havuz'da "Kaynak kontrolü" kartı.
+- Ürün yönetimi (v13): `user_products` tablosu kullanıcının eklediği ürünleri ve hazır ürünlerin düzenlenmiş kopyalarını (aynı kimlik) tutar; `product_hidden` ayarı paylaşım dışı ürünler (başlangıçta `koltuk`). Birleştirme `mergeProducts`, eşzamanlı erişim için `productService.loadProducts` önbelleği. Düzenleme ekranı `src/app/urunler/duzenle.tsx` (`?id=` düzenle, `?from=` benzerini oluştur). "Mesleki sorumluluk" grubu: genel, hekim, avukat, mali müşavir, mühendis-mimar, eczacı.
+- Ürün ve sözlük görsellerinde tarih etiketi yok (`UNDATED_CATEGORIES`, templates.ts).
 
 ## Kurallar
 

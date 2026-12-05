@@ -13,7 +13,7 @@ import {
   type GlossaryTerm,
 } from '@/lib/glossary';
 import { allDefinitions, loadDisabled } from './definitions';
-import { isProductDay, productDayOccurrence, productOccurrences } from '@/features/products/productService';
+import { isProductDay, loadProducts, productDayOccurrence, productOccurrences } from '@/features/products/productService';
 
 export const GLOSSARY: GlossaryTerm[] = glossaryConfig.terms as GlossaryTerm[];
 const PREFS_KEY = 'glossary_prefs';
@@ -95,7 +95,10 @@ export async function loadOccurrences(db: SQLiteDatabase, from: IsoDate, days: n
 
 /** Belirli bir günün (kimlik + başlangıç) bilgisi; ekranlar arası geçişte kullanılır. */
 export async function findOccurrence(db: SQLiteDatabase, dayId: string, start: IsoDate): Promise<Occurrence | null> {
-  if (isProductDay(dayId)) return productDayOccurrence(dayId, start);
+  if (isProductDay(dayId)) {
+    await loadProducts(db);
+    return productDayOccurrence(dayId, start);
+  }
   if (isGlossaryDay(dayId)) {
     const term = findTerm(dayId.slice(GLOSSARY_PREFIX.length));
     return term ? glossaryOccurrence(term, start) : null;

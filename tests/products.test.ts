@@ -14,6 +14,11 @@ import {
   seriesOrder,
   topicsOf,
   stripSource,
+  cleanProduct,
+  matchFor,
+  mergeProducts,
+  newProductId,
+  productProblems,
   type ProductConfig,
 } from '../src/lib/products';
 
@@ -82,5 +87,31 @@ describe('sigorta ürünleri', () => {
     assert.deepEqual(productAlerts(byId('kasko'), items, null).map((i) => i.url), ['https://tsb.org.tr/b.pdf']);
     assert.deepEqual(productAlerts(byId('kasko'), items, '2026-12-22T00:00:00Z'), []);
     assert.equal(productAlerts(byId('tss'), items, null).length, 1);
+  });
+
+  it('ürün yönetimi: düzenlenen, eklenen ve kapatılan ürünler birleşir', () => {
+    const kasko = byId('kasko');
+    const edited = { ...kasko, tagline: 'Yeni alt yazı' };
+    const custom = cleanProduct({ ...byId('sorumluluk'), id: newProductId('Diş Hekimi Sorumluluk', 1_700_000_000_000), name: ' Diş Hekimi Sorumluluk ', match: '' });
+    const list = mergeProducts(CFG.products, [edited, custom], new Set(['koltuk']));
+    assert.equal(list.length, CFG.products.length + 1);
+    assert.equal(list.find((e) => e.product.id === 'kasko')!.origin, 'edited');
+    assert.equal(list.find((e) => e.product.id === 'kasko')!.product.tagline, 'Yeni alt yazı');
+    const c = list.find((e) => e.origin === 'custom')!;
+    assert.match(c.product.id, /^ozel-dis-hekimi-sorumluluk-[a-z0-9]{4}$/);
+    assert.ok(!c.product.id.includes('.'));
+    assert.equal(c.product.name, 'Diş Hekimi Sorumluluk');
+    assert.ok(list.find((e) => e.product.id === 'koltuk')!.hidden);
+    assert.equal(parseProductDayId(productDayId(c.product.id, 'kapsam'))!.productId, c.product.id);
+  });
+
+  it('ürün yönetimi: eksik bilgi ve eşleşme kelimesi', () => {
+    assert.equal(matchFor('Diş hekimi sorumluluk sigortası'), 'diş hekimi sorumluluk');
+    const empty = { ...byId('kasko'), name: '', facts: [] };
+    assert.equal(productProblems(empty).length, 2);
+    assert.deepEqual(productProblems(byId('kasko')), []);
+    const cleaned = cleanProduct({ ...byId('kasko'), facts: [{ topic: 'nedir', text: '  ' }, { topic: 'kapsam', text: ' A ' }], tags: ['#Kasko Sigortası'] });
+    assert.deepEqual(cleaned.facts, [{ topic: 'kapsam', text: 'A' }]);
+    assert.deepEqual(cleaned.tags, ['KaskoSigortası']);
   });
 });

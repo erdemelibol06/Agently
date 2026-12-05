@@ -5,22 +5,107 @@ import { getSourceItems, type SourceItem } from '@/features/sources/sourceServic
 import { todayIso, type IsoDate, type Occurrence } from '@/lib/calendar/engine';
 import { assignTerms, glossarySlots, nextWeekday, parseGlossaryPrefs, type GlossaryPrefs } from '@/lib/glossary';
 import {
+  mergeProducts,
   parseProductDayId,
+  PRODUCT_PREFIX,
   productAlerts,
   productDayId,
   productOccurrence,
   seriesOrder,
   type Product,
+  type ProductEntry,
   type ProductConfig,
   type ProductTopic,
   type SourceItemLike,
 } from '@/lib/products';
 
 export const PRODUCT_CONFIG = config as unknown as ProductConfig;
-export const PRODUCTS: Product[] = PRODUCT_CONFIG.products;
+/** Uygulamayla gelen hazır ürünler. */
+export const BUILTIN_PRODUCTS: Product[] = PRODUCT_CONFIG.products;
+
+/* ---------- Ürün listesi (hazır + kullanıcının ekledikleri/düzenledikleri) ---------- */
+
+const HIDDEN_KEY = 'product_hidden';
+let entries: ProductEntry[] = mergeProducts(BUILTIN_PRODUCTS, [], new Set());
+
+async function loadHidden(db: SQLiteDatabase): Promise<Set<string>> {
+  try {
+    return new Set(JSON.parse((await getSetting(db, HIDDEN_KEY)) ?? '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+/** Ürünleri veri tabanından yükler; eşzamanlı yardımcılar (findProduct, productOf) bu listeyi kullanır. */
+export async function loadProducts(db: SQLiteDatabase): Promise<ProductEntry[]> {
+  const [rows, hidden] = await Promise.all([db.getAllAsync<{ data: string }>('SELECT data FROM user_products ORDER BY updated_at'), loadHidden(db)]);
+  const user: Product[] = [];
+  for (const r of rows) {
+    try {
+      user.push(JSON.parse(r.data));
+    } catch {
+      // bozuk kayıt atlanır
+    }
+  }
+  entries = mergeProducts(BUILTIN_PRODUCTS, user, hidden);
+  return entries;
+}
+
+export function productEntries(): ProductEntry[] {
+  return entries;
+}
 
 export function findProduct(id: string): Product | undefined {
-  return PRODUCTS.find((p) => p.id === id);
+  return entries.find((e) => e.product.id === id)?.product;
+}
+
+export function findEntry(id: string): ProductEntry | undefined {
+  return entries.find((e) => e.product.id === id);
+}
+
+export function builtinProduct(id: string): Product | undefined {
+  return BUILTIN_PRODUCTS.find((p) => p.id === id);
+}
+
+/** Paylaşım dışı bırakılan ürünün gelecekteki, henüz görseli olmayan seri günleri silinir. */
+async function dropFutureSlots(db: SQLiteDatabase, productId: string): Promise<void> {
+  await db.runAsync(
+    `DELETE FROM product_slots WHERE date >= ? AND day_id LIKE ?
+     AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.day_id = product_slots.day_id AND p.occ_start = product_slots.date)
+     AND NOT EXISTS (SELECT 1 FROM pool_items i WHERE i.day_id = product_slots.day_id AND i.occ_start = product_slots.date)`,
+    todayIso(),
+    `${PRODUCT_PREFIX}${productId}.%`,
+  );
+}
+
+export async function setProductHidden(db: SQLiteDatabase, productId: string, hide: boolean): Promise<void> {
+  const hidden = await loadHidden(db);
+  if (hide) hidden.add(productId);
+  else hidden.delete(productId);
+  await setSetting(db, HIDDEN_KEY, JSON.stringify([...hidden]));
+  if (hide) await dropFutureSlots(db, productId);
+  await loadProducts(db);
+}
+
+/** Yeni ürün ya da hazır ürünün düzenlenmiş hâli kaydedilir. */
+export async function saveUserProduct(db: SQLiteDatabase, product: Product): Promise<void> {
+  await db.runAsync(
+    "INSERT INTO user_products (id, data, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at",
+    product.id,
+    JSON.stringify(product),
+  );
+  await loadProducts(db);
+}
+
+/** Eklenen ürün silinir; düzenlenmiş hazır ürün ilk hâline döner. */
+export async function deleteUserProduct(db: SQLiteDatabase, productId: string): Promise<void> {
+  await db.runAsync('DELETE FROM user_products WHERE id = ?', productId);
+  if (!builtinProduct(productId)) {
+    await dropFutureSlots(db, productId);
+    const hidden = await loadHidden(db);
+    if (hidden.delete(productId)) await setSetting(db, HIDDEN_KEY, JSON.stringify([...hidden]));
+  }
+  await loadProducts(db);
 }
 
 export function isProductDay(dayId: string): boolean {
@@ -71,6 +156,7 @@ interface SlotRow {
 
 /** [from, from+days] aralığındaki ürün içerikleri: elle planlananlar + haftalık seri. */
 export async function productOccurrences(db: SQLiteDatabase, from: IsoDate, days: number): Promise<Occurrence[]> {
+  await loadProducts(db);
   let prefs = await loadSeriesPrefs(db);
   if (prefs.enabled && !prefs.anchor) {
     prefs = { ...prefs, anchor: nextWeekday(todayIso(), prefs.weekday) };
@@ -79,7 +165,7 @@ export async function productOccurrences(db: SQLiteDatabase, from: IsoDate, days
   const rows = await db.getAllAsync<SlotRow>('SELECT date, day_id, origin, skipped FROM product_slots');
   if (prefs.enabled) {
     const assigned = new Map(rows.filter((r) => r.origin === 'seri').map((r) => [r.date, r.day_id] as const));
-    const result = assignTerms(glossarySlots(prefs, from, days), assigned, seriesOrder(PRODUCTS));
+    const result = assignTerms(glossarySlots(prefs, from, days), assigned, seriesOrder(entries.filter((e) => !e.hidden).map((e) => e.product)));
     for (const [date, dayId] of result) {
       if (assigned.has(date)) continue;
       await db.runAsync("INSERT OR IGNORE INTO product_slots (date, day_id, origin) VALUES (?, ?, 'seri')", date, dayId);
@@ -131,7 +217,7 @@ export interface ProductSourceStatus {
   scanned: boolean;
 }
 
-export async function productSourceStatus(db: SQLiteDatabase, products: Product[] = PRODUCTS): Promise<Map<string, ProductSourceStatus>> {
+export async function productSourceStatus(db: SQLiteDatabase, products: Product[] = entries.map((e) => e.product)): Promise<Map<string, ProductSourceStatus>> {
   const [items, acks] = await Promise.all([getSourceItems(db), loadAcks(db)]);
   const out = new Map<string, ProductSourceStatus>();
   for (const p of products) out.set(p.id, { alerts: productAlerts(p, items, acks[p.id] ?? null), scanned: items.length > 0 });

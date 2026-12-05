@@ -118,4 +118,8 @@ Planı baştan sona yeniden okuyup eksik kalan maddeleri tamamladım:
 - Metinler yalnızca ürün bilgileriyle yazılır; paylaşım metninde (ürün ve sözlük) kaynak satırı yoktur. Havuz'daki "Kaynak kontrolü" kartı kaynakta olmayan rakamları ve kesin vaatleri gösterir; sorun varsa onaydan önce uyarır.
 - Kaynak güncelleme (TSB, SEDDK) taramasında bir ürünle ilgili yeni başlık çıkarsa ürün listesinde "Kontrol" rozeti, ürün sayfasında ve Havuz'da uyarı görünür; "Kontrol ettim" ile kapatılır.
 - Haftalık ürün serisi varsayılan olarak açık: her Pazartesi sıradaki ürün konusu Takvim'e gelir. Ürünler ekranından kapatılabilir ya da günü değiştirilebilir.
+- Ürün ve sözlük görsellerinde tarih yazmaz.
+- Ürün sayfasında "Bu ürün için paylaşım yap" anahtarı: kapatılan ürün seriye girmez, listede "Paylaşım dışı ürünler" bölümünde durur. Zorunlu koltuk sigortası başlangıçta kapalı.
+- "Mesleki sorumluluk" grubu: genel, hekim (zorunlu), avukat, mali müşavir ve muhasebeci, mühendis ve mimar, eczacı.
+- "Ürün ekle", "Düzenle" ve "Benzerini oluştur" ile kendi ürünlerinizi ve çeşitlerinizi ekleyebilirsiniz; eklediğiniz ürün silinebilir, düzenlenen hazır ürün "Hazır hâline döndür" ile ilk hâline döner.
 

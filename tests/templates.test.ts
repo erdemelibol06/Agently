@@ -24,6 +24,7 @@ describe('şablonlar', () => {
     assert.equal(dateEyebrow('2026-12-05'), '5 ARALIK');
     assert.equal(dateEyebrow('2027-01-01'), '1 OCAK');
     assert.equal(defaultHeadline({ name: 'Yılbaşı', start: '2026-12-31' }).eyebrow, '31 ARALIK');
+    assert.equal(defaultHeadline({ name: 'Kasko', start: '2026-12-07', category: 'urun' }).eyebrow, undefined);
     assert.equal(shade('#FFFFFF', 0.5), '#808080');
     assert.equal(withAlpha('#2B59C3', 0.5), 'rgba(43,89,195,0.5)');
     assert.ok(TEMPLATES.filter((t) => t.group === 'modern').length >= 4);

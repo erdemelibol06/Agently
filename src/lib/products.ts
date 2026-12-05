@@ -191,3 +191,79 @@ export function productAlerts(p: Product, items: SourceItemLike[], since: string
   };
   return items.filter((i) => i.firstSeen > after && (re.test(i.title) || re.test(lower(i.title)) || re.test(decode(i.url))));
 }
+
+/* ---------- Ürün yönetimi (ekleme, düzenleme, gizleme) ---------- */
+
+export type ProductOrigin = 'builtin' | 'edited' | 'custom';
+
+export interface ProductEntry {
+  product: Product;
+  origin: ProductOrigin;
+  /** Paylaşım dışı (seriye girmez, listede "Kapalı" bölümünde). */
+  hidden: boolean;
+}
+
+/** Hazır ürünler + kullanıcının düzenledikleri (aynı kimlik) ve eklediği ürünler. */
+export function mergeProducts(builtin: Product[], user: Product[], hidden: ReadonlySet<string>): ProductEntry[] {
+  const byId = new Map(user.map((p) => [p.id, p] as const));
+  const out: ProductEntry[] = builtin.map((b) => {
+    const u = byId.get(b.id);
+    return { product: u ?? b, origin: u ? 'edited' : 'builtin', hidden: hidden.has(b.id) };
+  });
+  const builtinIds = new Set(builtin.map((b) => b.id));
+  for (const u of user) if (!builtinIds.has(u.id)) out.push({ product: u, origin: 'custom', hidden: hidden.has(u.id) });
+  return out;
+}
+
+const fold = (s: string) =>
+  s
+    .replace(/İ/g, 'i')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ç/g, 'c')
+    .replace(/ğ/g, 'g')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ş/g, 's')
+    .replace(/ü/g, 'u');
+
+/** Yeni ürün kimliği: "ozel-dis-hekimi-sorumluluk-lq3x". Nokta içermez (gün kimliğinde ayraç). */
+export function newProductId(name: string, now = Date.now()): string {
+  const slug = fold(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'urun';
+  return `ozel-${slug}-${now.toString(36).slice(-4)}`;
+}
+
+/** Mevzuat eşleşmesi için ürün adından kelime: "Diş hekimi sorumluluk sigortası" → "diş hekimi sorumluluk". */
+export function matchFor(short: string): string {
+  const words = short
+    .replace(/İ/g, 'i')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/[^\p{L}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((w) => w && w !== 'sigortası' && w !== 'sigorta');
+  return words.join(' ') || 'sigorta';
+}
+
+/** Kaydetmeden önce eksikler (boşsa geçerli). */
+export function productProblems(p: Product): string[] {
+  const out: string[] = [];
+  if (!p.name.trim()) out.push('Ürün adını yazın.');
+  if (!p.short.trim()) out.push('Kısa adı yazın (başlıklarda kullanılır).');
+  if (!p.facts.some((f) => f.topic === 'nedir' && f.text.trim())) out.push('"Nedir?" konusuna en az bir bilgi yazın.');
+  if (!p.visual.scene.trim()) out.push('Görselde ne olacağını yazın.');
+  return out;
+}
+
+/** Boş bilgileri atar, metinleri kırpar. */
+export function cleanProduct(p: Product): Product {
+  return {
+    ...p,
+    name: p.name.trim(),
+    short: p.short.trim(),
+    tagline: p.tagline.trim(),
+    source: p.source.trim() || 'Poliçe genel ve özel şartları',
+    match: p.match.trim() || matchFor(p.short),
+    tags: p.tags.map((t) => t.replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean),
+    visual: { ...p.visual, scene: p.visual.scene.trim(), stock: p.visual.stock.trim() || p.visual.scene.trim().split(/\s+/).slice(0, 4).join(' ') },
+    facts: p.facts.map((f) => ({ ...f, text: f.text.trim() })).filter((f) => f.text),
+  };
+}

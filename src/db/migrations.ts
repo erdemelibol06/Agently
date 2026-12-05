@@ -227,6 +227,15 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (date, day_id)
   );
   `,
+  // v13: kullanıcının eklediği / düzenlediği sigorta ürünleri; zorunlu koltuk sigortası başlangıçta paylaşım dışı.
+  `
+  CREATE TABLE IF NOT EXISTS user_products (
+    id TEXT PRIMARY KEY NOT NULL,
+    data TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  INSERT OR IGNORE INTO app_settings (key, value) VALUES ('product_hidden', '["koltuk"]');
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

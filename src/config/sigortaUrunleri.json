@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "checkedAt": "2026-12-05",
   "note": "Sigorta ürünleri bilgi tabanı. Her bilgi ilgili genel şart ya da kanuna dayanır; rakam, oran ve limit içermez (bunlar yıllık değişir). Kaynak güncellemesinde ilgili ürün işaretlenir; bilgiler kontrol edilince checkedAt güncellenir.",
   "groups": {
@@ -8,6 +8,7 @@
     "isyeri": "İşyeri ve ticari",
     "saglik": "Sağlık ve seyahat",
     "hayat": "Hayat ve birikim",
+    "meslek": "Mesleki sorumluluk",
     "diger": "Diğer"
   },
   "topics": {
@@ -544,10 +545,10 @@
       "id": "sorumluluk",
       "name": "Mesleki Sorumluluk Sigortası",
       "short": "Mesleki sorumluluk sigortası",
-      "group": "isyeri",
+      "group": "meslek",
       "mandatory": false,
       "source": "Sorumluluk Sigortaları Genel Şartları",
-      "match": "sorumluluk",
+      "match": "mesleki sorumluluk",
       "tagline": "Mesleğinizi güvenle yapın",
       "tags": [
         "MeslekiSorumluluk",
@@ -573,6 +574,191 @@
         {
           "topic": "ipucu",
           "text": "Poliçenin hangi dönemde yapılan işleri ve hangi dönemde bildirilen talepleri kapsadığını kontrol edin."
+        }
+      ]
+    },
+    {
+      "id": "hekim",
+      "name": "Hekim Mesleki Sorumluluk Sigortası",
+      "short": "Hekim sorumluluk sigortası",
+      "group": "meslek",
+      "mandatory": false,
+      "source": "Tıbbi Kötü Uygulamaya İlişkin Zorunlu Mali Sorumluluk Sigortası Genel Şartları",
+      "match": "tıbbi kötü|malpraktis|hekim",
+      "tagline": "Hekimliğinizi güvenle yapın",
+      "tags": [
+        "HekimSorumlulukSigortası",
+        "MalpraktisSigortası",
+        "Sağlık"
+      ],
+      "visual": {
+        "scene": "a doctor in a white coat seen from behind in a bright modern clinic corridor, stethoscope, calm and trustworthy atmosphere",
+        "stock": "doctor clinic corridor"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Tıbbi kötü uygulamaya ilişkin zorunlu mali sorumluluk sigortası, hekim ve diş hekimlerinin mesleki uygulamaları sırasında hastalara verebilecekleri zararlardan doğan tazminat taleplerine karşı güvence sağlar."
+        },
+        {
+          "topic": "kimler",
+          "text": "Serbest çalışan ya da kamu ve özel sağlık kuruluşlarında görev yapan hekim ve diş hekimleri için zorunludur."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Hatalı tıbbi uygulama nedeniyle hastaların uğradığı zararlar için açılan tazminat talepleri poliçede yazan limitler dahilinde karşılanır."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçenin hangi dönemde yapılan uygulamaları kapsadığını ve talep bildirim sürelerini poliçenizden kontrol edin."
+        }
+      ]
+    },
+    {
+      "id": "avukat",
+      "name": "Avukat Mesleki Sorumluluk Sigortası",
+      "short": "Avukat sorumluluk sigortası",
+      "group": "meslek",
+      "mandatory": false,
+      "source": "Sorumluluk Sigortaları Genel Şartları ve poliçe özel şartları",
+      "match": "avukat|mesleki sorumluluk",
+      "tagline": "Hukuk işinizde güvence",
+      "tags": [
+        "AvukatSorumlulukSigortası",
+        "MeslekiSorumluluk",
+        "Hukuk"
+      ],
+      "visual": {
+        "scene": "a lawyer seen from behind reviewing case files at a wooden desk in an elegant law office, law books on shelves, warm window light",
+        "stock": "lawyer office law books"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Avukat mesleki sorumluluk sigortası, avukatların mesleki faaliyetleri sırasında yaptıkları hata veya ihmaller nedeniyle müvekkillerine ya da üçüncü kişilere verebilecekleri zararlara karşı güvence sağlar."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Süre kaçırma veya hatalı belge hazırlama gibi mesleki hata ve ihmallerden doğan tazminat talepleri poliçe şartlarına göre teminat kapsamında olabilir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Serbest çalışan avukatlar ve avukatlık ortaklıkları yaptırabilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçede kapsam dışı tutulan durumları ve talep bildirim sürelerini mutlaka okuyun."
+        }
+      ]
+    },
+    {
+      "id": "mali-musavir",
+      "name": "Mali Müşavir ve Muhasebeci Mesleki Sorumluluk Sigortası",
+      "short": "Mali müşavir sorumluluk sigortası",
+      "group": "meslek",
+      "mandatory": false,
+      "source": "Sorumluluk Sigortaları Genel Şartları ve poliçe özel şartları",
+      "match": "mali müşavir|muhasebe|mesleki sorumluluk",
+      "tagline": "Rakamlarınız güvenle yönetilsin",
+      "tags": [
+        "MaliMüşavir",
+        "Muhasebeci",
+        "MeslekiSorumluluk"
+      ],
+      "visual": {
+        "scene": "an accountant seen from behind working with documents, a calculator and a laptop showing charts in a tidy modern office, soft daylight",
+        "stock": "accountant office documents"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Mali müşavir ve muhasebeci mesleki sorumluluk sigortası, meslek mensuplarının mesleki faaliyetleri sırasında yaptıkları hata veya ihmaller nedeniyle müşterilerine verebilecekleri zararlara karşı güvence sağlar."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Defter, kayıt ve beyannamelerdeki hata veya ihmallerden doğan tazminat talepleri poliçe şartlarına göre teminat kapsamında olabilir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Serbest muhasebeci mali müşavirler, yeminli mali müşavirler ve muhasebe büroları yaptırabilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçede kapsam dışı tutulan durumları (istisnaları) mutlaka okuyun."
+        }
+      ]
+    },
+    {
+      "id": "muhendis",
+      "name": "Mühendis ve Mimar Mesleki Sorumluluk Sigortası",
+      "short": "Mühendis ve mimar sorumluluk sigortası",
+      "group": "meslek",
+      "mandatory": false,
+      "source": "Sorumluluk Sigortaları Genel Şartları ve poliçe özel şartları",
+      "match": "mühendis|mimar|yapı denetim|mesleki sorumluluk",
+      "tagline": "Projeleriniz güvenle yükselsin",
+      "tags": [
+        "MühendisMimar",
+        "MeslekiSorumluluk",
+        "YapıDenetim"
+      ],
+      "visual": {
+        "scene": "an architect seen from behind studying blueprints on a large table in a bright studio, a building model and a city skyline through the window",
+        "stock": "architect blueprints studio"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Mühendis ve mimar mesleki sorumluluk sigortası, proje ve müşavirlik hizmetlerinde yapılan hata veya ihmaller nedeniyle üçüncü kişilere verilebilecek zararlara karşı güvence sağlar."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Proje, hesap ve uygulama hatalarından doğan tazminat talepleri poliçe şartlarına göre teminat kapsamında olabilir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Yapı denetim kuruluşları için mesleki sorumluluk sigortası Yapı Denetimi Hakkında Kanun gereği zorunludur; diğer mühendis, mimar ve bürolar yaptırabilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçenin hangi projeleri ve hangi dönemde bildirilen talepleri kapsadığını kontrol edin."
+        }
+      ]
+    },
+    {
+      "id": "eczaci",
+      "name": "Eczacı Mesleki Sorumluluk Sigortası",
+      "short": "Eczacı sorumluluk sigortası",
+      "group": "meslek",
+      "mandatory": false,
+      "source": "Sorumluluk Sigortaları Genel Şartları ve poliçe özel şartları",
+      "match": "eczacı|eczane|mesleki sorumluluk",
+      "tagline": "Eczanenizde güvence",
+      "tags": [
+        "Eczacı",
+        "Eczane",
+        "MeslekiSorumluluk"
+      ],
+      "visual": {
+        "scene": "a pharmacist seen from behind arranging medicine boxes on bright clean shelves in a modern pharmacy, soft white light",
+        "stock": "pharmacy shelves pharmacist"
+      },
+      "facts": [
+        {
+          "topic": "nedir",
+          "text": "Eczacı mesleki sorumluluk sigortası, eczacıların mesleki faaliyetleri sırasında yaptıkları hata veya ihmaller nedeniyle üçüncü kişilere verebilecekleri zararlara karşı güvence sağlar."
+        },
+        {
+          "topic": "kapsam",
+          "text": "Hatalı ilaç verilmesi gibi mesleki hata ve ihmallerden doğan tazminat talepleri poliçe şartlarına göre teminat kapsamında olabilir."
+        },
+        {
+          "topic": "kimler",
+          "text": "Eczacılar ve eczane işletmeleri yaptırabilir."
+        },
+        {
+          "topic": "ipucu",
+          "text": "Poliçede kapsam dışı tutulan durumları mutlaka okuyun."
         }
       ]
     },

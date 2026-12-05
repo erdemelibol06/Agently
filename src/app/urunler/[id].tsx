@@ -3,14 +3,24 @@ import { Alert, Linking, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Screen } from '@/components';
+import { AppText, Badge, Button, Card, Screen, SwitchRow } from '@/components';
 import { GLOSSARY } from '@/features/calendar/occurrences';
 import { usePoolEngine } from '@/features/pool/PoolContext';
-import { acknowledgeProductSources, findProduct, PRODUCT_CONFIG, planProductContent, productSourceStatus, type ProductSourceStatus } from '@/features/products/productService';
+import {
+  acknowledgeProductSources,
+  deleteUserProduct,
+  findEntry,
+  loadProducts,
+  PRODUCT_CONFIG,
+  planProductContent,
+  productSourceStatus,
+  setProductHidden,
+  type ProductSourceStatus,
+} from '@/features/products/productService';
 import { getScans } from '@/features/sources/sourceService';
 import { formatLong, todayIso } from '@/lib/calendar/engine';
 import { keyOf } from '@/lib/pool/plan';
-import { topicsOf, topicTitle, type ProductTopic } from '@/lib/products';
+import { topicsOf, topicTitle, type ProductEntry, type ProductTopic } from '@/lib/products';
 import { useTheme } from '@/theme';
 
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -22,19 +32,23 @@ export default function ProductScreen() {
   const t = useTheme();
   const router = useRouter();
   const engine = usePoolEngine();
-  const product = findProduct(id);
+  const [entry, setEntry] = useState<ProductEntry | undefined>(() => findEntry(id));
+  const product = entry?.product;
   const [status, setStatus] = useState<ProductSourceStatus | null>(null);
   const [lastScan, setLastScan] = useState<string | null>(null);
   const [topic, setTopic] = useState<ProductTopic | null>(null);
   const [date, setDate] = useState(new Date());
 
   const load = useCallback(async () => {
-    if (!product) return;
-    const [m, scans] = await Promise.all([productSourceStatus(db, [product]), getScans(db)]);
-    setStatus(m.get(product.id) ?? null);
+    await loadProducts(db);
+    const e = findEntry(id);
+    setEntry(e);
+    if (!e) return;
+    const [m, scans] = await Promise.all([productSourceStatus(db, [e.product]), getScans(db)]);
+    setStatus(m.get(e.product.id) ?? null);
     const ok = scans.filter((s) => s.ok).map((s) => s.scannedAt).sort();
     setLastScan(ok.length ? ok[ok.length - 1] : null);
-  }, [db, product]);
+  }, [db, id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -42,7 +56,34 @@ export default function ProductScreen() {
     }, [load]),
   );
 
-  if (!product) return null;
+  if (!entry || !product) return null;
+
+  const toggleHidden = async (share: boolean) => {
+    await setProductHidden(db, product.id, !share);
+    engine.touch();
+    load();
+  };
+
+  const remove = () =>
+    Alert.alert(
+      entry.origin === 'custom' ? 'Ürünü sil' : 'Hazır hâline döndür',
+      entry.origin === 'custom'
+        ? `${product.name} silinsin mi? Henüz görseli hazırlanmamış planlı içerikleri de kaldırılır.`
+        : 'Yaptığınız değişiklikler silinir, ürün uygulamayla gelen bilgilere döner.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: entry.origin === 'custom' ? 'Sil' : 'Döndür',
+          style: 'destructive',
+          onPress: async () => {
+            await deleteUserProduct(db, product.id);
+            engine.touch();
+            if (entry.origin === 'custom') router.back();
+            else load();
+          },
+        },
+      ],
+    );
   const topics = topicsOf(product);
   const related = GLOSSARY.filter((g) => g.source === product.source);
 
@@ -64,10 +105,20 @@ export default function ProductScreen() {
   return (
     <Screen title={product.name} subtitle={product.tagline} hasNativeHeader headerRight={product.mandatory ? <Badge label="Zorunlu" tone="info" /> : undefined}>
       <View style={{ gap: t.spacing.lg }}>
+        <Card padded={false}>
+          <SwitchRow
+            title="Bu ürün için paylaşım yap"
+            subtitle={entry.hidden ? 'Kapalı: haftalık seriye girmez, listede “Paylaşım dışı” bölümünde durur.' : 'Açık: haftalık seride sırası gelince takvime eklenir.'}
+            value={!entry.hidden}
+            onValueChange={toggleHidden}
+            last
+          />
+        </Card>
+
         <Card style={{ gap: t.spacing.md }}>
           <AppText variant="heading">İçerik hazırla</AppText>
           <AppText variant="caption" color="textSecondary">
-            Bir konu seçin; 3 görsel ve kaynaklı paylaşım metni seçtiğiniz gün için Havuz'da hazırlanır.
+            Bir konu seçin; 3 görsel ve paylaşım metni seçtiğiniz gün için Havuz'da hazırlanır. Görselde tarih yazmaz.
           </AppText>
           {topics.map((tp) => (
             <View key={tp} style={{ gap: t.spacing.sm }}>
@@ -114,8 +165,17 @@ export default function ProductScreen() {
             </View>
           ))}
           <AppText variant="caption" color="textTertiary">
-            Kaynak: {product.source}. Bilgiler en son {formatLong(PRODUCT_CONFIG.checkedAt)} tarihinde gözden geçirildi; limit, oran ve süre gibi yıllık değişen rakamlar bilerek yazılmadı.
+            {entry.origin === 'builtin'
+              ? `Kaynak: ${product.source}. Bilgiler en son ${formatLong(PRODUCT_CONFIG.checkedAt)} tarihinde gözden geçirildi; limit, oran ve süre gibi yıllık değişen rakamlar bilerek yazılmadı.`
+              : `Kaynak: ${product.source}. Bu bilgiler sizin tarafınızdan ${entry.origin === 'custom' ? 'yazıldı' : 'düzenlendi'}; metinler yalnızca bunlarla hazırlanır.`}
           </AppText>
+          <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
+            <Button title="Düzenle" icon="palette" variant="secondary" flex onPress={() => router.push({ pathname: '/urunler/duzenle', params: { id: product.id } })} />
+            <Button title="Benzerini oluştur" icon="plus" variant="secondary" flex onPress={() => router.push({ pathname: '/urunler/duzenle', params: { from: product.id } })} />
+          </View>
+          {entry.origin !== 'builtin' ? (
+            <Button title={entry.origin === 'custom' ? 'Ürünü sil' : 'Hazır hâline döndür'} icon={entry.origin === 'custom' ? 'trash' : 'refresh'} variant="ghost" onPress={remove} />
+          ) : null}
         </Card>
 
         <Card style={{ gap: t.spacing.sm }}>

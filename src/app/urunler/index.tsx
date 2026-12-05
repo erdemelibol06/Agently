@@ -2,12 +2,12 @@ import React, { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Card, ListRow, Screen, SegmentedControl, SwitchRow } from '@/components';
-import { loadSeriesPrefs, PRODUCT_CONFIG, PRODUCTS, productSourceStatus, saveSeriesPrefs, type ProductSourceStatus } from '@/features/products/productService';
+import { AppText, Badge, Button, Card, ListRow, Screen, SegmentedControl, SwitchRow } from '@/components';
+import { loadProducts, loadSeriesPrefs, PRODUCT_CONFIG, productSourceStatus, saveSeriesPrefs, type ProductSourceStatus } from '@/features/products/productService';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatLong, todayIso } from '@/lib/calendar/engine';
 import { glossarySlots, type GlossaryPrefs } from '@/lib/glossary';
-import { topicsOf } from '@/lib/products';
+import { topicsOf, type ProductEntry } from '@/lib/products';
 import { useTheme } from '@/theme';
 
 const WEEKDAYS = [
@@ -28,11 +28,16 @@ export default function ProductsScreen() {
   const engine = usePoolEngine();
   const [prefs, setPrefs] = useState<GlossaryPrefs | null>(null);
   const [status, setStatus] = useState<Map<string, ProductSourceStatus>>(new Map());
+  const [entries, setEntries] = useState<ProductEntry[]>([]);
+  const [showHidden, setShowHidden] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       loadSeriesPrefs(db).then(setPrefs);
-      productSourceStatus(db).then(setStatus);
+      loadProducts(db).then((list) => {
+        setEntries(list);
+        productSourceStatus(db).then(setStatus);
+      });
     }, [db]),
   );
 
@@ -42,14 +47,35 @@ export default function ProductsScreen() {
     engine.touch();
   };
 
+  const active = entries.filter((e) => !e.hidden);
+  const hidden = entries.filter((e) => e.hidden);
   const groups = Object.entries(PRODUCT_CONFIG.groups)
-    .map(([id, label]) => ({ id, label, items: PRODUCTS.filter((p) => p.group === id) }))
+    .map(([id, label]) => ({ id, label, items: active.filter((e) => (PRODUCT_CONFIG.groups[e.product.group] ? e.product.group : 'diger') === id) }))
     .filter((g) => g.items.length > 0);
+
+  const row = (e: ProductEntry, i: number, list: ProductEntry[]) => {
+    const p = e.product;
+    const alerts = status.get(p.id)?.alerts.length ?? 0;
+    const extra = [`${topicsOf(p).length} konu`, p.mandatory ? 'zorunlu' : '', e.origin === 'custom' ? 'sizin eklediğiniz' : e.origin === 'edited' ? 'düzenlendi' : '', alerts ? `${alerts} yeni mevzuat` : '']
+      .filter(Boolean)
+      .join(' · ');
+    return (
+      <ListRow
+        key={p.id}
+        icon={e.origin === 'custom' ? 'plus' : 'info'}
+        title={p.name}
+        subtitle={extra}
+        trailing={alerts ? <Badge label="Kontrol" tone="warning" /> : undefined}
+        onPress={() => router.push({ pathname: '/urunler/[id]', params: { id: p.id } })}
+        last={i === list.length - 1}
+      />
+    );
+  };
   const alertCount = [...status.values()].filter((s) => s.alerts.length > 0).length;
   const upcoming = prefs ? glossarySlots({ ...prefs, anchor: null }, todayIso(), 30) : [];
 
   return (
-    <Screen title="Sigorta ürünleri" subtitle={`${PRODUCTS.length} ürün için bilgilendirici içerikler`} hasNativeHeader>
+    <Screen title="Sigorta ürünleri" subtitle={`${active.length} ürün paylaşımda${hidden.length ? ` · ${hidden.length} kapalı` : ''}`} hasNativeHeader>
       <View style={{ gap: t.spacing.xl }}>
         <AppText variant="callout" color="textSecondary">
           Her ürünün bilgileri ilgili genel şart ya da kanuna dayanır. Metinler yalnızca bu bilgilerle yazılır, paylaşımdan önce kaynağa göre kontrol edilir. Kaynak güncellemesinde (TSB, SEDDK) ürünle ilgili yeni mevzuat çıkarsa ürün işaretlenir.
@@ -91,24 +117,25 @@ export default function ProductsScreen() {
             <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
               {g.label}
             </AppText>
-            <Card padded={false}>
-              {g.items.map((p, i) => {
-                const alerts = status.get(p.id)?.alerts.length ?? 0;
-                return (
-                  <ListRow
-                    key={p.id}
-                    icon="info"
-                    title={p.name}
-                    subtitle={`${topicsOf(p).length} konu${p.mandatory ? ' · zorunlu' : ''}${alerts ? ` · ${alerts} yeni mevzuat` : ''}`}
-                    trailing={alerts ? <Badge label="Kontrol" tone="warning" /> : undefined}
-                    onPress={() => router.push({ pathname: '/urunler/[id]', params: { id: p.id } })}
-                    last={i === g.items.length - 1}
-                  />
-                );
-              })}
-            </Card>
+            <Card padded={false}>{g.items.map(row)}</Card>
           </View>
         ))}
+
+        <Button title="Ürün ekle" icon="plus" variant="secondary" onPress={() => router.push('/urunler/duzenle')} />
+        <AppText variant="caption" color="textSecondary">
+          Bir ürünü açıp “Benzerini oluştur” diyerek çeşit ekleyebilirsiniz (ör. Mesleki sorumluluk → Diş hekimi mesleki sorumluluk). Paylaşım yapmak istemediğiniz ürünü ürün sayfasından kapatabilirsiniz.
+        </AppText>
+
+        {hidden.length > 0 ? (
+          <View style={{ gap: t.spacing.sm }}>
+            <Button
+              title={showHidden ? 'Paylaşım dışı ürünleri gizle' : `Paylaşım dışı ürünler (${hidden.length})`}
+              variant="ghost"
+              onPress={() => setShowHidden((v) => !v)}
+            />
+            {showHidden ? <Card padded={false}>{hidden.map(row)}</Card> : null}
+          </View>
+        ) : null}
       </View>
     </Screen>
   );

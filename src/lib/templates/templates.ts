@@ -93,10 +93,13 @@ export function dateEyebrow(iso: string): string {
   return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1] ?? ''}`.trim();
 }
 
+/** Tarihe bağlı olmayan içerikler (sigorta ürünleri, sözlük): görselde tarih etiketi olmaz. */
+export const UNDATED_CATEGORIES = ['urun', 'sozluk'];
+
 /** Görsel başlığı: gün adı + tebrik/anma cümlesi (+ tarih etiketi). */
-export function defaultHeadline(day: { name: string; greeting?: string; tone?: 'solemn'; headline?: string; start?: string }): Headline {
+export function defaultHeadline(day: { name: string; greeting?: string; tone?: 'solemn'; headline?: string; start?: string; category?: string }): Headline {
   const h: Headline = { title: day.headline ?? day.name, subtitle: day.greeting ?? (day.tone === 'solemn' ? 'Saygıyla anıyoruz' : '') };
-  if (day.start) h.eyebrow = dateEyebrow(day.start);
+  if (day.start && !UNDATED_CATEGORIES.includes(day.category ?? '')) h.eyebrow = dateEyebrow(day.start);
   return h;
 }
 
