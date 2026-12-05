@@ -1,14 +1,16 @@
-import React, { useCallback, useState } from 'react';
-import { Alert, ScrollView, useWindowDimensions, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Screen, SegmentedControl, TextField } from '@/components';
-import { getPost, updatePost, type Post } from '@/db/contentRepository';
+import { getPost, type Post } from '@/db/contentRepository';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { confirmShared } from '@/features/ready/confirmShared';
-import { copyCaption, markShared, removePost, reschedule, saveAgendaTags, sharePost } from '@/features/ready/postService';
+import { copyCaption, markShared, removePost, reschedule, saveAgendaTags, saveText as savePostText, sharePost } from '@/features/ready/postService';
+import { getMetaConfig, IG_STEP_LABELS, publishInstagram, syncFacebook, type IgStep } from '@/features/social/metaService';
+import type { MetaConfig } from '@/lib/social/meta';
 import { suggestAgendaTags } from '@/features/ready/agenda';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { formatLong } from '@/lib/calendar/engine';
@@ -18,6 +20,20 @@ import { fromLocalStamp } from '@/lib/schedule';
 import { captionOf } from '@/lib/caption';
 import { useTheme } from '@/theme';
 import { useVideoPlayer, VideoView } from 'expo-video';
+
+function fbBadge(p: Post, at: Date): { label: string; tone: 'success' | 'info' | 'danger' | 'neutral' } {
+  if (p.fbStatus === 'published' || (p.fbStatus === 'scheduled' && at.getTime() <= Date.now())) return { label: 'Yayınlandı', tone: 'success' };
+  if (p.fbStatus === 'scheduled') return { label: 'Planlandı', tone: 'info' };
+  if (p.fbStatus === 'error') return { label: 'Hata', tone: 'danger' };
+  return { label: 'Bekliyor', tone: 'neutral' };
+}
+
+function igBadge(p: Post): { label: string; tone: 'success' | 'info' | 'danger' | 'neutral' } {
+  if (p.igStatus === 'published') return { label: 'Yayınlandı', tone: 'success' };
+  if (p.igStatus === 'error') return { label: 'Hata', tone: 'danger' };
+  if (p.kind === 'video') return { label: 'Elle', tone: 'neutral' };
+  return { label: 'Tek dokunuş', tone: 'info' };
+}
 
 function PostVideo({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, (p) => {
@@ -29,7 +45,7 @@ function PostVideo({ uri }: { uri: string }) {
 }
 
 export default function PostScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, publish } = useLocalSearchParams<{ id: string; publish?: string }>();
   const db = useSQLiteContext();
   const t = useTheme();
   const { width: winW } = useWindowDimensions();
@@ -43,10 +59,15 @@ export default function PostScreen() {
   const [format, setFormat] = useState<'post' | 'story'>('post');
   const [agenda, setAgenda] = useState('');
   const [agendaBusy, setAgendaBusy] = useState(false);
+  const [meta, setMeta] = useState<MetaConfig | null>(null);
+  const [igStep, setIgStep] = useState<IgStep | null>(null);
+  const [fbBusy, setFbBusy] = useState(false);
+  const autoStarted = useRef(false);
 
   const load = useCallback(async () => {
-    const p = await getPost(db, Number(id));
+    const [p, m] = await Promise.all([getPost(db, Number(id)), getMetaConfig(db)]);
     setPost(p);
+    setMeta(m);
     if (p) {
       setBody(p.body);
       setTags(p.hashtags);
@@ -60,6 +81,34 @@ export default function PostScreen() {
     }, [load]),
   );
 
+  const publishIg = useCallback(async () => {
+    setIgStep('upload');
+    try {
+      const r = await publishInstagram(db, Number(id), setIgStep);
+      await load();
+      if (!r.ok) {
+        Alert.alert('Instagram paylaşımı yapılamadı', `${r.message}\n\nİsterseniz Paylaş düğmesiyle elle paylaşabilirsiniz.`);
+        return;
+      }
+      engine.touch();
+      Alert.alert(
+        "Instagram'da yayınlandı",
+        r.storyError ? `Gönderi yayınlandı; hikâye paylaşılamadı: ${r.storyError}` : 'Gönderi Instagram hesabınızda yayında.',
+        r.permalink ? [{ text: 'Tamam' }, { text: 'Gönderiyi aç', onPress: () => Linking.openURL(r.permalink!) }] : undefined,
+      );
+    } finally {
+      setIgStep(null);
+    }
+  }, [db, id, load, engine]);
+
+  // Bildirime dokununca (publish=ig) Instagram'da kendiliğinden yayınlanır; bir kez.
+  useEffect(() => {
+    if (publish !== 'ig' || autoStarted.current || !post || !meta?.igId) return;
+    autoStarted.current = true;
+    if (post.igStatus === 'published' || post.kind === 'video') return;
+    publishIg();
+  }, [publish, post, meta, publishIg]);
+
   if (!post) return null;
   const at = fromLocalStamp(post.scheduledAt);
   const banned = findBannedPhrases(body);
@@ -70,7 +119,7 @@ export default function PostScreen() {
       Alert.alert('Metni düzeltin', `Şu ifadeler kullanılmamalı: ${banned.join(', ')}.`);
       return;
     }
-    await updatePost(db, post.id, { body: body.trim(), hashtags: parseTagList(tags).join(' ') });
+    await savePostText(db, post.id, body.trim(), parseTagList(tags).join(' '));
     setEditing(false);
     load();
   };
@@ -195,8 +244,94 @@ export default function PostScreen() {
               }}
             />
             <AppText variant="caption" color="textSecondary">
-              Bu saatte telefonunuza bildirim gelir; dokununca bu ekran açılır.
+              {meta?.igId && meta.autoInstagram && post.kind !== 'video'
+                ? "Bu saatte bildirim gelir; dokununca Instagram'da yayınlanır."
+                : 'Bu saatte telefonunuza bildirim gelir; dokununca bu ekran açılır.'}
+              {meta?.autoFacebook ? " Facebook'ta bu saatte kendiliğinden yayınlanır." : ''}
             </AppText>
+          </Card>
+        ) : null}
+
+        {meta && (meta.autoFacebook || (meta.igId && meta.autoInstagram)) ? (
+          <Card style={{ gap: t.spacing.md }}>
+            <AppText variant="label">Otomatik paylaşım</AppText>
+            {meta.autoFacebook ? (
+              <View style={{ gap: t.spacing.xs }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md }}>
+                  <AppText variant="callout" style={{ flex: 1 }}>
+                    Facebook · {meta.pageName}
+                  </AppText>
+                  <Badge {...fbBadge(post, at)} />
+                </View>
+                {post.fbStatus === 'error' && post.fbError ? (
+                  <AppText variant="caption" color="danger">
+                    {post.fbError}
+                  </AppText>
+                ) : null}
+                {post.fbStatus !== 'published' && post.fbStatus !== 'scheduled' && !isShared && at.getTime() > Date.now() ? (
+                  <Button
+                    title={post.fbStatus === 'error' ? 'Yeniden dene' : "Facebook'ta planla"}
+                    variant="secondary"
+                    size="small"
+                    loading={fbBusy}
+                    style={{ alignSelf: 'flex-start' }}
+                    onPress={async () => {
+                      setFbBusy(true);
+                      try {
+                        await syncFacebook(db, post.id);
+                        await load();
+                      } finally {
+                        setFbBusy(false);
+                      }
+                    }}
+                  />
+                ) : null}
+              </View>
+            ) : null}
+            {meta.igId && meta.autoInstagram ? (
+              <View style={{ gap: t.spacing.xs }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md }}>
+                  <AppText variant="callout" style={{ flex: 1 }}>
+                    Instagram · @{meta.igUsername ?? ''}
+                  </AppText>
+                  <Badge {...igBadge(post)} />
+                </View>
+                {igStep ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+                    <ActivityIndicator color={t.colors.primary} />
+                    <AppText variant="caption" color="textSecondary">
+                      {IG_STEP_LABELS[igStep]}…
+                    </AppText>
+                  </View>
+                ) : post.kind === 'video' ? (
+                  <AppText variant="caption" color="textSecondary">
+                    Videolar Instagram'da elle paylaşılır (Paylaş düğmesi).
+                  </AppText>
+                ) : post.igStatus === 'published' ? (
+                  post.igPermalink ? (
+                    <Button title="Gönderiyi aç" variant="ghost" size="small" icon="external" style={{ alignSelf: 'flex-start' }} onPress={() => Linking.openURL(post.igPermalink!)} />
+                  ) : null
+                ) : (
+                  <>
+                    {post.igStatus === 'error' && post.igError ? (
+                      <AppText variant="caption" color="danger">
+                        {post.igError}
+                      </AppText>
+                    ) : (
+                      <AppText variant="caption" color="textSecondary">
+                        Paylaşım saatinde gelen bildirime dokunduğunuzda yayınlanır.
+                      </AppText>
+                    )}
+                    <Button title="Instagram'da şimdi yayınla" size="small" icon="share" style={{ alignSelf: 'flex-start' }} onPress={() => {
+                      Alert.alert("Instagram'da şimdi yayınlansın mı?", 'Görsel ve metin hemen hesabınızda paylaşılır.', [
+                        { text: 'Vazgeç', style: 'cancel' },
+                        { text: 'Yayınla', onPress: publishIg },
+                      ]);
+                    }} />
+                  </>
+                )}
+              </View>
+            ) : null}
           </Card>
         ) : null}
 

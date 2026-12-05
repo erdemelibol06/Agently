@@ -7,6 +7,7 @@ import { captionOf } from '@/lib/caption';
 import { cancelPostReminder, scheduleAgendaReminder, schedulePostReminder } from '@/lib/notifications';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { fromLocalStamp, toLocalStamp } from '@/lib/schedule';
+import { cancelFacebook, getMetaConfig, syncFacebook } from '@/features/social/metaService';
 
 export { captionOf };
 
@@ -36,9 +37,14 @@ export async function scheduleReminder(db: SQLiteDatabase, p: Post): Promise<voi
     return;
   }
   const at = fromLocalStamp(p.scheduledAt);
-  const id = await schedulePostReminder({ id: p.id, name: p.name, at });
+  const meta = await getMetaConfig(db).catch(() => null);
+  const instagramOneTap = !!meta?.igId && meta.autoInstagram && p.kind !== 'video' && p.igStatus !== 'published';
+  const facebookAuto = !!meta?.autoFacebook;
+  const id = await schedulePostReminder({ id: p.id, name: p.name, at, instagramOneTap, facebookAuto });
   if (!p.agendaTags.trim()) await scheduleAgendaReminder({ id: p.id, name: p.name, at }).catch(() => {});
   await updatePost(db, p.id, { notificationId: id });
+  // Facebook Sayfası bağlıysa gönderi Facebook'ta planlanır (arka planda; değişmediyse bir şey yapmaz).
+  if (facebookAuto) void syncFacebook(db, p.id);
 }
 
 /** Uygulama açılışında: bekleyen tüm paylaşımların bildirimleri yeniden kurulur (kimlik sabit, tekrar olmaz). */
@@ -47,6 +53,13 @@ export async function resyncReminders(db: SQLiteDatabase): Promise<void> {
   for (const p of await getPosts(db)) {
     if (p.status === 'ready' && fromLocalStamp(p.scheduledAt).getTime() > now) await scheduleReminder(db, p);
   }
+}
+
+/** Metin değişince planlı Facebook gönderisi de güncellenir. */
+export async function saveText(db: SQLiteDatabase, id: number, body: string, hashtags: string): Promise<void> {
+  await updatePost(db, id, { body, hashtags });
+  const p = await getPost(db, id);
+  if (p) await scheduleReminder(db, p);
 }
 
 export async function reschedule(db: SQLiteDatabase, id: number, at: Date): Promise<void> {
@@ -66,6 +79,7 @@ export async function removePost(db: SQLiteDatabase, id: number): Promise<void> 
   const p = await deletePost(db, id);
   if (!p) return;
   await cancelPostReminder(id);
+  await cancelFacebook(p).catch(() => {});
   deleteMedia(p.fileName);
   deleteMedia(p.storyFile);
   deleteMedia(p.thumbFile);

@@ -1,0 +1,181 @@
+/**
+ * Meta (Facebook Sayfası ve Instagram işletme hesabı) için saf yardımcılar.
+ * Ağ çağrısı yapmaz; istek gövdeleri, zaman penceresi, yanıt okuma ve hata metinleri burada.
+ */
+
+export const GRAPH_VERSION = 'v23.0';
+export const GRAPH_URL = `https://graph.facebook.com/${GRAPH_VERSION}`;
+export const GRAPH_VIDEO_URL = `https://graph-video.facebook.com/${GRAPH_VERSION}`;
+
+/** Bağlantı için Graph API Gezgini'nde seçilecek izinler. */
+export const META_PERMISSIONS = [
+  'pages_show_list',
+  'pages_read_engagement',
+  'pages_manage_posts',
+  'business_management',
+  'instagram_basic',
+  'instagram_content_publish',
+];
+
+/** Facebook planlı gönderi: en erken 10 dakika, en geç 30 gün sonrası. */
+export const FB_MIN_LEAD_MS = 10 * 60_000;
+export const FB_MAX_LEAD_MS = 30 * 24 * 3600_000;
+
+/** Instagram sınırları. */
+export const IG_MAX_CAPTION = 2200;
+export const IG_MAX_HASHTAGS = 30;
+export const IG_MAX_CAROUSEL = 10;
+
+export interface MetaPage {
+  id: string;
+  name: string;
+  token: string;
+  ig: { id: string; username: string } | null;
+}
+
+/** Kaydedilen bağlantı (anahtar hariç; Sayfa anahtarı Keychain'de). */
+export interface MetaConfig {
+  pageId: string;
+  pageName: string;
+  igId: string | null;
+  igUsername: string | null;
+  connectedAt: string;
+  /** Facebook'ta paylaşım saatinde kendiliğinden yayınla. */
+  autoFacebook: boolean;
+  /** Bildirime dokununca Instagram'da yayınla. */
+  autoInstagram: boolean;
+  /** Instagram'da hikâye olarak da paylaş (hikâye çıktısı varsa). */
+  igStory: boolean;
+}
+
+export function parseMetaConfig(json: string | null): MetaConfig | null {
+  try {
+    const j = json ? JSON.parse(json) : null;
+    if (!j || typeof j.pageId !== 'string' || !j.pageId) return null;
+    return {
+      pageId: j.pageId,
+      pageName: typeof j.pageName === 'string' ? j.pageName : '',
+      igId: typeof j.igId === 'string' && j.igId ? j.igId : null,
+      igUsername: typeof j.igUsername === 'string' && j.igUsername ? j.igUsername : null,
+      connectedAt: typeof j.connectedAt === 'string' ? j.connectedAt : '',
+      autoFacebook: j.autoFacebook !== false,
+      autoInstagram: j.autoInstagram !== false,
+      igStory: j.igStory === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** /me/accounts yanıtındaki Sayfalar (Instagram işletme hesabı bağlıysa onunla). */
+export function parseAccounts(json: unknown): MetaPage[] {
+  const data = (json as { data?: unknown })?.data;
+  if (!Array.isArray(data)) return [];
+  const out: MetaPage[] = [];
+  for (const p of data) {
+    if (!p || typeof p.id !== 'string' || typeof p.access_token !== 'string') continue;
+    const ig = p.instagram_business_account;
+    out.push({
+      id: p.id,
+      name: typeof p.name === 'string' ? p.name : p.id,
+      token: p.access_token,
+      ig: ig && typeof ig.id === 'string' ? { id: ig.id, username: typeof ig.username === 'string' ? ig.username : '' } : null,
+    });
+  }
+  return out;
+}
+
+export type FbWindow = 'past' | 'now' | 'schedule' | 'later';
+
+/**
+ * Facebook'a ne zaman gönderilir: zamanı geçtiyse hiç ('past'), 10 dakikadan yakınsa hemen ('now'),
+ * 30 gün içindeyse planlı ('schedule'), daha uzaksa sonra ('later': uygulama açıldıkça yeniden denenir).
+ */
+export function fbWindow(at: Date, now: Date = new Date()): FbWindow {
+  const lead = at.getTime() - now.getTime();
+  if (lead <= 0) return 'past';
+  if (lead < FB_MIN_LEAD_MS) return 'now';
+  if (lead <= FB_MAX_LEAD_MS) return 'schedule';
+  return 'later';
+}
+
+export const unixSeconds = (d: Date) => Math.floor(d.getTime() / 1000);
+
+/** İçerik değişti mi? Planlı Facebook gönderisi yalnızca imza değişince yeniden kurulur. */
+export function postSignature(p: { scheduledAt: string; caption: string; files: string[] }): string {
+  const s = `${p.scheduledAt}|${p.files.join(',')}|${p.caption}`;
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return `${p.scheduledAt}:${h.toString(36)}`;
+}
+
+/** Instagram açıklaması: 30 etiketten fazlası atılır, 2200 karakter sınırı uygulanır. */
+export function limitCaption(caption: string): string {
+  let count = 0;
+  const out = caption.replace(/#[\p{L}\p{N}_]+/gu, (tag) => (++count > IG_MAX_HASHTAGS ? '' : tag));
+  const cleaned = out.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+  return cleaned.length > IG_MAX_CAPTION ? cleaned.slice(0, IG_MAX_CAPTION).trimEnd() : cleaned;
+}
+
+/** Bir fotoğrafın en büyük boyutlu adresi (GET /{photo}?fields=images). */
+export function largestImageUrl(json: unknown): string | null {
+  const images = (json as { images?: unknown })?.images;
+  if (!Array.isArray(images)) return null;
+  let best: { source: string; width: number } | null = null;
+  for (const im of images) {
+    if (!im || typeof im.source !== 'string') continue;
+    const w = typeof im.width === 'number' ? im.width : 0;
+    if (!best || w > best.width) best = { source: im.source, width: w };
+  }
+  return best?.source ?? null;
+}
+
+/** Instagram kapsayıcı durumu: hazır, hata ya da bekliyor. */
+export function containerState(json: unknown): 'ready' | 'error' | 'wait' {
+  const code = (json as { status_code?: unknown })?.status_code;
+  if (code === 'FINISHED' || code === 'PUBLISHED') return 'ready';
+  if (code === 'ERROR' || code === 'EXPIRED') return 'error';
+  return 'wait';
+}
+
+export interface GraphError {
+  code: number | null;
+  subcode: number | null;
+  message: string;
+}
+
+export function readGraphError(json: unknown): GraphError | null {
+  const e = (json as { error?: { code?: unknown; error_subcode?: unknown; message?: unknown; error_user_msg?: unknown } })?.error;
+  if (!e) return null;
+  return {
+    code: typeof e.code === 'number' ? e.code : null,
+    subcode: typeof e.error_subcode === 'number' ? e.error_subcode : null,
+    message: typeof e.error_user_msg === 'string' && e.error_user_msg ? e.error_user_msg : typeof e.message === 'string' ? e.message : 'Bilinmeyen hata',
+  };
+}
+
+/** Graph hatasını kullanıcıya anlaşılır Türkçe metne çevirir. */
+export function explainGraphError(e: GraphError): string {
+  const c = e.code;
+  if (c === 190) return 'Meta bağlantısının süresi dolmuş ya da iptal edilmiş. Ayarlar > Otomatik paylaşım bölümünden yeniden bağlanın.';
+  if (c === 10 || c === 200 || (c !== null && c >= 200 && c < 300)) return `İzin eksik: anahtarı alırken tüm izinleri seçtiğinizden emin olun (${META_PERMISSIONS.join(', ')}). Ayrıntı: ${e.message}`;
+  if (c === 4 || c === 17 || c === 32 || c === 613) return 'Meta istek sınırına ulaşıldı. Biraz sonra yeniden deneyin.';
+  if (c === 9 || e.subcode === 2207042) return 'Instagram günlük paylaşım sınırına ulaşıldı. Yarın yeniden deneyin.';
+  if (c === 9007 || e.subcode === 2207027) return 'Instagram görseli henüz hazırlamadı. Biraz sonra yeniden deneyin.';
+  if (c === 36003 || e.subcode === 2207009) return 'Görsel oranı Instagram için uygun değil.';
+  if (c === 100 && /scheduled_publish_time/i.test(e.message)) return 'Planlanan saat Facebook sınırlarının dışında (en erken 10 dakika, en geç 30 gün sonrası).';
+  return e.message;
+}
+
+/** application/x-www-form-urlencoded gövde. */
+export function formBody(params: Record<string, string | number | boolean | undefined | null>): string {
+  return Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+    .join('&');
+}
+
+/** Instagram gönderi bağlantısı ya da kullanıcı adından profil adresi. */
+export function instagramProfileUrl(username: string | null): string | null {
+  return username ? `https://www.instagram.com/${username.replace(/^@/, '')}/` : null;
+}

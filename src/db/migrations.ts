@@ -290,6 +290,17 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (provider_id, topic_group)
   );
   `,
+  // v21: otomatik paylaşım (Facebook Sayfası planlı gönderi, Instagram tek dokunuşla yayın) durumu.
+  `
+  ALTER TABLE posts ADD COLUMN fb_post_id TEXT;
+  ALTER TABLE posts ADD COLUMN fb_status TEXT;
+  ALTER TABLE posts ADD COLUMN fb_error TEXT;
+  ALTER TABLE posts ADD COLUMN fb_sig TEXT;
+  ALTER TABLE posts ADD COLUMN ig_media_id TEXT;
+  ALTER TABLE posts ADD COLUMN ig_status TEXT;
+  ALTER TABLE posts ADD COLUMN ig_error TEXT;
+  ALTER TABLE posts ADD COLUMN ig_permalink TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

@@ -49,3 +49,15 @@ export async function deleteKeys(provider: ProviderConfig): Promise<void> {
 export function isConfiguredWith(provider: ProviderConfig, keys: Record<string, string>): boolean {
   return provider.keyFields.every((f) => f.optional || !!keys[f.id]);
 }
+
+/* ---------- Diğer gizli anahtarlar (ör. Meta Sayfa anahtarı) ---------- */
+
+export async function getSecret(name: string): Promise<string | null> {
+  return SecureStore.getItemAsync(`secret_${clean(name)}`, options);
+}
+
+export async function setSecret(name: string, value: string | null): Promise<void> {
+  const v = (value ?? '').trim();
+  if (v) await SecureStore.setItemAsync(`secret_${clean(name)}`, v, options);
+  else await SecureStore.deleteItemAsync(`secret_${clean(name)}`, options);
+}

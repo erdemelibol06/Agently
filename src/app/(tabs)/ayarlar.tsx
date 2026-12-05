@@ -88,6 +88,15 @@ export default function SettingsScreen() {
 
         <View style={{ gap: t.spacing.sm }}>
           <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+            Paylaşım
+          </AppText>
+          <Card padded={false} style={{ overflow: 'hidden' }}>
+            <ListRow icon="share" title="Otomatik paylaşım" subtitle="Facebook Sayfası ve Instagram işletme hesabı" onPress={() => router.push('/otomatik-paylasim')} last />
+          </Card>
+        </View>
+
+        <View style={{ gap: t.spacing.sm }}>
+          <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
             Takvim
           </AppText>
           <Card padded={false} style={{ overflow: 'hidden' }}>

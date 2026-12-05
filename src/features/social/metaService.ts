@@ -1,0 +1,359 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { getPost, updatePost, type Post } from '@/db/contentRepository';
+import { getSetting, setSetting } from '@/db/repositories';
+import { findBannedPhrases } from '@/lib/ai/prompts';
+import { captionOf } from '@/lib/caption';
+import { mediaUri } from '@/lib/media';
+import { fromLocalStamp } from '@/lib/schedule';
+import { getSecret, setSecret } from '@/lib/secrets';
+import {
+  containerState,
+  explainGraphError,
+  fbWindow,
+  formBody,
+  GRAPH_URL,
+  GRAPH_VIDEO_URL,
+  IG_MAX_CAROUSEL,
+  largestImageUrl,
+  limitCaption,
+  parseAccounts,
+  parseMetaConfig,
+  postSignature,
+  readGraphError,
+  unixSeconds,
+  type MetaConfig,
+  type MetaPage,
+} from '@/lib/social/meta';
+
+/**
+ * Otomatik paylaşım (sunucusuz): uygulama doğrudan Meta Graph API'ye bağlanır.
+ * Facebook Sayfası: gönderi Facebook'ta planlanır, saati gelince Facebook kendisi yayınlar (telefon kapalı olsa da).
+ * Instagram işletme hesabı: Instagram planlamayı desteklemediği için paylaşım saatinde gelen bildirime dokununca yayınlanır.
+ * Sayfa anahtarı Keychain'de, bağlantı bilgisi ayarlarda tutulur. Müşteri verisi gönderilmez; yalnızca hazır görsel ve metin.
+ */
+
+const CONFIG_KEY = 'social_meta';
+const TOKEN_KEY = 'meta_page_token';
+
+export class MetaError extends Error {}
+
+/* ---------- Bağlantı ---------- */
+
+export async function getMetaConfig(db: SQLiteDatabase): Promise<MetaConfig | null> {
+  return parseMetaConfig(await getSetting(db, CONFIG_KEY));
+}
+
+export async function saveMetaConfig(db: SQLiteDatabase, cfg: MetaConfig): Promise<void> {
+  await setSetting(db, CONFIG_KEY, JSON.stringify(cfg));
+}
+
+async function pageToken(): Promise<string | null> {
+  return getSecret(TOKEN_KEY).catch(() => null);
+}
+
+async function request(url: string, init?: RequestInit, timeoutMs = 60_000): Promise<Record<string, unknown>> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, signal: ctrl.signal });
+  } catch (e) {
+    throw new MetaError(ctrl.signal.aborted ? 'Meta yanıt vermedi (zaman aşımı). İnternet bağlantınızı kontrol edip yeniden deneyin.' : 'Meta\'ya bağlanılamadı. İnternet bağlantınızı kontrol edin.');
+  } finally {
+    clearTimeout(timer);
+  }
+  let json: Record<string, unknown> = {};
+  try {
+    json = (await res.json()) as Record<string, unknown>;
+  } catch {
+    // Boş ya da JSON olmayan yanıt.
+  }
+  const err = readGraphError(json);
+  if (err) throw new MetaError(explainGraphError(err));
+  if (!res.ok) throw new MetaError(`Meta isteği başarısız (HTTP ${res.status}).`);
+  return json;
+}
+
+const get = (path: string, params: Record<string, string>, token: string) =>
+  request(`${GRAPH_URL}/${path}?${formBody({ ...params, access_token: token })}`);
+
+const post = (path: string, params: Record<string, string | number | boolean | undefined>, token: string) =>
+  request(`${GRAPH_URL}/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: formBody({ ...params, access_token: token }),
+  });
+
+const del = (id: string, token: string) => request(`${GRAPH_URL}/${id}?${formBody({ access_token: token })}`, { method: 'DELETE' });
+
+/** Dosyayı çok parçalı istekle yükler (Facebook görsel ve videoyu doğrudan telefondan alır). */
+function upload(url: string, file: string, fields: Record<string, string | undefined>, token: string, mime: 'image/jpeg' | 'video/mp4') {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) if (v !== undefined) form.append(k, v);
+  form.append('access_token', token);
+  // React Native FormData dosyayı { uri, name, type } nesnesiyle alır.
+  form.append('source', { uri: mediaUri(file), name: mime === 'video/mp4' ? 'video.mp4' : 'gorsel.jpg', type: mime } as unknown as Blob);
+  return request(url, { method: 'POST', body: form }, mime === 'video/mp4' ? 300_000 : 90_000);
+}
+
+/** Uzun süreli kullanıcı anahtarıyla yönetilen Sayfalar (ve bağlı Instagram işletme hesapları). */
+export async function fetchPages(userToken: string): Promise<MetaPage[]> {
+  const token = userToken.trim();
+  if (!token) throw new MetaError('Anahtarı yapıştırın.');
+  const json = await get('me/accounts', { fields: 'id,name,access_token,instagram_business_account{id,username}', limit: '100' }, token);
+  const pages = parseAccounts(json);
+  if (pages.length === 0) throw new MetaError('Bu hesapla yönetilen bir Facebook Sayfası bulunamadı. Anahtarı alırken Sayfanızı seçtiğinizden ve pages_show_list iznini verdiğinizden emin olun.');
+  return pages;
+}
+
+export async function connectPage(db: SQLiteDatabase, page: MetaPage): Promise<MetaConfig> {
+  // Anahtarın Sayfada çalıştığını doğrula.
+  await get(page.id, { fields: 'id,name' }, page.token);
+  await setSecret(TOKEN_KEY, page.token);
+  const prev = await getMetaConfig(db);
+  const cfg: MetaConfig = {
+    pageId: page.id,
+    pageName: page.name,
+    igId: page.ig?.id ?? null,
+    igUsername: page.ig?.username || null,
+    connectedAt: new Date().toISOString(),
+    autoFacebook: prev?.autoFacebook ?? true,
+    autoInstagram: prev?.autoInstagram ?? true,
+    igStory: prev?.igStory ?? false,
+  };
+  await saveMetaConfig(db, cfg);
+  return cfg;
+}
+
+export async function disconnectMeta(db: SQLiteDatabase): Promise<void> {
+  await setSecret(TOKEN_KEY, null).catch(() => {});
+  await setSetting(db, CONFIG_KEY, '');
+}
+
+/** Bağlantı hâlâ çalışıyor mu? (Sayfa adı ve Instagram kullanıcı adı yenilenir.) */
+export async function checkConnection(db: SQLiteDatabase): Promise<{ ok: true; cfg: MetaConfig } | { ok: false; message: string }> {
+  const cfg = await getMetaConfig(db);
+  const token = await pageToken();
+  if (!cfg || !token) return { ok: false, message: 'Bağlı hesap yok.' };
+  try {
+    const json = await get(cfg.pageId, { fields: 'id,name,instagram_business_account{id,username}' }, token);
+    const ig = json.instagram_business_account as { id?: string; username?: string } | undefined;
+    const next: MetaConfig = { ...cfg, pageName: typeof json.name === 'string' ? json.name : cfg.pageName, igId: ig?.id ?? null, igUsername: ig?.username ?? null };
+    await saveMetaConfig(db, next);
+    return { ok: true, cfg: next };
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+}
+
+/** Bildirime dokununca Instagram'da yayınlanacak mı (yalnızca görsel içerikler)? */
+export async function instagramOneTap(db: SQLiteDatabase, p: Pick<Post, 'kind'>): Promise<boolean> {
+  const cfg = await getMetaConfig(db);
+  return !!cfg?.igId && cfg.autoInstagram && p.kind !== 'video';
+}
+
+/* ---------- Ortak ---------- */
+
+const isCarousel = (p: Post) => p.kind !== 'video' && p.slides.length > 1;
+const filesOf = (p: Post) => (isCarousel(p) ? p.slides : [p.fileName]);
+
+function checkedCaption(p: Post): string {
+  const caption = captionOf(p);
+  const banned = findBannedPhrases(caption);
+  if (banned.length > 0) throw new MetaError(`Metinde kullanılmaması gereken ifade var: ${banned.join(', ')}. Metni düzeltin.`);
+  return caption;
+}
+
+/* ---------- Facebook: planlı gönderi ---------- */
+
+const fbInFlight = new Map<number, Promise<void>>();
+
+/**
+ * Facebook Sayfasında gönderiyi planlar ya da günceller. İçerik ve saat değişmediyse bir şey yapmaz
+ * (uygulama her açıldığında güvenle çağrılır). Saat 10 dakikadan yakınsa hemen yayınlar; geçtiyse dokunmaz.
+ */
+export function syncFacebook(db: SQLiteDatabase, postId: number): Promise<void> {
+  const running = fbInFlight.get(postId);
+  const next = (running ?? Promise.resolve()).then(() => doSyncFacebook(db, postId)).catch(() => {});
+  fbInFlight.set(postId, next);
+  return next.finally(() => {
+    if (fbInFlight.get(postId) === next) fbInFlight.delete(postId);
+  });
+}
+
+async function doSyncFacebook(db: SQLiteDatabase, postId: number): Promise<void> {
+  const p = await getPost(db, postId);
+  if (!p || p.status !== 'ready' || p.fbStatus === 'published') return;
+  const cfg = await getMetaConfig(db);
+  const token = await pageToken();
+  if (!cfg?.autoFacebook || !token) return;
+
+  let caption: string;
+  try {
+    caption = checkedCaption(p);
+  } catch (e) {
+    await updatePost(db, p.id, { fbStatus: 'error', fbError: (e as Error).message, fbSig: null });
+    return;
+  }
+  const sig = postSignature({ scheduledAt: p.scheduledAt, caption, files: filesOf(p) });
+  if (p.fbSig === sig && p.fbStatus === 'scheduled') return;
+
+  const at = fromLocalStamp(p.scheduledAt);
+  const w = fbWindow(at);
+  if (w === 'past') return;
+
+  // Eski planlı gönderi kaldırılır (saat ya da metin değişti).
+  if (p.fbPostId && p.fbStatus === 'scheduled') {
+    await del(p.fbPostId, token).catch(() => {});
+    await updatePost(db, p.id, { fbPostId: null, fbStatus: null, fbSig: null });
+  }
+  if (w === 'later') return; // 30 günden uzak: yaklaşınca kurulur.
+
+  const now = w === 'now';
+  const timing: Record<string, string> = now ? { published: 'true' } : { published: 'false', scheduled_publish_time: String(unixSeconds(at)) };
+  try {
+    let id: string;
+    if (p.kind === 'video') {
+      const r = await upload(`${GRAPH_VIDEO_URL}/${cfg.pageId}/videos`, p.fileName, { description: caption, ...timing }, token, 'video/mp4');
+      id = String(r.id);
+    } else if (isCarousel(p)) {
+      const media: string[] = [];
+      for (const s of p.slides) {
+        const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, s, { published: 'false', temporary: now ? undefined : 'true' }, token, 'image/jpeg');
+        media.push(String(r.id));
+      }
+      const params: Record<string, string> = { message: caption, ...timing };
+      media.forEach((m, i) => (params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: m })));
+      const r = await post(`${cfg.pageId}/feed`, params, token);
+      id = String(r.id);
+    } else {
+      const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, p.fileName, { message: caption, ...timing }, token, 'image/jpeg');
+      id = String(r.post_id ?? r.id);
+    }
+    await updatePost(db, p.id, { fbPostId: id, fbStatus: now ? 'published' : 'scheduled', fbError: null, fbSig: sig });
+  } catch (e) {
+    await updatePost(db, p.id, { fbStatus: 'error', fbError: (e as Error).message, fbSig: null });
+  }
+}
+
+/** Planlı Facebook gönderisini kaldırır (içerik silinirken). Yayınlanmış gönderiye dokunmaz. */
+export async function cancelFacebook(p: Pick<Post, 'fbPostId' | 'fbStatus'>): Promise<void> {
+  if (!p.fbPostId || p.fbStatus !== 'scheduled') return;
+  const token = await pageToken();
+  if (token) await del(p.fbPostId, token).catch(() => {});
+}
+
+/* ---------- Instagram: tek dokunuşla yayın ---------- */
+
+export type IgStep = 'upload' | 'container' | 'publish' | 'story';
+
+export const IG_STEP_LABELS: Record<IgStep, string> = {
+  upload: 'Görsel hazırlanıyor',
+  container: "Instagram'a gönderiliyor",
+  publish: 'Yayınlanıyor',
+  story: 'Hikâye paylaşılıyor',
+};
+
+const igInFlight = new Set<number>();
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Görseli Sayfaya yayınlanmamış fotoğraf olarak yükler; Instagram'ın indirebileceği herkese açık adresi döndürür. */
+async function hostImage(cfg: MetaConfig, token: string, file: string): Promise<{ photoId: string; url: string }> {
+  const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, file, { published: 'false' }, token, 'image/jpeg');
+  const photoId = String(r.id);
+  const info = await get(photoId, { fields: 'images' }, token);
+  const url = largestImageUrl(info);
+  if (!url) throw new MetaError('Görsel için geçici adres alınamadı.');
+  return { photoId, url };
+}
+
+async function waitContainer(id: string, token: string): Promise<void> {
+  for (let i = 0; i < 30; i++) {
+    const s = containerState(await get(id, { fields: 'status_code' }, token));
+    if (s === 'ready') return;
+    if (s === 'error') throw new MetaError('Instagram görseli işleyemedi. Görselin JPEG ve 4:5 oranında olduğundan emin olun.');
+    await wait(2000);
+  }
+  throw new MetaError('Instagram görseli zamanında hazırlamadı. Biraz sonra yeniden deneyin.');
+}
+
+export type IgResult = { ok: true; permalink: string | null; storyError?: string } | { ok: false; message: string };
+
+/**
+ * Instagram'da yayınlar (görsel ya da karusel; ayar açıksa hikâye de). Aynı içerik iki kez yayınlanmaz.
+ * Başarılı olursa içerik "Paylaşıldı" olur.
+ */
+export async function publishInstagram(db: SQLiteDatabase, postId: number, onStep?: (s: IgStep) => void): Promise<IgResult> {
+  if (igInFlight.has(postId)) return { ok: false, message: 'Bu içerik şu anda yayınlanıyor.' };
+  igInFlight.add(postId);
+  const photos: string[] = [];
+  let token: string | null = null;
+  try {
+    const p = await getPost(db, postId);
+    if (!p) return { ok: false, message: 'İçerik bulunamadı.' };
+    if (p.igStatus === 'published') return { ok: true, permalink: p.igPermalink };
+    const cfg = await getMetaConfig(db);
+    token = await pageToken();
+    if (!cfg?.igId || !token) return { ok: false, message: 'Instagram işletme hesabı bağlı değil. Ayarlar > Otomatik paylaşım bölümünden bağlayın.' };
+    if (p.kind === 'video') return { ok: false, message: "Videolar şimdilik Instagram'da elle paylaşılır: Paylaş'a basın." };
+
+    const caption = limitCaption(checkedCaption(p));
+    await updatePost(db, p.id, { igStatus: 'publishing', igError: null });
+
+    onStep?.('upload');
+    const files = filesOf(p).slice(0, IG_MAX_CAROUSEL);
+    const urls: string[] = [];
+    for (const f of files) {
+      const h = await hostImage(cfg, token, f);
+      photos.push(h.photoId);
+      urls.push(h.url);
+    }
+
+    onStep?.('container');
+    let creation: string;
+    if (urls.length > 1) {
+      const children: string[] = [];
+      for (const u of urls) children.push(String((await post(`${cfg.igId}/media`, { image_url: u, is_carousel_item: 'true' }, token)).id));
+      for (const c of children) await waitContainer(c, token);
+      creation = String((await post(`${cfg.igId}/media`, { media_type: 'CAROUSEL', children: children.join(','), caption }, token)).id);
+    } else {
+      creation = String((await post(`${cfg.igId}/media`, { image_url: urls[0], caption }, token)).id);
+    }
+    await waitContainer(creation, token);
+
+    onStep?.('publish');
+    const media = String((await post(`${cfg.igId}/media_publish`, { creation_id: creation }, token)).id);
+    let permalink: string | null = null;
+    try {
+      const info = await get(media, { fields: 'permalink' }, token);
+      permalink = typeof info.permalink === 'string' ? info.permalink : null;
+    } catch {
+      // Bağlantı alınamasa da gönderi yayınlandı.
+    }
+    await updatePost(db, p.id, { igMediaId: media, igStatus: 'published', igError: null, igPermalink: permalink, status: 'shared', sharedAt: new Date().toISOString() });
+
+    let storyError: string | undefined;
+    if (cfg.igStory && p.storyFile) {
+      onStep?.('story');
+      try {
+        const h = await hostImage(cfg, token, p.storyFile);
+        photos.push(h.photoId);
+        const sc = String((await post(`${cfg.igId}/media`, { image_url: h.url, media_type: 'STORIES' }, token)).id);
+        await waitContainer(sc, token);
+        await post(`${cfg.igId}/media_publish`, { creation_id: sc }, token);
+      } catch (e) {
+        storyError = (e as Error).message;
+      }
+    }
+    return { ok: true, permalink, storyError };
+  } catch (e) {
+    const message = (e as Error).message || 'Instagram paylaşımı başarısız.';
+    await updatePost(db, postId, { igStatus: 'error', igError: message }).catch(() => {});
+    return { ok: false, message };
+  } finally {
+    igInFlight.delete(postId);
+    // Geçici (yayınlanmamış) Sayfa fotoğrafları silinir; Instagram görseli kendi sunucusuna almıştır.
+    if (token) for (const id of photos) await del(id, token).catch(() => {});
+  }
+}

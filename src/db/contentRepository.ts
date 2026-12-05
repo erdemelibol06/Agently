@@ -100,7 +100,20 @@ export interface Post {
   thumbFile: string | null;
   /** Karusel gönderinin sayfaları (kapak dâhil, sırayla). */
   slides: string[];
+  /** Facebook Sayfası: planlı/yayınlanan gönderi kimliği ve durumu. */
+  fbPostId: string | null;
+  fbStatus: SocialStatus | null;
+  fbError: string | null;
+  /** Planlı Facebook gönderisinin kurulduğu içerik imzası (değişince yeniden kurulur). */
+  fbSig: string | null;
+  /** Instagram: yayınlanan gönderi kimliği, durumu ve bağlantısı. */
+  igMediaId: string | null;
+  igStatus: SocialStatus | null;
+  igError: string | null;
+  igPermalink: string | null;
 }
+
+export type SocialStatus = 'scheduled' | 'published' | 'error' | 'publishing';
 
 interface PostRow {
   id: number;
@@ -120,7 +133,18 @@ interface PostRow {
   kind: string | null;
   thumb_file: string | null;
   slides?: string | null;
+  fb_post_id?: string | null;
+  fb_status?: string | null;
+  fb_error?: string | null;
+  fb_sig?: string | null;
+  ig_media_id?: string | null;
+  ig_status?: string | null;
+  ig_error?: string | null;
+  ig_permalink?: string | null;
 }
+
+const socialStatus = (s: string | null | undefined): SocialStatus | null =>
+  s === 'scheduled' || s === 'published' || s === 'error' || s === 'publishing' ? s : null;
 
 const parseSlides = (s: string | null | undefined): string[] => {
   try {
@@ -149,6 +173,14 @@ const toPost = (r: PostRow): Post => ({
   kind: r.kind === 'video' ? 'video' : 'image',
   thumbFile: r.thumb_file ?? null,
   slides: parseSlides(r.slides),
+  fbPostId: r.fb_post_id ?? null,
+  fbStatus: socialStatus(r.fb_status),
+  fbError: r.fb_error ?? null,
+  fbSig: r.fb_sig ?? null,
+  igMediaId: r.ig_media_id ?? null,
+  igStatus: socialStatus(r.ig_status),
+  igError: r.ig_error ?? null,
+  igPermalink: r.ig_permalink ?? null,
 });
 
 export async function getPosts(db: SQLiteDatabase): Promise<Post[]> {
@@ -162,7 +194,7 @@ export async function getPost(db: SQLiteDatabase, id: number): Promise<Post | nu
 
 export async function addPost(
   db: SQLiteDatabase,
-  p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'kind' | 'thumbFile' | 'slides'> & { kind?: 'image' | 'video'; thumbFile?: string | null; slides?: string[] },
+  p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'kind' | 'thumbFile' | 'slides' | SocialKeys> & { kind?: 'image' | 'video'; thumbFile?: string | null; slides?: string[] },
 ): Promise<number> {
   const r = await db.runAsync(
     'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at, story_file, kind, thumb_file, slides) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -182,7 +214,13 @@ export async function addPost(
   return r.lastInsertRowId;
 }
 
-export async function updatePost(db: SQLiteDatabase, id: number, patch: Partial<Pick<Post, 'body' | 'hashtags' | 'scheduledAt' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'storyFile'>>): Promise<void> {
+type SocialKeys = 'fbPostId' | 'fbStatus' | 'fbError' | 'fbSig' | 'igMediaId' | 'igStatus' | 'igError' | 'igPermalink';
+
+export async function updatePost(
+  db: SQLiteDatabase,
+  id: number,
+  patch: Partial<Pick<Post, 'body' | 'hashtags' | 'scheduledAt' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'storyFile' | SocialKeys>>,
+): Promise<void> {
   const cols: Record<string, string> = {
     body: 'body',
     hashtags: 'hashtags',
@@ -192,6 +230,14 @@ export async function updatePost(db: SQLiteDatabase, id: number, patch: Partial<
     sharedAt: 'shared_at',
     agendaTags: 'agenda_tags',
     storyFile: 'story_file',
+    fbPostId: 'fb_post_id',
+    fbStatus: 'fb_status',
+    fbError: 'fb_error',
+    fbSig: 'fb_sig',
+    igMediaId: 'ig_media_id',
+    igStatus: 'ig_status',
+    igError: 'ig_error',
+    igPermalink: 'ig_permalink',
   };
   const keys = Object.keys(patch) as (keyof typeof patch)[];
   if (keys.length === 0) return;

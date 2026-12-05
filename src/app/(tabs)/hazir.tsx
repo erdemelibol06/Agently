@@ -23,6 +23,14 @@ function dayHeader(stamp: string, today: string): string {
   return rel === 'Bugün' || rel === 'Yarın' ? `${rel} · ${long}` : formatLong(d).replace(/ \d{4} /, ' ');
 }
 
+/** Otomatik paylaşım durumu (Facebook planı) kısa notu. */
+function socialNote(p: Post): string {
+  if (p.fbStatus === 'scheduled') return ' · Facebook planlı';
+  if (p.fbStatus === 'published') return ' · Facebook yayınlandı';
+  if (p.fbStatus === 'error') return ' · Facebook hatası';
+  return '';
+}
+
 export default function ReadyScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
@@ -92,7 +100,7 @@ export default function ReadyScreen() {
           {p.name}
         </AppText>
         <AppText variant="caption" color="textSecondary">
-          {done ? 'Paylaşıldı' : `${dayHeader(p.scheduledAt, today)} · ${timeOf(p.scheduledAt)}`}
+          {done ? (p.igStatus === 'published' ? "Paylaşıldı · Instagram'da yayınlandı" : 'Paylaşıldı') : `${dayHeader(p.scheduledAt, today)} · ${timeOf(p.scheduledAt)}${socialNote(p)}`}
         </AppText>
       </View>
       <Icon name="chevronRight" size={18} color={t.colors.textTertiary} strokeWidth={2} />
@@ -137,7 +145,7 @@ export default function ReadyScreen() {
                       <Icon name="calendar" size={15} color={t.colors.textSecondary} strokeWidth={2} />
                       <AppText variant="caption" color="textSecondary" style={{ flex: 1 }}>
                         Bildirim {timeOf(next.scheduledAt)}
-                        {platforms ? ` · ${platforms}` : ''}
+                        {socialNote(next) || (platforms ? ` · ${platforms}` : '')}
                       </AppText>
                     </View>
                     <AppText variant="caption" numberOfLines={5}>

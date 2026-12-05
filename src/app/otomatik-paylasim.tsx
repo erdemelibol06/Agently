@@ -1,0 +1,258 @@
+import React, { useCallback, useState } from 'react';
+import { Alert, Linking, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { AppText, Badge, Button, Card, ListRow, Screen, SwitchRow, TextField } from '@/components';
+import { resyncReminders } from '@/features/ready/postService';
+import { checkConnection, connectPage, disconnectMeta, fetchPages, getMetaConfig, saveMetaConfig } from '@/features/social/metaService';
+import { META_PERMISSIONS, type MetaConfig, type MetaPage } from '@/lib/social/meta';
+import { useTheme } from '@/theme';
+
+const EXPLORER_URL = 'https://developers.facebook.com/tools/explorer/';
+const DEBUGGER_URL = 'https://developers.facebook.com/tools/debug/accesstoken/';
+const APPS_URL = 'https://developers.facebook.com/apps/';
+
+/** Otomatik paylaşım: Facebook Sayfası (planlı, kendiliğinden) ve Instagram işletme hesabı (bildirimden tek dokunuş). */
+export default function AutoShareScreen() {
+  const db = useSQLiteContext();
+  const t = useTheme();
+  const [cfg, setCfg] = useState<MetaConfig | null | undefined>(undefined);
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pages, setPages] = useState<MetaPage[] | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setCfg(await getMetaConfig(db));
+  }, [db]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const afterChange = async (next: MetaConfig | null) => {
+    setCfg(next);
+    // Bekleyen içeriklerin bildirim metni ve Facebook planı yeni ayara göre kurulur.
+    await resyncReminders(db).catch(() => {});
+  };
+
+  const connect = async (page: MetaPage) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await connectPage(db, page);
+      setPages(null);
+      setToken('');
+      await afterChange(next);
+      Alert.alert(
+        'Bağlandı',
+        next.igId
+          ? `Facebook: ${next.pageName}\nInstagram: @${next.igUsername ?? ''}\n\nOnaylanan içerikler Facebook'ta planlanır; Instagram'da paylaşım saatindeki bildirime dokununca yayınlanır.`
+          : `Facebook: ${next.pageName}\n\nBu Sayfaya bağlı bir Instagram işletme hesabı bulunamadı; Instagram'ı Sayfanıza bağlayıp "Bağlantıyı kontrol et"e basın.`,
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const lookup = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const list = await fetchPages(token);
+      if (list.length === 1) {
+        setBusy(false);
+        await connect(list[0]);
+        return;
+      }
+      setPages(list);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = async (patch: Partial<MetaConfig>) => {
+    if (!cfg) return;
+    const next = { ...cfg, ...patch };
+    await saveMetaConfig(db, next);
+    await afterChange(next);
+  };
+
+  const check = async () => {
+    setBusy(true);
+    setStatus(null);
+    try {
+      const r = await checkConnection(db);
+      if (r.ok) {
+        await afterChange(r.cfg);
+        setStatus(r.cfg.igId ? 'Bağlantı çalışıyor.' : 'Facebook bağlantısı çalışıyor; Sayfaya bağlı Instagram işletme hesabı bulunamadı.');
+      } else setStatus(r.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disconnect = () => {
+    Alert.alert('Bağlantı kaldırılsın mı?', "Anahtar telefondan silinir. Facebook'ta önceden planlanmış gönderiler yerinde kalır; isterseniz Meta Business Suite'ten kaldırabilirsiniz.", [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Kaldır',
+        style: 'destructive',
+        onPress: async () => {
+          await disconnectMeta(db);
+          await afterChange(null);
+        },
+      },
+    ]);
+  };
+
+  if (cfg === undefined) return null;
+
+  const Step = ({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) => (
+    <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
+      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <AppText variant="caption" style={{ color: t.colors.onPrimary, fontFamily: t.fonts.semibold }}>
+          {n}
+        </AppText>
+      </View>
+      <View style={{ flex: 1, gap: t.spacing.xs }}>
+        <AppText variant="callout" style={{ fontFamily: t.fonts.semibold }}>
+          {title}
+        </AppText>
+        {children}
+      </View>
+    </View>
+  );
+
+  return (
+    <Screen title="Otomatik paylaşım" subtitle="Facebook Sayfası ve Instagram işletme hesabı" hasNativeHeader>
+      <View style={{ gap: t.spacing.lg }}>
+        {cfg ? (
+          <>
+            <Card padded={false}>
+              <ListRow icon="share" title={cfg.pageName || 'Facebook Sayfası'} subtitle="Facebook Sayfası" />
+              <ListRow
+                icon="image"
+                title={cfg.igId ? `@${cfg.igUsername ?? ''}` : 'Instagram bağlı değil'}
+                subtitle={cfg.igId ? 'Instagram işletme hesabı' : "Instagram işletme hesabınızı bu Facebook Sayfasına bağlayın, sonra 'Bağlantıyı kontrol et'e basın."}
+                last
+              />
+            </Card>
+
+            <Card padded={false}>
+              <SwitchRow
+                title="Facebook'ta kendiliğinden yayınla"
+                subtitle="Onaylanan içerik Facebook'ta paylaşım saatine planlanır. Telefon kapalı olsa da yayınlanır."
+                value={cfg.autoFacebook}
+                onValueChange={(v) => toggle({ autoFacebook: v })}
+              />
+              <SwitchRow
+                title="Instagram'da tek dokunuşla yayınla"
+                subtitle="Paylaşım saatinde bildirim gelir; dokununca Instagram'da yayınlanır. Videolar elle paylaşılır."
+                value={cfg.autoInstagram && !!cfg.igId}
+                onValueChange={(v) => toggle({ autoInstagram: v })}
+              />
+              <SwitchRow
+                title="Instagram hikâyesinde de paylaş"
+                subtitle="Hikâye (9:16) görseli olan içerikler gönderiyle birlikte hikâyede de yayınlanır."
+                value={cfg.igStory && !!cfg.igId}
+                onValueChange={(v) => toggle({ igStory: v })}
+                last
+              />
+            </Card>
+
+            <View style={{ gap: t.spacing.sm }}>
+              <Button title="Bağlantıyı kontrol et" variant="secondary" icon="refresh" loading={busy} onPress={check} />
+              {status ? (
+                <AppText variant="caption" color="textSecondary" align="center">
+                  {status}
+                </AppText>
+              ) : null}
+              <Button title="Bağlantıyı kaldır" variant="ghost" onPress={disconnect} />
+            </View>
+
+            <AppText variant="caption" color="textSecondary">
+              Uygulama yalnızca hazırladığınız görseli ve metni doğrudan Meta'ya gönderir; arada sunucu yoktur. Anahtar yalnızca bu iPhone'un güvenli deposunda (Keychain) tutulur.
+              Instagram planlı paylaşımı desteklemediği için Instagram'da yayın, bildirime dokunduğunuz an yapılır.
+            </AppText>
+          </>
+        ) : pages ? (
+          <Card style={{ gap: t.spacing.md }}>
+            <AppText variant="label">Hangi Sayfa?</AppText>
+            {pages.map((p) => (
+              <Button key={p.id} title={p.ig ? `${p.name} · @${p.ig.username}` : p.name} variant="secondary" disabled={busy} onPress={() => connect(p)} />
+            ))}
+            <Button title="Vazgeç" variant="ghost" onPress={() => setPages(null)} />
+          </Card>
+        ) : (
+          <>
+            <Card style={{ gap: t.spacing.md }}>
+              <AppText variant="callout">
+                Bir kez bağlarsınız: onayladığınız içerikler Facebook Sayfanızda saatinde kendiliğinden yayınlanır, Instagram'da ise bildirime tek dokunuşla paylaşılır. Ücretsizdir.
+              </AppText>
+              <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
+                <Badge label="Facebook: tam otomatik" tone="success" />
+                <Badge label="Instagram: tek dokunuş" tone="info" />
+              </View>
+            </Card>
+
+            <Card style={{ gap: t.spacing.lg }}>
+              <AppText variant="label" color="textSecondary">
+                Bir kerelik kurulum (bilgisayardan daha kolay)
+              </AppText>
+              <Step n={1} title="Instagram'ı işletme hesabı yapıp Sayfaya bağlayın">
+                <AppText variant="caption" color="textSecondary">
+                  Instagram: Ayarlar {'>'} Hesap türü ve araçlar {'>'} Profesyonel hesaba geç (İşletme). Ardından Facebook Sayfanızın ayarlarından Bağlı hesaplar {'>'} Instagram ile bağlayın.
+                </AppText>
+              </Step>
+              <Step n={2} title="Ücretsiz bir Meta uygulaması oluşturun">
+                <AppText variant="caption" color="textSecondary">
+                  Meta for Developers'ta Facebook hesabınızla giriş yapın, Uygulama oluştur'a basın. Kullanım alanı olarak Sayfa yönetimini ve Instagram içerik yayınlamayı seçin (seçenek yoksa Diğer {'>'} İşletme). Uygulama geliştirme modunda kalabilir; kendi hesaplarınız için onay gerekmez.
+                </AppText>
+                <Button title="Meta for Developers'ı aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(APPS_URL)} style={{ alignSelf: 'flex-start' }} />
+              </Step>
+              <Step n={3} title="Graph API Gezgini'nde anahtar alın">
+                <AppText variant="caption" color="textSecondary">
+                  Sağda uygulamanızı seçin, Kullanıcı Erişim Anahtarı'nı seçin ve şu izinleri ekleyin: {META_PERMISSIONS.join(', ')}. Generate Access Token'a basın; açılan pencerede Sayfanızı ve Instagram hesabınızı seçip onaylayın.
+                </AppText>
+                <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
+                  <Button title="Gezgini aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(EXPLORER_URL)} />
+                  <Button title="İzinleri kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(META_PERMISSIONS.join(','))} />
+                </View>
+              </Step>
+              <Step n={4} title="Anahtarı uzun süreli yapın">
+                <AppText variant="caption" color="textSecondary">
+                  Anahtarı kopyalayıp Erişim Anahtarı Hata Ayıklayıcısı'na yapıştırın, Debug'a basın; en altta Extend Access Token'a basıp yeni anahtarı kopyalayın. Bu anahtardan alınan Sayfa anahtarı süresizdir.
+                </AppText>
+                <Button title="Hata ayıklayıcıyı aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(DEBUGGER_URL)} style={{ alignSelf: 'flex-start' }} />
+              </Step>
+              <Step n={5} title="Anahtarı buraya yapıştırın" />
+              <TextField
+                label="Uzun süreli kullanıcı anahtarı"
+                value={token}
+                onChangeText={(v) => {
+                  setToken(v.trim());
+                  setError(null);
+                }}
+                placeholder="EAA…"
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry
+                error={error}
+              />
+              <Button title="Bağlan" icon="key" loading={busy} disabled={!token} onPress={lookup} />
+            </Card>
+          </>
+        )}
+      </View>
+    </Screen>
+  );
+}
