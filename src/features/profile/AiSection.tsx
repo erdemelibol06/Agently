@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Icon, IconButton } from '@/components';
 import { SETTINGS, setSetting } from '@/db/repositories';
 import { moveProvider } from '@/features/ai/aiService';
+import { visionCheckers } from '@/features/ai/vision';
 import { CATEGORY_NOTE, statusBadge, usageLine, useAiState } from '@/features/ai/status';
 import type { ModelKind } from '@/lib/ai/types';
 import { useTheme } from '@/theme';
@@ -16,6 +17,13 @@ export function AiSection({ chrome }: SectionProps) {
   const router = useRouter();
   const { state, reload } = useAiState();
   const [editing, setEditing] = useState(false);
+  const [checker, setChecker] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    visionCheckers(db)
+      .then((l) => setChecker(l[0]?.providerName ?? null))
+      .catch(() => setChecker(null));
+  }, [db, state]);
 
   if (!state) return null;
 
@@ -127,6 +135,20 @@ export function AiSection({ chrome }: SectionProps) {
           </AppText>
         </View>
       </Card>
+
+      {checker !== undefined ? (
+        <Card style={{ flexDirection: 'row', gap: t.spacing.md, backgroundColor: checker ? t.colors.successSoft : t.colors.warningSoft }}>
+          <Icon name={checker ? 'check' : 'info'} size={20} color={checker ? t.colors.success : t.colors.warning} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="bodyStrong">Görsel denetimi</AppText>
+            <AppText variant="caption" color="text">
+              {checker
+                ? `Her görsel Havuz'a girmeden önce ${checker} ile konuya uygunluğu denetlenir; ilgisiz, yazılı ya da bozuk görseller elenir. Uygun görsel bulunamazsa o gün görselsiz bırakılır.`
+                : 'Görseller konuyla uyumu denetlenmeden Havuz\'a alınmaz. Denetim için Google Gemini anahtarı girin (ücretsiz). Anahtar girilene kadar görsel üretilmez.'}
+            </AppText>
+          </View>
+        </Card>
+      ) : null}
 
       {renderList(
         'image',

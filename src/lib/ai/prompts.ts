@@ -92,6 +92,8 @@ export function cleanPostText(text: string): string {
 export interface ImageBrief {
   imagePrompt: string;
   stockQuery: string;
+  /** Stil eklenmemiş sahne tarifi (görsel denetiminde "hedeflenen sahne" olarak kullanılır). */
+  scene?: string;
 }
 
 /** Aynı sahne için farklı görünümler (3 alternatif ve "Yenile" için). */
@@ -181,11 +183,13 @@ export function briefFromVisual(day: DayContext, variant = 0): ImageBrief | null
   if (scenes.length > 0) {
     const all = [{ scene: day.visual.scene, stock: day.visual.stock }, ...scenes];
     const s = pick(all, variant + (seedOf(day) % all.length));
-    return { imagePrompt: compose(tidy(s.scene, keep), day, variant), stockQuery: tidy(s.stock, keep) };
+    const scene = tidy(s.scene, keep);
+    return { imagePrompt: compose(scene, day, variant), stockQuery: tidy(s.stock, keep), scene };
   }
   // Gerçek fotoğraf günlerinde her alternatif farklı bir stok aramasıyla gelir.
   const stock = photos.length > 0 ? pick(photos, variant) : day.visual.stock;
-  return { imagePrompt: compose(tidy(day.visual.scene, keep), day, variant), stockQuery: tidy(stock, keep) };
+  const scene = tidy(day.visual.scene, keep);
+  return { imagePrompt: compose(scene, day, variant), stockQuery: tidy(stock, keep), scene };
 }
 
 /** Gerçek fotoğraf öncelikli gün mü? (Atatürk, milli günler, şehir günleri) */
@@ -231,7 +235,7 @@ export function parseImageBrief(text: string, day?: DayContext, variant = 0): Im
     const stockQuery = typeof j.stockQuery === 'string' ? tidy(j.stockQuery).slice(0, 80) : '';
     if (!scene || !stockQuery) return null;
     const ctx = day ?? { name: '', dateText: '' };
-    const brief = { imagePrompt: compose(scene, ctx, variant), stockQuery };
+    const brief = { imagePrompt: compose(scene, ctx, variant), stockQuery, scene };
     return briefViolations(brief, ctx).length > 0 ? null : brief;
   } catch {
     return null;

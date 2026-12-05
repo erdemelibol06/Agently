@@ -253,6 +253,11 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE pool_days ADD COLUMN share_time TEXT;
   `,
+  // v17: görsel denetimi sonucu (uygun görsel bulunamadıysa "no-match:<elenen sayısı>" gibi bir not).
+  `
+  ALTER TABLE pool_days ADD COLUMN image_note TEXT;
+  ALTER TABLE pool_items ADD COLUMN checked INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

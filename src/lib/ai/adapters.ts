@@ -138,6 +138,64 @@ export async function generateText(providerId: string, modelId: string, keys: Ke
   }
 }
 
+/* ---------- Görsel denetimi (görüntüyü okuyabilen modeller) ---------- */
+
+export interface VisionInput {
+  system: string;
+  user: string;
+  /** Küçültülmüş JPEG, base64. */
+  imageBase64: string;
+  mimeType: string;
+}
+
+/** Görseli modele gösterip JSON yanıtını döndürür. */
+export async function analyzeImage(providerId: string, modelId: string, keys: Keys, req: VisionInput): Promise<string> {
+  const dataUrl = `data:${req.mimeType};base64,${req.imageBase64}`;
+  switch (providerId) {
+    case 'gemini': {
+      const data = await requestJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`, {
+        headers: { 'x-goog-api-key': keys.apiKey },
+        body: {
+          systemInstruction: { parts: [{ text: req.system }] },
+          contents: [{ role: 'user', parts: [{ inlineData: { mimeType: req.mimeType, data: req.imageBase64 } }, { text: req.user }] }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 400, responseMimeType: 'application/json' },
+        },
+        timeoutMs: 60_000,
+      });
+      const parts: any[] = data?.candidates?.[0]?.content?.parts ?? [];
+      const text = parts.map((p) => p?.text ?? '').join('').trim();
+      if (!text) throw new AiError('empty', 'Model boş yanıt verdi');
+      return text;
+    }
+    case 'groq':
+    case 'openrouter':
+    case 'mistral': {
+      const base = { groq: 'https://api.groq.com/openai/v1', openrouter: 'https://openrouter.ai/api/v1', mistral: 'https://api.mistral.ai/v1' }[providerId];
+      const image = providerId === 'mistral' ? { type: 'image_url', image_url: dataUrl } : { type: 'image_url', image_url: { url: dataUrl } };
+      const data = await requestJson(`${base}/chat/completions`, {
+        headers: { Authorization: `Bearer ${keys.apiKey}`, ...(providerId === 'openrouter' ? { 'X-Title': 'Agently' } : {}) },
+        body: {
+          model: modelId,
+          messages: [
+            { role: 'system', content: req.system },
+            { role: 'user', content: [{ type: 'text', text: req.user }, image] },
+          ],
+          temperature: 0.1,
+          max_tokens: 400,
+          // Bazı ücretsiz modeller JSON kipini desteklemiyor; yanıttaki JSON ayrıca ayıklanır.
+          ...(providerId === 'mistral' ? { response_format: { type: 'json_object' } } : {}),
+        },
+        timeoutMs: 60_000,
+      });
+      const text = data?.choices?.[0]?.message?.content;
+      if (typeof text !== 'string' || !text.trim()) throw new AiError('empty', 'Model boş yanıt verdi');
+      return text.trim();
+    }
+    default:
+      throw new AiError('bad-request', `Görsel denetimi desteklenmiyor: ${providerId}`);
+  }
+}
+
 /* ---------- Görsel ---------- */
 
 const NO_TEXT_SUFFIX =

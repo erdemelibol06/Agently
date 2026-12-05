@@ -5,7 +5,8 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, EmptyState, IconButton, Screen } from '@/components';
-import { removePoolItem, setItemTemplate, setPoolDayStatus, setShareTime } from '@/db/poolRepository';
+import { getUncheckedItems, removePoolItem, setItemTemplate, setPoolDayStatus, setShareTime } from '@/db/poolRepository';
+import { auditExistingImages } from '@/features/pool/audit';
 import { approve, ensureCardExtras, headlineOf, regenerateText } from '@/features/content/contentService';
 import { useExporter } from '@/features/templates/ExportProvider';
 import { findBannedPhrases } from '@/lib/ai/prompts';
@@ -28,6 +29,16 @@ import { DEFAULT_POST_HOUR, formatTime, fromLocalStamp, parseTime, scheduleWithT
 import { checkProductText, issueLabel } from '@/lib/products';
 import { useTheme } from '@/theme';
 
+/** Görsel bulunamama sebebinin kullanıcıya açıklaması. */
+function noImageText(note: string | null): string {
+  if (note?.startsWith('no-match')) {
+    const n = Number(note.split(':')[1] ?? 0);
+    return `${n > 0 ? `${n} görsel denendi, hiçbiri konuyla yeterince ilgili bulunmadığı için elendi. ` : ''}Alakasız görsel yerine görselsiz bırakıldı. Yeniden deneyebilir ya da kendi görselinizi ekleyebilirsiniz.`;
+  }
+  if (note === 'no-brief') return 'Bu konu için görsel tarifi yazılamadı (metin hizmetine ulaşılamadı). Biraz sonra yeniden deneyin ya da kendi görselinizi ekleyin.';
+  return 'Görsel hizmetlerinden yanıt alınamadı. Biraz sonra yeniden deneyin ya da kendi görselinizi ekleyin.';
+}
+
 export default function PoolScreen() {
   const t = useTheme();
   const db = useSQLiteContext();
@@ -44,13 +55,42 @@ export default function PoolScreen() {
 
   // Havuzda gösterilecek günler: görseli olanlar ve şu an üretilen.
   const visible = useMemo(
-    () => (entries ?? []).filter((e) => !e.post && (e.items.length > 0 || e.key === es.currentKey)),
+    () => (entries ?? []).filter((e) => !e.post && (e.items.length > 0 || e.key === es.currentKey || (e.done && !!e.imageNote))),
     [entries, es.currentKey],
   );
   const waiting = visible.filter((e) => e.items.length > 0).length;
+  const noImage = (e: PoolEntry) => e.items.length === 0 && e.done && !!e.imageNote && e.key !== es.currentKey;
   const exporter = useExporter();
   const [textBusy, setTextBusy] = useState(false);
   const [approving, setApproving] = useState(false);
+  const [unchecked, setUnchecked] = useState(0);
+  const [audit, setAudit] = useState<string | null>(null);
+
+  useEffect(() => {
+    getUncheckedItems(db).then((l) => setUnchecked(l.length)).catch(() => setUnchecked(0));
+  }, [db, entries]);
+
+  /** Önceki sürümden kalan görselleri denetler; ilgisiz olanlar silinip yeniden üretilir. */
+  const runAudit = async () => {
+    setAudit('Denetleniyor…');
+    try {
+      const r = await auditExistingImages(db, (done, total) => setAudit(`Denetleniyor… ${done}/${total}`));
+      engine.touch();
+      setUnchecked((await getUncheckedItems(db)).length);
+      if (r.stopped) Alert.alert('Denetim tamamlanamadı', r.stopped);
+      else {
+        Alert.alert(
+          'Denetim tamamlandı',
+          r.removed > 0
+            ? `${r.checked} görsel denetlendi, konuyla ilgisiz bulunan ${r.removed} görsel silindi. Yerlerine denetlenmiş yeni görseller üretilecek.`
+            : `${r.checked} görsel denetlendi; hepsi konuyla uyumlu.`,
+        );
+        if (r.removed > 0) engine.start();
+      }
+    } finally {
+      setAudit(null);
+    }
+  };
 
   useEffect(() => {
     if (params.key) setActiveKey(params.key);
@@ -233,6 +273,15 @@ export default function PoolScreen() {
 
   const generatingHere = active && es.currentKey === active.key;
 
+  /** Uygun görsel bulunamayan günde üretimi baştan dener (farklı sahne ve modellerle). */
+  const retryImages = async () => {
+    if (!active) return;
+    const o = active.occurrence;
+    await setPoolDayStatus(db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'pending' });
+    engine.touch();
+    engine.start(active.key);
+  };
+
   // Paylaşım zamanı: ürün içeriklerinde tarih de değişir (içerik takvimde yeni güne taşınır), diğer günlerde yalnızca saat.
   const shareAt = (() => {
     if (!active) return new Date();
@@ -270,7 +319,7 @@ export default function PoolScreen() {
   return (
     <Screen
       title="İçerik Havuzu"
-      subtitle={entries === null ? 'Yükleniyor…' : waiting > 0 ? `${waiting} gün seçim bekliyor` : 'Her özel gün için 3 alternatif'}
+      subtitle={entries === null ? 'Yükleniyor…' : waiting > 0 ? `${waiting} gün seçim bekliyor` : 'Konuyla uyumu denetlenmiş görseller'}
       hasTabBar
       headerRight={active && active.items.length > 0 ? <IconButton icon="refresh" label="Görselleri yenile" onPress={regenerate} /> : undefined}
     >
@@ -280,11 +329,20 @@ export default function PoolScreen() {
         <EmptyState
           icon="grid"
           title="Havuz şimdilik boş"
-          message="Takvim'deki “Görselleri hazırla” düğmesiyle önümüzdeki 30 günün özel günleri için 3'er alternatif görsel üretilir."
+          message="Takvim'deki “Görselleri hazırla” düğmesiyle önümüzdeki 30 günün özel günleri için görseller üretilir. Her görsel konuyla uyumu denetlenerek eklenir."
           action={<Button title="Takvim'e git" variant="secondary" onPress={() => router.navigate('/')} />}
         />
       ) : (
         <View style={{ gap: t.spacing.lg }}>
+          {unchecked > 0 ? (
+            <Card style={{ gap: t.spacing.sm, backgroundColor: t.colors.warningSoft }}>
+              <AppText variant="label">Denetlenmemiş görseller</AppText>
+              <AppText variant="caption" color="text">
+                Havuzda önceki sürümden kalan {unchecked} görsel konuyla uyumu açısından denetlenmedi. Denetleyince ilgisiz olanlar silinir ve yerlerine denetlenmiş yenileri üretilir.
+              </AppText>
+              <Button title={audit ?? 'Şimdi denetle'} size="small" loading={!!audit} onPress={runAudit} />
+            </Card>
+          ) : null}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -368,7 +426,20 @@ export default function PoolScreen() {
             </AppText>
           </Card>
 
-          {active.items.length === 0 ? (
+          {noImage(active) ? (
+            <Card style={{ gap: t.spacing.md, alignItems: 'center', paddingVertical: t.spacing.xl }}>
+              <AppText variant="heading" align="center">
+                Konuya uygun görsel bulunamadı
+              </AppText>
+              <AppText variant="callout" color="textSecondary" align="center">
+                {noImageText(active.imageNote)}
+              </AppText>
+              <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap', justifyContent: 'center' }}>
+                <Button title="Yeniden dene" icon="refresh" size="small" onPress={retryImages} />
+                <Button title="Kendi görselimi ekle" icon="image" variant="secondary" size="small" onPress={addExternal} />
+              </View>
+            </Card>
+          ) : active.items.length === 0 ? (
             <View
               style={{
                 alignSelf: 'center',

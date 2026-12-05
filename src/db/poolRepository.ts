@@ -40,6 +40,8 @@ export interface PoolDay {
   avoidProvider?: string | null;
   /** Havuz'da seçilen paylaşım saati ("HH:MM"). */
   shareTime?: string | null;
+  /** Görsel üretilemediyse sebebi: "no-match:N" (N görsel denetimde elendi), "no-brief", "failed". */
+  imageNote?: string | null;
 }
 
 interface ItemRow {
@@ -140,16 +142,46 @@ export async function setItemTemplate(db: SQLiteDatabase, id: number, template: 
   await db.runAsync('UPDATE pool_items SET template = ? WHERE id = ?', template, id);
 }
 
+/** Görsel denetiminden geçti olarak işaretler. */
+export async function markChecked(db: SQLiteDatabase, id: number): Promise<void> {
+  await db.runAsync('UPDATE pool_items SET checked = 1 WHERE id = ?', id);
+}
+
+/** Önceki sürümden kalan, denetlenmemiş yapay zekâ ve stok görselleri (seçilmemiş olanlar). */
+export async function getUncheckedItems(db: SQLiteDatabase): Promise<PoolItem[]> {
+  const rows = await db.getAllAsync<ItemRow>("SELECT * FROM pool_items WHERE checked = 0 AND selected = 0 AND source IN ('ai', 'stock') AND kind = 'image' ORDER BY id");
+  return rows.map(toItem);
+}
+
+/** Denetimde elenen stok fotoğraf bir daha önerilmesin. */
+export async function rejectUrl(db: SQLiteDatabase, url: string): Promise<void> {
+  await db.runAsync('INSERT OR IGNORE INTO pool_rejected (source_url) VALUES (?)', url);
+}
+
 export async function getRejectedUrls(db: SQLiteDatabase): Promise<string[]> {
   const rows = await db.getAllAsync<{ source_url: string }>('SELECT source_url FROM pool_rejected');
   return rows.map((r) => r.source_url);
 }
 
 export async function getPoolDays(db: SQLiteDatabase): Promise<PoolDay[]> {
-  const rows = await db.getAllAsync<{ day_id: string; occ_start: string; occ_end: string; status: PoolDayStatus; avoid_provider: string | null; share_time: string | null }>(
-    'SELECT * FROM pool_days',
-  );
-  return rows.map((r) => ({ dayId: r.day_id, occStart: r.occ_start, occEnd: r.occ_end, status: r.status, avoidProvider: r.avoid_provider, shareTime: r.share_time }));
+  const rows = await db.getAllAsync<{
+    day_id: string;
+    occ_start: string;
+    occ_end: string;
+    status: PoolDayStatus;
+    avoid_provider: string | null;
+    share_time: string | null;
+    image_note: string | null;
+  }>('SELECT * FROM pool_days');
+  return rows.map((r) => ({
+    dayId: r.day_id,
+    occStart: r.occ_start,
+    occEnd: r.occ_end,
+    status: r.status,
+    avoidProvider: r.avoid_provider,
+    shareTime: r.share_time,
+    imageNote: r.image_note,
+  }));
 }
 
 export async function getShareTime(db: SQLiteDatabase, dayId: string, occStart: string): Promise<string | null> {
@@ -171,13 +203,15 @@ export async function setShareTime(db: SQLiteDatabase, dayId: string, occStart: 
 
 export async function setPoolDayStatus(db: SQLiteDatabase, day: PoolDay): Promise<void> {
   await db.runAsync(
-    `INSERT INTO pool_days (day_id, occ_start, occ_end, status, avoid_provider, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'))
-     ON CONFLICT(day_id, occ_start) DO UPDATE SET status = excluded.status, occ_end = excluded.occ_end, avoid_provider = excluded.avoid_provider, updated_at = excluded.updated_at`,
+    `INSERT INTO pool_days (day_id, occ_start, occ_end, status, avoid_provider, image_note, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(day_id, occ_start) DO UPDATE SET status = excluded.status, occ_end = excluded.occ_end, avoid_provider = excluded.avoid_provider,
+       image_note = excluded.image_note, updated_at = excluded.updated_at`,
     day.dayId,
     day.occStart,
     day.occEnd,
     day.status,
     day.avoidProvider ?? null,
+    day.imageNote ?? null,
   );
 }
 

@@ -69,3 +69,26 @@ describe('ücretli görsel sağlayıcıları', () => {
     assert.deepEqual(b.image, { type: 'url', url: 'https://fal/x.jpg' });
   });
 });
+
+import { analyzeImage } from '../src/lib/ai/adapters';
+
+describe('görsel denetimi istekleri', () => {
+  const v = { system: 's', user: 'u', imageBase64: 'QUJD', mimeType: 'image/jpeg' };
+  it('Gemini: görsel satır içi gönderilir, JSON istenir', async () => {
+    mockFetch([{ candidates: [{ content: { parts: [{ text: '{"score":8,"fits":true}' }] } }] }]);
+    const text = await analyzeImage('gemini', 'gemini-flash-lite-latest', { apiKey: 'k' }, v);
+    assert.match(calls[0].url, /gemini-flash-lite-latest:generateContent$/);
+    const body = JSON.parse(calls[0].init.body);
+    assert.equal(body.contents[0].parts[0].inlineData.data, 'QUJD');
+    assert.equal(body.generationConfig.responseMimeType, 'application/json');
+    assert.match(text, /fits/);
+  });
+  it('OpenRouter: OpenAI biçimi, görsel data adresi olarak', async () => {
+    mockFetch([{ choices: [{ message: { content: '{"score":3,"fits":false}' } }] }]);
+    await analyzeImage('openrouter', 'google/gemma-3-27b-it:free', { apiKey: 'k' }, v);
+    const body = JSON.parse(calls[0].init.body);
+    assert.equal(calls[0].url, 'https://openrouter.ai/api/v1/chat/completions');
+    assert.equal(body.messages[1].content[1].image_url.url, 'data:image/jpeg;base64,QUJD');
+    assert.equal(body.response_format, undefined);
+  });
+});

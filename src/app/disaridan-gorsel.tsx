@@ -8,6 +8,7 @@ import { AppText, Button, Card, Screen } from '@/components';
 import { addPoolItem, ensurePoolDay } from '@/db/poolRepository';
 import { getAlbumPhotos, getAlbums, getProfile, type AlbumPhoto } from '@/db/repositories';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
+import { fallbackBrief } from '@/lib/ai/prompts';
 import { findOccurrence } from '@/features/calendar/occurrences';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatRange, type Occurrence } from '@/lib/calendar/engine';
@@ -47,7 +48,8 @@ export default function ExternalImageScreen() {
       setOcc(o);
       if (!o) return;
       const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
-      const brief = await prepareImageBrief(db, dayContextOf(o, agencyName), 0);
+      const ctx = dayContextOf(o, agencyName);
+      const brief = (await prepareImageBrief(db, ctx, 0)) ?? fallbackBrief(ctx, 0);
       setPrompt(
         `Create a vertical 4:5 (1080x1350 px) image for an Instagram post. ${brief.imagePrompt} ` +
           'Absolutely no text, letters, numbers, logos or watermarks. Keep calm, uncluttered areas near the top and bottom edges for headline overlays. No recognizable real people.',

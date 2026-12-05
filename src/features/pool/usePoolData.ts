@@ -21,6 +21,8 @@ export interface PoolEntry {
   post: Post | null;
   /** Havuz'da seçilen paylaşım saati ("HH:MM"); boşsa 10.00. */
   shareTime: string | null;
+  /** Görsel üretilemediyse sebebi ("no-match:N", "no-brief", "failed"). */
+  imageNote: string | null;
 }
 
 /** Önümüzdeki 30 günün özel günleri ve havuzdaki görselleri. Üretim ilerledikçe kendiliğinden yenilenir. */
@@ -37,6 +39,7 @@ export function usePoolData(): { entries: PoolEntry[] | null; reload: () => Prom
       getAllPoolTexts(db),
       getPosts(db),
     ]);
+    const notes = new Map(days.map((d) => [keyOf(d.dayId, d.occStart), d.imageNote ?? null] as const));
     const times = new Map(days.map((d) => [keyOf(d.dayId, d.occStart), d.shareTime ?? null] as const));
     const done = new Set(days.filter((d) => d.status === 'done').map((d) => keyOf(d.dayId, d.occStart)));
     setEntries(
@@ -52,6 +55,7 @@ export function usePoolData(): { entries: PoolEntry[] | null; reload: () => Prom
           text: texts.find((x) => x.dayId === o.dayId && x.occStart === o.start) ?? null,
           post: posts.find((x) => x.dayId === o.dayId && x.occStart === o.start) ?? null,
           shareTime: times.get(key) ?? null,
+          imageNote: notes.get(key) ?? null,
         };
       }),
     );

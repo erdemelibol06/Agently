@@ -5,6 +5,8 @@ import {
   getPoolDays,
   getRejectedUrls,
   purgePast,
+  markChecked,
+  rejectUrl,
   setPoolDayStatus,
 } from '@/db/poolRepository';
 import { getProfile, getSetting, setSetting } from '@/db/repositories';
@@ -12,6 +14,7 @@ import { getAllPoolTexts } from '@/db/contentRepository';
 import { generateImage, loadAiState } from '@/features/ai/aiService';
 import { ensureText } from '@/features/content/contentService';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
+import { checkRelevance, visionCheckers } from '@/features/ai/vision';
 import { loadOccurrences } from '@/features/calendar/occurrences';
 import { prefersRealPhoto, stockAvoidTerms } from '@/lib/ai/prompts';
 import { getAlbumPhotos, getAlbums } from '@/db/repositories';
@@ -21,7 +24,14 @@ const STOCK_PROVIDERS = ['pexels', 'pixabay'];
 const foldName = (s: string) =>
   s.replace(/İ/g, 'i').toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c] ?? c);
 import { todayIso, type Occurrence } from '@/lib/calendar/engine';
-import { keyOf, planJobs, PRODUCTION_DAYS } from '@/lib/pool/plan';
+import { ALTERNATIVES, keyOf, planJobs, PRODUCTION_DAYS } from '@/lib/pool/plan';
+
+/** Bir alternatif için en fazla kaç görsel denenir (denetimden geçemeyenler elenir). */
+const TRIES_PER_ALTERNATIVE = 3;
+/** Bir gün için en fazla kaç görsel denetlenir; hepsi elenirse o gün görselsiz kalır. */
+const MAX_CHECKS_PER_DAY = 7;
+/** Denetleyiciye ulaşılamazsa bekleme süresi. */
+const CHECK_RETRY_MS = 20 * 60_000;
 
 /**
  * Görsel üretim kuyruğu. Uygulama açıkken önümüzdeki 30 günün özel günleri için sırayla
@@ -163,6 +173,18 @@ export class PoolEngine {
         this.set({ currentKey: key });
         const ctx = dayContextOf(o, agencyName);
         let skipped = false;
+        let noBrief = false;
+        let rejectedCount = 0;
+        let checks = 0;
+        let lastRejectedProvider: string | null = null;
+        const topic = { name: o.name, description: ctx.description, category: ctx.category, solemn: ctx.solemn };
+
+        // Görsel denetimi yapılamıyorsa hiç görsel üretilmez: denetlenmemiş (olası alakasız) görsel Havuz'a girmez.
+        const checkers = await visionCheckers(this.db);
+        if (checkers.length === 0) {
+          this.set({ phase: 'no-keys', currentKey: null, message: 'Görseller konuyla uyumu denetlenerek ekleniyor. Bunun için Ayarlar > Yapay zekâ modelleri bölümünde Google Gemini anahtarı girin.' });
+          return;
+        }
 
         for (const style of job.styles) {
           if (!this.state.auto) break;
@@ -173,45 +195,79 @@ export class PoolEngine {
             this.set({ version: this.state.version + 1 });
             continue;
           }
-          const brief = await prepareImageBrief(this.db, ctx, style);
-          const r = await generateImage(this.db, {
-            prompt: brief.imagePrompt,
-            stockQuery: brief.stockQuery,
-            avoid: stockAvoidTerms(ctx),
-            excludeUrls: [...used, ...rejected],
-          }, { demote: job.avoidProvider, prefer: prefersRealPhoto(ctx) ? STOCK_PROVIDERS : undefined });
-          if (!r.ok) {
-            // Aynı gün iki kez hiçbir hizmetten görsel alamazsa (ör. içerik filtresi) atlanır; kuyruk takılmaz.
-            const n = (this.failures.get(key) ?? 0) + 1;
-            this.failures.set(key, n);
-            if (r.reason === 'all-failed' && n >= 2) {
-              skipped = true;
+
+          // Her alternatif için en fazla TRIES_PER_ALTERNATIVE deneme; her denemede farklı sahne ve elenen sağlayıcı sona.
+          for (let attempt = 0; attempt < TRIES_PER_ALTERNATIVE && checks < MAX_CHECKS_PER_DAY; attempt++) {
+            if (!this.state.auto) break;
+            const variant = style + attempt * ALTERNATIVES;
+            const brief = await prepareImageBrief(this.db, ctx, variant, true);
+            if (!brief) {
+              noBrief = true;
               break;
             }
-            await this.stopFor(r.reason);
-            return;
+            const excluded = [...used, ...(await getRejectedUrls(this.db))];
+            const r = await generateImage(this.db, {
+              prompt: brief.imagePrompt,
+              stockQuery: brief.stockQuery,
+              avoid: stockAvoidTerms(ctx),
+              excludeUrls: excluded,
+            }, { demote: lastRejectedProvider ?? job.avoidProvider, prefer: prefersRealPhoto(ctx) ? STOCK_PROVIDERS : undefined });
+            if (!r.ok) {
+              // Aynı gün iki kez hiçbir hizmetten görsel alamazsa (ör. içerik filtresi) atlanır; kuyruk takılmaz.
+              const n = (this.failures.get(key) ?? 0) + 1;
+              this.failures.set(key, n);
+              if (r.reason === 'all-failed' && n >= 2) {
+                skipped = true;
+                break;
+              }
+              await this.stopFor(r.reason);
+              return;
+            }
+            this.failures.delete(key);
+            const provider = r.used;
+            const isStock = STOCK_PROVIDERS.includes(provider.providerId);
+            const sourceUrl = r.value.attribution?.sourceUrl ?? null;
+
+            checks++;
+            const verdict = await checkRelevance(this.db, r.value.fileName, { ...topic, scene: brief.scene }, checkers);
+            if (verdict.status === 'unavailable') {
+              deleteMedia(r.value.fileName);
+              const at = new Date(Date.now() + CHECK_RETRY_MS);
+              this.set({ phase: 'error', currentKey: null, resumeAt: at.toISOString(), message: `${verdict.message} Bir süre sonra yeniden denenecek.` });
+              this.schedule(at);
+              return;
+            }
+            if (verdict.status === 'rejected') {
+              deleteMedia(r.value.fileName);
+              if (sourceUrl) await rejectUrl(this.db, sourceUrl);
+              lastRejectedProvider = provider.providerId;
+              rejectedCount++;
+              continue;
+            }
+            const newId = await addPoolItem(this.db, {
+              dayId: o.dayId,
+              occStart: o.start,
+              fileName: r.value.fileName,
+              source: isStock ? 'stock' : 'ai',
+              providerId: provider.providerId,
+              providerName: provider.providerName,
+              style: isStock ? null : style,
+              author: r.value.attribution?.author ?? null,
+              sourceUrl,
+            });
+            await markChecked(this.db, newId);
+            this.set({ version: this.state.version + 1 });
+            break;
           }
-          this.failures.delete(key);
-          const provider = r.used;
-          const isStock = STOCK_PROVIDERS.includes(provider.providerId);
-          await addPoolItem(this.db, {
-            dayId: o.dayId,
-            occStart: o.start,
-            fileName: r.value.fileName,
-            source: isStock ? 'stock' : 'ai',
-            providerId: provider.providerId,
-            providerName: provider.providerName,
-            style: isStock ? null : style,
-            author: r.value.attribution?.author ?? null,
-            sourceUrl: r.value.attribution?.sourceUrl ?? null,
-          });
-          this.set({ version: this.state.version + 1 });
+          if (skipped || noBrief || checks >= MAX_CHECKS_PER_DAY) break;
         }
         if (!this.state.auto) break;
         if (skipped) this.failures.delete(key);
         await this.safeText(o);
 
-        await setPoolDayStatus(this.db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'done' });
+        const hasImage = (await getAllPoolItems(this.db)).some((i) => i.dayId === o.dayId && i.occStart === o.start);
+        const imageNote = hasImage ? null : noBrief ? 'no-brief' : skipped ? 'failed' : `no-match:${rejectedCount}`;
+        await setPoolDayStatus(this.db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'done', imageNote });
         if (this.priority === key) this.priority = null;
         jobs = await this.jobs();
         this.set({ done: this.state.done + 1, remaining: jobs.length, total: Math.max(this.state.total, this.state.done + 1 + jobs.length), version: this.state.version + 1 });

@@ -211,3 +211,18 @@ Kontroller: `npm run typecheck`, `npm test`
 
 - Sistem açılış ekranında (app.json, `splash-icon.png`) Agently simgesi var. Hemen ardından `LaunchOverlay` (`src/features/launch/`) geliyor: ortada acente logosu (oranı korunur) ve altında acente adı, altta küçük Agently simgesi ve yazısı. Yaklaşık 1,9 saniye sonra solarak kayboluyor.
 - Logo yoksa acente adı, ad da yoksa (kurulum öncesi) büyük Agently simgesi gösteriliyor. Sistem açılış ekranı, bu ekran çizilmeye hazır olunca kapanıyor (`_layout.tsx`).
+
+## Görsel denetimi (v17): alakasız görsel yerine görselsiz
+
+Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
+
+- Üretilen ya da stoktan bulunan **her görsel**, Havuz'a girmeden önce görüntü okuyabilen ücretsiz bir modele gösterilir (`src/features/ai/vision.ts`, kurallar `src/lib/ai/relevance.ts`).
+  - Model 0-10 arası puan, "uygun mu" kararı ve sorun listesi verir. Kabul şartı: uygun, puan en az 7, engelleyici sorun yok (yazı/logo, bozuk insan, alakasız, bayrak, dini yapı, anma gününde kutlama).
+  - Denetleyiciler: Gemini (`gemini-flash-lite-latest` → `gemini-2.5-flash-lite` → `gemini-flash-latest`; Flash'ın ücretsiz günlük payı 20'ye düştü), OpenRouter'ın o an ücretsiz ve görüntü okuyan modelleri (`/models` listesinden), Mistral, Groq (Groq'un Llama 4 Scout'u Temmuz 2026'da kapandı; Qwen adları deneniyor). Çalışmayan model adı oturum boyunca atlanır.
+- Elenen görsel silinir; stoksa adresi `pool_rejected`'e yazılır. Sonraki denemede başka sahne ve elenen sağlayıcı sona alınır. Bir alternatif için en fazla 3, bir gün için en fazla 7 denetim yapılır.
+- Hiçbiri geçemezse gün görselsiz kalır (`pool_days.image_note = "no-match:N"`). Havuz'da "Konuya uygun görsel bulunamadı" kartı çıkar; "Yeniden dene" ve "Kendi görselimi ekle" seçenekleri var.
+- Denetleyici yoksa hiç görsel üretilmez (üretim kartı "Görsel denetimi ayarlanmamış" der). Denetleyiciye ulaşılamazsa görsel alınmaz, 20 dakika sonra tekrar denenir.
+- Elle sahnesi olmayan günde sahne tarifi yazılamazsa genel "aile ve ev" sahnesine düşülmez, gün görselsiz kalır (`no-brief`).
+- Önceki sürümden kalan denetlenmemiş görseller (`pool_items.checked = 0`, yapay zekâ ve stok) için Havuz'da "Şimdi denetle" kartı var (`features/pool/audit.ts`). İlgisiz olanlar silinir, gün yeniden üretilir.
+- Albüm ve dışarıdan eklenen görseller kullanıcının seçimi olduğu için denetlenmez. Deneme ekranı her örnek görselin denetim sonucunu gösterir.
+- Canlı anahtarla denenmedi (bu ortamda anahtar yok). İstek biçimleri sahte yanıtlarla test edildi.

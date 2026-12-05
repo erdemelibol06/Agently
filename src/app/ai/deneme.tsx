@@ -5,6 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, Screen } from '@/components';
 import { AttemptList, chainFailureText } from '@/features/ai/AttemptList';
 import { sampleDay, sampleImage, sampleText } from '@/features/ai/samples';
+import { checkRelevance } from '@/features/ai/vision';
 import type { Attempt } from '@/lib/ai/chain';
 import { findBannedPhrases, type DayContext } from '@/lib/ai/prompts';
 import { deleteMedia, mediaUri } from '@/lib/media';
@@ -20,6 +21,7 @@ export default function TrialScreen() {
   const [imageBusy, setImageBusy] = useState(false);
   const [text, setText] = useState<Outcome<string> | null>(null);
   const [image, setImage] = useState<Outcome<{ fileName: string; source?: string }> | null>(null);
+  const [check, setCheck] = useState<string | null>(null);
 
   // Deneme görselleri kalıcı değildir: ekrandan çıkınca ya da yenisi gelince silinir.
   const tempFiles = useRef<string[]>([]);
@@ -44,6 +46,7 @@ export default function TrialScreen() {
   const runImage = async () => {
     if (!day) return;
     setImageBusy(true);
+    setCheck(null);
     try {
       const r = await sampleImage(db, day);
       if (r.ok) {
@@ -52,6 +55,14 @@ export default function TrialScreen() {
         tempFiles.current.forEach(deleteMedia);
         tempFiles.current = [r.value.fileName];
         setImage({ ok: true, value: { fileName: r.value.fileName, source }, provider: r.used.providerName, attempts: r.attempts });
+        // Havuz'daki gibi görsel denetimi: sonuç burada gösterilir (deneme görseli elenmez).
+        setCheck('Konuya uygunluğu denetleniyor…');
+        const v = await checkRelevance(db, r.value.fileName, { name: day.name, description: day.description, category: day.category, solemn: day.solemn, scene: day.visual?.scene });
+        setCheck(
+          v.status === 'unavailable'
+            ? `Denetim yapılamadı: ${v.message}`
+            : `${v.status === 'accepted' ? '✓ Havuz\'a alınırdı' : '✕ Havuz\'a alınmazdı'} · Puan ${v.verdict.score}/10${v.verdict.reason ? ` · ${v.verdict.reason}` : ''} (${v.checker})`,
+        );
       } else setImage({ ok: false, message: chainFailureText(r.reason), attempts: r.attempts });
     } catch (e) {
       setImage({ ok: false, message: e instanceof Error ? e.message : String(e), attempts: [] });
@@ -123,6 +134,11 @@ export default function TrialScreen() {
                   Hazırlayan: {image.provider}
                   {image.value.source ? ` · Kaynak: ${image.value.source}` : ''}
                 </AppText>
+                {check ? (
+                  <AppText variant="caption" color={check.startsWith('✓') ? 'success' : check.startsWith('✕') ? 'danger' : 'textSecondary'}>
+                    Görsel denetimi: {check}
+                  </AppText>
+                ) : null}
               </>
             ) : (
               <AppText variant="callout" color="danger">
