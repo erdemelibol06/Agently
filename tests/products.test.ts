@@ -13,7 +13,7 @@ import {
   productOccurrence,
   seriesOrder,
   topicsOf,
-  withSource,
+  stripSource,
   type ProductConfig,
 } from '../src/lib/products';
 
@@ -60,8 +60,9 @@ describe('sigorta ürünleri', () => {
     assert.match(r.user, /Zorunlu Deprem Sigortası Genel Şartları/);
     assert.match(r.user, /eşyalarını karşılamaz/);
     assert.match(r.system, /EKLEME/);
-    const fb = withSource(fallbackProductText(CFG, byId('dask'), 'kapsam', 'Örnek Sigorta'), byId('dask'));
-    assert.match(fb, /Kaynak: Zorunlu Deprem Sigortası Genel Şartları\./);
+    const fb = fallbackProductText(CFG, byId('dask'), 'kapsam', 'Örnek Sigorta');
+    assert.doesNotMatch(fb, /Kaynak:/);
+    assert.equal(stripSource('Metin.\n\nKaynak: Kasko Genel Şartları.\nBize ulaşın.'), 'Metin.\n\nBize ulaşın.');
     assert.deepEqual(checkProductText(fb, byId('dask')), []);
   });
 

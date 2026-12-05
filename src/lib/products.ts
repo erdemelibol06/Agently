@@ -102,7 +102,7 @@ const RULES = [
   'YALNIZCA aşağıdaki "Bilgiler" listesindeki bilgileri kullan. Listede olmayan rakam, oran, süre, tutar, limit, teminat ya da şart EKLEME.',
   '"en ucuz", "en uygun", "kesin ödeme", "garanti", "%100", "bedava", "risksiz", "her şeyi karşılar", "tüm hasarlar" gibi ifadeleri ASLA kullanma.',
   'Kesin vaatte bulunma; ayrıntıların poliçe şartlarına göre değiştiğini hatırlat.',
-  'Emoji kullanma. Hashtag yazma. 3-5 kısa cümle yaz. Sonuna kısa bir iletişim çağrısı ekle.',
+  'Kaynak, genel şart ya da kanun adı yazma. Emoji kullanma. Hashtag yazma. 3-5 kısa cümle yaz. Sonuna kısa bir iletişim çağrısı ekle.',
 ];
 
 export function buildProductTextRequest(cfg: Pick<ProductConfig, 'topics'>, p: Product, topic: ProductTopic, agencyName?: string, previous?: string) {
@@ -128,13 +128,9 @@ export function fallbackProductText(cfg: Pick<ProductConfig, 'topics'>, p: Produ
   return `${topicTitle(cfg, p, topic)}\n\n${factsFor(p, topic).join(' ')}\n\nAyrıntılar poliçe şartlarına göre değişebilir.\n${sign}`;
 }
 
-export function sourceLine(p: Product): string {
-  return `Kaynak: ${p.source}.`;
-}
-
-/** Metnin sonuna kaynak satırını ekler (yoksa). */
-export function withSource(body: string, p: Product): string {
-  return body.includes('Kaynak:') ? body : `${body.trim()}\n\n${sourceLine(p)}`;
+/** Paylaşım metninde kaynak satırı olmaz (yapay zekâ yine de yazarsa çıkarılır). */
+export function stripSource(body: string): string {
+  return body.replace(/^\s*Kaynak:.*$/gim, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /* ---------- Kaynak kontrolü ---------- */

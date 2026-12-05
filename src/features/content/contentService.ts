@@ -8,7 +8,7 @@ import { dayContextOf } from '@/features/ai/samples';
 import { findTerm, isGlossaryDay } from '@/features/calendar/occurrences';
 import { GLOSSARY_PREFIX, glossaryPostText } from '@/lib/glossary';
 import { PRODUCT_CONFIG, productOf } from '@/features/products/productService';
-import { buildProductTextRequest, checkProductText, fallbackProductText, withSource, type Product, type ProductTopic } from '@/lib/products';
+import { buildProductTextRequest, checkProductText, fallbackProductText, stripSource, type Product, type ProductTopic } from '@/lib/products';
 import { buildPostTextRequest, cleanPostText, findBannedPhrases, type DayContext } from '@/lib/ai/prompts';
 import type { Occurrence } from '@/lib/calendar/engine';
 import { buildHashtags, parseHashtagPrefs, suggestLocalTags, type HashtagPrefs } from '@/lib/hashtags';
@@ -94,13 +94,13 @@ async function writeProductText(db: SQLiteDatabase, product: Product, topic: Pro
   for (let attempt = 0; attempt < 3; attempt++) {
     const r = await generateText(db, buildProductTextRequest(PRODUCT_CONFIG, product, topic, agencyName, attempt === 0 ? previous : best?.body));
     if (!r.ok) break;
-    const body = withSource(cleanPostText(r.value.text), product);
+    const body = stripSource(cleanPostText(r.value.text));
     const cand = { body, providerName: r.used.providerName, banned: findBannedPhrases(body), issues: checkProductText(body, product).length };
     if (!best || cand.banned.length + cand.issues < best.banned.length + best.issues) best = cand;
     if (cand.banned.length === 0 && cand.issues === 0) break;
   }
   if (!best || best.banned.length > 0) {
-    const body = withSource(fallbackProductText(PRODUCT_CONFIG, product, topic, agencyName), product);
+    const body = fallbackProductText(PRODUCT_CONFIG, product, topic, agencyName);
     return { ok: true, body, providerName: 'Sigorta ürünleri bilgi tabanı', banned: findBannedPhrases(body) };
   }
   return { ok: true, body: best.body, providerName: best.providerName, banned: best.banned };

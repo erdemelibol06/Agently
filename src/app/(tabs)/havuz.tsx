@@ -469,7 +469,7 @@ export default function PoolScreen() {
             <Card style={{ gap: t.spacing.sm }}>
               <AppText variant="label">Kaynak kontrolü</AppText>
               <AppText variant="caption" color="textSecondary">
-                Metin yalnızca bilgi tabanındaki bilgilerle yazılır. Kaynak: {prod.product.source}.
+                Metin yalnızca bilgi tabanındaki bilgilerle ({prod.product.source}) yazılır; paylaşım metninde kaynak yazmaz.
               </AppText>
               {!active.text?.body ? null : issues.length === 0 ? (
                 <AppText variant="caption" color="success">

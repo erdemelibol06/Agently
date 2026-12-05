@@ -27,10 +27,10 @@ describe('Sigorta Sözlüğü', () => {
     }
   });
 
-  it('paylaşım metni kaynağı gösterir', () => {
+  it('paylaşım metni kaynak satırı içermez', () => {
     const text = glossaryPostText(TERMS[0], 'Örnek Sigorta');
     assert.match(text, /^Muafiyet nedir\?/);
-    assert.match(text, /Kaynak: Kasko Sigortası Genel Şartları/);
+    assert.doesNotMatch(text, /Kaynak:/);
     assert.match(text, /Örnek Sigorta/);
   });
 

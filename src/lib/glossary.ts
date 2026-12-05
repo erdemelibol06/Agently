@@ -85,5 +85,5 @@ export function assignTerms(slots: IsoDate[], assigned: ReadonlyMap<IsoDate, str
 /** Paylaşım metni: açıklama kaynaktaki tanıma dayanır, yapay zekâ yorumu eklenmez. */
 export function glossaryPostText(t: GlossaryTerm, agencyName?: string): string {
   const sign = agencyName ? `Poliçenizle ilgili sorularınız için ${agencyName} olarak yanınızdayız.` : 'Poliçenizle ilgili sorularınız için bize ulaşabilirsiniz.';
-  return `${t.term} nedir?\n\n${t.explanation}\n\nKaynak: ${t.source}.\n${sign}`;
+  return `${t.term} nedir?\n\n${t.explanation}\n\n${sign}`;
 }

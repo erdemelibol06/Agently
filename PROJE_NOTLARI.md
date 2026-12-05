@@ -146,7 +146,7 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 ## Sigorta ürünleri
 - Bilgi tabanı `src/config/sigortaUrunleri.json` (18 ürün, konu başına bilgi; her ürünün `source` genel şartı/kanunu, `match` mevzuat eşleme ifadesi). Yıllık değişen rakamlar (limit, oran, süre) bilerek yazılmadı. Saf mantık `src/lib/products.ts` (test: `tests/products.test.ts`), servis `src/features/products/productService.ts`.
 - Ürün içerikleri gün kimliği `urun-<ürün>.<konu>` ile normal Havuz/onay akışından geçer. Planlanan günler `product_slots` tablosunda (migrasyon v12; `origin` manual|seri, `skipped`). Haftalık seri varsayılan açık (Pazartesi), ayar `product_series`.
-- Metin `contentService.writeProductText`: yalnızca bilgilerle yazdırılır, `checkProductText` ile kaynakta olmayan rakam ve kesin vaat aranır, sona "Kaynak: …" eklenir; yapay zekâ yoksa bilgi metni kullanılır.
+- Metin `contentService.writeProductText`: yalnızca bilgilerle yazdırılır, `checkProductText` ile kaynakta olmayan rakam ve kesin vaat aranır; paylaşım metninde kaynak satırı olmaz (`stripSource`, sözlük metninde de yok); yapay zekâ yoksa bilgi metni kullanılır.
 - Mevzuat bağlantısı: Kaynak güncelleme taramasındaki (TSB/SEDDK) yeni başlıklar `productAlerts` ile ürüne eşlenir; ilk tarama taban sayılır, "Kontrol ettim" tarihi `product_source_ack` ayarında. Ekranlar: `src/app/urunler/index.tsx`, `src/app/urunler/[id].tsx`, Havuz'da "Kaynak kontrolü" kartı.
 
 ## Kurallar
