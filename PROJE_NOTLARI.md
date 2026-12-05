@@ -123,6 +123,13 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - `app.json`: ikon ve açılış görseli Agently'nin kendi simgesi (`assets/`), izin metinleri Türkçe, `ITSAppUsesNonExemptEncryption: false`.
 - Adım adım rehber: `TESTFLIGHT.md`. Uygulamada acenteye ait sabit bilgi yoktur; her kullanıcı sihirbazla kendi profilini girer.
 
+## Plan eksiklerinin tamamlanması
+
+- Veri tabanı v10: `pool_days.avoid_provider` (kaldırılan görselin yerine başka sağlayıcı: `RunOptions.demote`), `posts.story_file` (hikâye 1080×1920, `StoryCanvas`), `posts.agenda_tags` (gündem etiketleri; `scheduleAgendaReminder` 24 saat önce, `src/features/ready/agenda.ts` öneri).
+- Hashtag: `suggestLocalTags` (adresten konum), `MIN_TAGS=10`, `MAX_TOTAL_TAGS=15`, `mergeTags`; paylaşım metni `src/lib/caption.ts`. Testler `tests/hashtags.test.ts`.
+- Dışarıdan görsel ekranında albümden seçme (fotoğraf kopyalanır).
+- Web üzerinde Playwright ile duman testi yapıldı (geçici kopyada; `expo-secure-store` ve `expo-notifications` web'de taklit edildi, `withExclusiveTransactionAsync` web'de desteklenmediği için yalnızca o kopyada değiştirildi). Projede web desteği yoktur, yalnızca iPhone hedeflenir.
+
 ## Kurallar
 
 - Müşteri kişisel verisi hiçbir tabloda, dosyada veya istekte yer almaz.

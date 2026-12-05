@@ -24,6 +24,15 @@ Yeni paketler eklendi (şablon görseli kaydetme, bildirim, paylaşım, video, F
 - Sözlük açıklamaları ve kaynak adresleri canlı siteden doğrulanamadı (7. ve 8. adım notları).
 - TestFlight için Apple Developer hesabı gerekiyor; açtığınızda `TESTFLIGHT.md`'deki adımları birlikte yapabiliriz.
 
+## Gece ikinci tur — plandaki eksiklerin tamamlanması
+Planı baştan sona yeniden okuyup eksik kalan maddeleri tamamladım:
+- **Hikâye (9:16):** Plan "kare gönderi, hikâye ve Reels için ayrı şablonlar" diyordu. Artık onaylanan her içeriğin bir de hikâye sürümü hazırlanıyor (bulanık zemin + ortada şablonlu gönderi; Instagram'ın üst/alt alanları boş kalıyor). Hikâye şablonu ayrı seçiliyor (Ayarlar > Şablonlar; varsayılan "Alt kart"). Hazır detayında **Gönderi / Hikâye** seçip paylaşıyorsunuz. Reels tarafı Intro bölümüyle karşılanıyor.
+- **Hashtag kuralı (10–15):** Konum etiketleri her zaman ekleniyor ve listenin başına alındı. Ayarlarda konum yazmadıysanız **profil/şube adresinizden** çıkarılıyor (ör. "Yenikent Mah. … Sincan/Ankara" → #Yenikent #Sincan #Ankara). Sigorta günlerinde etiket 10'dan azsa satış içermeyen genel etiketlerle (#SigortaBilinci gibi) tamamlanıyor; anma/milli/dini günlerde tamamlama yapılmıyor. En fazla etiket seçenekleri 10/12/15.
+- **Gündem etiketleri:** Plan "paylaşımdan bir gün önce eklenir ve onaya düşer" diyordu. Paylaşımdan 24 saat önce "Yarın paylaşım var" bildirimi geliyor; Hazır detayında **Gündem etiketleri** alanına yazıyorsunuz ya da **Öner** ile yapay zekâdan 5 öneri alıyorsunuz, **Etiketleri onayla** ile ekleniyor. Yapay zekâ güncel haberleri bilemez; bu yüzden yalnızca tarih/mevsim/döneme göre genel öneri istiyorum, maç gibi güncel olayları sizin yazmanız gerekir. Toplam 15'i geçerse gündem etiketleri korunup genel etiketler kırpılıyor.
+- **Albüm fotoğrafları:** "Dışarıdan görsel ekle" ekranının başında albümleriniz çıkıyor; fotoğrafa dokununca o günün alternatiflerine ekleniyor ve şablon üstüne basılıyor.
+- **Kaldırılan görsel:** Plan "beğenilmeyen görsel kaldırılır ve başka bir modelle yeniden üretilir" diyordu. Artık **Kaldır** deyince yerine yeni bir görsel üretiliyor; kaldırılan görseli üreten hizmet sıranın sonuna alınıyor (başka hizmet yoksa yine o kullanılır).
+- **Gerçek çalıştırma testi:** Telefona erişimim olmadığı için uygulamayı tarayıcıda (web sürümünde) otomatik olarak çalıştırdım: kurulum sihirbazının 5 adımı, tüm sekmeler, Ayarlar bölümleri, Hazır detayı (hikâye, gündem etiketi, metin düzenleme, paylaşıldı işaretleme), Havuz, Intro, Stüdyo, Videoya intro ekle ekranları **hatasız** açıldı; bildirimlerin doğru saatlere kurulduğunu da doğruladım. Fotoğraf seçme, paylaşım menüsü, bildirimin kendisi ve görsel kaydetme gibi yalnızca iPhone'da çalışan kısımları bu yolla deneyemedim; sabah telefonda bunlara özellikle bakın.
+
 ## 5. adım — Şablonlar
 - 4 şablon yaptım: **Alt bant** (taslaktaki gibi), **Alt kart**, **Çerçeve**, **Sade**. Varsayılan: Alt bant.
 - Görselin üstünde: başlık (gün adı) + kısa tebrik ("Kutlu olsun", anma günlerinde "Saygıyla anıyoruz"), logo, telefon, web adresi. Hangilerinin görüneceği Ayarlar > Şablonlar'dan seçilir.
