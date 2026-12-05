@@ -23,8 +23,36 @@ export function modelFor(provider: ProviderConfig, kind: ModelKind): ModelConfig
 
 /* ---------- Tercihler ---------- */
 
+/**
+ * Sonradan "açık" olarak eklenen hizmetler: kayıtlı tercihlerde kapalı görünse bile bir kez açılır
+ * ve kayıtlı sırada varsayılan yerine (ör. Gemini'nin hemen altına) taşınır. Kullanıcı sonra kapatırsa kapalı kalır.
+ */
+const FORCE_ON: { id: string; flag: string; after: string }[] = [{ id: 'zhipu-cogview', flag: 'force_on_zhipu_v1', after: 'gemini' }];
+
+async function applyForcedDefaults(db: SQLiteDatabase, stored: Partial<AiPrefs>): Promise<Partial<AiPrefs>> {
+  let changed = false;
+  for (const f of FORCE_ON) {
+    if ((await getSetting(db, f.flag)) === '1') continue;
+    await setSetting(db, f.flag, '1');
+    if (!stored.enabled && !stored.order) continue; // Kayıtlı tercih yok: varsayılanlar zaten geçerli.
+    stored = { ...stored, enabled: { ...(stored.enabled ?? {}), [f.id]: true } };
+    if (stored.order?.image) {
+      const list = stored.order.image.filter((id) => id !== f.id);
+      const at = list.indexOf(f.after);
+      list.splice(at >= 0 ? at + 1 : list.length, 0, f.id);
+      stored = { ...stored, order: { ...stored.order, image: list } };
+    }
+    changed = true;
+  }
+  if (changed) {
+    const full = stored as AiPrefs;
+    await saveAiPrefs(db, { enabled: full.enabled ?? {}, order: { text: full.order?.text ?? [], image: full.order?.image ?? [] } });
+  }
+  return stored;
+}
+
 export async function loadPrefs(db: SQLiteDatabase): Promise<AiPrefs> {
-  const stored = await getAiPrefs(db);
+  const stored = await applyForcedDefaults(db, await getAiPrefs(db));
   const enabled: Record<string, boolean> = {};
   for (const p of PROVIDERS) enabled[p.id] = stored.enabled?.[p.id] ?? p.defaultEnabled;
   return {

@@ -15,6 +15,7 @@
       "cloudflare-flux2",
       "cloudflare",
       "gemini",
+      "zhipu-cogview",
       "openai-image",
       "gemini-pro-image",
       "bfl",
@@ -23,7 +24,6 @@
       "stability",
       "xai-image",
       "fal",
-      "zhipu-cogview",
       "pollinations",
       "pexels",
       "pixabay"
@@ -588,8 +588,7 @@
       "id": "zhipu-cogview",
       "name": "Zhipu CogView (ücretsiz)",
       "category": "image",
-      "defaultEnabled": false,
-      "experimental": true,
+      "defaultEnabled": true,
       "signupUrl": "https://open.bigmodel.cn",
       "keyFields": [
         {
@@ -601,7 +600,7 @@
       "guide": [
         "Zhipu AI'nin (Çin) CogView-3-Flash modeli; sağlayıcı bu modeli ücretsiz sunuyor. Görsel kalitesi ücretli modellerin gerisinde kalabilir; görseller yine denetimden geçer.",
         "open.bigmodel.cn (BigModel) adresinde hesap açın, API Keys bölümünden anahtar oluşturup aşağıya yapıştırın. Platform Çin merkezlidir; kayıt sırasında telefon doğrulaması isteyebilir ve her ülkeden kayıt kabul edilmeyebilir.",
-        "Deneysel: ücretsiz koşullar ve erişim değişebileceği için varsayılan olarak kapalı. İstemlerde kişisel veri yoktur, yalnızca sahne tarifi gönderilir."
+        "Ücretsiz koşullar ve erişim sağlayıcıya göre değişebilir. İstemlerde kişisel veri yoktur, yalnızca sahne tarifi gönderilir. Anahtar girilmezse sırada atlanır."
       ],
       "models": [
         {
