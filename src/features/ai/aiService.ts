@@ -1,6 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import config from '@/config/aiModels.json';
-import { getAiPrefs, getAllUsage, lookupUsage, saveAiPrefs, saveUsage, type AiPrefs, type StoredUsage } from '@/db/aiRepository';
+import { getAiPrefs, getAllUsage, getImageStats, lookupUsage, saveAiPrefs, saveUsage, type AiPrefs, type StoredUsage } from '@/db/aiRepository';
+import { getSetting, setSetting } from '@/db/repositories';
+import { smartOrder, type TopicGroup } from '@/lib/ai/smartOrder';
 import * as adapters from '@/lib/ai/adapters';
 import { mergeOrder, runChain, type Attempt, type Candidate, type ChainResult } from '@/lib/ai/chain';
 import { availability, normalizeUsage, recordQuotaError, recordSuccess, type Availability } from '@/lib/ai/quota';
@@ -108,11 +110,27 @@ interface RunOptions {
   demote?: string | null;
   /** Bu sağlayıcılar sıranın başına alınır (gerçek fotoğraf günlerinde stok siteleri). */
   prefer?: string[];
+  /** Akıllı sıra açıksa bu konu türünde en başarılı modeller öne alınır. */
+  topicGroup?: TopicGroup;
+}
+
+const SMART_KEY = 'ai_smart_image_order';
+
+/** "Konuya göre en iyi model" açık mı? (varsayılan kapalı: kullanıcının sırası geçerli) */
+export async function getSmartImageOrder(db: SQLiteDatabase): Promise<boolean> {
+  return (await getSetting(db, SMART_KEY)) === '1';
+}
+
+export async function setSmartImageOrder(db: SQLiteDatabase, on: boolean): Promise<void> {
+  await setSetting(db, SMART_KEY, on ? '1' : '0');
 }
 
 async function buildCandidates(db: SQLiteDatabase, kind: ModelKind, opts: RunOptions): Promise<Candidate[]> {
   const prefs = await loadPrefs(db);
   let ids = opts.only ? [opts.only] : prefs.order[kind].filter((id) => prefs.enabled[id]);
+  if (!opts.only && kind === 'image' && opts.topicGroup && (await getSmartImageOrder(db))) {
+    ids = smartOrder(ids, await getImageStats(db), opts.topicGroup);
+  }
   if (opts.prefer?.length) ids = [...ids.filter((id) => opts.prefer!.includes(id)), ...ids.filter((id) => !opts.prefer!.includes(id))];
   if (opts.demote && ids.length > 1) ids = [...ids.filter((id) => id !== opts.demote), ...ids.filter((id) => id === opts.demote)];
   const out: Candidate[] = [];

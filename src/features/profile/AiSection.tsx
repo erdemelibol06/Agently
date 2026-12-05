@@ -2,13 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Icon, IconButton } from '@/components';
+import { AppText, Badge, Button, Card, Icon, IconButton, SwitchRow } from '@/components';
 import { SETTINGS, setSetting } from '@/db/repositories';
-import { activeProvider, moveProvider, setProviderEnabled } from '@/features/ai/aiService';
+import { activeProvider, getSmartImageOrder, moveProvider, setProviderEnabled, setSmartImageOrder } from '@/features/ai/aiService';
 import { visionCheckers } from '@/features/ai/vision';
 import { CATEGORY_NOTE, statusBadge, usageLine, useAiState } from '@/features/ai/status';
 import type { ModelKind } from '@/lib/ai/types';
 import { formatUsd } from '@/lib/ai/pricing';
+import { formatTry } from '@/lib/fx';
+import { useUsdTry } from '@/features/ai/fx';
+import { getImageStats, resetImageStats } from '@/db/aiRepository';
+import { MIN_SAMPLES, passRate, TOPIC_GROUP_LABELS, type ImageStat, type TopicGroup } from '@/lib/ai/smartOrder';
 import { useTheme } from '@/theme';
 import { SectionScaffold, type SectionProps } from './SectionScaffold';
 
@@ -19,6 +23,14 @@ export function AiSection({ chrome }: SectionProps) {
   const { state, reload } = useAiState();
   const [editing, setEditing] = useState(false);
   const [checker, setChecker] = useState<string | null | undefined>(undefined);
+  const fx = useUsdTry();
+  const [smart, setSmart] = useState(false);
+  const [stats, setStats] = useState<ImageStat[]>([]);
+
+  useEffect(() => {
+    getSmartImageOrder(db).then(setSmart).catch(() => {});
+    getImageStats(db).then(setStats).catch(() => {});
+  }, [db, state]);
 
   useEffect(() => {
     visionCheckers(db)
@@ -124,7 +136,12 @@ export function AiSection({ chrome }: SectionProps) {
                     <AppText variant="bodyStrong" style={{ flexShrink: 1 }} numberOfLines={1}>
                       {s.provider.name}
                     </AppText>
-                    {s.provider.paid ? <Badge label={s.provider.pricing ? `Ücretli · ${formatUsd(s.provider.pricing.perImage)}` : "Ücretli"} tone="warning" /> : null}
+                    {s.provider.paid ? (
+                      <Badge
+                        label={s.provider.pricing ? `Ücretli · ${fx ? formatTry(s.provider.pricing.perImage * fx.rate) : formatUsd(s.provider.pricing.perImage)}` : 'Ücretli'}
+                        tone="warning"
+                      />
+                    ) : null}
                   </View>
                   <AppText variant="caption" color="textSecondary" numberOfLines={1}>
                     {CATEGORY_NOTE[s.provider.category]}
@@ -191,6 +208,60 @@ export function AiSection({ chrome }: SectionProps) {
         'Görsel sırası',
         'Önce yapay zekâ görselleri, sonra stok fotoğraflar denenir. Ücretli bir modeli açıp "Sırayı düzenle" ile en üste alırsanız ilk o denenir.',
       )}
+      <Card padded={false}>
+        <SwitchRow
+          title="Konuya göre en iyi modeli seç"
+          subtitle={
+            smart
+              ? 'Açık: denetimden en sık geçen model, o konu türünde (sözlük, ürün, özel gün) önce denenir. Yeterli geçmişi olmayanlar sizin sıranızda kalır.'
+              : 'Kapalı: görseller yukarıdaki sıranızla üretilir.'
+          }
+          value={smart}
+          onValueChange={async (v) => {
+            await setSmartImageOrder(db, v);
+            setSmart(v);
+          }}
+          last
+        />
+      </Card>
+      {stats.some((s) => s.accepted + s.rejected > 0) ? (
+        <Card style={{ gap: t.spacing.sm }}>
+          <AppText variant="bodyStrong">Denetimden geçme oranı</AppText>
+          <AppText variant="caption" color="textSecondary">
+            Akıllı seçim bu oranlara göre yapılır. Bir model, bir konu türünde en az {MIN_SAMPLES} görsel denetlenince sıralamaya katılır.
+          </AppText>
+          {(['urun', 'sozluk', 'gun'] as TopicGroup[]).map((g) => {
+            const rows = stats
+              .filter((s) => s.group === g && s.accepted + s.rejected > 0)
+              .sort((a, b) => passRate(b) - passRate(a));
+            if (rows.length === 0) return null;
+            return (
+              <View key={g} style={{ gap: 2 }}>
+                <AppText variant="label">{TOPIC_GROUP_LABELS[g]}</AppText>
+                {rows.map((s) => {
+                  const n = s.accepted + s.rejected;
+                  return (
+                    <AppText key={s.providerId} variant="caption" color="textSecondary">
+                      {state.providers[s.providerId]?.provider.name ?? s.providerId}: {s.accepted}/{n} geçti (%{Math.round((s.accepted / n) * 100)})
+                      {n < MIN_SAMPLES ? ' · henüz az örnek' : ''}
+                    </AppText>
+                  );
+                })}
+              </View>
+            );
+          })}
+          <Button
+            title="Oranları sıfırla"
+            variant="ghost"
+            size="small"
+            onPress={async () => {
+              await resetImageStats(db);
+              setStats([]);
+            }}
+          />
+        </Card>
+      ) : null}
+
       {renderList('text', 'Metin sırası', 'Paylaşım metinleri ve görsel tarifleri için.')}
 
       <View style={{ flexDirection: 'row', gap: t.spacing.md }}>

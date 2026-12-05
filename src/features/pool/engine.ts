@@ -13,6 +13,8 @@ import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { getAllPoolTexts } from '@/db/contentRepository';
 import { generateImage, loadAiState } from '@/features/ai/aiService';
 import { ensureText } from '@/features/content/contentService';
+import { recordImageVerdict } from '@/db/aiRepository';
+import { topicGroupOf } from '@/lib/ai/smartOrder';
 import { backfillGallery, saveToGallery } from '@/features/gallery/galleryService';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
 import { checkRelevance, visionCheckers } from '@/features/ai/vision';
@@ -216,7 +218,7 @@ export class PoolEngine {
               stockQuery: brief.stockQuery,
               avoid: stockAvoidTerms(ctx),
               excludeUrls: excluded,
-            }, { demote: demoted ?? job.avoidProvider });
+            }, { demote: demoted ?? job.avoidProvider, topicGroup: topicGroupOf(o.category) });
             if (!r.ok) {
               // Aynı gün iki kez hiçbir hizmetten görsel alamazsa (ör. içerik filtresi) atlanır; kuyruk takılmaz.
               const n = (this.failures.get(key) ?? 0) + 1;
@@ -242,6 +244,7 @@ export class PoolEngine {
               this.schedule(at);
               return;
             }
+            await recordImageVerdict(this.db, provider.providerId, topicGroupOf(o.category), verdict.status === 'accepted').catch(() => {});
             if (verdict.status === 'rejected') {
               // Ücret/kota harcanmış görsel kaybolmasın: Galeri'ye "konuya uymadı" notuyla kaydedilir, başka konuda kullanılabilir.
               await saveToGallery(this.db, {

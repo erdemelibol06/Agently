@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import type { ImageStat, TopicGroup } from '@/lib/ai/smartOrder';
 import type { UsageRecord } from '@/lib/ai/quota';
 import { getSetting, setSetting } from './repositories';
 
@@ -92,4 +93,26 @@ export async function getAiPrefs(db: SQLiteDatabase): Promise<Partial<AiPrefs>> 
 
 export async function saveAiPrefs(db: SQLiteDatabase, prefs: AiPrefs): Promise<void> {
   await setSetting(db, PREFS_KEY, JSON.stringify(prefs));
+}
+
+/* ---------- Görsel denetimi istatistikleri (akıllı sıra) ---------- */
+
+export async function getImageStats(db: SQLiteDatabase): Promise<ImageStat[]> {
+  const rows = await db.getAllAsync<{ provider_id: string; topic_group: TopicGroup; accepted: number; rejected: number }>('SELECT * FROM image_stats');
+  return rows.map((r) => ({ providerId: r.provider_id, group: r.topic_group, accepted: r.accepted, rejected: r.rejected }));
+}
+
+export async function recordImageVerdict(db: SQLiteDatabase, providerId: string, group: TopicGroup, accepted: boolean): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO image_stats (provider_id, topic_group, accepted, rejected) VALUES (?, ?, ?, ?)
+     ON CONFLICT (provider_id, topic_group) DO UPDATE SET accepted = accepted + excluded.accepted, rejected = rejected + excluded.rejected`,
+    providerId,
+    group,
+    accepted ? 1 : 0,
+    accepted ? 0 : 1,
+  );
+}
+
+export async function resetImageStats(db: SQLiteDatabase): Promise<void> {
+  await db.runAsync('DELETE FROM image_stats');
 }

@@ -280,6 +280,16 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE gallery ADD COLUMN prompt TEXT;
   `,
+  // v20: görsel denetimi istatistikleri (akıllı sıra: hangi model hangi konu türünde ne sıklıkla uygun görsel üretiyor).
+  `
+  CREATE TABLE IF NOT EXISTS image_stats (
+    provider_id TEXT NOT NULL,
+    topic_group TEXT NOT NULL,
+    accepted INTEGER NOT NULL DEFAULT 0,
+    rejected INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (provider_id, topic_group)
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

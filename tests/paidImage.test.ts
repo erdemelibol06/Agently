@@ -48,6 +48,17 @@ describe('ücretli görsel sağlayıcıları', () => {
     assert.deepEqual(r.image, { type: 'url', url: 'https://cdn/x.jpg' });
   });
 
+  it('Zhipu CogView (ücretsiz): uç, model ve dikey boy', async () => {
+    mockFetch([{ data: [{ url: 'https://cdn/z.png' }] }]);
+    const r = await generateImage('zhipu-cogview', 'cogview-3-flash', { apiKey: 'k' }, req);
+    assert.equal(calls[0].url, 'https://open.bigmodel.cn/api/paas/v4/images/generations');
+    assert.equal(calls[0].init.headers.Authorization, 'Bearer k');
+    const body = JSON.parse(calls[0].init.body);
+    assert.equal(body.model, 'cogview-3-flash');
+    assert.equal(body.size, '864x1152');
+    assert.deepEqual(r.image, { type: 'url', url: 'https://cdn/z.png' });
+  });
+
   it('Stability: form verisi, 4:5, base64 yanıt', async () => {
     mockFetch([{ image: '/9j/abc' }]);
     const r = await generateImage('stability', 'ultra', { apiKey: 'k' }, req);

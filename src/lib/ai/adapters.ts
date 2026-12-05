@@ -388,6 +388,15 @@ export async function generateImage(providerId: string, modelId: string, keys: K
       }
       return { image: { type: 'url', url }, attribution: { sourceName: `fal.ai (${model})` } };
     }
+    case 'zhipu-cogview': {
+      // OpenAI biçimli uç; 864x1152 (3:4) en yakın dikey boy. Yanıtta geçici bir adres döner.
+      const data = await requestJson('https://open.bigmodel.cn/api/paas/v4/images/generations', {
+        headers: { Authorization: `Bearer ${keys.apiKey}` },
+        body: { model: modelId, prompt, size: '864x1152' },
+        timeoutMs: 120_000,
+      });
+      return { image: openAiImage(data), attribution: { sourceName: 'Zhipu CogView' } };
+    }
     case 'pollinations': {
       const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1080&height=1350&model=${encodeURIComponent(modelId)}&nologo=true&safe=true&seed=${Math.floor(Math.random() * 1e6)}`;
       return {

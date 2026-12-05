@@ -207,7 +207,7 @@ describe('aiModels.json', () => {
 
   it('görsel sırası: önce ücretsiz yapay zekâ, sonra ücretli (kapalı), en sonda stok', () => {
     const free = cfg.defaultOrder.image.filter((id) => !cfg.providers.find((p) => p.id === id)?.paid);
-    assert.deepEqual(free, ['cloudflare-lucid', 'cloudflare-flux2', 'cloudflare', 'gemini', 'pollinations', 'pexels', 'pixabay']);
+    assert.deepEqual(free, ['cloudflare-lucid', 'cloudflare-flux2', 'cloudflare', 'gemini', 'zhipu-cogview', 'pollinations', 'pexels', 'pixabay']);
     assert.deepEqual(cfg.defaultOrder.text, ['groq', 'gemini', 'openrouter', 'mistral', 'custom']);
   });
 
