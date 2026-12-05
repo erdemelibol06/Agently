@@ -114,7 +114,7 @@ export default function EditTextScreen() {
         <TextField label="Alt başlık" value={subtitle} onChangeText={setSubtitle} hint="Ör. “Kutlu olsun”. Boş bırakılabilir." />
         <View style={{ gap: t.spacing.xs }}>
           <AppText variant="overline" color="textSecondary">
-            Bilgi kartları (soru-cevap, kontrol listesi, ikonlu kart, karusel)
+            Bilgi kartları (soru-cevap ve karusel)
           </AppText>
         </View>
         <TextField label="Soru" value={question} onChangeText={setQuestion} hint="Soru-cevap kartında büyük yazılır." />
@@ -125,7 +125,7 @@ export default function EditTextScreen() {
             label={`Madde ${i + 1}`}
             value={p}
             onChangeText={(v) => setPoints(points.map((x, j) => (j === i ? v : x)))}
-            hint={i === 0 ? 'Kontrol listesinde ve karuselin sayfalarında görünür; kısa tutun.' : undefined}
+            hint={i === 0 ? 'Karuselin sayfalarında görünür; kısa tutun.' : undefined}
           />
         ))}
       </View>

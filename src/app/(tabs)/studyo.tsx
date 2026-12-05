@@ -14,10 +14,11 @@ export default function StudioScreen() {
       <View style={{ gap: t.spacing.lg }}>
         <Card padded={false}>
           <ListRow icon="info" title="Sigorta ürünleri" subtitle="Trafik, kasko, DASK, sağlık… bilgilendirici içerikler" onPress={() => router.push('/urunler')} />
+          <ListRow icon="folder" title="Sigorta Sözlüğü" subtitle="Haftalık terim serisi: terimleri açın, kapatın, ekleyin" onPress={() => router.push('/sozluk')} />
           <ListRow icon="sparkle" title="Gündem" subtitle="Viral konular, maçlar: tek dokunuşla paylaşım hazırla" onPress={() => router.push('/gundem')} />
           <ListRow icon="image" title="Galeri" subtitle="Yüklediğiniz ve oluşturulan görseller, videolar: yeniden kullanın" onPress={() => router.push('/galeri')} />
           <ListRow icon="play" title="Video hazırla" subtitle="Konuya göre Reels senaryosu; videoyu güne ekleyin, metin ve hashtag hazırlansın" onPress={() => router.push('/video')} />
-          <ListRow icon="studio" title="Şablonlar" subtitle="Modern, klasik ve bilgi kartı şablonları" onPress={() => open('sablonlar')} />
+          <ListRow icon="studio" title="Şablonlar" subtitle="5 premium şablon: 3 gönderi, 2 bilgi kartı" onPress={() => open('sablonlar')} />
           <ListRow icon="share" title="Hashtagler" subtitle="Sabit ve yerel etiketler" onPress={() => open('hashtagler')} last />
         </Card>
       </View>

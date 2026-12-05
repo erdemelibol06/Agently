@@ -3,7 +3,7 @@
  * React'ten bağımsız; ölçüler 1080 px genişliğe göre yazılır, çizimde ölçeklenir.
  */
 
-export type TemplateId = 'gradyan' | 'cam' | 'dinamik' | 'editoryal' | 'bant' | 'kart' | 'cerceve' | 'kose' | 'soru' | 'liste' | 'ikon' | 'karusel';
+export type TemplateId = 'gradyan' | 'cam' | 'editoryal' | 'soru' | 'karusel';
 
 /** Logonun arkasındaki zemin: yok (yalnızca logo), açık ya da koyu küçük zemin. */
 export type LogoPlate = 'none' | 'light' | 'dark';
@@ -12,33 +12,42 @@ export interface TemplateDef {
   id: TemplateId;
   name: string;
   description: string;
-  /** "Modern", "Klasik" ya da "Bilgi kartı" grubu. */
-  group: 'modern' | 'klasik' | 'bilgi';
+  /** "Gönderi" (özel günler) ya da "Bilgi kartı" (ürün ve sözlük) grubu. */
+  group: 'gonderi' | 'bilgi';
 }
 
+/** Sürekli kullanılan 5 premium şablon. */
 export const TEMPLATES: TemplateDef[] = [
-  { id: 'gradyan', name: 'Gradyan', description: 'Tam ekran görsel, kurumsal renkte derin geçiş, büyük başlık', group: 'modern' },
-  { id: 'cam', name: 'Cam panel', description: 'Buzlu cam görünümlü panelde başlık ve iletişim', group: 'modern' },
-  { id: 'dinamik', name: 'Dinamik', description: 'Eğik renk bloğu ve vurgu şeridiyle hareketli düzen', group: 'modern' },
-  { id: 'editoryal', name: 'Editoryal', description: 'Dergi düzeni: açık zemin, çerçeveli görsel, zarif başlık', group: 'modern' },
-  { id: 'bant', name: 'Alt bant', description: 'Başlık üstte, logo ve iletişim altta renkli bantta', group: 'klasik' },
-  { id: 'kart', name: 'Alt kart', description: 'Altta beyaz kart içinde başlık ve iletişim', group: 'klasik' },
-  { id: 'cerceve', name: 'Çerçeve', description: 'Kurumsal renkte çerçeve, bilgiler çerçevede', group: 'klasik' },
-  { id: 'kose', name: 'Sade', description: 'Köşede küçük logo, altta başlık ve telefon', group: 'klasik' },
+  { id: 'gradyan', name: 'Gradyan', description: 'Tam ekran görsel, kurumsal renkte derin geçiş ve büyük başlık', group: 'gonderi' },
+  { id: 'cam', name: 'Cam panel', description: 'Görselin bulanık hâlinden buzlu cam panelde başlık ve iletişim', group: 'gonderi' },
+  { id: 'editoryal', name: 'Editoryal', description: 'Dergi düzeni: açık zemin, çerçeveli görsel, zarif başlık', group: 'gonderi' },
   { id: 'soru', name: 'Soru-cevap', description: 'Büyük soru ve kısa cevap; ürün ve sözlük içerikleri için', group: 'bilgi' },
-  { id: 'liste', name: 'Kontrol listesi', description: '3 maddelik numaralı liste (ör. hasar anında yapılacaklar)', group: 'bilgi' },
-  { id: 'ikon', name: 'İkonlu kart', description: 'Büyük ikon, başlık ve tek cümlelik bilgi', group: 'bilgi' },
-  { id: 'karusel', name: 'Karusel', description: 'Kaydırmalı çoklu gönderi: kapak, her madde ayrı sayfa ve iletişim sayfası', group: 'bilgi' },
+  { id: 'karusel', name: 'Karusel', description: 'Kaydırmalı çoklu gönderi: kapak, her madde ayrı sayfa, iletişim sayfası', group: 'bilgi' },
 ];
 
-export const TEMPLATE_GROUPS: { id: TemplateDef['group']; label: string }[] = [
-  { id: 'modern', label: 'Modern' },
-  { id: 'klasik', label: 'Klasik' },
-  { id: 'bilgi', label: 'Bilgi kartları' },
+export const TEMPLATE_GROUPS: { id: TemplateDef['group']; label: string; hint: string }[] = [
+  { id: 'gonderi', label: 'Gönderi', hint: 'Özel günler ve gündem' },
+  { id: 'bilgi', label: 'Bilgi kartı', hint: 'Sigorta ürünleri ve sözlük' },
 ];
+
+/**
+ * Kaldırılan şablonlar en yakın yeni şablona taşınır (kayıtlı tercihler ve havuzdaki seçimler bozulmasın).
+ */
+const LEGACY_TEMPLATES: Record<string, TemplateId> = {
+  dinamik: 'gradyan',
+  bant: 'gradyan',
+  kose: 'gradyan',
+  kart: 'cam',
+  cerceve: 'editoryal',
+  ikon: 'soru',
+  liste: 'karusel',
+};
 
 export interface TemplatePrefs {
+  /** Özel günler ve gündem için varsayılan şablon. */
   defaultId: TemplateId;
+  /** Sigorta ürünleri ve sözlük içerikleri için varsayılan şablon. */
+  infoId: TemplateId;
   /** Hikâye (9:16) çıktısında ortadaki gönderinin şablonu. */
   storyId: TemplateId;
   showLogo: boolean;
@@ -52,6 +61,7 @@ export interface TemplatePrefs {
 
 export const DEFAULT_TEMPLATE_PREFS: TemplatePrefs = {
   defaultId: 'gradyan',
+  infoId: 'soru',
   storyId: 'cam',
   showLogo: true,
   showPhone: true,
@@ -65,16 +75,37 @@ export function isTemplateId(v: unknown): v is TemplateId {
   return typeof v === 'string' && TEMPLATES.some((t) => t.id === v);
 }
 
-export const TEMPLATE_PREFS_VERSION = 2;
+/** Geçerli şablon kimliği; kaldırılan bir şablonsa yerine geçen şablon, tanınmıyorsa null. */
+export function normalizeTemplateId(v: unknown): TemplateId | null {
+  if (isTemplateId(v)) return v;
+  return typeof v === 'string' && LEGACY_TEMPLATES[v] ? LEGACY_TEMPLATES[v] : null;
+}
+
+/** Tarihe bağlı olmayan içerikler (sigorta ürünleri, sözlük): bilgi kartı şablonu ve tarih etiketsiz görsel. */
+export const UNDATED_CATEGORIES = ['urun', 'sozluk'];
+
+/** İçerik türüne göre varsayılan şablon: ürün ve sözlükte bilgi kartı, diğerlerinde gönderi şablonu. */
+export function defaultTemplateFor(prefs: TemplatePrefs, category?: string): TemplateId {
+  return UNDATED_CATEGORIES.includes(category ?? '') ? prefs.infoId : prefs.defaultId;
+}
+
+/** Görselde kullanılacak şablon: görsele özel seçim varsa o, yoksa içerik türünün varsayılanı. */
+export function effectiveTemplate(itemTemplate: string | null | undefined, prefs: TemplatePrefs, category?: string): TemplateId {
+  return normalizeTemplateId(itemTemplate) ?? defaultTemplateFor(prefs, category);
+}
+
+export const TEMPLATE_PREFS_VERSION = 3;
 
 export function parseTemplatePrefs(json: string | null): TemplatePrefs {
   try {
     const j = json ? JSON.parse(json) : {};
     // Sürüm 2'den önce kaydedilen tercihlerde (yalnızca klasik şablonlar varken) modern varsayılanlara geçilir.
-    const legacy = j.v !== TEMPLATE_PREFS_VERSION;
+    const legacy = j.v !== 2 && j.v !== TEMPLATE_PREFS_VERSION;
+    const pick = (v: unknown, fallback: TemplateId) => (legacy ? fallback : (normalizeTemplateId(v) ?? fallback));
     return {
-      defaultId: !legacy && isTemplateId(j.defaultId) ? j.defaultId : DEFAULT_TEMPLATE_PREFS.defaultId,
-      storyId: !legacy && isTemplateId(j.storyId) ? j.storyId : DEFAULT_TEMPLATE_PREFS.storyId,
+      defaultId: pick(j.defaultId, DEFAULT_TEMPLATE_PREFS.defaultId),
+      infoId: normalizeTemplateId(j.infoId) ?? DEFAULT_TEMPLATE_PREFS.infoId,
+      storyId: pick(j.storyId, DEFAULT_TEMPLATE_PREFS.storyId),
       showDate: typeof j.showDate === 'boolean' ? j.showDate : true,
       logoPlate: j.logoPlate === 'light' || j.logoPlate === 'dark' ? j.logoPlate : 'none',
       showLogo: typeof j.showLogo === 'boolean' ? j.showLogo : true,
@@ -130,9 +161,6 @@ export function dateEyebrow(iso: string): string {
   if (!m) return '';
   return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1] ?? ''}`.trim();
 }
-
-/** Tarihe bağlı olmayan içerikler (sigorta ürünleri, sözlük): görselde tarih etiketi olmaz. */
-export const UNDATED_CATEGORIES = ['urun', 'sozluk'];
 
 /** Görsel başlığı: gün adı + tebrik/anma cümlesi (+ tarih etiketi). */
 export function defaultHeadline(day: { name: string; greeting?: string; tone?: 'solemn'; headline?: string; start?: string; category?: string }): Headline {

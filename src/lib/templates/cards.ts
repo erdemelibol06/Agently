@@ -1,5 +1,5 @@
 /**
- * Bilgi kartı şablonları (soru-cevap, kontrol listesi, ikonlu kart, karusel) için içerik.
+ * Bilgi kartı şablonları (soru-cevap, karusel) için içerik.
  * Yapay zekâdan kısa soru, cevap ve 3 madde istenir; ürünlerde yalnızca bilgi tabanındaki bilgiler kullanılır.
  * React'ten bağımsız, test edilebilir.
  */

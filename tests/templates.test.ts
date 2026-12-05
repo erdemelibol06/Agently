@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import type { DayDefinition } from '../src/lib/calendar/engine';
-import { dateEyebrow, defaultHeadline, displayWebsite, parseTemplatePrefs, readableOn, shade, TEMPLATES, titleSize, withAlpha } from '../src/lib/templates/templates';
+import { dateEyebrow, defaultHeadline, DEFAULT_TEMPLATE_PREFS, displayWebsite, effectiveTemplate, normalizeTemplateId, parseTemplatePrefs, readableOn, shade, TEMPLATES, titleSize, withAlpha } from '../src/lib/templates/templates';
 
 const DAYS: DayDefinition[] = JSON.parse(readFileSync(new URL('../src/config/ozelGunler.json', import.meta.url), 'utf8')).days;
 
@@ -12,7 +12,12 @@ describe('şablonlar', () => {
     assert.equal(parseTemplatePrefs(null).defaultId, 'gradyan');
     assert.equal(parseTemplatePrefs('{bozuk').showLogo, true);
     assert.equal(parseTemplatePrefs('{"defaultId":"yok","showPhone":false,"v":2}').defaultId, 'gradyan');
-    assert.equal(parseTemplatePrefs('{"defaultId":"kose","v":2}').defaultId, 'kose');
+    // Kaldırılan şablonlar en yakın yeni şablona taşınır.
+    assert.equal(parseTemplatePrefs('{"defaultId":"kose","v":2}').defaultId, 'gradyan');
+    assert.equal(parseTemplatePrefs('{"defaultId":"kart","storyId":"cerceve","v":2}').storyId, 'editoryal');
+    assert.equal(parseTemplatePrefs('{"defaultId":"editoryal","v":3}').defaultId, 'editoryal');
+    assert.equal(parseTemplatePrefs('{"v":3}').infoId, 'soru');
+    assert.equal(parseTemplatePrefs('{"infoId":"liste","v":3}').infoId, 'karusel');
     // Eski (yalnızca klasik şablonların olduğu) kayıtlar modern varsayılana geçer, diğer tercihler korunur.
     assert.equal(parseTemplatePrefs('{"defaultId":"bant","showPhone":false}').defaultId, 'gradyan');
     assert.equal(parseTemplatePrefs('{}').logoPlate, 'none');
@@ -27,7 +32,9 @@ describe('şablonlar', () => {
     assert.equal(defaultHeadline({ name: 'Kasko', start: '2026-12-07', category: 'urun' }).eyebrow, undefined);
     assert.equal(shade('#FFFFFF', 0.5), '#808080');
     assert.equal(withAlpha('#2B59C3', 0.5), 'rgba(43,89,195,0.5)');
-    assert.ok(TEMPLATES.filter((t) => t.group === 'modern').length >= 4);
+    assert.equal(TEMPLATES.length, 5);
+    assert.deepEqual(TEMPLATES.filter((t) => t.group === 'gonderi').map((t) => t.id), ['gradyan', 'cam', 'editoryal']);
+    assert.deepEqual(TEMPLATES.filter((t) => t.group === 'bilgi').map((t) => t.id), ['soru', 'karusel']);
   });
 
   it('web adresi sadeleşir', () => {
@@ -58,5 +65,16 @@ describe('şablonlar', () => {
       const d = DAYS.find((x) => x.id === id)!;
       assert.equal(defaultHeadline(d).subtitle, '', id);
     }
+  });
+
+  it('içerik türüne göre şablon: ürün ve sözlükte bilgi kartı, eski seçimler taşınır', () => {
+    const p = DEFAULT_TEMPLATE_PREFS;
+    assert.equal(effectiveTemplate(null, p, 'urun'), 'soru');
+    assert.equal(effectiveTemplate(null, p, 'sozluk'), 'soru');
+    assert.equal(effectiveTemplate(null, p, 'milli'), 'gradyan');
+    assert.equal(effectiveTemplate('cam', p, 'urun'), 'cam');
+    assert.equal(effectiveTemplate('bant', p, 'milli'), 'gradyan');
+    assert.equal(effectiveTemplate('ikon', p, 'urun'), 'soru');
+    assert.equal(normalizeTemplateId('yok'), null);
   });
 });

@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { FontStyle } from '@/db/repositories';
 import { displayWebsite, formatPhone, readableOn, shade, titleSize, withAlpha, type Headline, type TemplateId, type TemplatePrefs } from '@/lib/templates/templates';
-import { CardGlyph, SwipeGlyph, WhatsAppGlyph } from './glyphs';
+import { SwipeGlyph, WhatsAppGlyph } from './glyphs';
 import { fonts } from '@/theme';
 
 /**
@@ -141,33 +141,7 @@ export function PostCanvas({ width, imageUri, template, prefs, brand, headline, 
 
   let body: React.ReactNode;
 
-  if (template === 'gradyan') {
-    // Tam ekran görsel; kurumsal rengin koyusuna doğru derin geçiş; iri başlık.
-    const deep = shade(brand.primary, 0.6);
-    const big = Math.min(104, Math.round(titleSize(headline.title) * 1.08));
-    body = (
-      <>
-        {image({ left: 0, right: 0, top: 0, bottom: 0 })}
-        <LinearGradient colors={['rgba(5,10,20,0.55)', 'rgba(5,10,20,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 320 * k }} />
-        <LinearGradient
-          colors={[withAlpha(deep, 0), withAlpha(deep, 0.78), withAlpha(deep, 0.97)]}
-          locations={[0, 0.45, 1]}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 900 * k }}
-        />
-        <View style={{ position: 'absolute', left: 64 * k, top: 64 * k }}>{logo(104, true)}</View>
-        <View style={{ position: 'absolute', left: 72 * k, right: 72 * k, bottom: 64 * k, gap: 34 * k }}>
-          {eyebrow('rgba(255,255,255,0.9)', brand.secondary)}
-          {headlineBlock('#FFFFFF', big, 'rgba(255,255,255,0.82)')}
-          {showPhone || showSite ? (
-            <View style={{ gap: 26 * k }}>
-              {hairline('rgba(255,255,255,0.28)')}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>{contact('#FFFFFF', 'left', 38)}</View>
-            </View>
-          ) : null}
-        </View>
-      </>
-    );
-  } else if (template === 'cam') {
+  if (template === 'cam') {
     // Buzlu cam panel: panelin içi, görselin aynı bölgesinin bulanık hâlidir.
     const side = 48;
     const panelH = showHeadline ? (headline.title.length > 24 ? 520 : 460) : 230;
@@ -210,25 +184,6 @@ export function PostCanvas({ width, imageUri, template, prefs, brand, headline, 
         </View>
       </>
     );
-  } else if (template === 'dinamik') {
-    // Eğik kurumsal renk bloğu + ince vurgu şeridi.
-    const fg = readableOn(brand.primary);
-    body = (
-      <>
-        {image({ left: 0, right: 0, top: 0, bottom: 0 })}
-        <View style={{ position: 'absolute', left: -140 * k, right: -140 * k, bottom: -200 * k, height: 800 * k, backgroundColor: brand.secondary, transform: [{ rotate: '-7deg' }] }} />
-        <View style={{ position: 'absolute', left: -140 * k, right: -140 * k, bottom: -224 * k, height: 800 * k, backgroundColor: brand.primary, transform: [{ rotate: '-7deg' }] }} />
-        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.18)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 520 * k }} />
-        <View style={{ position: 'absolute', left: 72 * k, right: 72 * k, bottom: 64 * k, gap: 30 * k }}>
-          {eyebrow(fg, brand.secondary)}
-          {headlineBlock(fg, Math.round(titleSize(headline.title) * 0.9), fg === '#FFFFFF' ? 'rgba(255,255,255,0.85)' : INK, 2)}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 24 * k, marginTop: 6 * k }}>
-            {logo(88, fg === '#FFFFFF', 400)}
-            {contact(fg, 'right', 36)}
-          </View>
-        </View>
-      </>
-    );
   } else if (template === 'editoryal') {
     // Dergi düzeni: açık zemin, çerçeveli görsel, zarif başlık.
     const imgTop = 176;
@@ -259,96 +214,10 @@ export function PostCanvas({ width, imageUri, template, prefs, brand, headline, 
               {hairline('rgba(19,35,63,0.14)')}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 {showPhone ? <PhoneText phone={brand.phone} size={32} color={INK} k={k} letterSpacing={1} /> : <View />}
-                {showSite ? <Text style={{ fontFamily: fonts.medium, fontSize: 26 * k, color: INK, opacity: 0.7, letterSpacing: 1.5 }}>{site.toLocaleUpperCase('tr')}</Text> : null}
+                {showSite ? <Text style={{ fontFamily: fonts.medium, fontSize: 26 * k, color: INK, opacity: 0.7, letterSpacing: 1.5 }}>{site.toUpperCase()}</Text> : null}
               </View>
             </View>
           ) : null}
-        </View>
-      </>
-    );
-  } else if (template === 'bant') {
-    const band = 160;
-    body = (
-      <>
-        {image({ left: 0, right: 0, top: 0, bottom: band * k })}
-        {showHeadline ? (
-          <LinearGradient colors={['rgba(8,16,32,0.62)', 'rgba(8,16,32,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 560 * k }} />
-        ) : null}
-        <View style={{ position: 'absolute', left: 64 * k, right: 64 * k, top: 72 * k, gap: 22 * k }}>
-          {eyebrow('rgba(255,255,255,0.9)', brand.secondary)}
-          {headlineBlock('#FFFFFF', titleSize(headline.title))}
-        </View>
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: band * k,
-            backgroundColor: brand.primary,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingHorizontal: 48 * k,
-            gap: 24 * k,
-          }}
-        >
-          {logo(96, readableOn(brand.primary) === '#FFFFFF')}
-          {contact(readableOn(brand.primary), 'right')}
-        </View>
-      </>
-    );
-  } else if (template === 'kart') {
-    body = (
-      <>
-        {image({ left: 0, right: 0, top: 0, bottom: 0 })}
-        <View
-          style={{
-            position: 'absolute',
-            left: 48 * k,
-            right: 48 * k,
-            bottom: 48 * k,
-            backgroundColor: '#FFFFFF',
-            borderRadius: 36 * k,
-            padding: 44 * k,
-            gap: 28 * k,
-          }}
-        >
-          {eyebrow(INK, brand.secondary)}
-          {headlineBlock(brand.primary, Math.round(titleSize(headline.title) * 0.78), brand.secondary)}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 24 * k }}>
-            {logo(80, false)}
-            {contact(INK, 'right', 36)}
-          </View>
-        </View>
-      </>
-    );
-  } else if (template === 'cerceve') {
-    const top = showHeadline ? 230 : 40;
-    const bottom = 170;
-    const fg = readableOn(brand.primary);
-    body = (
-      <>
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: brand.primary }]} />
-        {image({ left: 40 * k, right: 40 * k, top: top * k, bottom: bottom * k, borderRadius: 28 * k })}
-        <View style={{ position: 'absolute', left: 56 * k, right: 56 * k, top: 0, height: top * k, justifyContent: 'center' }}>
-          {headlineBlock(fg, Math.min(64, Math.round(titleSize(headline.title) * 0.7)))}
-        </View>
-        <View
-          style={{
-            position: 'absolute',
-            left: 48 * k,
-            right: 48 * k,
-            bottom: 0,
-            height: bottom * k,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 24 * k,
-          }}
-        >
-          {logo(96, fg === '#FFFFFF')}
-          {contact(fg, 'right')}
         </View>
       </>
     );
@@ -402,70 +271,6 @@ export function PostCanvas({ width, imageUri, template, prefs, brand, headline, 
               {contact(INK, 'right', 32)}
             </View>
           </View>
-        </View>
-      </>
-    );
-  } else if (template === 'liste') {
-    // Kontrol listesi: koyulaştırılmış görsel üzerinde başlık ve numaralı 3 madde.
-    const deep = shade(brand.primary, 0.65);
-    const points = headline.card?.points ?? [];
-    body = (
-      <>
-        {image({ left: 0, right: 0, top: 0, bottom: 0 })}
-        <LinearGradient colors={[withAlpha(deep, 0.35), withAlpha(deep, 0.88), withAlpha(deep, 0.97)]} locations={[0, 0.38, 1]} style={StyleSheet.absoluteFill} />
-        <View style={{ position: 'absolute', left: 64 * k, top: 60 * k }}>{logo(92, true)}</View>
-        <View style={{ position: 'absolute', left: 72 * k, right: 72 * k, top: 300 * k, bottom: 64 * k, justifyContent: 'space-between' }}>
-          <View style={{ gap: 48 * k }}>
-            <Text style={[tf, { fontSize: Math.min(76, titleSize(headline.title) * 0.86) * k, lineHeight: Math.min(76, titleSize(headline.title) * 0.86) * 1.08 * k, color: '#FFFFFF' }]} numberOfLines={3}>
-              {headline.title}
-            </Text>
-            <View style={{ gap: 30 * k }}>
-              {points.map((p, i) => (
-                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 28 * k }}>
-                  <View style={{ width: 76 * k, height: 76 * k, borderRadius: 38 * k, backgroundColor: brand.secondary, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontFamily: fonts.bold, fontSize: 38 * k, color: readableOn(brand.secondary) }}>{i + 1}</Text>
-                  </View>
-                  <Text style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 38 * k, lineHeight: 48 * k, color: '#FFFFFF' }} numberOfLines={2}>
-                    {p}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
-          {showPhone || showSite ? (
-            <View style={{ gap: 24 * k }}>
-              {hairline('rgba(255,255,255,0.25)')}
-              {contact('#FFFFFF', 'left', 36)}
-            </View>
-          ) : null}
-        </View>
-      </>
-    );
-  } else if (template === 'ikon') {
-    // İkonlu kart: kurumsal renk zemin, köşede yuvarlak görsel, büyük ikon, başlık ve tek cümle.
-    const fg = readableOn(brand.primary);
-    const icon = headline.icon ?? 'shield';
-    body = (
-      <>
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: brand.primary }]} />
-        <LinearGradient colors={[withAlpha(shade(brand.primary, 0.45), 0), withAlpha(shade(brand.primary, 0.45), 0.9)]} style={StyleSheet.absoluteFill} />
-        {image({ right: -140 * k, top: -120 * k, width: 760 * k, height: 760 * k, borderRadius: 380 * k, borderWidth: 14 * k, borderColor: withAlpha('#FFFFFF', 0.9) })}
-        <View style={{ position: 'absolute', left: 64 * k, top: 60 * k }}>{logo(92, fg === '#FFFFFF', 360)}</View>
-        <View style={{ position: 'absolute', left: 72 * k, right: 72 * k, top: 560 * k, bottom: 64 * k, justifyContent: 'space-between' }}>
-          <View style={{ gap: 34 * k }}>
-            <View style={{ width: 168 * k, height: 168 * k, borderRadius: 44 * k, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-              <CardGlyph icon={icon} size={108 * k} color={brand.primary} />
-            </View>
-            <Text style={[tf, { fontSize: Math.min(76, titleSize(headline.title) * 0.86) * k, lineHeight: Math.min(76, titleSize(headline.title) * 0.86) * 1.08 * k, color: fg }]} numberOfLines={3}>
-              {headline.title}
-            </Text>
-            {headline.card?.answer ? (
-              <Text style={{ fontFamily: fonts.medium, fontSize: 34 * k, lineHeight: 48 * k, color: fg, opacity: 0.88 }} numberOfLines={3}>
-                {headline.card.answer}
-              </Text>
-            ) : null}
-          </View>
-          {contact(fg, 'left', 36)}
         </View>
       </>
     );
@@ -542,40 +347,37 @@ export function PostCanvas({ width, imageUri, template, prefs, brand, headline, 
       );
     }
   } else {
+    // Gradyan (varsayılan): tam ekran görsel; kurumsal rengin koyusuna doğru derin geçiş; iri başlık;
+    // içte ince bir çerçeve çizgisi ve altta telefon solda, web adresi sağda.
+    const deep = shade(brand.primary, 0.6);
+    const big = Math.min(104, Math.round(titleSize(headline.title) * 1.08));
     body = (
       <>
         {image({ left: 0, right: 0, top: 0, bottom: 0 })}
-        <LinearGradient colors={['rgba(8,16,32,0.4)', 'rgba(8,16,32,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 260 * k }} />
-        <LinearGradient colors={['rgba(8,16,32,0)', 'rgba(8,16,32,0.7)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 640 * k }} />
-        <View style={{ position: 'absolute', top: 56 * k, right: 56 * k }}>{logo(92, true, 380)}</View>
-        <View style={{ position: 'absolute', left: 64 * k, right: 64 * k, bottom: 170 * k, gap: 22 * k }}>
+        <LinearGradient colors={['rgba(5,10,20,0.55)', 'rgba(5,10,20,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 320 * k }} />
+        <LinearGradient
+          colors={[withAlpha(deep, 0), withAlpha(deep, 0.78), withAlpha(deep, 0.97)]}
+          locations={[0, 0.45, 1]}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 900 * k }}
+        />
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', left: 28 * k, right: 28 * k, top: 28 * k, bottom: 28 * k, borderRadius: 26 * k, borderWidth: Math.max(1, 2 * k), borderColor: 'rgba(255,255,255,0.22)' }}
+        />
+        <View style={{ position: 'absolute', left: 64 * k, top: 64 * k }}>{logo(104, true)}</View>
+        <View style={{ position: 'absolute', left: 72 * k, right: 72 * k, bottom: 72 * k, gap: 34 * k }}>
           {eyebrow('rgba(255,255,255,0.9)', brand.secondary)}
-          {headlineBlock('#FFFFFF', titleSize(headline.title))}
-        </View>
-        {showPhone || showSite ? (
-          <View
-            style={{
-              position: 'absolute',
-              left: 64 * k,
-              bottom: 56 * k,
-              borderRadius: 999,
-              backgroundColor: brand.primary,
-              paddingHorizontal: 32 * k,
-              height: 80 * k,
-              justifyContent: 'center',
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 * k }}>
-              {showPhone ? <PhoneText phone={brand.phone} size={34} color={readableOn(brand.primary)} k={k} /> : null}
-              {showSite ? (
-                <Text style={{ fontFamily: fonts.bold, fontSize: 34 * k, color: readableOn(brand.primary) }}>
-                  {showPhone ? '·  ' : ''}
-                  {site}
-                </Text>
-              ) : null}
+          {headlineBlock('#FFFFFF', big, 'rgba(255,255,255,0.82)')}
+          {showPhone || showSite ? (
+            <View style={{ gap: 26 * k }}>
+              {hairline('rgba(255,255,255,0.28)')}
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 24 * k }}>
+                {showPhone ? <PhoneText phone={brand.phone} size={38} color="#FFFFFF" k={k} /> : <View />}
+                {showSite ? <Text style={{ fontFamily: fonts.medium, fontSize: 28 * k, color: 'rgba(255,255,255,0.85)', letterSpacing: 1.2 }}>{site.toUpperCase()}</Text> : null}
+              </View>
             </View>
-          </View>
-        ) : null}
+          ) : null}
+        </View>
       </>
     );
   }

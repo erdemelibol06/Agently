@@ -15,7 +15,7 @@ import { chipLabel, itemSourceLabel } from '@/features/pool/labels';
 import { usePoolData, type PoolEntry } from '@/features/pool/usePoolData';
 import { PostCanvas } from '@/features/templates/PostCanvas';
 import { useBrand } from '@/features/templates/useBrand';
-import { isTemplateId, TEMPLATES } from '@/lib/templates/templates';
+import { defaultTemplateFor, effectiveTemplate, TEMPLATES } from '@/lib/templates/templates';
 import { formatRange, monthShort, parseIso } from '@/lib/calendar/engine';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { LoopingVideo } from '@/features/media/LoopingVideo';
@@ -126,11 +126,11 @@ export default function PoolScreen() {
     productSourceStatus(db, [prod.product]).then((m) => setSourceAlerts(m.get(prod.product.id)?.alerts ?? []));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [db, prod?.product.id]);
-  const templateOf = (tpl: string | null) => (isTemplateId(tpl) ? tpl : (prefs?.defaultId ?? 'bant'));
+  const templateOf = (tpl: string | null) => (prefs ? effectiveTemplate(tpl, prefs, active?.occurrence.category) : 'gradyan');
 
   const changeTemplate = async (id: string) => {
     if (!item || !active) return;
-    await setItemTemplate(db, item.id, id === prefs?.defaultId ? null : id);
+    await setItemTemplate(db, item.id, prefs && id === defaultTemplateFor(prefs, active.occurrence.category) ? null : id);
     engine.touch();
     // Bilgi kartı şablonları soru, cevap ve maddelere ihtiyaç duyar; yoksa yazılır.
     if (TEMPLATES.find((x) => x.id === id)?.group === 'bilgi') {
@@ -388,7 +388,7 @@ export default function PoolScreen() {
                 {formatRange(active.occurrence.start, active.occurrence.end)}
               </AppText>
             </View>
-            {!isGlossaryDay(active.occurrence.dayId) ? <Button title={prod ? 'Kaldır' : 'Günü kapat'} variant="secondary" size="small" onPress={closeDay} /> : null}
+            {!isGlossaryDay(active.occurrence.dayId) ? <Button title={prod ? 'İçeriği kaldır' : 'Günü kapat'} variant="ghost" size="small" onPress={closeDay} /> : null}
           </View>
 
           <Card style={{ gap: t.spacing.sm }}>
@@ -421,11 +421,8 @@ export default function PoolScreen() {
               />
             </View>
             <AppText variant="caption" color="textSecondary">
-              {prod
-                ? 'Tarihi değiştirirseniz içerik takvimde o güne taşınır. '
-                : ''}
               {plannedLabel && !Number.isNaN(plannedLabel.getTime())
-                ? `Onaylayınca Hazır'a ${plannedLabel.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${formatTime(plannedLabel.getHours(), plannedLabel.getMinutes())} olarak geçer ve bu saatte bildirim gelir.`
+                ? `Onaylayınca ${plannedLabel.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${formatTime(plannedLabel.getHours(), plannedLabel.getMinutes())}'da paylaşım hatırlatması gelir.`
                 : ''}
             </AppText>
           </Card>
@@ -621,7 +618,8 @@ export default function PoolScreen() {
             </View>
           </Card>
 
-          {prod ? (
+          {/* Kaynak kontrolü yalnızca bir sorun ya da yeni mevzuat varsa görünür. */}
+          {prod && (issues.length > 0 || sourceAlerts.length > 0) ? (
             <Card style={{ gap: t.spacing.sm }}>
               <AppText variant="label">Kaynak kontrolü</AppText>
               <AppText variant="caption" color="textSecondary">
@@ -655,12 +653,12 @@ export default function PoolScreen() {
 
           {item ? (
             <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
-              <Button title="Kaldır" variant="secondary" onPress={remove} style={{ paddingHorizontal: t.spacing.lg }} />
+              <Button title="Görseli sil" variant="secondary" onPress={remove} style={{ paddingHorizontal: t.spacing.lg }} />
               <Button title="Bunu seç ve onayla" flex loading={approving} disabled={banned.length > 0} onPress={approveItem} />
             </View>
           ) : null}
 
-          <Button title="Dışarıdan görsel ya da video ekle" variant="ghost" icon="image" onPress={addExternal} />
+          <Button title="Kendi görselini ya da videonu ekle" variant="ghost" icon="image" onPress={addExternal} />
         </View>
       )}
     </Screen>

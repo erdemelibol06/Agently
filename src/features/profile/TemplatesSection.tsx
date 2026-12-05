@@ -51,7 +51,7 @@ export function TemplatesSection({ chrome }: SectionProps) {
     <SectionScaffold
       chrome={chrome}
       title="Şablonlar"
-      subtitle="Logo, telefon ve başlığın görsellerdeki yeri. Havuzda her görsel için ayrıca değiştirilebilir."
+      subtitle="Özel günler ve bilgi içerikleri için birer varsayılan şablon seçin. Logo, telefon ve başlık tüm şablonlarda aynı yerde durur."
       onSubmit={async () => {
         await saveTemplatePrefs(db, prefs);
         return true;
@@ -60,39 +60,57 @@ export function TemplatesSection({ chrome }: SectionProps) {
       <View style={{ borderRadius: t.radius.lg, overflow: 'hidden', alignSelf: 'center' }}>
         <PostCanvas width={full} imageUri={sample} template={prefs.defaultId} prefs={prefs} brand={brand} headline={headline} />
       </View>
+      <AppText variant="caption" color="textSecondary" align="center">
+        5 şablon: özel günler için 3 gönderi şablonu, ürün ve sözlük içerikleri için 2 bilgi kartı.
+      </AppText>
 
-      {TEMPLATE_GROUPS.map(({ id: group, label }) => (
-        <View key={group} style={{ gap: t.spacing.sm }}>
-          <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
-            {label}
-          </AppText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md }}>
-            {TEMPLATES.filter((tp) => tp.group === group).map((tp) => {
-              const on = tp.id === prefs.defaultId;
-              return (
-                <Pressable
-                  key={tp.id}
-                  onPress={() => set({ defaultId: tp.id })}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${tp.name}: ${tp.description}`}
-                  style={{ width: mini, gap: t.spacing.xs }}
-                >
-                  <View style={{ borderRadius: t.radius.md, overflow: 'hidden', borderWidth: on ? 3 : 1, borderColor: on ? t.colors.primary : t.colors.border }}>
-                    <PostCanvas width={mini - (on ? 6 : 2)} imageUri={sample} template={tp.id} prefs={prefs} brand={brand} headline={group === 'bilgi' ? { ...headline, title: 'Kasko neleri kapsar?', subtitle: 'Kasko Sigortası', eyebrow: undefined, icon: 'car' } : headline} />
-                  </View>
-                  <AppText variant="label" color={on ? 'primary' : 'text'}>
-                    {tp.name}
-                  </AppText>
-                  <AppText variant="caption" color="textSecondary" numberOfLines={2}>
-                    {tp.description}
-                  </AppText>
-                </Pressable>
-              );
-            })}
+      {TEMPLATE_GROUPS.map(({ id: group, label, hint }) => {
+        const selected = group === 'bilgi' ? prefs.infoId : prefs.defaultId;
+        return (
+          <View key={group} style={{ gap: t.spacing.sm }}>
+            <View style={{ paddingHorizontal: t.spacing.xs, gap: 2 }}>
+              <AppText variant="overline" color="textSecondary">
+                {label.toLocaleUpperCase('tr-TR')}
+              </AppText>
+              <AppText variant="caption" color="textSecondary">
+                {hint} için varsayılan; Havuz'da her görselde değiştirebilirsiniz.
+              </AppText>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md }}>
+              {TEMPLATES.filter((tp) => tp.group === group).map((tp) => {
+                const on = tp.id === selected;
+                return (
+                  <Pressable
+                    key={tp.id}
+                    onPress={() => set(group === 'bilgi' ? { infoId: tp.id } : { defaultId: tp.id })}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${tp.name}: ${tp.description}`}
+                    style={{ width: mini, gap: t.spacing.xs }}
+                  >
+                    <View style={{ borderRadius: t.radius.md, overflow: 'hidden', borderWidth: on ? 3 : 1, borderColor: on ? t.colors.primary : t.colors.border }}>
+                      <PostCanvas
+                        width={mini - (on ? 6 : 2)}
+                        imageUri={sample}
+                        template={tp.id}
+                        prefs={prefs}
+                        brand={brand}
+                        headline={group === 'bilgi' ? { ...headline, title: 'Kasko neleri kapsar?', subtitle: 'Kasko Sigortası', eyebrow: undefined, icon: 'car' } : headline}
+                      />
+                    </View>
+                    <AppText variant="label" color={on ? 'primary' : 'text'}>
+                      {on ? `✓ ${tp.name}` : tp.name}
+                    </AppText>
+                    <AppText variant="caption" color="textSecondary" numberOfLines={2}>
+                      {tp.description}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-        </View>
-      ))}
+        );
+      })}
 
       <View style={{ gap: t.spacing.sm }}>
         <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
@@ -103,7 +121,7 @@ export function TemplatesSection({ chrome }: SectionProps) {
             <StoryCanvas width={mini * 0.8} imageUri={sample} template={prefs.storyId} prefs={prefs} brand={brand} headline={headline} />
           </View>
           <View style={{ flex: 1, gap: t.spacing.sm }}>
-            {TEMPLATES.map((tp) => {
+            {TEMPLATES.filter((tp) => tp.id !== 'karusel').map((tp) => {
               const on = tp.id === prefs.storyId;
               return (
                 <Pressable

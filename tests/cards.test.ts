@@ -18,7 +18,7 @@ describe('telefon biçimi', () => {
 
 describe('bilgi kartları', () => {
   it('yeni şablonlar bilgi grubunda', () => {
-    for (const id of ['soru', 'liste', 'ikon', 'karusel']) assert.equal(TEMPLATES.find((t) => t.id === id)?.group, 'bilgi', id);
+    for (const id of ['soru', 'karusel']) assert.equal(TEMPLATES.find((t) => t.id === id)?.group, 'bilgi', id);
   });
 
   it('yapay zekâ yanıtı kısaltılır, yasaklı ifadeli madde atılır', () => {

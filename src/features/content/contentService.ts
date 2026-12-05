@@ -15,7 +15,7 @@ import type { Occurrence } from '@/lib/calendar/engine';
 import { buildHashtags, parseHashtagPrefs, suggestLocalTags, type HashtagPrefs } from '@/lib/hashtags';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { scheduleWithTime } from '@/lib/schedule';
-import { defaultHeadline, isTemplateId, type Headline, type TemplateId } from '@/lib/templates/templates';
+import { defaultHeadline, effectiveTemplate, type Headline, type TemplateId } from '@/lib/templates/templates';
 import type { ExportJob } from '@/features/templates/ExportProvider';
 import { loadBrand, loadTemplatePrefs } from '@/features/templates/useBrand';
 
@@ -220,7 +220,7 @@ export async function approve(
     fileName = item.fileName;
   } else {
     const [brand, prefs] = await Promise.all([loadBrand(db), loadTemplatePrefs(db)]);
-    const template = isTemplateId(item.template) ? item.template : prefs.defaultId;
+    const template = effectiveTemplate(item.template, prefs, o.category);
     const headline = headlineOf(o, text);
     try {
       fileName = await exporter({ imageUri: mediaUri(item.fileName), template, prefs, brand, headline });

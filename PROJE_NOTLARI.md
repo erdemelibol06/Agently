@@ -265,3 +265,10 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Akıllı sıra (varsayılan AÇIK — kullanıcı isteği; yalnızca ayar `ai_smart_image_order` = '0' ise kapalı): `image_stats` (v20) her denetim kararını sağlayıcı × konu türü (sözlük/ürün/özel gün) olarak sayar. Açıkken `smartOrder` (src/lib/ai/smartOrder.ts) geçme oranına göre sıralar; 3 denetimden az geçmişi olan model 0,5 sayılır, 0,1'lik dilimde ve eşitlikte kullanıcının sırası korunur. Sonra demote uygulanır. Ayarlarda oran tablosu ve sıfırlama var.
 - Zhipu CogView-3-Flash (`zhipu-cogview`, kullanıcı isteğiyle AÇIK, sırada Gemini'nin hemen altında; mevcut kurulumlarda `FORCE_ON` ile bir kez açılıp taşınır): ücretsiz; open.bigmodel.cn OpenAI biçimli uç, 864x1152. Çin platformu, kayıt her ülkeden kabul edilmeyebilir.
 - Copilot (MAI-Image-2) ve Meta AI: ücretsiz resmi API yok (Copilot API yalnızca seçili Microsoft müşterilerine; Meta Llama API 2026'da kapandı, Muse Image ücretli). Gayriresmî çerez tabanlı sarmalayıcılar kullanılmadı.
+
+## Şablonlar 5'e indirildi + sadeleştirme
+- Kalan şablonlar: Gönderi (özel günler/gündem) → `gradyan`, `cam`, `editoryal`; Bilgi kartı (ürün/sözlük) → `soru`, `karusel`.
+- Kaldırılanlar `normalizeTemplateId` ile taşınır: dinamik/bant/kose → gradyan, kart → cam, cerceve → editoryal, ikon → soru, liste → karusel (kayıtlı tercihler ve havuzdaki görsel seçimleri bozulmaz).
+- Yeni tercih `infoId` (varsayılan soru): ürün ve sözlük içerikleri otomatik bilgi kartıyla gelir (`effectiveTemplate`/`defaultTemplateFor`); özel günler `defaultId`. Tercih sürümü 3.
+- Gradyan premium dokunuş: içte ince çerçeve çizgisi, altta telefon solda / web adresi sağda. Web adresi büyük harfte Türkçe İ'ye dönüşmesin diye `toUpperCase()`.
+- Havuz: "Görseli sil" / "Günü kapat" / "İçeriği kaldır" adları ayrıldı; Kaynak kontrolü kartı yalnızca sorun varsa görünür; paylaşım zamanı açıklaması kısaldı. Stüdyo'ya Sigorta Sözlüğü satırı eklendi.
