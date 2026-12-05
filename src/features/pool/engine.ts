@@ -193,7 +193,7 @@ export class PoolEngine {
           }
           this.failures.delete(key);
           const provider = r.used;
-          const isStock = provider.providerId === 'pexels' || provider.providerId === 'pixabay';
+          const isStock = STOCK_PROVIDERS.includes(provider.providerId);
           await addPoolItem(this.db, {
             dayId: o.dayId,
             occStart: o.start,

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04",
+  "updatedAt": "2026-12-05",
   "note": "Yapay zekâ ve stok görsel sağlayıcıları. Kotalar sık değişir; 'dailyLimit' tahminidir ve uygulama gerçek kullanımı ayrıca sayar. null = bilinmiyor. Sıra, kullanıcı Ayarlar'dan değiştirmedikçe bu dosyadaki sıradır. Ücretli sağlayıcı yoktur.",
   "defaultOrder": {
     "text": [
@@ -11,6 +11,8 @@
       "custom"
     ],
     "image": [
+      "cloudflare-lucid",
+      "cloudflare-flux2",
       "cloudflare",
       "gemini",
       "pollinations",
@@ -131,6 +133,70 @@
         {
           "id": "mistral-small-latest",
           "kind": "text",
+          "dailyLimit": null,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "cloudflare-lucid",
+      "name": "Lucid Origin (Cloudflare)",
+      "category": "image",
+      "defaultEnabled": true,
+      "keysFrom": "cloudflare",
+      "signupUrl": "https://dash.cloudflare.com/sign-up",
+      "keyFields": [
+        {
+          "id": "accountId",
+          "label": "Hesap kimliği (Account ID)",
+          "secret": false
+        },
+        {
+          "id": "apiToken",
+          "label": "API token"
+        }
+      ],
+      "guide": [
+        "Leonardo.Ai'nin Lucid Origin modeli: tarife en iyi uyan, reklam fotoğrafı kalitesinde görseller üretir.",
+        "Cloudflare Workers AI hesabınızı kullanır; ayrıca kayıt ya da anahtar gerekmez (Cloudflare anahtarını girdiyseniz hazırdır).",
+        "Cloudflare'ın günlük ücretsiz kullanım payını FLUX.1 schnell'den daha hızlı tüketir. Pay dolunca sıradaki modele geçilir, ücret çıkmaz."
+      ],
+      "models": [
+        {
+          "id": "@cf/leonardo/lucid-origin",
+          "kind": "image",
+          "dailyLimit": null,
+          "reset": "utc"
+        }
+      ]
+    },
+    {
+      "id": "cloudflare-flux2",
+      "name": "FLUX.2 klein (Cloudflare)",
+      "category": "image",
+      "defaultEnabled": true,
+      "keysFrom": "cloudflare",
+      "signupUrl": "https://dash.cloudflare.com/sign-up",
+      "keyFields": [
+        {
+          "id": "accountId",
+          "label": "Hesap kimliği (Account ID)",
+          "secret": false
+        },
+        {
+          "id": "apiToken",
+          "label": "API token"
+        }
+      ],
+      "guide": [
+        "Black Forest Labs'in yeni nesil FLUX.2 modeli: FLUX.1'e göre daha gerçekçi ışık, doku ve insan figürleri.",
+        "Cloudflare Workers AI hesabınızı kullanır; ayrıca kayıt ya da anahtar gerekmez (Cloudflare anahtarını girdiyseniz hazırdır).",
+        "Cloudflare'ın günlük ücretsiz kullanım payını FLUX.1 schnell'den daha hızlı tüketir. Pay dolunca sıradaki modele geçilir, ücret çıkmaz."
+      ],
+      "models": [
+        {
+          "id": "@cf/black-forest-labs/flux-2-klein-9b",
+          "kind": "image",
           "dailyLimit": null,
           "reset": "utc"
         }

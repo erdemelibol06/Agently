@@ -4,7 +4,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Screen, SwitchRow } from '@/components';
-import { GLOSSARY } from '@/features/calendar/occurrences';
+import { activeTerms, loadTerms } from '@/features/calendar/occurrences';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import {
   acknowledgeProductSources,
@@ -40,7 +40,7 @@ export default function ProductScreen() {
   const [date, setDate] = useState(new Date());
 
   const load = useCallback(async () => {
-    await loadProducts(db);
+    await Promise.all([loadProducts(db), loadTerms(db)]);
     const e = findEntry(id);
     setEntry(e);
     if (!e) return;
@@ -85,7 +85,7 @@ export default function ProductScreen() {
       ],
     );
   const topics = topicsOf(product);
-  const related = GLOSSARY.filter((g) => g.source === product.source);
+  const related = activeTerms().filter((g) => g.source === product.source);
 
   const prepare = async () => {
     if (!topic) return;

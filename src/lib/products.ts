@@ -27,7 +27,15 @@ export interface Product {
   match: string;
   tagline: string;
   tags: string[];
-  visual: { scene: string; stock: string; hasarScene?: string };
+  visual: {
+    scene: string;
+    stock: string;
+    hasarScene?: string;
+    /** Ek hikâyeli sahneler (her alternatif farklı bir an). */
+    scenes?: { scene: string; stock: string }[];
+    /** "Hasar anında ne yapmalı?" konusuna özel sahneler. */
+    hasarScenes?: { scene: string; stock: string }[];
+  };
   facts: ProductFact[];
 }
 
@@ -69,6 +77,14 @@ export function factsFor(p: Product, topic: ProductTopic): string[] {
   return [...intro, ...own];
 }
 
+/** Konuya göre sahneler: hasar konusunda hasar anları, diğerlerinde ürünün tüm sahneleri. */
+export function visualFor(p: Product, topic: ProductTopic): { scene: string; stock: string; scenes?: { scene: string; stock: string }[] } {
+  const v = p.visual;
+  const hasar = topic === 'hasar' ? [...(v.hasarScene ? [{ scene: v.hasarScene, stock: v.stock }] : []), ...(v.hasarScenes ?? [])] : [];
+  const list = hasar.length > 0 ? hasar : [{ scene: v.scene, stock: v.stock }, ...(v.scenes ?? [])];
+  return list.length > 1 ? { ...list[0], scenes: list.slice(1) } : list[0];
+}
+
 export function productOccurrence(cfg: Pick<ProductConfig, 'topics'>, p: Product, topic: ProductTopic, date: IsoDate): Occurrence {
   const title = topicTitle(cfg, p, topic);
   return {
@@ -76,7 +92,7 @@ export function productOccurrence(cfg: Pick<ProductConfig, 'topics'>, p: Product
     name: `${p.name} · ${title}`,
     category: 'urun',
     description: factsFor(p, topic).join(' '),
-    visual: { scene: topic === 'hasar' && p.visual.hasarScene ? p.visual.hasarScene : p.visual.scene, stock: p.visual.stock },
+    visual: visualFor(p, topic),
     greeting: p.tagline,
     headline: title,
     tags: [...p.tags, 'Sigorta'],

@@ -10,7 +10,7 @@ import { sampleDay, sampleImage, sampleText } from '@/features/ai/samples';
 import { formatTime, statusBadge, useAiState } from '@/features/ai/status';
 import type { Attempt } from '@/lib/ai/chain';
 import { deleteMedia, mediaUri } from '@/lib/media';
-import { deleteKeys, getKeys, setKey } from '@/lib/secrets';
+import { deleteKeys, getKeys, keyOwner, setKey } from '@/lib/secrets';
 import { normalizeBaseUrl } from '@/lib/ai/custom';
 import { useTheme } from '@/theme';
 
@@ -63,7 +63,7 @@ export default function ProviderScreen() {
     try {
       for (const f of provider.keyFields) {
         const v = toSave[f.id]?.trim();
-        if (v) await setKey(provider.id, f.id, v);
+        if (v) await setKey(keyOwner(provider), f.id, v);
       }
       setValues({});
       await loadKeys();

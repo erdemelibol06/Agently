@@ -30,6 +30,8 @@ export interface ProviderConfig {
   /** Kullanıcının adresini kendisinin girdiği genel OpenAI uyumlu hizmet. */
   custom?: boolean;
   signupUrl: string;
+  /** Anahtarlar başka bir sağlayıcıyla ortak (ör. Cloudflare'ın diğer modelleri aynı hesabı kullanır). */
+  keysFrom?: string;
   keyFields: KeyField[];
   guide: string[];
   models: ModelConfig[];
@@ -56,11 +58,11 @@ export function classifyHttpStatus(status: number, bodyText = ''): AiErrorType {
   if (status === 429) return 'quota';
   if (status === 401 || status === 403) {
     // Bazı sağlayıcılar kota dolduğunda 403 + "quota" döndürür.
-    return /quota|limit|exhaust/i.test(bodyText) ? 'quota' : 'auth';
+    return /quota|limit|exhaust|allocation|neurons/i.test(bodyText) ? 'quota' : 'auth';
   }
   if (status === 402) return 'quota';
   if (status >= 500) return 'server';
-  if (status === 400 && /quota|limit: 0|exhaust|billing/i.test(bodyText)) return 'quota';
+  if (status === 400 && /quota|limit: 0|exhaust|billing|allocation|neurons/i.test(bodyText)) return 'quota';
   return 'bad-request';
 }
 

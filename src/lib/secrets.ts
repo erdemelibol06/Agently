@@ -27,17 +27,22 @@ export async function setKey(providerId: string, fieldId: string, value: string)
   else await SecureStore.deleteItemAsync(storeKey(providerId, fieldId), options);
 }
 
+/** Anahtarların saklandığı sağlayıcı kimliği (ortak anahtarlı modellerde ana sağlayıcı). */
+export function keyOwner(provider: ProviderConfig): string {
+  return provider.keysFrom ?? provider.id;
+}
+
 export async function getKeys(provider: ProviderConfig): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const f of provider.keyFields) {
-    const v = await getKey(provider.id, f.id);
+    const v = await getKey(keyOwner(provider), f.id);
     if (v) out[f.id] = v;
   }
   return out;
 }
 
 export async function deleteKeys(provider: ProviderConfig): Promise<void> {
-  for (const f of provider.keyFields) await setKey(provider.id, f.id, '');
+  for (const f of provider.keyFields) await setKey(keyOwner(provider), f.id, '');
 }
 
 /** Zorunlu tüm alanlar dolu mu? Yalnızca isteğe bağlı alanı olan sağlayıcılar anahtarsız da çalışır. */

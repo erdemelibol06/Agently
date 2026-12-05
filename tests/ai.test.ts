@@ -190,8 +190,8 @@ describe('aiModels.json', () => {
     }
   });
 
-  it('görsel sırası: Cloudflare, Gemini, Pollinations, Pexels, Pixabay', () => {
-    assert.deepEqual(cfg.defaultOrder.image, ['cloudflare', 'gemini', 'pollinations', 'pexels', 'pixabay']);
+  it('görsel sırası: Lucid Origin, FLUX.2, FLUX.1, Gemini, Pollinations, Pexels, Pixabay', () => {
+    assert.deepEqual(cfg.defaultOrder.image, ['cloudflare-lucid', 'cloudflare-flux2', 'cloudflare', 'gemini', 'pollinations', 'pexels', 'pixabay']);
     assert.deepEqual(cfg.defaultOrder.text, ['groq', 'gemini', 'openrouter', 'mistral', 'custom']);
   });
 
@@ -308,5 +308,38 @@ describe('görsel ve konu uyumu', () => {
       assert.equal(pickStockResult(items, (x) => x.alt, avoid)?.alt, 'Woman putting ballot in box');
     }
     assert.equal(pickStockResult([{ alt: 'mosque' }], (x) => x.alt, avoid), null);
+  });
+});
+
+import { mergeOrder } from '../src/lib/ai/chain';
+import { visualFor } from '../src/lib/products';
+
+describe('görsel çeşitliliği ve yeni sağlayıcılar', () => {
+  it('yeni sağlayıcılar kayıtlı sırada varsayılan yerine girer', () => {
+    const defaults = ['cloudflare-lucid', 'cloudflare-flux2', 'cloudflare', 'gemini', 'pollinations', 'pexels', 'pixabay'];
+    assert.deepEqual(mergeOrder(['gemini', 'cloudflare', 'pollinations', 'pexels', 'pixabay'], defaults), [
+      'gemini',
+      'cloudflare-lucid',
+      'cloudflare-flux2',
+      'cloudflare',
+      'pollinations',
+      'pexels',
+      'pixabay',
+    ]);
+    assert.deepEqual(mergeOrder(undefined, defaults), defaults);
+  });
+
+  it('ürün görsellerinde üç alternatif üç farklı hikâye anlatır', () => {
+    const cfg = JSON.parse(readFileSync(new URL('../src/config/sigortaUrunleri.json', import.meta.url), 'utf8'));
+    const trafik = cfg.products.find((p: any) => p.id === 'trafik');
+    const visual = visualFor(trafik, 'nedir');
+    const day: DayContext = { name: 'Trafik sigortası nedir?', dateText: '7 Aralık 2026', category: 'urun', visual };
+    const briefs = [0, 1, 2].map((v) => briefFromVisual(day, v)!);
+    assert.equal(new Set(briefs.map((b) => b.stockQuery)).size, 3);
+    assert.ok(briefs.some((b) => /accident|broken down|crash|tow/i.test(b.imagePrompt)));
+    assert.ok(briefs.every((b) => !/3D render/i.test(b.imagePrompt)), 'ürünlerde yalnızca fotoğraf stili');
+    const hasar = visualFor(trafik, 'hasar');
+    assert.ok(/report|photograph|tow/i.test(hasar.scene));
+    for (const p of cfg.products) assert.ok((p.visual.scenes ?? []).length >= 1, p.id);
   });
 });

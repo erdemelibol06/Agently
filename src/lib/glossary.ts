@@ -87,3 +87,62 @@ export function glossaryPostText(t: GlossaryTerm, agencyName?: string): string {
   const sign = agencyName ? `Poliçenizle ilgili sorularınız için ${agencyName} olarak yanınızdayız.` : 'Poliçenizle ilgili sorularınız için bize ulaşabilirsiniz.';
   return `${t.term} nedir?\n\n${t.explanation}\n\n${sign}`;
 }
+
+/* ---------- Terim yönetimi (ekleme, düzenleme, çıkarma) ---------- */
+
+export interface TermEntry {
+  term: GlossaryTerm;
+  origin: 'builtin' | 'edited' | 'custom';
+  /** Seriden çıkarıldı (listede "Çıkarılan terimler" bölümünde). */
+  hidden: boolean;
+}
+
+/** Hazır terimler + düzenlenenler (aynı kimlik) + eklenenler; eklenenler serinin sonuna girer. */
+export function mergeTerms(builtin: GlossaryTerm[], user: GlossaryTerm[], hidden: ReadonlySet<string>): TermEntry[] {
+  const byId = new Map(user.map((t) => [t.id, t] as const));
+  const out: TermEntry[] = builtin.map((b) => ({ term: byId.get(b.id) ?? b, origin: byId.has(b.id) ? 'edited' : 'builtin', hidden: hidden.has(b.id) }));
+  const ids = new Set(builtin.map((b) => b.id));
+  for (const u of user) if (!ids.has(u.id)) out.push({ term: u, origin: 'custom', hidden: hidden.has(u.id) });
+  return out;
+}
+
+/** Görsel sahnesi yazılmayan terimler için genel ve şık bir sahne. */
+export const DEFAULT_TERM_VISUAL = {
+  scene: 'an elegant desk with an insurance policy document, a fountain pen and a magnifying glass, a small house model and car keys beside it, soft window light',
+  stock: 'insurance policy document desk',
+};
+
+export function newTermId(term: string, now = Date.now()): string {
+  const slug = term
+    .replace(/İ/g, 'i')
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ç/g, 'c')
+    .replace(/ğ/g, 'g')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ş/g, 's')
+    .replace(/ü/g, 'u')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 32);
+  return `ozel-${slug || 'terim'}-${now.toString(36).slice(-4)}`;
+}
+
+/** Kaydetmeden önce eksikler. */
+export function termProblems(t: GlossaryTerm): string[] {
+  const out: string[] = [];
+  if (!t.term.trim()) out.push('Terimi yazın.');
+  if (t.explanation.trim().length < 20) out.push('Açıklamayı yazın (en az bir cümle).');
+  return out;
+}
+
+export function cleanTerm(t: GlossaryTerm): GlossaryTerm {
+  const scene = t.visual.scene.trim();
+  return {
+    ...t,
+    term: t.term.trim(),
+    explanation: t.explanation.trim(),
+    source: t.source.trim() || 'Poliçe genel şartları',
+    visual: scene ? { scene, stock: t.visual.stock.trim() || scene.split(/\s+/).slice(0, 4).join(' ') } : { ...DEFAULT_TERM_VISUAL },
+  };
+}

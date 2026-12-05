@@ -30,7 +30,7 @@ export interface DayContext {
   /** ozelGunler.json kategorisi: milli, anma, dini, genel, sigorta, yerel, mevsimsel, ozel. */
   category?: string;
   /** Elle yazılmış İngilizce sahne ve stok kelimeleri (varsa yapay zekâya sorulmaz). */
-  visual?: { scene: string; stock: string; photo?: string[]; album?: string; places?: string[] };
+  visual?: { scene: string; stock: string; photo?: string[]; album?: string; places?: string[]; scenes?: { scene: string; stock: string }[] };
 }
 
 const RULES = [
@@ -101,6 +101,16 @@ export const IMAGE_STYLES = [
   'Premium stylized 3D render, octane-style global illumination, glossy and matte materials, soft volumetric light and subtle reflections, sophisticated deep blue and gold palette, clean studio backdrop with depth',
 ];
 
+/**
+ * Sigorta ürünleri için yalnızca fotoğraf gerçekçiliğinde stiller: gerçek hayattan, duygusu olan anlar
+ * (kaza sonrası, yolda kalma, hasar tespiti) 3D çizimde inandırıcı görünmüyor.
+ */
+export const PHOTO_STYLES = [
+  'Cinematic documentary photography, authentic real-life moment captured candidly, natural dramatic light, shot on a full-frame camera with a 35mm lens, emotional storytelling, subtle film grain, rich true-to-life colors',
+  'High-end commercial advertising photography, cinematic golden-hour or blue-hour lighting with soft rim light, shallow depth of field, polished color grading with deep navy and warm amber tones, premium campaign look',
+  'Moody editorial photography, dramatic low-key lighting with strong contrast, reflective wet surfaces, atmospheric depth and haze, award-winning magazine quality',
+];
+
 /** Her tarife eklenen ortak kalite ve kompozisyon yönergesi. */
 const QUALITY =
   'Clear single focal subject with meaningful storytelling details that make the theme instantly recognizable; balanced rule-of-thirds composition with depth (foreground, subject, background); professional advertising campaign quality, ultra detailed, sharp focus, natural proportions';
@@ -124,8 +134,17 @@ function tidy(text: string, keep: string[] = []): string {
 
 const placesOf = (day: DayContext) => day.visual?.places ?? [];
 
+const pick = <T,>(list: T[], i: number): T => list[((i % list.length) + list.length) % list.length];
+
+/** Günden günden farklı başlangıç: aynı ürün her hafta aynı üç sahneyle gelmesin. */
+function seedOf(day: DayContext): number {
+  let h = 0;
+  for (const ch of `${day.name}|${day.dateText}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h;
+}
+
 function compose(scene: string, day: DayContext, variant: number): string {
-  const style = IMAGE_STYLES[((variant % IMAGE_STYLES.length) + IMAGE_STYLES.length) % IMAGE_STYLES.length];
+  const style = pick(day.category === 'urun' ? PHOTO_STYLES : IMAGE_STYLES, variant);
   const mood = day.solemn
     ? ' Calm, respectful, dignified atmosphere with muted desaturated colors and soft low-key light; no celebration, no festive elements.'
     : ' Warm, optimistic and trustworthy atmosphere.';
@@ -157,8 +176,15 @@ export function briefFromVisual(day: DayContext, variant = 0): ImageBrief | null
   if (!day.visual) return null;
   const keep = placesOf(day);
   const photos = day.visual.photo ?? [];
+  // Birden çok sahnesi olan konularda her alternatif farklı bir hikâye anlatır.
+  const scenes = day.visual.scenes ?? [];
+  if (scenes.length > 0) {
+    const all = [{ scene: day.visual.scene, stock: day.visual.stock }, ...scenes];
+    const s = pick(all, variant + (seedOf(day) % all.length));
+    return { imagePrompt: compose(tidy(s.scene, keep), day, variant), stockQuery: tidy(s.stock, keep) };
+  }
   // Gerçek fotoğraf günlerinde her alternatif farklı bir stok aramasıyla gelir.
-  const stock = photos.length > 0 ? photos[((variant % photos.length) + photos.length) % photos.length] : day.visual.stock;
+  const stock = photos.length > 0 ? pick(photos, variant) : day.visual.stock;
   return { imagePrompt: compose(tidy(day.visual.scene, keep), day, variant), stockQuery: tidy(stock, keep) };
 }
 

@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import config from '@/config/aiModels.json';
 import { getAiPrefs, getAllUsage, lookupUsage, saveAiPrefs, saveUsage, type AiPrefs, type StoredUsage } from '@/db/aiRepository';
 import * as adapters from '@/lib/ai/adapters';
-import { runChain, type Attempt, type Candidate, type ChainResult } from '@/lib/ai/chain';
+import { mergeOrder, runChain, type Attempt, type Candidate, type ChainResult } from '@/lib/ai/chain';
 import { availability, normalizeUsage, recordQuotaError, recordSuccess, type Availability } from '@/lib/ai/quota';
 import type { ModelConfig, ModelKind, ProviderConfig } from '@/lib/ai/types';
 import { downloadImage, saveBase64Image } from '@/lib/media';
@@ -20,11 +20,6 @@ export function modelFor(provider: ProviderConfig, kind: ModelKind): ModelConfig
 }
 
 /* ---------- Tercihler ---------- */
-
-function mergeOrder(stored: string[] | undefined, defaults: string[]): string[] {
-  const valid = (stored ?? []).filter((id) => defaults.includes(id));
-  return [...valid, ...defaults.filter((id) => !valid.includes(id))];
-}
 
 export async function loadPrefs(db: SQLiteDatabase): Promise<AiPrefs> {
   const stored = await getAiPrefs(db);

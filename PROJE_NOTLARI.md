@@ -150,6 +150,9 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Mevzuat bağlantısı: Kaynak güncelleme taramasındaki (TSB/SEDDK) yeni başlıklar `productAlerts` ile ürüne eşlenir; ilk tarama taban sayılır, "Kontrol ettim" tarihi `product_source_ack` ayarında. Ekranlar: `src/app/urunler/index.tsx`, `src/app/urunler/[id].tsx`, Havuz'da "Kaynak kontrolü" kartı.
 - Ürün yönetimi (v13): `user_products` tablosu kullanıcının eklediği ürünleri ve hazır ürünlerin düzenlenmiş kopyalarını (aynı kimlik) tutar; `product_hidden` ayarı paylaşım dışı ürünler (başlangıçta `koltuk`). Birleştirme `mergeProducts`, eşzamanlı erişim için `productService.loadProducts` önbelleği. Düzenleme ekranı `src/app/urunler/duzenle.tsx` (`?id=` düzenle, `?from=` benzerini oluştur). "Mesleki sorumluluk" grubu: genel, hekim, avukat, mali müşavir, mühendis-mimar, eczacı.
 - Ürün ve sözlük görsellerinde tarih etiketi yok (`UNDATED_CATEGORIES`, templates.ts).
+- Görsel çeşitliliği: ürünlerin `visual.scenes` (ek hikâyeli sahneler) ve `visual.hasarScenes` alanları; `visualFor` konuya göre seçer, `briefFromVisual` her alternatife farklı sahne verir (başlangıç gün+tarihe göre kayar). Ürünlerde yalnızca fotoğraf stilleri (`PHOTO_STYLES`). Sahneler `DayVisual.scenes` ile özel günlerde de kullanılabilir.
+- Yeni görsel modelleri (aynı Cloudflare anahtarı, `keysFrom: "cloudflare"`): `cloudflare-lucid` (@cf/leonardo/lucid-origin, JSON) ve `cloudflare-flux2` (@cf/black-forest-labs/flux-2-klein-9b, çok parçalı form). Varsayılan görsel sırası: Lucid → FLUX.2 → FLUX.1 → Gemini → Pollinations → Pexels → Pixabay. Kayıtlı sıraya yeni sağlayıcılar `mergeOrder` ile varsayılan yerlerine girer. Ücretsiz günlük Cloudflare payı ortaktır; dolunca sıradakine geçilir.
+- Sözlük yönetimi (v14): `user_terms` tablosu (eklenen/düzenlenen terimler), `glossary_hidden` ayarı (seriden çıkarılanlar). `occurrences.loadTerms` önbelleği, `activeTerms()`. Ekranlar `src/app/sozluk/index.tsx`, `[id].tsx`, `duzenle.tsx`.
 
 ## Kurallar
 

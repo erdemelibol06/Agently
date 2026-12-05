@@ -143,9 +143,40 @@ export async function generateText(providerId: string, modelId: string, keys: Ke
 const NO_TEXT_SUFFIX =
   ' Absolutely no text, letters, numbers, logos or watermarks in the image. Keep calm, uncluttered areas near the top and bottom edges for headline overlays. No recognizable real people.';
 
+const cloudflareUrl = (keys: Keys, modelId: string) =>
+  `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(keys.accountId.trim())}/ai/run/${modelId}`;
+
+function cloudflareImage(data: any): ImagePayload {
+  const b64 = data?.result?.image ?? data?.image;
+  if (typeof b64 !== 'string' || !b64) throw new AiError('empty', 'Görsel üretilemedi');
+  return { type: 'base64', data: b64, mimeType: b64.startsWith('iVBOR') ? 'image/png' : 'image/jpeg' };
+}
+
 export async function generateImage(providerId: string, modelId: string, keys: Keys, req: ImageRequest): Promise<ImageResult> {
   const prompt = req.prompt + NO_TEXT_SUFFIX;
   switch (providerId) {
+    case 'cloudflare-lucid': {
+      // Leonardo Lucid Origin: istemi en iyi izleyen, reklam kalitesinde model (aynı Cloudflare hesabı).
+      const data = await requestJson(cloudflareUrl(keys, modelId), {
+        headers: { Authorization: `Bearer ${keys.apiToken}` },
+        body: { prompt, width: 896, height: 1120 },
+        timeoutMs: 120_000,
+      });
+      return { image: cloudflareImage(data), attribution: { sourceName: 'Cloudflare Workers AI (Lucid Origin)' } };
+    }
+    case 'cloudflare-flux2': {
+      // FLUX.2: istek çok parçalı form olarak gönderilir.
+      const form = new FormData();
+      form.append('prompt', prompt);
+      form.append('width', '896');
+      form.append('height', '1120');
+      const data = await requestJson(cloudflareUrl(keys, modelId), {
+        headers: { Authorization: `Bearer ${keys.apiToken}` },
+        body: form,
+        timeoutMs: 120_000,
+      });
+      return { image: cloudflareImage(data), attribution: { sourceName: 'Cloudflare Workers AI (FLUX.2)' } };
+    }
     case 'cloudflare': {
       const accountId = encodeURIComponent(keys.accountId.trim());
       const data = await requestJson(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${modelId}`, {

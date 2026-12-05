@@ -33,12 +33,14 @@ export interface RequestOptions {
 async function request(url: string, opts: RequestOptions): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  // Çok parçalı form (FLUX.2): Content-Type sınır bilgisiyle birlikte fetch tarafından yazılır.
+  const isForm = typeof FormData !== 'undefined' && opts.body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(url, {
       method: opts.method ?? (opts.body ? 'POST' : 'GET'),
-      headers: { ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...opts.headers },
-      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      headers: { ...(opts.body && !isForm ? { 'Content-Type': 'application/json' } : {}), ...opts.headers },
+      body: opts.body ? (isForm ? (opts.body as FormData) : JSON.stringify(opts.body)) : undefined,
       signal: controller.signal,
     });
   } catch (e) {

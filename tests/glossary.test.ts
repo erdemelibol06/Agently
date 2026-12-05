@@ -65,3 +65,20 @@ describe('Sigorta Sözlüğü', () => {
     assert.equal(p.weekday, 3);
   });
 });
+
+import { cleanTerm, DEFAULT_TERM_VISUAL, mergeTerms, newTermId, termProblems } from '../src/lib/glossary';
+
+describe('sözlük terim yönetimi', () => {
+  it('düzenlenen, eklenen ve çıkarılan terimler', () => {
+    const custom = cleanTerm({ id: newTermId('Rücu', 1_700_000_000_000), term: ' Rücu ', explanation: 'Sigorta şirketinin ödediği tazminatı sorumlu kişiden geri istemesidir.', source: '', visual: { scene: '', stock: '' } });
+    assert.match(custom.id, /^ozel-rucu-[a-z0-9]{4}$/);
+    assert.deepEqual(custom.visual, DEFAULT_TERM_VISUAL);
+    const edited = { ...TERMS[1], explanation: 'Yeni açıklama metni burada yer alıyor.' };
+    const list = mergeTerms(TERMS, [edited, custom], new Set([TERMS[0].id]));
+    assert.equal(list.length, TERMS.length + 1);
+    assert.ok(list[0].hidden);
+    assert.equal(list[1].origin, 'edited');
+    assert.equal(list[list.length - 1].origin, 'custom');
+    assert.equal(termProblems({ ...custom, explanation: 'kısa' }).length, 1);
+  });
+});

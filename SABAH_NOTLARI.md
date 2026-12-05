@@ -123,3 +123,8 @@ Planı baştan sona yeniden okuyup eksik kalan maddeleri tamamladım:
 - "Mesleki sorumluluk" grubu: genel, hekim (zorunlu), avukat, mali müşavir ve muhasebeci, mühendis ve mimar, eczacı.
 - "Ürün ekle", "Düzenle" ve "Benzerini oluştur" ile kendi ürünlerinizi ve çeşitlerinizi ekleyebilirsiniz; eklediğiniz ürün silinebilir, düzenlenen hazır ürün "Hazır hâline döndür" ile ilk hâline döner.
 
+## Görsel çeşitliliği ve sözlük yönetimi
+- Her sigorta ürününün artık birden çok hikâyeli sahnesi var (ör. trafik: kaza sonrası tespit, yolda kalan sürücü, hasarlı tampon, çekici). Bir günün 3 alternatifi 3 farklı sahneyle gelir; "Hasar anında ne yapmalı?" konusunda hasar anları kullanılır. Ürünlerde 3D çizim yerine yalnızca fotoğraf gerçekçiliğinde stiller.
+- Yeni görsel modelleri: Lucid Origin ve FLUX.2 (ikisi de mevcut Cloudflare anahtarıyla, ek kayıt yok). Sırada en başta; Cloudflare'ın günlük ücretsiz payı dolunca otomatik olarak FLUX.1 ve diğerlerine geçilir.
+- Sigorta Sözlüğü: "Terim ekle", "Düzenle", "Seriden çıkar / Seriye geri al", eklenen terimi "Sil", düzenlenen terimi "Hazır hâline döndür".
+

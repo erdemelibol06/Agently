@@ -55,6 +55,8 @@ export interface DayVisual {
   album?: string;
   /** Bu günde istemden silinmeyecek yer adları (ör. ankara). */
   places?: string[];
+  /** Ek sahneler: her alternatif farklı bir hikâye anlatır (ör. trafik: kaza tespiti, yolda kalan sürücü, çekici). */
+  scenes?: { scene: string; stock: string }[];
 }
 
 export interface Occurrence {

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, SegmentedControl, SwitchRow } from '@/components';
-import { GLOSSARY, loadGlossaryPrefs, saveGlossaryPrefs } from '@/features/calendar/occurrences';
+import { loadGlossaryPrefs, loadTerms, saveGlossaryPrefs } from '@/features/calendar/occurrences';
 import { formatLong, todayIso } from '@/lib/calendar/engine';
 import { glossarySlots, type GlossaryPrefs } from '@/lib/glossary';
 import { useTheme } from '@/theme';
@@ -29,9 +29,11 @@ export function GlossarySection({ chrome }: SectionProps) {
   const t = useTheme();
   const router = useRouter();
   const [prefs, setPrefs] = useState<GlossaryPrefs | null>(null);
+  const [termNames, setTermNames] = useState<string[]>([]);
 
   useEffect(() => {
     loadGlossaryPrefs(db).then(setPrefs);
+    loadTerms(db).then((list) => setTermNames(list.filter((e) => !e.hidden).map((e) => e.term.term)));
   }, [db]);
 
   if (!prefs) return null;
@@ -41,7 +43,7 @@ export function GlossarySection({ chrome }: SectionProps) {
     <SectionScaffold
       chrome={chrome}
       title="Sigorta Sözlüğü"
-      subtitle={`Poliçelerdeki terimleri sade dille anlatan bilgilendirme serisi. ${GLOSSARY.length} terim, sırayla: Muafiyet, Teminat, Tenzili muafiyet, Koasürans…`}
+      subtitle={`Poliçelerdeki terimleri sade dille anlatan bilgilendirme serisi. ${termNames.length} terim, sırayla: ${termNames.slice(0, 4).join(', ')}…`}
       onSubmit={async () => {
         await saveGlossaryPrefs(db, prefs);
         return true;
@@ -85,7 +87,7 @@ export function GlossarySection({ chrome }: SectionProps) {
         </>
       ) : null}
 
-      <Button title={`Tüm terimler (${GLOSSARY.length})`} variant="secondary" onPress={() => router.push('/sozluk')} />
+      <Button title={`Terimleri yönet (${termNames.length})`} variant="secondary" onPress={() => router.push('/sozluk')} />
       <AppText variant="caption" color="textSecondary">
         Açıklamalar ilgili genel şartlardaki tanımlara dayanır ve yapay zekâya yazdırılmaz. Her terimi paylaşmadan önce Havuz'da kontrol edip onaylarsınız.
       </AppText>

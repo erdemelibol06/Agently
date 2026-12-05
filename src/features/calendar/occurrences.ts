@@ -9,17 +9,100 @@ import {
   glossarySlots,
   nextWeekday,
   parseGlossaryPrefs,
+  mergeTerms,
   type GlossaryPrefs,
   type GlossaryTerm,
+  type TermEntry,
 } from '@/lib/glossary';
 import { allDefinitions, loadDisabled } from './definitions';
 import { isProductDay, loadProducts, productDayOccurrence, productOccurrences } from '@/features/products/productService';
 
-export const GLOSSARY: GlossaryTerm[] = glossaryConfig.terms as GlossaryTerm[];
+/** Uygulamayla gelen hazır terimler. */
+export const BUILTIN_TERMS: GlossaryTerm[] = glossaryConfig.terms as GlossaryTerm[];
 const PREFS_KEY = 'glossary_prefs';
+const HIDDEN_KEY = 'glossary_hidden';
+
+/* ---------- Terim listesi (hazır + eklenen/düzenlenen, çıkarılanlar işaretli) ---------- */
+
+let termEntries: TermEntry[] = mergeTerms(BUILTIN_TERMS, [], new Set());
+
+async function loadHiddenTerms(db: SQLiteDatabase): Promise<Set<string>> {
+  try {
+    return new Set(JSON.parse((await getSetting(db, HIDDEN_KEY)) ?? '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+export async function loadTerms(db: SQLiteDatabase): Promise<TermEntry[]> {
+  const [rows, hidden] = await Promise.all([db.getAllAsync<{ data: string }>('SELECT data FROM user_terms ORDER BY updated_at'), loadHiddenTerms(db)]);
+  const user: GlossaryTerm[] = [];
+  for (const r of rows) {
+    try {
+      user.push(JSON.parse(r.data));
+    } catch {
+      // bozuk kayıt atlanır
+    }
+  }
+  termEntries = mergeTerms(BUILTIN_TERMS, user, hidden);
+  return termEntries;
+}
+
+export function termEntriesNow(): TermEntry[] {
+  return termEntries;
+}
+
+/** Seride olan terimler (çıkarılanlar hariç), sırasıyla. */
+export function activeTerms(): GlossaryTerm[] {
+  return termEntries.filter((e) => !e.hidden).map((e) => e.term);
+}
 
 export function findTerm(id: string): GlossaryTerm | undefined {
-  return GLOSSARY.find((t) => t.id === id);
+  return termEntries.find((e) => e.term.id === id)?.term;
+}
+
+export function findTermEntry(id: string): TermEntry | undefined {
+  return termEntries.find((e) => e.term.id === id);
+}
+
+/** Çıkarılan terimin gelecekteki, henüz görseli olmayan günleri silinir; seri sıradakiyle devam eder. */
+async function dropFutureTermSlots(db: SQLiteDatabase, termId: string): Promise<void> {
+  await db.runAsync(
+    `DELETE FROM glossary_slots WHERE date >= ? AND term_id = ?
+     AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.day_id = 'sozluk-' || glossary_slots.term_id AND p.occ_start = glossary_slots.date)
+     AND NOT EXISTS (SELECT 1 FROM pool_items i WHERE i.day_id = 'sozluk-' || glossary_slots.term_id AND i.occ_start = glossary_slots.date)`,
+    todayIso(),
+    termId,
+  );
+}
+
+export async function setTermHidden(db: SQLiteDatabase, termId: string, hide: boolean): Promise<void> {
+  const hidden = await loadHiddenTerms(db);
+  if (hide) hidden.add(termId);
+  else hidden.delete(termId);
+  await setSetting(db, HIDDEN_KEY, JSON.stringify([...hidden]));
+  if (hide) await dropFutureTermSlots(db, termId);
+  await loadTerms(db);
+}
+
+export async function saveUserTerm(db: SQLiteDatabase, term: GlossaryTerm): Promise<void> {
+  await db.runAsync(
+    "INSERT INTO user_terms (id, data, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at",
+    term.id,
+    JSON.stringify(term),
+  );
+  await loadTerms(db);
+}
+
+/** Eklenen terim silinir; düzenlenmiş hazır terim ilk hâline döner. */
+export async function deleteUserTerm(db: SQLiteDatabase, termId: string): Promise<void> {
+  await db.runAsync('DELETE FROM user_terms WHERE id = ?', termId);
+  if (!BUILTIN_TERMS.some((t) => t.id === termId)) {
+    await dropFutureTermSlots(db, termId);
+    const hidden = await loadHiddenTerms(db);
+    if (hidden.delete(termId)) await setSetting(db, HIDDEN_KEY, JSON.stringify([...hidden]));
+  }
+  await loadTerms(db);
 }
 
 export function isGlossaryDay(dayId: string): boolean {
@@ -66,6 +149,7 @@ export async function getGlossaryAssignments(db: SQLiteDatabase): Promise<Map<Is
 
 async function glossaryOccurrences(db: SQLiteDatabase, from: IsoDate, days: number): Promise<Occurrence[]> {
   let prefs = await loadGlossaryPrefs(db);
+  await loadTerms(db);
   if (!prefs.enabled) return [];
   if (!prefs.anchor) {
     prefs = { ...prefs, anchor: nextWeekday(todayIso(), prefs.weekday) };
@@ -73,7 +157,7 @@ async function glossaryOccurrences(db: SQLiteDatabase, from: IsoDate, days: numb
   }
   const slots = glossarySlots(prefs, from, days);
   const assigned = await getGlossaryAssignments(db);
-  const result = assignTerms(slots, assigned, GLOSSARY.map((t) => t.id));
+  const result = assignTerms(slots, assigned, activeTerms().map((t) => t.id));
   const out: Occurrence[] = [];
   for (const [date, termId] of result) {
     const term = findTerm(termId);
@@ -100,6 +184,7 @@ export async function findOccurrence(db: SQLiteDatabase, dayId: string, start: I
     return productDayOccurrence(dayId, start);
   }
   if (isGlossaryDay(dayId)) {
+    await loadTerms(db);
     const term = findTerm(dayId.slice(GLOSSARY_PREFIX.length));
     return term ? glossaryOccurrence(term, start) : null;
   }

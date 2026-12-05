@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "checkedAt": "2026-12-05",
   "note": "Sigorta ürünleri bilgi tabanı. Her bilgi ilgili genel şart ya da kanuna dayanır; rakam, oran ve limit içermez (bunlar yıllık değişir). Kaynak güncellemesinde ilgili ürün işaretlenir; bilgiler kontrol edilince checkedAt güncellenir.",
   "groups": {
@@ -35,7 +35,39 @@
       "visual": {
         "scene": "a modern family car on a city road at golden hour with other cars and pedestrians around, a calm protective atmosphere",
         "stock": "car traffic city road",
-        "hasarScene": "two drivers seen from behind calmly filling in an accident report form next to their cars on the roadside, hazard lights on, daylight"
+        "hasarScene": "two drivers seen from behind calmly filling in an accident report form next to their cars on the roadside, hazard lights on, daylight",
+        "scenes": [
+          {
+            "scene": "two drivers standing beside their cars after a minor fender-bender on a city street at dusk, one photographing the dented bumper with a phone, a red warning triangle on the asphalt, hazard lights blinking, faces turned away",
+            "stock": "car accident drivers street"
+          },
+          {
+            "scene": "a young woman sitting on the guardrail next to her broken-down car on a highway shoulder at sunset, hood open, hazard lights on, a tow truck approaching in the distance, seen from the side",
+            "stock": "broken down car highway woman"
+          },
+          {
+            "scene": "close-up of a crumpled front bumper and a broken headlight of a modern car after a collision, rain-wet asphalt reflecting city lights at night, a reflective warning triangle softly blurred behind",
+            "stock": "car crash damage night"
+          },
+          {
+            "scene": "a tow truck loading a damaged car on a rainy evening road, flashing amber lights, the car owner with an umbrella watching from behind",
+            "stock": "tow truck rain night"
+          }
+        ],
+        "hasarScenes": [
+          {
+            "scene": "a driver seen from behind filling in an accident report form on the hood of his car, the other car parked behind with minor damage, soft morning light",
+            "stock": "accident report form car"
+          },
+          {
+            "scene": "a driver seen from the side photographing the damage on two cars after a collision with a smartphone, hazard lights on, warning triangle on the road",
+            "stock": "photographing car accident"
+          },
+          {
+            "scene": "a tow truck loading a damaged car on a rainy evening road, flashing amber lights, the car owner with an umbrella watching from behind",
+            "stock": "tow truck rain night"
+          }
+        ]
       },
       "facts": [
         {
@@ -88,7 +120,39 @@
       "visual": {
         "scene": "a shiny modern car parked in front of a stylish home at dusk, soft light reflecting on its body, sense of care and protection",
         "stock": "car insurance new car",
-        "hasarScene": "a car with a dented bumper on a quiet road, the driver seen from behind photographing the damage with a phone, a tow truck arriving in the distance"
+        "hasarScene": "a car with a dented bumper on a quiet road, the driver seen from behind photographing the damage with a phone, a tow truck arriving in the distance",
+        "scenes": [
+          {
+            "scene": "a glossy dark car parked on a quiet street after a hailstorm, visible dents on its roof and hood, ice pellets scattered on the wet ground, dramatic clearing sky",
+            "stock": "hail damage car"
+          },
+          {
+            "scene": "a car with a shattered side window in a dim underground parking garage at night, broken glass glittering on the seat and floor, a flashlight beam from an owner seen from behind",
+            "stock": "car break in broken window"
+          },
+          {
+            "scene": "a car half submerged on a flooded street after a heavy storm, murky water reflecting streetlights, rain still falling",
+            "stock": "flooded car street"
+          },
+          {
+            "scene": "a skilled technician in a modern body shop polishing a freshly repaired car door, bright workshop lights, the restored car gleaming",
+            "stock": "auto body repair shop"
+          },
+          {
+            "scene": "a family seen from behind loading luggage into a shiny SUV in front of their home at golden hour, ready for a road trip",
+            "stock": "family car road trip"
+          }
+        ],
+        "hasarScenes": [
+          {
+            "scene": "a driver seen from the side photographing hail dents on her car roof with a smartphone in a parking lot after the storm",
+            "stock": "photographing car damage"
+          },
+          {
+            "scene": "an insurance expert seen from behind inspecting a dented car door with a tablet in a body shop",
+            "stock": "insurance adjuster car"
+          }
+        ]
       },
       "facts": [
         {
@@ -136,7 +200,27 @@
       ],
       "visual": {
         "scene": "a busy multi-lane highway at sunset with luxury cars and trucks, a calm family car in the foreground, sense of extra protection",
-        "stock": "highway traffic sunset"
+        "stock": "highway traffic sunset",
+        "scenes": [
+          {
+            "scene": "a minor collision between a compact car and an expensive luxury sports car at a city intersection, both drivers seen from behind looking at the damage, a traffic police officer approaching",
+            "stock": "car accident luxury car"
+          },
+          {
+            "scene": "a long-exposure night highway with streaming red and white headlight trails, one premium sedan sharply in focus in the foreground",
+            "stock": "highway night traffic"
+          },
+          {
+            "scene": "a delivery van that has scraped the side of a parked premium car in a parking lot, the van driver seen from behind inspecting the long scratch",
+            "stock": "car scratch parking lot"
+          }
+        ],
+        "hasarScenes": [
+          {
+            "scene": "two drivers seen from behind exchanging documents beside their cars after a collision, a warning triangle on the road",
+            "stock": "drivers exchange information accident"
+          }
+        ]
       },
       "facts": [
         {
@@ -173,7 +257,31 @@
       ],
       "visual": {
         "scene": "a sturdy modern apartment building with a strong reinforced frame standing at sunrise, a family seen from behind looking at their home with confidence",
-        "stock": "earthquake resistant building home"
+        "stock": "earthquake resistant building home",
+        "scenes": [
+          {
+            "scene": "an older apartment building with visible diagonal cracks across its facade, a family seen from behind standing on the street looking up at it, overcast sky",
+            "stock": "cracked building facade"
+          },
+          {
+            "scene": "an engineer in a white hard hat inspecting a cracked concrete column with a flashlight in a building basement, dust in the light beam",
+            "stock": "engineer inspecting crack"
+          },
+          {
+            "scene": "a living room after an earthquake: a fallen bookshelf, cracked plaster wall and scattered picture frames, soft morning light through dusty air, no people",
+            "stock": "earthquake damage room"
+          },
+          {
+            "scene": "a modern earthquake-resistant residential building at dusk with warm glowing windows, a family seen from behind returning home",
+            "stock": "modern apartment building dusk"
+          }
+        ],
+        "hasarScenes": [
+          {
+            "scene": "an engineer in a hard hat seen from behind photographing cracks on an apartment wall with a tablet, a resident watching",
+            "stock": "engineer damage assessment"
+          }
+        ]
       },
       "facts": [
         {
@@ -214,7 +322,35 @@
       "visual": {
         "scene": "a warm cozy living room with a sofa, bookshelves, a television and plants, soft evening light, a family seen from behind relaxing, safe home atmosphere",
         "stock": "cozy home living room",
-        "hasarScene": "a kitchen with a leaking pipe under the sink and water on the floor, a person seen from behind calling for help with a phone, calm and solution oriented"
+        "hasarScene": "a kitchen with a leaking pipe under the sink and water on the floor, a person seen from behind calling for help with a phone, calm and solution oriented",
+        "scenes": [
+          {
+            "scene": "water gushing from a burst pipe under a kitchen sink, water pooling on a wooden floor, a homeowner seen from behind kneeling with towels",
+            "stock": "burst pipe kitchen water"
+          },
+          {
+            "scene": "a living room with a broken window and scattered glass after a burglary, curtains blowing in the night wind, an open empty drawer",
+            "stock": "burglary broken window home"
+          },
+          {
+            "scene": "a kitchen after a small fire: a blackened stove and smoke-stained cabinets, a fire extinguisher on the floor, daylight through a window",
+            "stock": "kitchen fire damage"
+          },
+          {
+            "scene": "a cozy family living room at evening, a child reading on the sofa under a warm lamp, rain streaking the window outside",
+            "stock": "cozy home rainy evening"
+          }
+        ],
+        "hasarScenes": [
+          {
+            "scene": "a homeowner seen from behind photographing a water-damaged ceiling with a smartphone, a bucket catching drips on the floor",
+            "stock": "water damage ceiling"
+          },
+          {
+            "scene": "a plumber seen from behind repairing a burst pipe under a sink while the homeowner watches",
+            "stock": "plumber repair pipe"
+          }
+        ]
       },
       "facts": [
         {
@@ -254,7 +390,31 @@
       ],
       "visual": {
         "scene": "a modern small shop and office interior with shelves of goods, a computer and a cash desk, the owner seen from behind opening the shutters in the morning",
-        "stock": "small business shop owner"
+        "stock": "small business shop owner",
+        "scenes": [
+          {
+            "scene": "a small shop owner seen from behind standing in his flooded store, water covering the floor, damaged boxes and wet merchandise around",
+            "stock": "flooded shop water damage"
+          },
+          {
+            "scene": "a shop storefront with smashed glass at night after a break-in, a security alarm light flashing red, glass shards on the pavement",
+            "stock": "store break in broken glass"
+          },
+          {
+            "scene": "a baker seen from behind preparing bread at dawn in a warm artisan bakery, glowing ovens and fresh loaves on wooden shelves",
+            "stock": "bakery baker dawn"
+          },
+          {
+            "scene": "an office electrical panel with sparks and a thin wisp of smoke, an employee seen from behind reaching for a fire extinguisher",
+            "stock": "electrical fire office"
+          }
+        ],
+        "hasarScenes": [
+          {
+            "scene": "a shop owner seen from behind photographing the water damage in his store with a smartphone, boxes stacked on chairs",
+            "stock": "shop water damage"
+          }
+        ]
       },
       "facts": [
         {
@@ -295,7 +455,21 @@
       ],
       "visual": {
         "scene": "a bright modern private hospital reception with friendly staff, a patient seen from behind being welcomed, clean and calm healthcare atmosphere",
-        "stock": "private hospital reception"
+        "stock": "private hospital reception",
+        "scenes": [
+          {
+            "scene": "a mother seen from behind holding her young child's hand in a bright private hospital corridor, a friendly pediatrician waiting at the door",
+            "stock": "mother child hospital"
+          },
+          {
+            "scene": "a doctor seen from behind consulting a patient in a modern, sunlit private clinic room, medical charts on a tablet",
+            "stock": "doctor patient consultation"
+          },
+          {
+            "scene": "an elderly man getting a routine check-up, a nurse measuring his blood pressure in a calm clinic, faces not in focus",
+            "stock": "nurse blood pressure elderly"
+          }
+        ]
       },
       "facts": [
         {
@@ -335,7 +509,21 @@
       ],
       "visual": {
         "scene": "a caring doctor seen from behind talking with a family in a bright modern clinic room, a stethoscope and medical tablet on the desk",
-        "stock": "doctor family clinic"
+        "stock": "doctor family clinic",
+        "scenes": [
+          {
+            "scene": "a surgical team seen from behind working under bright operating room lights, monitors glowing, a calm and precise atmosphere",
+            "stock": "surgery operating room"
+          },
+          {
+            "scene": "a technician seen from behind preparing a modern MRI scanner in a bright, spotless imaging room",
+            "stock": "mri scanner hospital"
+          },
+          {
+            "scene": "a patient resting in a premium private hospital room with a view of the city, flowers on the table, a nurse adjusting the bed",
+            "stock": "private hospital room"
+          }
+        ]
       },
       "facts": [
         {
@@ -375,7 +563,31 @@
       ],
       "visual": {
         "scene": "travellers seen from behind with suitcases walking through a bright modern airport terminal toward a large window with an airplane outside, passport in hand",
-        "stock": "airport travel suitcase"
+        "stock": "airport travel suitcase",
+        "scenes": [
+          {
+            "scene": "a traveler seen from behind sitting on a suitcase in an airport terminal at night, looking at a departure board full of delays",
+            "stock": "airport delayed flight traveler"
+          },
+          {
+            "scene": "a single lonely suitcase circling on an empty airport baggage carousel, soft terminal light",
+            "stock": "lost luggage airport"
+          },
+          {
+            "scene": "a tourist with a bandaged ankle being helped by a doctor in a small foreign clinic, backpack on the chair, faces turned away",
+            "stock": "tourist doctor clinic"
+          },
+          {
+            "scene": "a couple with backpacks seen from behind at a mountain viewpoint at sunrise, a valley covered in mist below",
+            "stock": "travel couple mountain sunrise"
+          }
+        ],
+        "hasarScenes": [
+          {
+            "scene": "a traveler seen from behind talking to an airline service desk agent at a quiet airport counter, suitcase beside",
+            "stock": "airport service desk"
+          }
+        ]
       },
       "facts": [
         {
@@ -411,7 +623,21 @@
       ],
       "visual": {
         "scene": "a person seen from behind cycling on a scenic park path on a sunny morning, a helmet on, active and safe lifestyle",
-        "stock": "active lifestyle cycling park"
+        "stock": "active lifestyle cycling park",
+        "scenes": [
+          {
+            "scene": "a cyclist sitting on the roadside holding his scraped knee next to his fallen bicycle, helmet on the ground, seen from the side",
+            "stock": "cyclist accident road"
+          },
+          {
+            "scene": "a skier resting in the snow with an injured leg, a mountain rescue team in red jackets approaching, bright alpine light",
+            "stock": "ski injury rescue"
+          },
+          {
+            "scene": "a person seen from behind slipping on a wet staircase at home, a laundry basket tumbling, motion blur",
+            "stock": "fall stairs accident"
+          }
+        ]
       },
       "facts": [
         {
@@ -447,7 +673,21 @@
       ],
       "visual": {
         "scene": "a family seen from behind walking together on a beach at sunset, parents holding the hands of two children, warmth and long-term security",
-        "stock": "family beach sunset"
+        "stock": "family beach sunset",
+        "scenes": [
+          {
+            "scene": "a father seen from behind lifting his young daughter onto his shoulders in a sunlit park, golden backlight",
+            "stock": "father daughter park"
+          },
+          {
+            "scene": "a grandparent and a grandchild seen from behind planting a small tree together in a garden at sunset",
+            "stock": "grandfather child planting tree"
+          },
+          {
+            "scene": "a family gathered around a dinner table laughing, warm pendant lights, faces softly out of focus",
+            "stock": "family dinner table"
+          }
+        ]
       },
       "facts": [
         {
@@ -484,7 +724,21 @@
       ],
       "visual": {
         "scene": "a glass jar filling with coins next to a small growing plant and a calendar on a sunny desk, a senior couple seen from behind enjoying a garden in the background",
-        "stock": "savings retirement planning"
+        "stock": "savings retirement planning",
+        "scenes": [
+          {
+            "scene": "a retired couple seen from behind walking barefoot along a beach at sunset, holding hands",
+            "stock": "retired couple beach sunset"
+          },
+          {
+            "scene": "a glass jar filled with coins with a small green plant sprouting from the top, on a wooden table in soft morning light",
+            "stock": "savings jar plant"
+          },
+          {
+            "scene": "a young professional seen from behind at a home desk planning the future, a notebook and a laptop, city lights at dusk",
+            "stock": "young professional planning"
+          }
+        ]
       },
       "facts": [
         {
@@ -520,7 +774,27 @@
       ],
       "visual": {
         "scene": "a cargo truck driving on a mountain highway at sunrise with shipping containers, a cargo ship and port cranes in the distance, global logistics",
-        "stock": "cargo truck logistics"
+        "stock": "cargo truck logistics",
+        "scenes": [
+          {
+            "scene": "a cargo truck overturned on a highway shoulder with spilled boxes on the asphalt, a recovery crew arriving with flashing lights",
+            "stock": "truck accident cargo"
+          },
+          {
+            "scene": "a container ship at a busy port at dusk, giant cranes lifting colorful containers",
+            "stock": "container ship port"
+          },
+          {
+            "scene": "warehouse workers seen from behind carefully loading fragile wooden crates into a truck, forklift in the background",
+            "stock": "warehouse loading truck"
+          }
+        ],
+        "hasarScenes": [
+          {
+            "scene": "a warehouse worker seen from behind photographing a damaged crate at the loading dock with a tablet",
+            "stock": "damaged cargo inspection"
+          }
+        ]
       },
       "facts": [
         {
@@ -556,7 +830,17 @@
       ],
       "visual": {
         "scene": "professionals in an architect office, a doctor and a lawyer seen from behind at work in bright modern spaces, collage-like editorial composition",
-        "stock": "professional office work"
+        "stock": "professional office work",
+        "scenes": [
+          {
+            "scene": "a professional seen from behind under pressure late at night at an office desk, surrounded by stacks of files, desk lamp glowing",
+            "stock": "stressed professional office night"
+          },
+          {
+            "scene": "a client and a professional seen from behind in a tense meeting across a glass table, documents spread out",
+            "stock": "business meeting tension"
+          }
+        ]
       },
       "facts": [
         {
@@ -593,7 +877,21 @@
       ],
       "visual": {
         "scene": "a doctor in a white coat seen from behind in a bright modern clinic corridor, stethoscope, calm and trustworthy atmosphere",
-        "stock": "doctor clinic corridor"
+        "stock": "doctor clinic corridor",
+        "scenes": [
+          {
+            "scene": "a surgical team seen from behind focused under bright operating room lights, monitors glowing",
+            "stock": "surgeons operating room"
+          },
+          {
+            "scene": "a doctor seen from behind reviewing x-ray images on a lightbox in a dim radiology room",
+            "stock": "doctor x-ray"
+          },
+          {
+            "scene": "a dentist seen from behind treating a patient in a bright modern dental clinic",
+            "stock": "dentist clinic"
+          }
+        ]
       },
       "facts": [
         {
@@ -630,7 +928,17 @@
       ],
       "visual": {
         "scene": "a lawyer seen from behind reviewing case files at a wooden desk in an elegant law office, law books on shelves, warm window light",
-        "stock": "lawyer office law books"
+        "stock": "lawyer office law books",
+        "scenes": [
+          {
+            "scene": "a lawyer seen from behind walking up the steps of a grand courthouse with a briefcase, morning light",
+            "stock": "lawyer courthouse"
+          },
+          {
+            "scene": "a lawyer late at night surrounded by stacks of case files and law books, desk lamp glowing, city lights outside",
+            "stock": "lawyer working late"
+          }
+        ]
       },
       "facts": [
         {
@@ -667,7 +975,17 @@
       ],
       "visual": {
         "scene": "an accountant seen from behind working with documents, a calculator and a laptop showing charts in a tidy modern office, soft daylight",
-        "stock": "accountant office documents"
+        "stock": "accountant office documents",
+        "scenes": [
+          {
+            "scene": "an accountant seen from behind late at night surrounded by stacks of paperwork and binders, desk lamp glowing",
+            "stock": "accountant paperwork night"
+          },
+          {
+            "scene": "an accountant and a small business owner seen from behind reviewing documents together in a bright office",
+            "stock": "accountant client meeting"
+          }
+        ]
       },
       "facts": [
         {
@@ -704,7 +1022,17 @@
       ],
       "visual": {
         "scene": "an architect seen from behind studying blueprints on a large table in a bright studio, a building model and a city skyline through the window",
-        "stock": "architect blueprints studio"
+        "stock": "architect blueprints studio",
+        "scenes": [
+          {
+            "scene": "engineers in hard hats seen from behind reviewing plans at a construction site with a tall crane at sunrise",
+            "stock": "engineers construction site"
+          },
+          {
+            "scene": "an engineer seen from behind examining cracks in a newly built concrete wall with a flashlight",
+            "stock": "engineer inspecting wall"
+          }
+        ]
       },
       "facts": [
         {
@@ -741,7 +1069,13 @@
       ],
       "visual": {
         "scene": "a pharmacist seen from behind arranging medicine boxes on bright clean shelves in a modern pharmacy, soft white light",
-        "stock": "pharmacy shelves pharmacist"
+        "stock": "pharmacy shelves pharmacist",
+        "scenes": [
+          {
+            "scene": "a pharmacist handing a medicine box to an elderly customer across the counter of a modern pharmacy, faces not in focus",
+            "stock": "pharmacist customer"
+          }
+        ]
       },
       "facts": [
         {
@@ -778,7 +1112,21 @@
       ],
       "visual": {
         "scene": "a farmer seen from behind standing in a lush green orchard with ripe fruit at sunrise, a greenhouse and a tractor in the background",
-        "stock": "farmer orchard harvest"
+        "stock": "farmer orchard harvest",
+        "scenes": [
+          {
+            "scene": "hail-damaged crops flattened in a field under a dark stormy sky, a farmer seen from behind looking at the damage",
+            "stock": "hail damage crops"
+          },
+          {
+            "scene": "frost-covered apple blossoms at dawn in an orchard, icy crystals glittering in the first light",
+            "stock": "frost blossoms orchard"
+          },
+          {
+            "scene": "a herd of cows grazing in a lush green pasture at sunset, a farmer seen from behind leaning on a fence",
+            "stock": "cows pasture farmer"
+          }
+        ]
       },
       "facts": [
         {
@@ -818,7 +1166,17 @@
       ],
       "visual": {
         "scene": "a happy dog and a cat at a bright veterinary clinic, a caring vet seen from behind gently examining the dog, warm and friendly atmosphere",
-        "stock": "veterinarian dog cat"
+        "stock": "veterinarian dog cat",
+        "scenes": [
+          {
+            "scene": "a golden retriever with a bandaged paw at a bright veterinary clinic, a vet seen from behind gently checking it",
+            "stock": "dog bandage vet"
+          },
+          {
+            "scene": "a cat curled up asleep on a sofa, its owner's hand gently petting it, warm afternoon light",
+            "stock": "cat sofa owner"
+          }
+        ]
       },
       "facts": [
         {
@@ -855,7 +1213,17 @@
       ],
       "visual": {
         "scene": "a white motor yacht anchored in a calm turquoise bay at sunset, a small marina in the distance, elegant and safe",
-        "stock": "yacht bay marina"
+        "stock": "yacht bay marina",
+        "scenes": [
+          {
+            "scene": "a sailboat heeling in rough sea under dark storm clouds, waves splashing over the bow",
+            "stock": "sailboat storm sea"
+          },
+          {
+            "scene": "a white yacht moored in a calm marina at night, soft lights reflecting on the water",
+            "stock": "yacht marina night"
+          }
+        ]
       },
       "facts": [
         {
@@ -887,7 +1255,13 @@
       ],
       "visual": {
         "scene": "a modern intercity coach bus driving on a scenic highway at golden hour, passengers seen through the windows relaxing, safe journey",
-        "stock": "coach bus highway"
+        "stock": "coach bus highway",
+        "scenes": [
+          {
+            "scene": "passengers seen from behind boarding a modern intercity coach at a clean bus terminal in the early morning, luggage being loaded",
+            "stock": "bus terminal passengers"
+          }
+        ]
       },
       "facts": [
         {

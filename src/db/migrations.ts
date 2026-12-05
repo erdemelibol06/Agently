@@ -236,6 +236,14 @@ const MIGRATIONS: string[] = [
   );
   INSERT OR IGNORE INTO app_settings (key, value) VALUES ('product_hidden', '["koltuk"]');
   `,
+  // v14: kullanıcının eklediği / düzenlediği Sigorta Sözlüğü terimleri.
+  `
+  CREATE TABLE IF NOT EXISTS user_terms (
+    id TEXT PRIMARY KEY NOT NULL,
+    data TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

@@ -70,3 +70,15 @@ export async function runChain<T>(candidates: Candidate[], deps: ChainDeps<T>): 
   else if (tried.every((a) => a.reason === 'quota')) reason = 'all-exhausted';
   return { ok: false, attempts, reason };
 }
+
+/** Kayıtlı sıra korunur; sonradan eklenen sağlayıcılar varsayılan sıradaki yerlerine (bir sonraki komşusunun önüne) girer. */
+export function mergeOrder(stored: string[] | undefined, defaults: string[]): string[] {
+  const out = (stored ?? []).filter((id) => defaults.includes(id));
+  defaults.forEach((id, i) => {
+    if (out.includes(id)) return;
+    const next = defaults.slice(i + 1).find((d) => out.includes(d));
+    if (next) out.splice(out.indexOf(next), 0, id);
+    else out.push(id);
+  });
+  return out;
+}
