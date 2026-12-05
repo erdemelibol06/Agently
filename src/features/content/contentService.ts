@@ -8,13 +8,14 @@ import { dayContextOf } from '@/features/ai/samples';
 import { findTerm, isGlossaryDay } from '@/features/calendar/occurrences';
 import { GLOSSARY_PREFIX, glossaryPostText } from '@/lib/glossary';
 import { PRODUCT_CONFIG, productOf } from '@/features/products/productService';
-import { buildProductTextRequest, checkProductText, fallbackProductText, stripSource, type Product, type ProductTopic } from '@/lib/products';
+import { buildProductTextRequest, checkProductText, factsFor, fallbackProductText, stripSource, type Product, type ProductTopic } from '@/lib/products';
+import { buildCardRequest, fallbackExtras, iconFor, parseCardResponse, parseExtras, type CardSource } from '@/lib/templates/cards';
 import { buildPostTextRequest, cleanPostText, findBannedPhrases, type DayContext } from '@/lib/ai/prompts';
 import type { Occurrence } from '@/lib/calendar/engine';
 import { buildHashtags, parseHashtagPrefs, suggestLocalTags, type HashtagPrefs } from '@/lib/hashtags';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { defaultScheduleFor } from '@/lib/schedule';
-import { defaultHeadline, isTemplateId, type Headline } from '@/lib/templates/templates';
+import { defaultHeadline, isTemplateId, type Headline, type TemplateId } from '@/lib/templates/templates';
 import type { ExportJob } from '@/features/templates/ExportProvider';
 import { loadBrand, loadTemplatePrefs } from '@/features/templates/useBrand';
 
@@ -106,6 +107,33 @@ async function writeProductText(db: SQLiteDatabase, product: Product, topic: Pro
   return { ok: true, body: best.body, providerName: best.providerName, banned: best.banned };
 }
 
+/** Bilgi kartlarının dayanağı: ürünlerde konu bilgileri, sözlükte terimin açıklaması, diğer günlerde açıklama. */
+export function cardSourceOf(o: Occurrence): CardSource {
+  const headline = o.headline ?? o.name;
+  const prod = productOf(o.dayId);
+  if (prod) return { name: o.name, headline, facts: factsFor(prod.product, prod.topic) };
+  if (isGlossaryDay(o.dayId)) {
+    const term = findTerm(o.dayId.slice(GLOSSARY_PREFIX.length));
+    if (term) return { name: o.name, headline, facts: [term.explanation] };
+  }
+  return { name: o.name, headline, description: o.description, solemn: o.tone === 'solemn' };
+}
+
+/** Bilgi kartı içeriği (soru, cevap, 3 madde) yazar; metin hizmeti yoksa bilgilerden kısaltır. */
+export async function writeCardExtras(db: SQLiteDatabase, o: Occurrence): Promise<string> {
+  const src = cardSourceOf(o);
+  const r = await generateText(db, buildCardRequest(src));
+  const card = (r.ok ? parseCardResponse(r.value.text) : null) ?? fallbackExtras(src);
+  return JSON.stringify(card);
+}
+
+/** Günün kart içeriği yoksa yazar ve kaydeder (bilgi kartı şablonu seçildiğinde de çağrılır). */
+export async function ensureCardExtras(db: SQLiteDatabase, o: Occurrence): Promise<void> {
+  const text = await getPoolText(db, o.dayId, o.start);
+  if (!text || text.extras) return;
+  await savePoolText(db, { ...text, extras: await writeCardExtras(db, o) });
+}
+
 /** Üretim kuyruğu için: günün metni yoksa yazar. Metin hizmeti yoksa sessizce geçer. */
 export async function ensureText(db: SQLiteDatabase, o: Occurrence): Promise<void> {
   if (await getPoolText(db, o.dayId, o.start)) return;
@@ -120,6 +148,7 @@ export async function ensureText(db: SQLiteDatabase, o: Occurrence): Promise<voi
     subtitle: null,
     providerName: r.providerName,
     edited: false,
+    extras: await writeCardExtras(db, o),
   });
 }
 
@@ -143,8 +172,27 @@ export async function regenerateText(db: SQLiteDatabase, o: Occurrence): Promise
 
 export function headlineOf(o: Occurrence, text: PoolText | null): Headline {
   const d = defaultHeadline(o);
-  return { title: text?.title ?? d.title, subtitle: text?.subtitle ?? d.subtitle, eyebrow: d.eyebrow };
+  const prod = productOf(o.dayId);
+  return {
+    title: text?.title ?? d.title,
+    subtitle: text?.subtitle ?? d.subtitle,
+    eyebrow: d.eyebrow,
+    card: parseExtras(text?.extras) ?? fallbackExtras(cardSourceOf(o)),
+    icon: iconFor(o.category, prod?.product.group, prod?.product.id),
+  };
 }
+
+/** Karusel sayfaları: kapak + her madde bir sayfa + iletişim sayfası. */
+export function carouselHeadlines(h: Headline): Headline[] {
+  const points = h.card?.points ?? [];
+  const total = points.length + 2;
+  return [
+    ...points.map((text, i) => ({ ...h, slide: { kind: 'point' as const, index: i + 2, total, text } })),
+    { ...h, slide: { kind: 'end' as const, index: total, total } },
+  ];
+}
+
+const isCarousel = (t: TemplateId) => t === 'karusel';
 
 export type ApproveResult = { ok: true; postId: number } | { ok: false; message: string };
 
@@ -166,20 +214,28 @@ export async function approve(
   const isVideo = item.kind === 'video';
   let fileName: string;
   let storyFile: string | null = null;
+  const slides: string[] = [];
   if (isVideo) {
     // Hazır video olduğu gibi paylaşılır; dosya havuzdan içeriğe devredilir.
     fileName = item.fileName;
   } else {
     const [brand, prefs] = await Promise.all([loadBrand(db), loadTemplatePrefs(db)]);
     const template = isTemplateId(item.template) ? item.template : prefs.defaultId;
+    const headline = headlineOf(o, text);
     try {
-      fileName = await exporter({ imageUri: mediaUri(item.fileName), template, prefs, brand, headline: headlineOf(o, text) });
+      fileName = await exporter({ imageUri: mediaUri(item.fileName), template, prefs, brand, headline });
+      if (isCarousel(template)) {
+        // Karusel: kapak + madde sayfaları + iletişim sayfası ayrı görseller olarak kaydedilir.
+        slides.push(fileName);
+        for (const h of carouselHeadlines(headline)) slides.push(await exporter({ imageUri: mediaUri(item.fileName), template, prefs, brand, headline: h }));
+      }
     } catch (e) {
+      deleteMedia(slides);
       return { ok: false, message: `Görsel kaydedilemedi: ${e instanceof Error ? e.message : String(e)}` };
     }
     // Hikâye (9:16) sürümü: hikâye şablonuyla; üretilemezse gönderi yine onaylanır.
     try {
-      storyFile = await exporter({ imageUri: mediaUri(item.fileName), template: prefs.storyId, prefs, brand, headline: headlineOf(o, text), format: 'story' });
+      storyFile = await exporter({ imageUri: mediaUri(item.fileName), template: prefs.storyId, prefs, brand, headline, format: 'story' });
     } catch {
       storyFile = null;
     }
@@ -197,6 +253,7 @@ export async function approve(
     storyFile,
     kind: isVideo ? 'video' : 'image',
     thumbFile: isVideo ? item.thumbFile : null,
+    slides,
   });
 
   const created = await getPost(db, postId);

@@ -5,7 +5,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Screen, TextField } from '@/components';
 import { getPoolText, savePoolText } from '@/db/contentRepository';
 import { findOccurrence } from '@/features/calendar/occurrences';
-import { hashtagsFor } from '@/features/content/contentService';
+import { cardSourceOf, hashtagsFor } from '@/features/content/contentService';
+import { fallbackExtras, parseExtras } from '@/lib/templates/cards';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import type { Occurrence } from '@/lib/calendar/engine';
@@ -26,6 +27,9 @@ export default function EditTextScreen() {
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [providerName, setProviderName] = useState<string | null>(null);
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
+  const [points, setPoints] = useState<string[]>(['', '', '']);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -40,10 +44,14 @@ export default function EditTextScreen() {
       setTitle(text?.title ?? d.title);
       setSubtitle(text?.subtitle ?? d.subtitle);
       setProviderName(text?.providerName ?? null);
+      const card = parseExtras(text?.extras) ?? fallbackExtras(cardSourceOf(o));
+      setQuestion(card.question);
+      setAnswer(card.answer);
+      setPoints([0, 1, 2].map((i) => card.points[i] ?? ''));
     })();
   }, [db, id, start]);
 
-  const banned = findBannedPhrases(body);
+  const banned = findBannedPhrases([body, question, answer, ...points].join(' '));
 
   const save = async () => {
     if (!occ) return;
@@ -63,6 +71,7 @@ export default function EditTextScreen() {
         subtitle: subtitle.trim() !== d.subtitle ? subtitle.trim() : null,
         providerName,
         edited: true,
+        extras: JSON.stringify({ question: question.trim(), answer: answer.trim(), points: points.map((p) => p.trim()).filter(Boolean) }),
       });
       engine.touch();
       router.back();
@@ -103,6 +112,22 @@ export default function EditTextScreen() {
         </View>
         <TextField label="Başlık" value={title} onChangeText={setTitle} />
         <TextField label="Alt başlık" value={subtitle} onChangeText={setSubtitle} hint="Ör. “Kutlu olsun”. Boş bırakılabilir." />
+        <View style={{ gap: t.spacing.xs }}>
+          <AppText variant="overline" color="textSecondary">
+            Bilgi kartları (soru-cevap, kontrol listesi, ikonlu kart, karusel)
+          </AppText>
+        </View>
+        <TextField label="Soru" value={question} onChangeText={setQuestion} hint="Soru-cevap kartında büyük yazılır." />
+        <TextField label="Kısa cevap" value={answer} onChangeText={setAnswer} multiline hint="Soru-cevap ve ikonlu kartta görünür; 1-2 cümle." />
+        {points.map((p, i) => (
+          <TextField
+            key={i}
+            label={`Madde ${i + 1}`}
+            value={p}
+            onChangeText={(v) => setPoints(points.map((x, j) => (j === i ? v : x)))}
+            hint={i === 0 ? 'Kontrol listesinde ve karuselin sayfalarında görünür; kısa tutun.' : undefined}
+          />
+        ))}
       </View>
     </Screen>
   );

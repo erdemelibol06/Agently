@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, EmptyState, IconButton, Screen } from '@/components';
 import { removePoolItem, setItemTemplate, setPoolDayStatus } from '@/db/poolRepository';
-import { approve, headlineOf, regenerateText } from '@/features/content/contentService';
+import { approve, ensureCardExtras, headlineOf, regenerateText } from '@/features/content/contentService';
 import { useExporter } from '@/features/templates/ExportProvider';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { usePoolEngine, usePoolState } from '@/features/pool/PoolContext';
@@ -16,7 +16,7 @@ import { useBrand } from '@/features/templates/useBrand';
 import { isTemplateId, TEMPLATES } from '@/lib/templates/templates';
 import { formatRange, monthShort, parseIso } from '@/lib/calendar/engine';
 import { deleteMedia, mediaUri } from '@/lib/media';
-import { LoopingVideo } from '@/features/intro/IntroThumb';
+import { LoopingVideo } from '@/features/media/LoopingVideo';
 import { MediaThumb } from '@/features/media/MediaThumb';
 import { setDayEnabled } from '@/db/calendarRepository';
 import { deletePoolText } from '@/db/contentRepository';
@@ -85,9 +85,14 @@ export default function PoolScreen() {
   const templateOf = (tpl: string | null) => (isTemplateId(tpl) ? tpl : (prefs?.defaultId ?? 'bant'));
 
   const changeTemplate = async (id: string) => {
-    if (!item) return;
+    if (!item || !active) return;
     await setItemTemplate(db, item.id, id === prefs?.defaultId ? null : id);
     engine.touch();
+    // Bilgi kartı şablonları soru, cevap ve maddelere ihtiyaç duyar; yoksa yazılır.
+    if (TEMPLATES.find((x) => x.id === id)?.group === 'bilgi') {
+      await ensureCardExtras(db, active.occurrence);
+      engine.touch();
+    }
   };
 
   const remove = () => {

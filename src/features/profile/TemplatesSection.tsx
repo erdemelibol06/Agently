@@ -8,7 +8,7 @@ import { PostCanvas, type Brand } from '@/features/templates/PostCanvas';
 import { StoryCanvas } from '@/features/templates/StoryCanvas';
 import { loadBrand, loadTemplatePrefs, saveTemplatePrefs } from '@/features/templates/useBrand';
 import { mediaUri } from '@/lib/media';
-import { dateEyebrow, TEMPLATES, type Headline, type LogoPlate, type TemplatePrefs } from '@/lib/templates/templates';
+import { dateEyebrow, TEMPLATE_GROUPS, TEMPLATES, type Headline, type LogoPlate, type TemplatePrefs } from '@/lib/templates/templates';
 import { todayIso } from '@/lib/calendar/engine';
 import { useTheme } from '@/theme';
 import { SectionScaffold, type SectionProps } from './SectionScaffold';
@@ -20,7 +20,16 @@ export function TemplatesSection({ chrome }: SectionProps) {
   const [brand, setBrand] = useState<Brand | null>(null);
   const [prefs, setPrefs] = useState<TemplatePrefs | null>(null);
   const [sample, setSample] = useState<string | null>(null);
-  const [headline, setHeadline] = useState<Headline>({ title: 'Öğretmenler Günü', subtitle: 'Kutlu olsun' });
+  const [headline, setHeadline] = useState<Headline>({
+    title: 'Öğretmenler Günü',
+    subtitle: 'Kutlu olsun',
+    icon: 'book',
+    card: {
+      question: 'Kasko neleri kapsar?',
+      answer: 'Kasko, aracınızda oluşabilecek hasarları poliçede yazan teminatlar kapsamında karşılar.',
+      points: ['Kaza yerini fotoğraflayın', 'Tutanak düzenleyin', 'Acentenize haber verin'],
+    },
+  });
 
   useEffect(() => {
     (async () => {
@@ -29,7 +38,7 @@ export function TemplatesSection({ chrome }: SectionProps) {
       setPrefs(p);
       const last = items[items.length - 1];
       if (last) setSample(mediaUri(last.fileName));
-      setHeadline({ title: day.name, subtitle: day.solemn ? 'Saygıyla anıyoruz' : 'Kutlu olsun', eyebrow: dateEyebrow(todayIso()) });
+      setHeadline((h) => ({ ...h, title: day.name, subtitle: day.solemn ? 'Saygıyla anıyoruz' : 'Kutlu olsun', eyebrow: dateEyebrow(todayIso()) }));
     })();
   }, [db]);
 
@@ -52,10 +61,10 @@ export function TemplatesSection({ chrome }: SectionProps) {
         <PostCanvas width={full} imageUri={sample} template={prefs.defaultId} prefs={prefs} brand={brand} headline={headline} />
       </View>
 
-      {(['modern', 'klasik'] as const).map((group) => (
+      {TEMPLATE_GROUPS.map(({ id: group, label }) => (
         <View key={group} style={{ gap: t.spacing.sm }}>
           <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
-            {group === 'modern' ? 'Modern şablonlar' : 'Klasik şablonlar'}
+            {label}
           </AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md }}>
             {TEMPLATES.filter((tp) => tp.group === group).map((tp) => {
@@ -70,7 +79,7 @@ export function TemplatesSection({ chrome }: SectionProps) {
                   style={{ width: mini, gap: t.spacing.xs }}
                 >
                   <View style={{ borderRadius: t.radius.md, overflow: 'hidden', borderWidth: on ? 3 : 1, borderColor: on ? t.colors.primary : t.colors.border }}>
-                    <PostCanvas width={mini - (on ? 6 : 2)} imageUri={sample} template={tp.id} prefs={prefs} brand={brand} headline={headline} />
+                    <PostCanvas width={mini - (on ? 6 : 2)} imageUri={sample} template={tp.id} prefs={prefs} brand={brand} headline={group === 'bilgi' ? { ...headline, title: 'Kasko neleri kapsar?', subtitle: 'Kasko Sigortası', eyebrow: undefined, icon: 'car' } : headline} />
                   </View>
                   <AppText variant="label" color={on ? 'primary' : 'text'}>
                     {tp.name}

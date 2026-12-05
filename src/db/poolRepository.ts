@@ -90,8 +90,14 @@ export async function addPoolItem(
   db: SQLiteDatabase,
   item: Omit<PoolItem, 'id' | 'selected' | 'template' | 'kind' | 'thumbFile'> & { kind?: MediaKind; thumbFile?: string | null },
 ): Promise<number> {
+  // Yeni görsel, o günde en son seçilen şablonla gelir (ör. yeniden üretilen görsel karusel olarak kalır).
+  const last = await db.getFirstAsync<{ template: string | null }>(
+    'SELECT template FROM pool_items WHERE day_id = ? AND occ_start = ? AND template IS NOT NULL ORDER BY id DESC LIMIT 1',
+    item.dayId,
+    item.occStart,
+  );
   const r = await db.runAsync(
-    'INSERT INTO pool_items (day_id, occ_start, file_name, source, provider_id, provider_name, style, author, source_url, kind, thumb_file) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO pool_items (day_id, occ_start, file_name, source, provider_id, provider_name, style, author, source_url, kind, thumb_file, template) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     item.dayId,
     item.occStart,
     item.fileName,
@@ -103,6 +109,7 @@ export async function addPoolItem(
     item.sourceUrl,
     item.kind ?? 'image',
     item.thumbFile ?? null,
+    (item.kind ?? 'image') === 'image' ? (last?.template ?? null) : null,
   );
   return r.lastInsertRowId;
 }

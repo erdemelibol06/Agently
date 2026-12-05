@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, ScrollView, useWindowDimensions, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -13,7 +13,7 @@ import { suggestAgendaTags } from '@/features/ready/agenda';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { formatLong } from '@/lib/calendar/engine';
 import { MAX_AGENDA_TAGS, parseTagList } from '@/lib/hashtags';
-import { mediaUri } from '@/lib/media';
+import { mediaUri, saveToPhotos } from '@/lib/media';
 import { fromLocalStamp } from '@/lib/schedule';
 import { captionOf } from '@/lib/caption';
 import { useTheme } from '@/theme';
@@ -32,6 +32,7 @@ export default function PostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const t = useTheme();
+  const { width: winW } = useWindowDimensions();
   const router = useRouter();
   const engine = usePoolEngine();
   const [post, setPost] = useState<Post | null>(null);
@@ -98,8 +99,26 @@ export default function PostScreen() {
     load();
   };
 
+  const isCarousel = post.slides.length > 1 && post.kind !== 'video';
+  const slideW = winW - t.sizes.screenPadding * 2;
+
   const share = async () => {
     if (agendaDirty) await saveAgenda();
+    if (isCarousel && format === 'post') {
+      // Karusel: sayfalar sırayla Fotoğraflar'a kaydedilir; Instagram'da çoklu seçimle paylaşılır.
+      await copyCaption({ ...post, agendaTags: parseTagList(agenda).slice(0, MAX_AGENDA_TAGS).join(' ') });
+      const r = await saveToPhotos(post.slides);
+      if (r === 'denied') {
+        Alert.alert('İzin gerekli', 'Sayfaları kaydetmek için Ayarlar > Agently > Fotoğraflar iznini açın. Metin panoya kopyalandı.');
+        return;
+      }
+      Alert.alert(
+        `${post.slides.length} sayfa Fotoğraflar'a kaydedildi`,
+        "Metin panoya kopyalandı. Instagram'da + > Gönderi deyin, çoklu seçimle sayfaları sırayla (kapaktan başlayarak) seçin ve açıklamaya Yapıştır'ı seçin.",
+        [{ text: 'Tamam', onPress: () => confirmShared(db, post, load) }],
+      );
+      return;
+    }
     const r = await sharePost({ ...post, agendaTags: parseTagList(agenda).slice(0, MAX_AGENDA_TAGS).join(' ') }, format);
     if (r === 'unavailable') {
       Alert.alert('Paylaşım açılamadı', 'Metin panoya kopyalandı.');
@@ -143,6 +162,17 @@ export default function PostScreen() {
           </View>
         ) : format === 'story' && post.storyFile ? (
           <Image source={{ uri: mediaUri(post.storyFile) }} style={{ width: '70%', alignSelf: 'center', aspectRatio: 9 / 16, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceMuted }} contentFit="cover" />
+        ) : isCarousel ? (
+          <View style={{ gap: t.spacing.xs }}>
+            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ borderRadius: t.radius.lg }}>
+              {post.slides.map((s) => (
+                <Image key={s} source={{ uri: mediaUri(s) }} style={{ width: slideW, aspectRatio: 4 / 5, backgroundColor: t.colors.surfaceMuted }} contentFit="cover" />
+              ))}
+            </ScrollView>
+            <AppText variant="caption" color="textTertiary" align="center">
+              Karusel · {post.slides.length} sayfa · kaydırarak bakın
+            </AppText>
+          </View>
         ) : (
           <Image source={{ uri: mediaUri(post.fileName) }} style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceMuted }} contentFit="cover" />
         )}
@@ -222,8 +252,10 @@ export default function PostScreen() {
         </View>
         <AppText variant="caption" color="textSecondary">
           {post.kind === 'video'
-            ? "Paylaş'a basınca metin ve etiketler panoya kopyalanır, paylaşım menüsü videoyla açılır. Instagram'ı (Reels) ya da Facebook'u seçin, açıklama kutusuna Yapıştır'ı seçin. Intro eklemek isterseniz Stüdyo > Videoya intro ekle'yi kullanın."
-            : "Paylaş'a basınca metin ve etiketler panoya kopyalanır, paylaşım menüsü görselle açılır. Instagram ya da Facebook'u seçin, açıklama kutusuna basılı tutup Yapıştır'ı seçin. Menüdeki “Görüntüyü Kaydet” ile görseli Fotoğraflar'a da kaydedebilirsiniz."}
+            ? "Paylaş'a basınca metin ve etiketler panoya kopyalanır, paylaşım menüsü videoyla açılır. Instagram'ı (Reels) ya da Facebook'u seçin, açıklama kutusuna Yapıştır'ı seçin."
+            : isCarousel && format === 'post'
+              ? "Paylaş'a basınca metin panoya kopyalanır ve karuselin tüm sayfaları sırayla Fotoğraflar'a kaydedilir. Instagram'da çoklu seçimle paylaşın."
+              : "Paylaş'a basınca metin ve etiketler panoya kopyalanır, paylaşım menüsü görselle açılır. Instagram ya da Facebook'u seçin, açıklama kutusuna basılı tutup Yapıştır'ı seçin. Menüdeki “Görüntüyü Kaydet” ile görseli Fotoğraflar'a da kaydedebilirsiniz."}
         </AppText>
 
         {isShared ? (

@@ -11,6 +11,8 @@ export interface PoolText {
   subtitle: string | null;
   providerName: string | null;
   edited: boolean;
+  /** Bilgi kartı içeriği (JSON: soru, cevap, maddeler). undefined: mevcut değer korunur. */
+  extras?: string | null;
 }
 
 interface TextRow {
@@ -22,6 +24,7 @@ interface TextRow {
   subtitle: string | null;
   provider_name: string | null;
   edited: number;
+  extras?: string | null;
 }
 
 const toText = (r: TextRow): PoolText => ({
@@ -33,6 +36,7 @@ const toText = (r: TextRow): PoolText => ({
   subtitle: r.subtitle,
   providerName: r.provider_name,
   edited: r.edited === 1,
+  extras: r.extras ?? null,
 });
 
 export async function getAllPoolTexts(db: SQLiteDatabase): Promise<PoolText[]> {
@@ -46,10 +50,11 @@ export async function getPoolText(db: SQLiteDatabase, dayId: string, occStart: s
 
 export async function savePoolText(db: SQLiteDatabase, t: PoolText): Promise<void> {
   await db.runAsync(
-    `INSERT INTO pool_texts (day_id, occ_start, body, hashtags, title, subtitle, provider_name, edited, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    `INSERT INTO pool_texts (day_id, occ_start, body, hashtags, title, subtitle, provider_name, edited, extras, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(day_id, occ_start) DO UPDATE SET body = excluded.body, hashtags = excluded.hashtags, title = excluded.title,
-       subtitle = excluded.subtitle, provider_name = excluded.provider_name, edited = excluded.edited, updated_at = excluded.updated_at`,
+       subtitle = excluded.subtitle, provider_name = excluded.provider_name, edited = excluded.edited,
+       extras = CASE WHEN ? THEN excluded.extras ELSE pool_texts.extras END, updated_at = excluded.updated_at`,
     t.dayId,
     t.occStart,
     t.body,
@@ -58,6 +63,8 @@ export async function savePoolText(db: SQLiteDatabase, t: PoolText): Promise<voi
     t.subtitle,
     t.providerName,
     t.edited ? 1 : 0,
+    t.extras ?? null,
+    t.extras !== undefined ? 1 : 0,
   );
 }
 
@@ -91,6 +98,8 @@ export interface Post {
   kind: 'image' | 'video';
   /** Videonun küçük resmi (listelerde gösterilir). */
   thumbFile: string | null;
+  /** Karusel gönderinin sayfaları (kapak dâhil, sırayla). */
+  slides: string[];
 }
 
 interface PostRow {
@@ -110,7 +119,17 @@ interface PostRow {
   agenda_tags: string | null;
   kind: string | null;
   thumb_file: string | null;
+  slides?: string | null;
 }
+
+const parseSlides = (s: string | null | undefined): string[] => {
+  try {
+    const v = s ? JSON.parse(s) : [];
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+};
 
 const toPost = (r: PostRow): Post => ({
   id: r.id,
@@ -129,6 +148,7 @@ const toPost = (r: PostRow): Post => ({
   agendaTags: r.agenda_tags ?? '',
   kind: r.kind === 'video' ? 'video' : 'image',
   thumbFile: r.thumb_file ?? null,
+  slides: parseSlides(r.slides),
 });
 
 export async function getPosts(db: SQLiteDatabase): Promise<Post[]> {
@@ -142,10 +162,10 @@ export async function getPost(db: SQLiteDatabase, id: number): Promise<Post | nu
 
 export async function addPost(
   db: SQLiteDatabase,
-  p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'kind' | 'thumbFile'> & { kind?: 'image' | 'video'; thumbFile?: string | null },
+  p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'kind' | 'thumbFile' | 'slides'> & { kind?: 'image' | 'video'; thumbFile?: string | null; slides?: string[] },
 ): Promise<number> {
   const r = await db.runAsync(
-    'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at, story_file, kind, thumb_file) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at, story_file, kind, thumb_file, slides) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     p.dayId,
     p.occStart,
     p.occEnd,
@@ -157,6 +177,7 @@ export async function addPost(
     p.storyFile,
     p.kind ?? 'image',
     p.thumbFile ?? null,
+    p.slides?.length ? JSON.stringify(p.slides) : null,
   );
   return r.lastInsertRowId;
 }

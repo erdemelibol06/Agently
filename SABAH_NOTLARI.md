@@ -17,7 +17,8 @@ Yeni paketler eklendi (şablon görseli kaydetme, bildirim, paylaşım, video, F
 4. **Hazır**: içerik görünmeli. Detayına girip saati 2–3 dakika sonraya alın, uygulamayı kapatın; bildirim gelip dokununca detay açılmalı. **Paylaş** → Instagram → açıklamaya Yapıştır.
 5. **Takvim**: önümüzdeki Çarşamba Sigorta Sözlüğü terimi görünmeli (Muafiyet).
 6. **Ayarlar > Kaynak güncelleme**: **İlk taramayı başlat**; her kaynakta belge sayısı çıkıyor mu? (0 ya da "Ulaşılamadı" görürseniz söyleyin.)
-7. **Stüdyo > Intro**: **3 intro üret**, birini ana yapın. **Videoya intro ekle** ile bir video seçip önizleyin, introyu Fotoğraflar'a kaydedin.
+7. **Stüdyo > Video hazırla**: bir gün seçip **Senaryo yaz**; sahne istemlerini bir video aracına yapıştırın, çıkan videoyu **Videoyu seç ve güne ekle** ile o günün Havuz'una koyun. (Intro bölümü kaldırıldı.)
+8. **Havuz > şablon**: bir ürün gününde **Bilgi kartları** grubundan Soru-cevap / Kontrol listesi / İkonlu kart / Karusel deneyin; kart yazılarını **Düzenle**'den değiştirin.
 
 ## Sizden yanıt beklediğim konular
 - **"+" ile ayarlar düğmesinin üst üste gelmesi:** Bu düğmenin Expo Go'nun kendi geliştirici düğmesi olduğunu düşünüyorum (TestFlight sürümünde görünmez). Değilse bir ekran görüntüsü atın, hemen düzelteyim.

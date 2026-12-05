@@ -69,6 +69,7 @@ export async function removePost(db: SQLiteDatabase, id: number): Promise<void> 
   deleteMedia(p.fileName);
   deleteMedia(p.storyFile);
   deleteMedia(p.thumbFile);
+  deleteMedia(p.slides);
   await setPoolDayStatus(db, { dayId: p.dayId, occStart: p.occStart, occEnd: p.occEnd, status: 'pending' });
 }
 

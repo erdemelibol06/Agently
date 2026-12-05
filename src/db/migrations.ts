@@ -244,6 +244,11 @@ const MIGRATIONS: string[] = [
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `,
+  // v15: bilgi kartı içeriği (soru, cevap, maddeler) ve karusel sayfaları.
+  `
+  ALTER TABLE pool_texts ADD COLUMN extras TEXT;
+  ALTER TABLE posts ADD COLUMN slides TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

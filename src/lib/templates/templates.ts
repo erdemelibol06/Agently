@@ -3,7 +3,7 @@
  * React'ten bağımsız; ölçüler 1080 px genişliğe göre yazılır, çizimde ölçeklenir.
  */
 
-export type TemplateId = 'gradyan' | 'cam' | 'dinamik' | 'editoryal' | 'bant' | 'kart' | 'cerceve' | 'kose';
+export type TemplateId = 'gradyan' | 'cam' | 'dinamik' | 'editoryal' | 'bant' | 'kart' | 'cerceve' | 'kose' | 'soru' | 'liste' | 'ikon' | 'karusel';
 
 /** Logonun arkasındaki zemin: yok (yalnızca logo), açık ya da koyu küçük zemin. */
 export type LogoPlate = 'none' | 'light' | 'dark';
@@ -12,8 +12,8 @@ export interface TemplateDef {
   id: TemplateId;
   name: string;
   description: string;
-  /** "Modern" ya da "Klasik" grubu. */
-  group: 'modern' | 'klasik';
+  /** "Modern", "Klasik" ya da "Bilgi kartı" grubu. */
+  group: 'modern' | 'klasik' | 'bilgi';
 }
 
 export const TEMPLATES: TemplateDef[] = [
@@ -25,6 +25,16 @@ export const TEMPLATES: TemplateDef[] = [
   { id: 'kart', name: 'Alt kart', description: 'Altta beyaz kart içinde başlık ve iletişim', group: 'klasik' },
   { id: 'cerceve', name: 'Çerçeve', description: 'Kurumsal renkte çerçeve, bilgiler çerçevede', group: 'klasik' },
   { id: 'kose', name: 'Sade', description: 'Köşede küçük logo, altta başlık ve telefon', group: 'klasik' },
+  { id: 'soru', name: 'Soru-cevap', description: 'Büyük soru ve kısa cevap; ürün ve sözlük içerikleri için', group: 'bilgi' },
+  { id: 'liste', name: 'Kontrol listesi', description: '3 maddelik numaralı liste (ör. hasar anında yapılacaklar)', group: 'bilgi' },
+  { id: 'ikon', name: 'İkonlu kart', description: 'Büyük ikon, başlık ve tek cümlelik bilgi', group: 'bilgi' },
+  { id: 'karusel', name: 'Karusel', description: 'Kaydırmalı çoklu gönderi: kapak, her madde ayrı sayfa ve iletişim sayfası', group: 'bilgi' },
+];
+
+export const TEMPLATE_GROUPS: { id: TemplateDef['group']; label: string }[] = [
+  { id: 'modern', label: 'Modern' },
+  { id: 'klasik', label: 'Klasik' },
+  { id: 'bilgi', label: 'Bilgi kartları' },
 ];
 
 export interface TemplatePrefs {
@@ -82,6 +92,34 @@ export interface Headline {
   subtitle: string;
   /** Başlığın üstündeki küçük etiket (tarih). */
   eyebrow?: string;
+  /** Bilgi kartları için soru, kısa cevap ve maddeler. */
+  card?: CardExtras;
+  /** İkonlu kartta çizilecek ikon. */
+  icon?: CardIcon;
+  /** Karusel iç sayfası (kapakta yok). */
+  slide?: { kind: 'point' | 'end'; index: number; total: number; text?: string };
+}
+
+export interface CardExtras {
+  question: string;
+  answer: string;
+  points: string[];
+}
+
+export type CardIcon = 'car' | 'home' | 'store' | 'heart' | 'shield' | 'briefcase' | 'plane' | 'leaf' | 'book' | 'star';
+
+/**
+ * Telefonu okunaklı yazar: "03122701111" → "0312 270 11 11", "+90 532 123 45 67" → "0532 123 45 67",
+ * "4441234" → "444 12 34". Tanınmayan biçim olduğu gibi bırakılır.
+ */
+export function formatPhone(raw: string): string {
+  const d = raw.replace(/\D/g, '');
+  let n = d;
+  if (n.length === 12 && n.startsWith('90')) n = `0${n.slice(2)}`;
+  if (n.length === 10 && !n.startsWith('0') && !n.startsWith('444')) n = `0${n}`;
+  if (n.length === 11 && n.startsWith('0')) return `${n.slice(0, 4)} ${n.slice(4, 7)} ${n.slice(7, 9)} ${n.slice(9)}`;
+  if (n.length === 7 && n.startsWith('444')) return `444 ${n.slice(3, 5)} ${n.slice(5)}`;
+  return raw.trim();
 }
 
 const MONTHS = ['OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN', 'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK'];

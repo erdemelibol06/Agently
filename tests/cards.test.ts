@@ -1,0 +1,64 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { clip, fallbackExtras, iconFor, parseCardResponse } from '../src/lib/templates/cards';
+import { formatPhone, TEMPLATES } from '../src/lib/templates/templates';
+import { fallbackVideoScript, parseVideoScript, scriptAsText } from '../src/lib/video';
+
+describe('telefon biçimi', () => {
+  it('sabit, cep ve 444 numaraları boşluklu yazılır', () => {
+    assert.equal(formatPhone('03122701111'), '0312 270 11 11');
+    assert.equal(formatPhone('0312 2701111'), '0312 270 11 11');
+    assert.equal(formatPhone('+90 532 123 45 67'), '0532 123 45 67');
+    assert.equal(formatPhone('5321234567'), '0532 123 45 67');
+    assert.equal(formatPhone('4441234'), '444 12 34');
+    assert.equal(formatPhone('12345'), '12345');
+  });
+});
+
+describe('bilgi kartları', () => {
+  it('yeni şablonlar bilgi grubunda', () => {
+    for (const id of ['soru', 'liste', 'ikon', 'karusel']) assert.equal(TEMPLATES.find((t) => t.id === id)?.group, 'bilgi', id);
+  });
+
+  it('yapay zekâ yanıtı kısaltılır, yasaklı ifadeli madde atılır', () => {
+    const card = parseCardResponse(
+      JSON.stringify({ soru: 'Kaza anında ne yapmalı', cevap: 'Önce güvenliğinizi sağlayın.', maddeler: ['Kaza yerini fotoğraflayın', 'Garanti ödeme alın', 'Tutanak düzenleyin', 'Acentenizi arayın'] }),
+    )!;
+    assert.equal(card.question, 'Kaza anında ne yapmalı?');
+    assert.deepEqual(card.points, ['Kaza yerini fotoğraflayın', 'Tutanak düzenleyin', 'Acentenizi arayın']);
+    assert.equal(parseCardResponse('bozuk'), null);
+  });
+
+  it('yapay zekâ yoksa bilgilerden kart', () => {
+    const c = fallbackExtras({ name: 'Kasko', headline: 'Kasko nedir?', facts: ['Kasko isteğe bağlı bir sigortadır. Aracınızı korur.', 'Hasar anında acentenizi arayın.'] });
+    assert.equal(c.question, 'Kasko nedir?');
+    assert.match(c.answer, /isteğe bağlı/);
+    assert.ok(c.points.length >= 2);
+    assert.ok(clip('a'.repeat(10) + ' ' + 'b'.repeat(80), 40).endsWith('…'));
+    assert.equal(iconFor('urun', 'arac', 'kasko'), 'car');
+    assert.equal(iconFor('sozluk'), 'book');
+  });
+});
+
+describe('video senaryosu', () => {
+  it('senaryo ayrıştırılır, sahne istemlerine video kuralları eklenir', () => {
+    const s = parseVideoScript(
+      JSON.stringify({
+        kanca: 'Kaza sonrası ilk 5 dakika',
+        sahneler: [
+          { istem: 'a driver seen from behind placing a warning triangle on a highway', yazi: 'Güvenliğinizi sağlayın' },
+          { istem: 'a driver photographing car damage with a phone', yazi: 'Hasarı fotoğraflayın' },
+          { istem: 'two drivers filling in an accident report on a car hood', yazi: 'Tutanak düzenleyin' },
+        ],
+        cagri: 'Sorularınız için bize ulaşın',
+      }),
+    )!;
+    assert.equal(s.shots.length, 3);
+    assert.match(s.shots[0].prompt, /9:16/);
+    assert.match(scriptAsText(s), /Sahne 3/);
+    const f = fallbackVideoScript({ name: 'Kasko', headline: 'Kasko nedir?', scenes: ['a car in the rain'] }, 'Örnek Sigorta');
+    assert.equal(f.shots.length, 3);
+    assert.match(f.cta, /Örnek Sigorta/);
+  });
+});

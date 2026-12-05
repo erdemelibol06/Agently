@@ -16,7 +16,7 @@ React Native + Expo (SDK 58) + TypeScript, veri tabanı telefonda SQLite.
 | 7 | Sigorta Sözlüğü | Tamamlandı, telefonda deneme bekliyor |
 | 8 | Kaynak güncelleme (SEDDK, TSB) ve aylık bildirim | Tamamlandı, telefonda deneme bekliyor |
 | 9 | Paylaşıma Hazır ve zamanlı bildirim | Tamamlandı, telefonda deneme bekliyor |
-| 10 | Intro bölümü ve videolara eklenmesi | Tamamlandı, telefonda deneme bekliyor |
+| 10 | Intro bölümü (Erdem'in kararıyla kaldırıldı; yerine "Video hazırla") | Kaldırıldı |
 | 11 | TestFlight dağıtımı ve arkadaş kopyaları | Hazırlandı; Apple Developer hesabıyla derleme bekliyor (`TESTFLIGHT.md`) |
 
 Onaylı ekran taslakları (Ana ekran, İçerik Havuzu, Paylaşıma Hazır):
@@ -110,12 +110,10 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 - Paylaş: metin + hashtag panoya kopyalanır, iOS paylaşım menüsü görselle açılır (Instagram/Facebook API'si kullanılmaz). Dönüşte "Paylaştınız mı?" sorulur.
 - Silinen içeriğin günü Havuz'da yeniden "Sırada"ya döner.
 
-## Intro (10. adım)
+## Intro (10. adım): kaldırıldı
 
-- Veri tabanı v9: `intros` (tür image/video, şablonlu dosya, şablonsuz arka plan, yerleşim, ana intro).
-- Fotoğraf intro: yapay zekâ yalnızca soyut arka plan üretir (`src/lib/intro.ts`, testler `tests/intro.test.ts`); logo, acente adı, slogan, telefon ve web `IntroCanvas` ile 1080×1920 basılır (`ExportProvider` intro işi). Slogan değişince introlar yeniden basılır.
-- Video intro: galeriden seçilir (Canva/CapCut ile hazırlanmış).
-- Stüdyo > Videoya intro ekle: sıralamayı (başa / sona / ikisi) önizletir, introyu Fotoğraflar'a kaydeder. Expo Go'da video birleştirme yok; birleştirme Instagram Reels'te klipleri sırayla seçerek yapılır. Tek dosya birleştirme için ileride geliştirme derlemesi + yerel modül gerekir.
+- Erdem'in kararıyla intro bölümü, ekranı, servisi ve testleri silindi. Eski kurulumlardaki `intros` tablosu veri tabanında boş durur (silinmedi, zararı yok).
+- Yerine **Stüdyo > Video hazırla** (`src/app/video.tsx`) geldi, aşağıya bakın.
 
 ## TestFlight (11. adım)
 
@@ -163,7 +161,7 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 
 ## Sihirbaz
 
-Sıra: Profil (Acente bilgileri → Şubeler → Sosyal medya → Kurumsal kimlik → Albümler) → Yapay zekâ → Şablonlar → Intro → Kaynaklar.
+Sıra: Profil (Acente bilgileri → Şubeler → Sosyal medya → Kurumsal kimlik → Albümler) → Yapay zekâ → Şablonlar → Kaynaklar.
 Tüm sihirbaz bölümleri Ayarlar'dan da aynı formla açılır.
 Kalınan adım kaydedilir. Zorunlu alanlar: acente unvanı ve telefon.
 Geliştirme sürümünde Ayarlar > Geliştirme > "Kurulum sihirbazını yeniden başlat" ile sihirbaz tekrar denenebilir.
@@ -184,3 +182,15 @@ Kontroller: `npm run typecheck`, `npm test`
 - Expo Go ve Expo CLI aynı Expo hesabıyla giriş yapmış olmalı (`npx expo login`).
 - `react-dom` React ile aynı sürüme sabitlendi (19.3.0); aksi halde `npm install` ERESOLVE hatası verir.
 - Paketler `npx expo install` yerine Expo'nun SDK 58 uyumlu sürüm listesiyle (`expo/bundledNativeModules.json`) kuruldu.
+
+## Bilgi kartları, telefon biçimi, video hazırlama (v15)
+
+- Yeni şablon grubu **Bilgi kartları** (`TEMPLATE_GROUPS`): Soru-cevap (`soru`), Kontrol listesi (`liste`), İkonlu kart (`ikon`), Karusel (`karusel`).
+- Havuz'da her görselin şablonu değiştirilebilir. Yeni üretilen alternatifler, günde en son seçilen şablonla gelir (`addPoolItem`). Bilgi kartı seçilince kart metni (soru, kısa cevap, 3 madde) yapay zekâyla, yalnızca ürün ya da terim bilgilerine dayanarak hazırlanır (`src/lib/templates/cards.ts`, `ensureCardExtras`). Yapay zekâ yoksa bilgilerden çıkarılır.
+- Kart metinleri "Metni düzenle"de düzeltilebilir (`pool_texts.extras`, JSON). Yasaklı ifade kontrolü bu alanları da kapsar.
+- Karusel onaylanınca kapak, her madde için bir sayfa ve kapanış sayfası ayrı ayrı kaydedilir (`posts.slides`). Paylaş düğmesi metni kopyalar ve sayfaları Fotoğraflar'a kaydeder. Instagram'da hepsi seçilerek tek gönderi yapılır.
+- Telefon her şablonda `formatPhone` ile boşluklu yazılır ("0312 270 11 11"; +90 ve 444 numaraları da). Önünde WhatsApp simgesi var (`glyphs.tsx`).
+- **Video hazırla:**
+  - Takvimden bir gün ya da kendi konunuz seçilir. "Senaryo yaz", açılış yazısı, 3 sahne (her biri dikey video istemi ve ekran yazısı) ve kapanış üretir (`src/lib/video.ts`).
+  - Video, ücretsiz bir dış araçta (CapCut, Canva, Meta AI…) üretilir. Expo Go'da video üretimi ya da kodlama yok, ücretsiz bir video API'si de yok.
+  - "Videoyu seç ve güne ekle" videoyu o günün Havuz'una koyar; metin ve hashtag'ler hazırlanır. Kendi konu, tek seferlik özel gün olarak eklenir.
