@@ -252,6 +252,7 @@ export class PoolEngine {
                 author: r.value.attribution?.author ?? null,
                 sourceUrl,
                 note: verdict.verdict.reason || 'Konuya uymadı',
+                prompt: isStock ? `Stok araması: ${brief.stockQuery}` : brief.imagePrompt,
               });
               deleteMedia(r.value.fileName);
               if (sourceUrl) await rejectUrl(this.db, sourceUrl);
@@ -281,6 +282,7 @@ export class PoolEngine {
               author: r.value.attribution?.author ?? null,
               sourceUrl,
               ref: `pool:${newId}`,
+              prompt: isStock ? `Stok araması: ${brief.stockQuery}` : brief.imagePrompt,
             });
             this.set({ version: this.state.version + 1 });
             break;

@@ -58,5 +58,6 @@ export async function prepareImageBrief(db: SQLiteDatabase, day: DayContext, var
 
 export async function sampleImage(db: SQLiteDatabase, day: DayContext, only?: string, variant = 0) {
   const b = (await prepareImageBrief(db, day, variant)) ?? fallbackBrief(day, variant);
-  return generateImage(db, { prompt: b.imagePrompt, stockQuery: b.stockQuery, avoid: stockAvoidTerms(day) }, { only });
+  const r = await generateImage(db, { prompt: b.imagePrompt, stockQuery: b.stockQuery, avoid: stockAvoidTerms(day) }, { only });
+  return Object.assign(r, { brief: b });
 }

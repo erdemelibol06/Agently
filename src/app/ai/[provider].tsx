@@ -97,7 +97,7 @@ export default function ProviderScreen() {
           tempFiles.current = [r.value.fileName];
           out.fileName = r.value.fileName;
           out.source = at ? (at.author ? `${at.sourceName} · ${at.author}` : at.sourceName) : undefined;
-          await saveToGallery(db, { fileName: r.value.fileName, origin: 'generated', topic: day.name, providerName: provider.name, author: at?.author ?? null, sourceUrl: at?.sourceUrl ?? null });
+          await saveToGallery(db, { fileName: r.value.fileName, origin: 'generated', topic: day.name, providerName: provider.name, prompt: provider.id === 'pexels' || provider.id === 'pixabay' ? `Stok araması: ${r.brief.stockQuery}` : r.brief.imagePrompt, author: at?.author ?? null, sourceUrl: at?.sourceUrl ?? null });
         } else out.errors.push(`Görsel: ${chainFailureText(r.reason)}`);
       }
       const anyOk = !!out.text || !!out.fileName;

@@ -6,6 +6,7 @@ import { AppText, Button, Card, Screen } from '@/components';
 import { AttemptList, chainFailureText } from '@/features/ai/AttemptList';
 import { sampleDay, sampleImage, sampleText } from '@/features/ai/samples';
 import { saveToGallery } from '@/features/gallery/galleryService';
+import { PromptBox } from '@/features/gallery/PromptBox';
 import { checkRelevance } from '@/features/ai/vision';
 import type { Attempt } from '@/lib/ai/chain';
 import { findBannedPhrases, type DayContext } from '@/lib/ai/prompts';
@@ -23,6 +24,7 @@ export default function TrialScreen() {
   const [text, setText] = useState<Outcome<string> | null>(null);
   const [image, setImage] = useState<Outcome<{ fileName: string; source?: string }> | null>(null);
   const [check, setCheck] = useState<string | null>(null);
+  const [usedPrompt, setUsedPrompt] = useState<string | null>(null);
 
   // Deneme görselleri kalıcı değildir: ekrandan çıkınca ya da yenisi gelince silinir.
   const tempFiles = useRef<string[]>([]);
@@ -48,6 +50,7 @@ export default function TrialScreen() {
     if (!day) return;
     setImageBusy(true);
     setCheck(null);
+    setUsedPrompt(null);
     try {
       const r = await sampleImage(db, day);
       if (r.ok) {
@@ -57,8 +60,10 @@ export default function TrialScreen() {
         tempFiles.current = [r.value.fileName];
         setImage({ ok: true, value: { fileName: r.value.fileName, source }, provider: r.used.providerName, attempts: r.attempts });
         // Havuz'daki gibi görsel denetimi: sonuç burada gösterilir (deneme görseli elenmez).
+        const stock = r.used.providerId === 'pexels' || r.used.providerId === 'pixabay';
+        setUsedPrompt(stock ? `Stok araması: ${r.brief.stockQuery}` : r.brief.imagePrompt);
         setCheck('Konuya uygunluğu denetleniyor…');
-        const v = await checkRelevance(db, r.value.fileName, { name: day.name, description: day.description, category: day.category, solemn: day.solemn, scene: day.visual?.scene });
+        const v = await checkRelevance(db, r.value.fileName, { name: day.name, description: day.description, category: day.category, solemn: day.solemn, scene: r.brief.scene ?? day.visual?.scene });
         // Deneme görseli de kota/ücret harcar: Galeri'ye kaydedilir, sonra kullanılabilir.
         await saveToGallery(db, {
           fileName: r.value.fileName,
@@ -67,6 +72,7 @@ export default function TrialScreen() {
           providerName: r.used.providerName,
           author: at?.author ?? null,
           sourceUrl: at?.sourceUrl ?? null,
+          prompt: stock ? `Stok araması: ${r.brief.stockQuery}` : r.brief.imagePrompt,
           note: v.status === 'rejected' ? v.verdict.reason || 'Konuya uymadı' : null,
         });
         setCheck(
@@ -150,6 +156,7 @@ export default function TrialScreen() {
                     Görsel denetimi: {check}
                   </AppText>
                 ) : null}
+                {usedPrompt ? <PromptBox prompt={usedPrompt} /> : null}
               </>
             ) : (
               <AppText variant="callout" color="danger">

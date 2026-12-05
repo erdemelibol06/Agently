@@ -30,29 +30,43 @@ export interface Verdict {
 }
 
 /** Bu puanın altındaki görseller konuyla yeterince ilgili sayılmaz. */
-export const MIN_RELEVANCE_SCORE = 7;
+export const MIN_RELEVANCE_SCORE = 6;
 
-/** Puan iyi olsa bile görseli eleyen sorunlar. */
-const BLOCKING = /\b(text|letters?|words?|numbers?|logos?|watermarks?|deform\w*|distort\w*|extra (limbs?|fingers?)|garbled|religio\w*|mosque|church|flag|celebrat\w*|unrelated|irrelevant)\b/i;
+/**
+ * Denetleyicinin kullanabileceği sorun adları. Yalnızca bunlar görseli eler; serbest metin
+ * (ör. "no text", "slightly dark", "small blurry plate") görseli elemez.
+ */
+export const BLOCKING_PROBLEMS = ['unrelated', 'prominent_text', 'logo', 'watermark', 'deformed', 'flag', 'religious', 'festive'] as const;
+const NON_BLOCKING_HINT = ['minor_text', 'generic', 'low_quality', 'dark'];
+
+const norm = (p: string) => p.trim().toLowerCase().replace(/[\s-]+/g, '_');
 
 export function buildRelevanceRequest(topic: RelevanceTopic): VisionRequest {
+  const conceptual = topic.category === 'sozluk';
   const rules = [
-    'Reject (fits=false) if a typical Instagram follower would NOT immediately connect the image to the topic within two seconds, or if the main subject is generic and could belong to any post.',
-    'Reject if the image contains readable text, letters, numbers, logos or watermarks.',
-    'Reject if people or objects look deformed, distorted or obviously AI-broken (extra fingers, melted faces, impossible cars).',
-    topic.category === 'dini' ? '' : 'Reject if religious buildings or symbols are prominent.',
-    topic.category === 'milli' ? '' : 'Reject if a national flag is prominent.',
-    topic.solemn ? 'This is a solemn day of remembrance: reject anything festive, celebratory or cheerful.' : '',
-    topic.category === 'urun' || topic.category === 'sozluk'
-      ? 'This is an insurance information post: the image must clearly show the insured subject or the situation (e.g. the vehicle, the home, the workplace, the accident or damage) described by the topic.'
+    topic.scene
+      ? 'Main question: does the image clearly show the MAIN SUBJECT of the intended scene (the key objects or situation), in a way that suits the topic? Small differences in details, colors, camera angle or props are fine.'
+      : 'Main question: does the image clearly show something a viewer would associate with the topic?',
+    conceptual
+      ? 'This is an insurance glossary term. A symbolic or conceptual still life (documents, coins, scales, shields, house or car models, calendars) is EXPECTED and acceptable; do not require a literal real-life situation.'
       : '',
+    topic.category === 'urun'
+      ? 'This is an insurance information post: the image should show the insured subject or the situation from the intended scene (e.g. the vehicle, the home, the workplace, the accident or damage).'
+      : '',
+    'Use "unrelated" only if the main subject is missing or replaced by something that has nothing to do with the topic.',
+    'Use "prominent_text" only for large, clearly legible words or letters that would distract in a post. Small, blurred, partial or unreadable text (on documents, screens, license plates, background signs) is acceptable: report it as "minor_text".',
+    'Use "logo" only for a clearly visible real brand logo; "watermark" for stock-site watermarks.',
+    'Use "deformed" only for obvious AI errors that a viewer would notice (melted faces, extra fingers, impossible cars), not for slight imperfections.',
+    topic.category === 'dini' ? '' : 'Use "religious" if religious buildings or symbols are prominent.',
+    topic.category === 'milli' ? '' : 'Use "flag" if a national flag is prominent.',
+    topic.solemn ? 'This is a solemn day of remembrance: use "festive" for anything celebratory or cheerful.' : '',
   ].filter(Boolean);
   return {
     system: [
-      'You are a strict photo editor for an insurance agency\'s Instagram account in Turkey.',
-      'You look at one image and decide whether it clearly fits the post topic. Be strict: when in doubt, reject.',
+      'You are a fair photo editor for an insurance agency\'s Instagram account in Turkey.',
+      'You look at one image and decide whether it can be used for the post. The headline and logo are added later, so the image only needs to illustrate the topic.',
       'Reply ONLY with JSON: {"score": integer 0-10, "fits": boolean, "problems": string[], "reason": string}.',
-      'score: how clearly the image depicts the topic (10 = unmistakable). problems: short English keywords such as "unrelated", "text", "deformed", "flag", "religious", "festive". reason: one short sentence in Turkish.',
+      `score: how well the image shows the intended scene and suits the topic (10 = perfect, 6 = clearly usable). problems: only keywords from this list: ${[...BLOCKING_PROBLEMS, ...NON_BLOCKING_HINT].join(', ')}; empty if none. reason: one short sentence in Turkish.`,
     ].join('\n'),
     user: [
       `Post topic (Turkish): ${topic.name}`,
@@ -84,5 +98,6 @@ export function parseVerdict(text: string): Verdict | null {
 
 /** Görsel Havuz'a girebilir mi? Model "uygun" demeli, puan yeterli olmalı, engelleyici sorun olmamalı. */
 export function isAccepted(v: Verdict): boolean {
-  return v.fits && v.score >= MIN_RELEVANCE_SCORE && !v.problems.some((p) => BLOCKING.test(p));
+  const blocking = new Set<string>(BLOCKING_PROBLEMS);
+  return v.fits && v.score >= MIN_RELEVANCE_SCORE && !v.problems.some((p) => blocking.has(norm(p)));
 }

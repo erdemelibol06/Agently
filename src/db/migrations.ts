@@ -276,6 +276,10 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS gallery_origin ON gallery (origin, id);
   `,
+  // v19: Galeri'de görselin hangi istemle (ya da stok aramasıyla) üretildiği; incelemek için.
+  `
+  ALTER TABLE gallery ADD COLUMN prompt TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

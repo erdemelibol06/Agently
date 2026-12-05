@@ -39,6 +39,8 @@ export interface SaveInput {
   sourceUrl?: string | null;
   /** Görsel denetiminde konuya uymadıysa gerekçe. */
   note?: string | null;
+  /** Üretimde kullanılan istem ya da stok araması. */
+  prompt?: string | null;
   /** Aynı kaynağın iki kez kaydedilmemesi için (ör. "pool:12"). */
   ref?: string | null;
 }
@@ -59,6 +61,7 @@ export async function saveToGallery(db: SQLiteDatabase, input: SaveInput): Promi
       author: input.author ?? null,
       sourceUrl: input.sourceUrl ?? null,
       note: input.note ?? null,
+      prompt: input.prompt ?? null,
       ref: input.ref ?? null,
     });
     if (id === null) deleteMedia([fileName, thumbFile].filter((f): f is string => !!f));

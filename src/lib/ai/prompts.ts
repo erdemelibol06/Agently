@@ -117,6 +117,9 @@ export const PHOTO_STYLES = [
 const QUALITY =
   'Clear single focal subject with meaningful storytelling details that make the theme instantly recognizable; balanced rule-of-thirds composition with depth (foreground, subject, background); professional advertising campaign quality, ultra detailed, sharp focus, natural proportions';
 
+/** Yazı içeren nesneler (sahnede geçiyorsa görselde okunur yazı olmaması ayrıca istenir). */
+export const TEXT_PRONE = /\b(documents?|forms?|polic(y|ies)|contracts?|papers?|reports?|calculators?|screens?|phones?|smartphones?|tablets?|laptops?|calendars?|charts?|signs?|signboards?|receipts?|invoices?|labels?|clipboards?|envelopes?|price tags?|newspapers?|books?|slips?|checks?)\b/i;
+
 const PLACE_WORDS = /\b(turkey|turkish|türkiye|turkiye|istanbul|ankara|izmir|anatolia\w*|bosphorus|ottoman)\b/gi;
 const RELIGIOUS_WORDS = /\b(mosques?|minarets?|church(es)?|cathedrals?|temples?|synagogues?|islam\w*|christian\w*|religio\w*|prayer|praying|quran|bible)\b/i;
 const FLAG_WORDS = /\bflags?\b/i;
@@ -150,7 +153,11 @@ function compose(scene: string, day: DayContext, variant: number): string {
   const mood = day.solemn
     ? ' Calm, respectful, dignified atmosphere with muted desaturated colors and soft low-key light; no celebration, no festive elements.'
     : ' Warm, optimistic and trustworthy atmosphere.';
-  return `${scene.replace(/\.\s*$/, '')}. ${style}. ${QUALITY}.${mood} Vertical 4:5 composition.`;
+  // Belge, takvim, ekran gibi yazı taşıyan nesnelerde modeller anlamsız yazı çiziyor; bu da denetimde elenmeye yol açıyordu.
+  const blank = TEXT_PRONE.test(scene)
+    ? ' Any documents, forms, screens, calendars, charts or signs show no legible writing: blank, abstract lines or softly out of focus.'
+    : '';
+  return `${scene.replace(/\.\s*$/, '')}. ${style}. ${QUALITY}.${mood}${blank} Vertical 4:5 composition.`;
 }
 
 /** Stok sonuçlarında (Pexels "alt", Pixabay "tags") bulunursa sonucu eleyen kelimeler. */

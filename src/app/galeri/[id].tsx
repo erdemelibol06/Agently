@@ -8,6 +8,7 @@ import { AppText, Badge, Button, Card, Screen } from '@/components';
 import { getGalleryItem, type GalleryItem } from '@/db/galleryRepository';
 import { loadOccurrences } from '@/features/calendar/occurrences';
 import { addGalleryItemToDay, removeFromGallery } from '@/features/gallery/galleryService';
+import { PromptBox } from '@/features/gallery/PromptBox';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatRange, todayIso, type Occurrence } from '@/lib/calendar/engine';
 import { mediaUri, saveToPhotos } from '@/lib/media';
@@ -121,6 +122,7 @@ export default function GalleryItemScreen() {
               Denetimde ilk konusuna uymadı: {item.note}
             </AppText>
           ) : null}
+          {item.prompt ? <PromptBox prompt={item.prompt} /> : null}
         </Card>
 
         <Button title="Bir güne ekle" icon="calendar" onPress={openDays} variant={days ? 'secondary' : 'primary'} />

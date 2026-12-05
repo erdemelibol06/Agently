@@ -23,6 +23,8 @@ export interface GalleryItem {
   sourceUrl: string | null;
   /** Görsel denetiminde konuya uymadıysa gerekçesi. */
   note: string | null;
+  /** Üretimde kullanılan istem ya da stok araması. */
+  prompt: string | null;
   createdAt: string;
 }
 
@@ -37,6 +39,7 @@ interface Row {
   author: string | null;
   source_url: string | null;
   note: string | null;
+  prompt: string | null;
   created_at: string;
 }
 
@@ -51,6 +54,7 @@ const toItem = (r: Row): GalleryItem => ({
   author: r.author,
   sourceUrl: r.source_url,
   note: r.note,
+  prompt: r.prompt ?? null,
   createdAt: r.created_at,
 });
 
@@ -71,13 +75,13 @@ export async function hasGalleryRef(db: SQLiteDatabase, ref: string): Promise<bo
   return !!(await db.getFirstAsync<{ id: number }>('SELECT id FROM gallery WHERE ref = ?', ref));
 }
 
-export type NewGalleryItem = Omit<GalleryItem, 'id' | 'createdAt' | 'note' | 'author' | 'sourceUrl' | 'providerName' | 'topic' | 'thumbFile'> &
-  Partial<Pick<GalleryItem, 'note' | 'author' | 'sourceUrl' | 'providerName' | 'topic' | 'thumbFile'>> & { ref?: string | null };
+export type NewGalleryItem = Omit<GalleryItem, 'id' | 'createdAt' | 'note' | 'prompt' | 'author' | 'sourceUrl' | 'providerName' | 'topic' | 'thumbFile'> &
+  Partial<Pick<GalleryItem, 'note' | 'prompt' | 'author' | 'sourceUrl' | 'providerName' | 'topic' | 'thumbFile'>> & { ref?: string | null };
 
 /** Ekler; aynı ref zaten varsa eklemez ve null döndürür. */
 export async function insertGalleryItem(db: SQLiteDatabase, item: NewGalleryItem): Promise<number | null> {
   const r = await db.runAsync(
-    'INSERT OR IGNORE INTO gallery (file_name, thumb_file, kind, origin, topic, provider_name, author, source_url, note, ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT OR IGNORE INTO gallery (file_name, thumb_file, kind, origin, topic, provider_name, author, source_url, note, prompt, ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     item.fileName,
     item.thumbFile ?? null,
     item.kind,
@@ -87,6 +91,7 @@ export async function insertGalleryItem(db: SQLiteDatabase, item: NewGalleryItem
     item.author ?? null,
     item.sourceUrl ?? null,
     item.note ?? null,
+    item.prompt ?? null,
     item.ref ?? null,
   );
   return r.changes > 0 ? r.lastInsertRowId : null;

@@ -248,3 +248,9 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
   - Galeri öncesindeki Havuz görselleri bir kez aktarılır (`backfillGallery`, ayar `gallery_backfill_v1`; motor çalışınca ve Galeri açılınca).
 - Ekranlar: `galeri/index` (Tümü / Yüklenen / Oluşturulan, Fotoğraflar'dan çoklu görsel+video ekleme; `id`/`start` parametresiyle seçim modu), `galeri/[id]` (önizleme, "Bir güne ekle" — önümüzdeki 30 gün, Fotoğraflar'a kaydet, Sil). Dışarıdan görsel ekranında "Galeriden seçin" şeridi.
 - Not: Galeri dosyaları kendiliğinden silinmez; yer kaplarsa kullanıcı siler.
+
+## Görsel denetimi gevşetildi (sürekli "uymadı" sorunu)
+- Sebep: Üretici ile denetleyici çelişiyordu. Sözlük sahneleri sembolik (belge, takvim, terazi, kalkan), denetleyici ise "sigortalı nesneyi/olayı açıkça göster" ve "2 saniyede konuyu anlat" istiyordu. Ayrıca serbest metin sorun listesi regex'le taranıyordu: "text", "numbers" geçen her not (plaka, belgedeki küçük yazı, hatta "no text") görseli eliyordu.
+- Yeni denetim (`relevance.ts`): ölçüt "hedeflenen sahnenin ana konusu görünüyor mu ve konuya uyuyor mu". Sözlükte sembolik sahne beklenir. Sorunlar sabit listeden seçilir; yalnızca `unrelated, prominent_text, logo, watermark, deformed, flag, religious, festive` eler. Küçük/bulanık yazı `minor_text` (elemez). Eşik 7 → 6.
+- İstem (`prompts.ts` compose): sahnede belge/takvim/ekran/tabela vb. varsa "okunur yazı olmasın, boş ya da bulanık" eklenir (`TEXT_PRONE`).
+- İnceleme: Galeri'de her görselin istemi/stok araması saklanır (v19 `gallery.prompt`) ve ayrıntıda "Kullanılan istem" kutusunda görünür; Deneme ekranı da istemi gösterir, denetimi gerçekte kullanılan sahneyle yapar.
