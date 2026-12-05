@@ -206,3 +206,8 @@ Kontroller: `npm run typecheck`, `npm test`
 - Sigorta ürünü içeriklerinde tarih de seçilebilir (bugünden itibaren 30 gün içinde). `moveProductContent` içeriği takvimde yeni güne taşır; görseller, metin ve saat de onunla gider. Eski gün boş kalır, seri kaymaz. Aynı konu o gün zaten planlıysa taşınmaz.
 - Onaylanınca Hazır'daki zaman bu seçimden gelir (`scheduleWithTime`). Seçilen an geçmişse "şimdi + 15 dk" kullanılır.
 - Sözlük ve özel günlerde tarih sabittir, yalnızca saat değişir.
+
+## Açılış ekranı
+
+- Sistem açılış ekranında (app.json, `splash-icon.png`) Agently simgesi var. Hemen ardından `LaunchOverlay` (`src/features/launch/`) geliyor: ortada acente logosu (oranı korunur) ve altında acente adı, altta küçük Agently simgesi ve yazısı. Yaklaşık 1,9 saniye sonra solarak kayboluyor.
+- Logo yoksa acente adı, ad da yoksa (kurulum öncesi) büyük Agently simgesi gösteriliyor. Sistem açılış ekranı, bu ekran çizilmeye hazır olunca kapanıyor (`_layout.tsx`).

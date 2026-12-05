@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useState } from 'react';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -6,6 +6,7 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DATABASE_NAME, migrateDatabase } from '@/db/migrations';
+import { LaunchOverlay } from '@/features/launch/LaunchOverlay';
 import { NotificationBridge } from '@/features/notifications/NotificationBridge';
 import { PoolProvider } from '@/features/pool/PoolContext';
 import { SetupProvider, useSetup } from '@/features/setup/SetupContext';
@@ -17,10 +18,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 function RootNavigator() {
   const t = useTheme();
   const { ready, setupDone } = useSetup();
-
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
-  }, [ready]);
+  // Sistem açılış ekranı, acente logolu açılış ekranı çizilmeye hazır olunca kapanır.
+  const [launching, setLaunching] = useState(true);
 
   if (!ready) return null;
 
@@ -64,6 +63,7 @@ function RootNavigator() {
         <Stack.Screen name="sozluk/index" options={{ title: '' }} />
         <Stack.Screen name="sozluk/[id]" options={{ title: '' }} />
       </Stack>
+      {launching ? <LaunchOverlay onReady={() => SplashScreen.hideAsync().catch(() => {})} onDone={() => setLaunching(false)} /> : null}
     </>
   );
 }
