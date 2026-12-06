@@ -22,7 +22,7 @@ export interface ExportJob {
 }
 
 type AnyJob = ExportJob;
-type Exporter = (job: AnyJob) => Promise<string>;
+export type Exporter = (job: AnyJob) => Promise<string>;
 
 const Ctx = createContext<Exporter | null>(null);
 

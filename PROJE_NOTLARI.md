@@ -307,3 +307,12 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Yedek tek JSON dosyasıdır (`agently-yedek-YYYY-AA-GG.json`): tüm tablolar + isteğe bağlı medya (base64, yalnızca veri tabanında adı geçen dosyalar). Paylaşım menüsüyle "Dosyalar'a Kaydet" → iCloud Drive.
 - Anahtarlar (Keychain) ve Facebook bağlantısı yedeğe girmez; `social_meta` ayarı geri yüklenmez (bu telefonda sayfa anahtarı varsa mevcut bağlantı korunur).
 - Geri yükleme: dosya `File.pickFileAsync` ile seçilir, `checkBackup` denetler (daha yeni sürüm yedeği reddedilir), tek işlemde tablolar silinip yeniden yazılır, medya eklenir, uygulama `reloadAppAsync` ile yeniden başlar (bildirimler açılışta yeniden kurulur).
+
+## Toplu hazırlama
+- Ekran `src/app/toplu-hazirla.tsx` (Takvim'de "Toplu hazırla · N gün hazır" ve Havuz'da "Toplu hazırla" düğmeleri; en az 2 gün hazırsa görünür). Saf mantık `src/lib/pool/bulk.ts`, servis `src/features/pool/bulkService.ts`.
+- Önümüzdeki 14 günün onaylanmamış günleri listelenir. Durumlar: Hazır, Metin yazılacak (seçilebilir); yasaklı ifade / kaynak kontrolü (Havuz'da düzeltilmeli); görsel hazırlanıyor; uygun görsel yok.
+- Onay, Havuz'daki `approve` ile aynıdır: seçili (yoksa ilk) görsel, günün şablonu, hikâye sürümü, bildirim ve Facebook planı. Metin yeni yazılırsa yasaklı ifade ve kaynak denetimi yeniden yapılır; geçemeyen gün atlanır ve sebebi gösterilir. "Durdur" ile yarıda kesilebilir.
+
+## Aylık takvim
+- Ekran `src/app/takvim.tsx` (Takvim başlığındaki takvim simgesi). Saf mantık `src/lib/calendar/month.ts`.
+- Noktalar: mavi planlı, yeşil paylaşıldı, gri hazırlanmamış özel gün (geçmiş günlerde gösterilmez), turuncu aynı gün iki paylaşım. Altta seçili günün listesi; ay içindeki kalabalık ve boş günler için not.

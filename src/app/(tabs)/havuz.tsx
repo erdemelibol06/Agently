@@ -348,6 +348,9 @@ export default function PoolScreen() {
               <Button title={audit ?? 'Şimdi denetle'} size="small" loading={!!audit} onPress={runAudit} />
             </Card>
           ) : null}
+          {waiting >= 2 ? (
+            <Button title={`Toplu hazırla · ${waiting} gün`} icon="check" variant="secondary" onPress={() => router.push('/toplu-hazirla')} />
+          ) : null}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}

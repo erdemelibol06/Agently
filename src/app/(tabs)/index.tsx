@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { AppText, EmptyState, Icon, IconButton, Screen, SegmentedControl } from '@/components';
+import { AppText, Button, EmptyState, Icon, IconButton, Screen, SegmentedControl } from '@/components';
+import { toBulkRow } from '@/features/pool/bulkService';
+import { bulkStatus, bulkWindow, SELECTABLE } from '@/lib/pool/bulk';
 import { QuotaPill } from '@/features/ai/QuotaPill';
 import { DayRow } from '@/features/calendar/DayRow';
 import { ProductionCard } from '@/features/pool/ProductionCard';
@@ -42,6 +44,9 @@ export default function UpcomingScreen() {
     return (entries ?? []).map((e) => e.occurrence).filter((o) => o.start <= end);
   }, [entries, today, range]);
 
+  // Toplu hazırlamaya hazır gün sayısı (önümüzdeki 2 hafta).
+  const bulkReady = useMemo(() => bulkWindow((entries ?? []).map(toBulkRow), today).filter((r) => SELECTABLE.includes(bulkStatus(r))).length, [entries, today]);
+
   const rangeLabel = RANGES.find((r) => r.value === range)?.label ?? '';
   const subtitle = entries ? `Önümüzdeki ${rangeLabel} · ${list.length} paylaşım günü` : 'Yükleniyor…';
 
@@ -51,10 +56,16 @@ export default function UpcomingScreen() {
       subtitle={subtitle}
       hasTabBar
       headerTop={<QuotaPill />}
-      headerRight={<IconButton icon="plus" label="Özel gün ekle" onPress={() => router.push('/gun/yeni')} />}
+      headerRight={
+        <View style={{ flexDirection: 'row', gap: t.spacing.xs }}>
+          <IconButton icon="calendar" label="Aylık takvim" onPress={() => router.push('/takvim')} />
+          <IconButton icon="plus" label="Özel gün ekle" onPress={() => router.push('/gun/yeni')} />
+        </View>
+      }
     >
       <View style={{ gap: t.spacing.lg }}>
         <ProductionCard />
+        {bulkReady >= 2 ? <Button title={`Toplu hazırla · ${bulkReady} gün hazır`} icon="check" variant="secondary" onPress={() => router.push('/toplu-hazirla')} /> : null}
         <SegmentedControl options={RANGES} value={range} onChange={setRange} accessibilityLabel="Zaman aralığı" />
 
         {!entries ? (
