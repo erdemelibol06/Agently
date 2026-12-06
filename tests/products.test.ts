@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { findBannedPhrases } from '../src/lib/ai/prompts';
+import { briefFromVisual, findBannedPhrases } from '../src/lib/ai/prompts';
 import {
   buildProductTextRequest,
   checkProductText,
@@ -19,6 +19,8 @@ import {
   mergeProducts,
   newProductId,
   productProblems,
+  visualFor,
+  COVERAGE_SAFETY,
   type ProductConfig,
 } from '../src/lib/products';
 
@@ -49,8 +51,54 @@ describe('sigorta ürünleri', () => {
     const o = productOccurrence(CFG, byId('kasko'), 'hasar', '2026-12-10');
     assert.equal(o.headline, 'Hasar anında ne yapmalı?');
     assert.equal(o.category, 'urun');
-    assert.match(o.visual!.scene, /dented/);
+    const all = [o.visual!.scene, ...(o.visual!.scenes ?? []).map((x) => x.scene)].join(' | ');
+    assert.match(all, /dented/);
+    assert.match(all, /flames|flooded|windshield/);
     assert.equal(productOccurrence(CFG, byId('dask'), 'nedir', '2026-12-10').headline, 'Zorunlu deprem sigortası nedir?');
+  });
+
+  it('teminat sahneleri: kapsam konusunda sırayla, her hafta kaldığı yerden', () => {
+    const kasko = byId('kasko');
+    const cov = kasko.visual.coverages ?? [];
+    assert.ok(cov.length >= 8);
+    const names = cov.map((c) => c.name).join(' ');
+    for (const w of ['Yanma', 'Sel', 'Cam kırılması', 'Yolda kalma', 'Çalınma', 'Devrilme']) assert.ok(names.includes(w), w);
+    const week = (date: string) => {
+      const v = productOccurrence(CFG, kasko, 'kapsam', date).visual!;
+      return { v, list: [v.scene, ...(v.scenes ?? []).map((x) => x.scene)] };
+    };
+    const a = week('2026-12-10');
+    const b = week('2026-12-17');
+    assert.equal(a.v.ordered, true);
+    assert.equal(a.list.length, cov.length);
+    // Kapsam konusunda yalnızca teminat sahneleri; hepsinde yaralı olmadığı notu.
+    assert.ok(a.list.every((s) => s.includes(COVERAGE_SAFETY)));
+    // Bir sonraki hafta üç alternatif sonrasından devam eder.
+    assert.equal(b.list[0], a.list[3]);
+    // İMM'de lüks araç ve zincirleme kaza; trafikte üçüncü kişiye çarpma.
+    const imm = (byId('imm').visual.coverages ?? []).map((c) => c.scene).join(' ');
+    assert.match(imm, /luxury/);
+    assert.match(imm, /pileup/);
+    assert.match((byId('trafik').visual.coverages ?? []).map((c) => c.scene).join(' '), /rear-end/);
+    // Teminatı olan her ürünün sahneleri İngilizce ve dolu.
+    for (const p of CFG.products) for (const c of p.visual.coverages ?? []) assert.ok(c.scene.length > 40 && c.stock && c.name, `${p.id} ${c.name}`);
+  });
+
+  it('hasar sahnelerinde iyimser değil gerçekçi ton (yalnızca ürünlerde)', () => {
+    const o = productOccurrence(CFG, byId('kasko'), 'kapsam', '2026-12-10');
+    const b = briefFromVisual({ name: o.name, dateText: '10 Aralık 2026', category: 'urun', visual: o.visual }, 0)!;
+    assert.match(b.imagePrompt, /serious yet calm/);
+    assert.doesNotMatch(b.imagePrompt, /optimistic/);
+    const g = briefFromVisual({ name: 'İtfaiye Haftası', dateText: '25 Eylül', category: 'sigorta', visual: { scene: 'firefighters beside a fire truck', stock: 'firefighters' } }, 0)!;
+    assert.match(g.imagePrompt, /optimistic/);
+  });
+
+  it('diğer konularda genel ve teminat sahneleri karışık', () => {
+    const v = visualFor(byId('kasko'), 'nedir');
+    const list = [v.scene, ...(v.scenes ?? []).map((x) => x.scene)];
+    assert.ok(list.some((s) => s.includes(COVERAGE_SAFETY)));
+    assert.ok(list.some((s) => !s.includes(COVERAGE_SAFETY)));
+    assert.equal(v.ordered, undefined);
   });
 
   it('seri sırası önce tüm ürünlerin tanımı', () => {

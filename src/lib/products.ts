@@ -35,8 +35,21 @@ export interface Product {
     scenes?: { scene: string; stock: string }[];
     /** "Hasar anında ne yapmalı?" konusuna özel sahneler. */
     hasarScenes?: { scene: string; stock: string }[];
+    /**
+     * Teminat sahneleri: ürünün teminatlarından (genel şart ve bilgiler) birini somut bir hasar anıyla gösterir
+     * (ör. kasko: yanma, sel, cam kırılması, yolda kalma). "Neleri kapsar?" konusunda sırayla, diğer konularda
+     * ürünün diğer sahneleriyle karışık kullanılır.
+     */
+    coverages?: CoverageScene[];
   };
   facts: ProductFact[];
+}
+
+export interface CoverageScene {
+  /** Teminatın Türkçe adı (yalnızca içeride: test, not ve Galeri açıklaması). */
+  name: string;
+  scene: string;
+  stock: string;
 }
 
 export interface ProductConfig {
@@ -77,12 +90,60 @@ export function factsFor(p: Product, topic: ProductTopic): string[] {
   return [...intro, ...own];
 }
 
-/** Konuya göre sahneler: hasar konusunda hasar anları, diğerlerinde ürünün tüm sahneleri. */
-export function visualFor(p: Product, topic: ProductTopic): { scene: string; stock: string; scenes?: { scene: string; stock: string }[] } {
+/** Teminat sahnelerinin hepsine eklenen güvenlik notu: kimse yaralı görünmez. */
+export const COVERAGE_SAFETY = 'nobody is hurt and everyone is safe, people only seen from behind or at a distance';
+
+const withSafety = (c: CoverageScene) => ({ scene: `${c.scene.replace(/[.\s]+$/, '')}, ${COVERAGE_SAFETY}`, stock: c.stock });
+
+/** Hafta sırası (1970'ten beri): teminatlar haftadan haftaya sırayla döner. */
+export function weekIndex(date: IsoDate): number {
+  const t = Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)));
+  return Math.floor(t / (7 * 86_400_000));
+}
+
+const rotate = <T,>(list: T[], by: number): T[] => {
+  if (list.length === 0) return list;
+  const n = ((by % list.length) + list.length) % list.length;
+  return [...list.slice(n), ...list.slice(0, n)];
+};
+
+/** İki listeyi sırayla karıştırır: a1, b1, a2, b2… */
+function interleave<T>(a: T[], b: T[]): T[] {
+  const out: T[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (i < a.length) out.push(a[i]);
+    if (i < b.length) out.push(b[i]);
+  }
+  return out;
+}
+
+/** Bir günde kaç alternatif görsel üretildiği (sıra her hafta bu kadar ilerler). */
+const PER_WEEK_STEP = 3;
+
+/**
+ * Konuya göre sahneler.
+ * - "Neleri kapsar?": ürünün teminat sahneleri sırayla (her hafta kaldığı yerden; üç alternatif üç farklı teminat).
+ * - "Hasar anında": hasar anları ve teminat sahneleri karışık.
+ * - Diğer konular: ürünün genel sahneleri ve teminat sahneleri karışık.
+ * `date` verilirse liste haftaya göre döndürülür ve sıra korunur (ordered).
+ */
+export function visualFor(
+  p: Product,
+  topic: ProductTopic,
+  date?: IsoDate,
+): { scene: string; stock: string; scenes?: { scene: string; stock: string }[]; ordered?: boolean } {
   const v = p.visual;
-  const hasar = topic === 'hasar' ? [...(v.hasarScene ? [{ scene: v.hasarScene, stock: v.stock }] : []), ...(v.hasarScenes ?? [])] : [];
-  const list = hasar.length > 0 ? hasar : [{ scene: v.scene, stock: v.stock }, ...(v.scenes ?? [])];
-  return list.length > 1 ? { ...list[0], scenes: list.slice(1) } : list[0];
+  const coverages = (v.coverages ?? []).filter((c) => c.scene.trim()).map(withSafety);
+  const general = [{ scene: v.scene, stock: v.stock }, ...(v.scenes ?? [])];
+  const hasarOwn = [...(v.hasarScene ? [{ scene: v.hasarScene, stock: v.stock }] : []), ...(v.hasarScenes ?? [])];
+  let list: { scene: string; stock: string }[];
+  if (topic === 'kapsam' && coverages.length >= 2) list = coverages;
+  else if (topic === 'hasar') list = hasarOwn.length > 0 ? interleave(hasarOwn, coverages) : interleave(coverages, general);
+  else list = interleave(general, coverages);
+  const ordered = !!date && list.length > 1;
+  if (ordered) list = rotate(list, weekIndex(date!) * PER_WEEK_STEP);
+  if (list.length <= 1) return list[0];
+  return { ...list[0], scenes: list.slice(1), ...(ordered ? { ordered: true } : {}) };
 }
 
 export function productOccurrence(cfg: Pick<ProductConfig, 'topics'>, p: Product, topic: ProductTopic, date: IsoDate): Occurrence {
@@ -92,7 +153,7 @@ export function productOccurrence(cfg: Pick<ProductConfig, 'topics'>, p: Product
     name: `${p.name} · ${title}`,
     category: 'urun',
     description: factsFor(p, topic).join(' '),
-    visual: visualFor(p, topic),
+    visual: visualFor(p, topic, date),
     greeting: p.tagline,
     headline: title,
     tags: [...p.tags, 'Sigorta'],

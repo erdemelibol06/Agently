@@ -57,6 +57,8 @@ export interface DayVisual {
   places?: string[];
   /** Ek sahneler: her alternatif farklı bir hikâye anlatır (ör. trafik: kaza tespiti, yolda kalan sürücü, çekici). */
   scenes?: { scene: string; stock: string }[];
+  /** Sahneler verilen sırayla kullanılır (rastgele başlangıç yok): teminatlar haftadan haftaya sırayla döner. */
+  ordered?: boolean;
 }
 
 export interface Occurrence {

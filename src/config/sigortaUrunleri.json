@@ -67,6 +67,38 @@
             "scene": "a tow truck loading a damaged car on a rainy evening road, flashing amber lights, the car owner with an umbrella watching from behind",
             "stock": "tow truck rain night"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Üçüncü kişinin aracına çarpma (maddi zarar)",
+            "scene": "a rear-end collision at a city traffic light, a modern hatchback has crashed into the back of a family sedan, the sedan's rear bumper and trunk crumpled, hazard lights blinking, two drivers standing beside the cars, late afternoon",
+            "stock": "rear end collision cars"
+          },
+          {
+            "name": "Park hâlindeki araca çarpma",
+            "scene": "a car that has scraped and dented the side doors of a parked car on a quiet residential street, the long scratch and crushed mirror clearly visible, the driver standing next to it looking at the damage, morning light",
+            "stock": "car hit parked car"
+          },
+          {
+            "name": "Üçüncü kişinin malına zarar (duvar, bahçe)",
+            "scene": "a compact car whose front end has crashed through the low brick garden wall of a house, scattered bricks and a broken wooden fence on the lawn, the homeowner standing at the doorway in the distance, overcast day",
+            "stock": "car crashed into wall"
+          },
+          {
+            "name": "Kavşakta çarpışma",
+            "scene": "a side-impact collision between two cars in the middle of an intersection, one car's front door caved in, broken headlight glass on the asphalt, a traffic police officer placing cones, daylight",
+            "stock": "car accident intersection"
+          },
+          {
+            "name": "Motosiklet ile çarpışma (bedeni ve maddi zarar)",
+            "scene": "a delivery scooter lying on its side next to a car with a dented front fender at a city crossroads, the rider standing safely on the sidewalk wearing a helmet, an ambulance parked with flashing lights, daylight",
+            "stock": "scooter car accident"
+          },
+          {
+            "name": "Bedeni zarar: olay yerinde ambulans",
+            "scene": "an ambulance and paramedics at a roadside accident scene at dusk, two damaged cars behind them, emergency lights reflecting on the wet road, a stretcher ready next to the ambulance",
+            "stock": "ambulance accident scene"
+          }
         ]
       },
       "facts": [
@@ -152,6 +184,63 @@
             "scene": "an insurance expert seen from behind inspecting a dented car door with a tablet in a body shop",
             "stock": "insurance adjuster car"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Çarpma / çarpışma",
+            "scene": "a modern car with its front end crushed against a metal lamp post on a rainy night street, the hood buckled, airbags visible through the windshield, hazard lights reflecting on the wet asphalt",
+            "stock": "car crashed lamp post"
+          },
+          {
+            "name": "Devrilme",
+            "scene": "an SUV lying on its side in a grassy roadside ditch on a rural road, rescue crew and a tow truck preparing to lift it, the driver standing safely with a blanket on the shoulders, daylight",
+            "stock": "overturned car roadside"
+          },
+          {
+            "name": "Yanma",
+            "scene": "a car with smoke and flames coming from under its open hood on a highway shoulder, a firefighter spraying foam, the owner watching from a safe distance, dusk",
+            "stock": "car engine fire firefighter"
+          },
+          {
+            "name": "Çalınma",
+            "scene": "an empty parking space at night with shattered car window glass glittering on the ground where a car was stolen, the owner standing at the empty spot with a phone, dim streetlight",
+            "stock": "empty parking space stolen car"
+          },
+          {
+            "name": "Çalınmaya teşebbüs",
+            "scene": "close-up of a car door with a forced, damaged lock and deep scratches around the handle, the side window cracked, a dim parking garage at night",
+            "stock": "car break in damaged lock"
+          },
+          {
+            "name": "Cam kırılması",
+            "scene": "a car windshield with a large spiderweb crack from a flying stone, seen from the driver's seat on a sunny highway, the road and blue sky behind the cracked glass",
+            "stock": "cracked windshield car"
+          },
+          {
+            "name": "Sel (ek teminat)",
+            "scene": "a car half submerged on a flooded street after a heavy storm, muddy water up to the doors, rain still falling, streetlights reflecting on the water",
+            "stock": "flooded car street"
+          },
+          {
+            "name": "Deprem (ek teminat)",
+            "scene": "a parked car with its roof crushed by fallen facade debris and bricks next to a cracked apartment building after an earthquake, dust in the air, daylight",
+            "stock": "car damaged earthquake debris"
+          },
+          {
+            "name": "Dolu",
+            "scene": "a glossy car in an open parking lot covered with hail dents on the roof and hood, hailstones scattered on the ground, dramatic clearing sky after the storm",
+            "stock": "hail damage car"
+          },
+          {
+            "name": "Kötü niyetli hareketler",
+            "scene": "the side of a dark car deeply keyed with long scratches and a smashed side mirror on a city street, the owner seen from behind looking at the damage, morning",
+            "stock": "car vandalism scratched paint"
+          },
+          {
+            "name": "Yolda kalma (çekici ve yardım, poliçeye göre)",
+            "scene": "a car broken down on a mountain road at night with its hood open and hazard lights on, a tow truck with flashing amber lights pulling up behind it, the driver waving from the roadside",
+            "stock": "car broken down tow truck night"
+          }
         ]
       },
       "facts": [
@@ -220,6 +309,33 @@
             "scene": "two drivers seen from behind exchanging documents beside their cars after a collision, a warning triangle on the road",
             "stock": "drivers exchange information accident"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Lüks araca çarpma",
+            "scene": "a compact car that has rear-ended an expensive luxury sports car at a city intersection, the sports car's carbon rear diffuser and taillight smashed, both drivers standing beside the cars, evening city lights",
+            "stock": "car crash luxury car"
+          },
+          {
+            "name": "Zincirleme kaza (birden fazla araç)",
+            "scene": "a multi-vehicle pileup of five cars on a foggy highway, crumpled bumpers and hoods in a chain, hazard lights glowing through the fog, emergency vehicles arriving",
+            "stock": "highway pileup fog"
+          },
+          {
+            "name": "Birden fazla park hâlindeki araca hasar",
+            "scene": "a car that slid on an icy street and crashed into a row of three parked premium SUVs, dented doors and broken mirrors along the row, snow on the ground, streetlights",
+            "stock": "car slid ice parked cars"
+          },
+          {
+            "name": "Pahalı mülke zarar",
+            "scene": "a car that has crashed through the glass front of a luxury car showroom, shattered glass and a damaged display car inside, early morning, staff standing at a distance",
+            "stock": "car crashed into showroom"
+          },
+          {
+            "name": "Trafik limitini aşan büyük hasar",
+            "scene": "a car that has hit a city bus at an intersection, the bus side panel heavily dented, passengers safely standing on the sidewalk, police and tow truck present, daylight",
+            "stock": "car bus collision"
+          }
         ]
       },
       "facts": [
@@ -280,6 +396,33 @@
           {
             "scene": "an engineer in a hard hat seen from behind photographing cracks on an apartment wall with a tablet, a resident watching",
             "stock": "engineer damage assessment"
+          }
+        ],
+        "coverages": [
+          {
+            "name": "Deprem: binada hasar",
+            "scene": "an apartment building exterior with large diagonal cracks in its walls and fallen plaster after an earthquake, debris on the sidewalk, residents standing at a safe distance, morning light",
+            "stock": "earthquake damaged building"
+          },
+          {
+            "name": "Depremin neden olduğu yangın",
+            "scene": "smoke rising from a partially damaged residential building after an earthquake, firefighters with hoses at work, dust and debris in the street, dusk",
+            "stock": "earthquake fire building firefighters"
+          },
+          {
+            "name": "Yer kayması",
+            "scene": "a hillside house with a cracked foundation and tilted garden wall after a landslide, displaced soil and uprooted trees around it, overcast sky",
+            "stock": "landslide damaged house"
+          },
+          {
+            "name": "Tsunami",
+            "scene": "a coastal town street after a sea surge, seawater and debris flooding the ground floors of seaside houses, overturned boats on the quay, grey sky",
+            "stock": "coastal flooding houses"
+          },
+          {
+            "name": "İç mekânda deprem hasarı",
+            "scene": "the inside of an apartment after an earthquake, a large crack running across the living room wall, fallen ceiling plaster on the floor, light coming through the window",
+            "stock": "earthquake crack wall interior"
           }
         ]
       },
@@ -350,6 +493,33 @@
             "scene": "a plumber seen from behind repairing a burst pipe under a sink while the homeowner watches",
             "stock": "plumber repair pipe"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Yangın",
+            "scene": "a home kitchen after a fire, smoke-blackened cabinets and ceiling, a scorched stove, a firefighter in gear checking the room, light through the window",
+            "stock": "kitchen fire damage"
+          },
+          {
+            "name": "Hırsızlık",
+            "scene": "a forced front door with a broken lock and splintered frame, a ransacked living room behind it with open drawers and scattered items, night",
+            "stock": "burglary home ransacked"
+          },
+          {
+            "name": "Su baskını / boru patlaması",
+            "scene": "a living room floor flooded from a burst pipe, water dripping from a stained ceiling, a soaked rug and furniture legs in the water, daylight",
+            "stock": "burst pipe flooded room"
+          },
+          {
+            "name": "Deprem (ek teminat)",
+            "scene": "an apartment interior after an earthquake, a fallen bookshelf and broken vases on the floor, a crack in the wall behind, morning light",
+            "stock": "earthquake damage home interior"
+          },
+          {
+            "name": "Fırtına",
+            "scene": "a house roof with missing tiles and a fallen tree branch on it after a storm, broken gutter hanging, grey sky clearing",
+            "stock": "storm damaged roof"
+          }
         ]
       },
       "facts": [
@@ -414,6 +584,33 @@
             "scene": "a shop owner seen from behind photographing the water damage in his store with a smartphone, boxes stacked on chairs",
             "stock": "shop water damage"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Yangın",
+            "scene": "a small warehouse on fire at night, firefighters spraying water at the burning shelves of stock, smoke filling the doorway, fire truck lights",
+            "stock": "warehouse fire firefighters"
+          },
+          {
+            "name": "Hırsızlık",
+            "scene": "a shop front at night with a smashed glass door, empty display shelves inside and scattered products on the floor, a police car outside",
+            "stock": "shop burglary smashed door"
+          },
+          {
+            "name": "Su baskını",
+            "scene": "a small grocery store flooded ankle-deep after heavy rain, boxes of goods on pallets, the shop owner seen from behind moving goods to higher shelves",
+            "stock": "flooded shop"
+          },
+          {
+            "name": "Makine ve demirbaş hasarı",
+            "scene": "a production workshop with a fire-damaged industrial machine, blackened metal and melted cables, technicians examining it, daylight",
+            "stock": "damaged industrial machine fire"
+          },
+          {
+            "name": "İş durması (kâr kaybı, ek teminat)",
+            "scene": "a shop with its metal shutter half down during repairs after a fire, workers inside cleaning blackened walls, the owner standing outside looking in, daylight",
+            "stock": "shop closed for repairs"
+          }
         ]
       },
       "facts": [
@@ -469,6 +666,28 @@
             "scene": "an elderly man getting a routine check-up, a nurse measuring his blood pressure in a calm clinic, faces not in focus",
             "stock": "nurse blood pressure elderly"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Yatarak tedavi",
+            "scene": "a bright modern private hospital room with a patient resting in bed, a nurse adjusting the drip, flowers on the table, soft daylight",
+            "stock": "private hospital room patient"
+          },
+          {
+            "name": "Ayakta tedavi (poliçeye göre)",
+            "scene": "a doctor in a white coat explaining a scan on a screen to a patient in a modern clinic consultation room, both seen from the side, warm light",
+            "stock": "doctor consultation clinic"
+          },
+          {
+            "name": "Tahlil ve görüntüleme",
+            "scene": "a patient lying on an MRI scanner table in a modern hospital imaging room, a technician seen from behind at the control window",
+            "stock": "mri scan hospital"
+          },
+          {
+            "name": "Ameliyat",
+            "scene": "a modern operating room with surgeons in blue scrubs seen from behind, bright surgical lights, monitors showing vital signs",
+            "stock": "surgery operating room"
+          }
         ]
       },
       "facts": [
@@ -522,6 +741,28 @@
           {
             "scene": "a patient resting in a premium private hospital room with a view of the city, flowers on the table, a nurse adjusting the bed",
             "stock": "private hospital room"
+          }
+        ],
+        "coverages": [
+          {
+            "name": "Yatarak tedavi",
+            "scene": "a calm modern hospital room with a patient resting, a doctor reviewing a tablet beside the bed, large window with city view",
+            "stock": "hospital room doctor patient"
+          },
+          {
+            "name": "Ayakta tedavi",
+            "scene": "a pediatric doctor examining a child with a stethoscope in a cheerful clinic, the parent seen from behind holding the child's hand",
+            "stock": "pediatrician child clinic"
+          },
+          {
+            "name": "Fizik tedavi",
+            "scene": "a physiotherapist helping a patient with knee exercises in a bright rehabilitation room, exercise equipment around",
+            "stock": "physiotherapy session"
+          },
+          {
+            "name": "Diş tedavisi (poliçeye göre)",
+            "scene": "a dentist treating a patient in a modern dental clinic, bright lamp, dental tools on the tray, seen from the side",
+            "stock": "dentist treatment clinic"
           }
         ]
       },
@@ -587,6 +828,28 @@
             "scene": "a traveler seen from behind talking to an airline service desk agent at a quiet airport counter, suitcase beside",
             "stock": "airport service desk"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Yurt dışında ani hastalık",
+            "scene": "a tourist with a backpack sitting in a foreign clinic waiting room, a doctor approaching with a clipboard, travel suitcase beside the chair",
+            "stock": "tourist hospital abroad"
+          },
+          {
+            "name": "Seyahatte kaza",
+            "scene": "a tourist having a sprained ankle bandaged by a medic on a cobblestone street of a European old town, a map and camera on the bench",
+            "stock": "tourist ankle injury medic"
+          },
+          {
+            "name": "Bagaj kaybı (ek teminat)",
+            "scene": "a traveler standing alone at an empty airport baggage carousel at night, looking at the empty belt, airport hall lights",
+            "stock": "empty baggage carousel"
+          },
+          {
+            "name": "Uçuş gecikmesi (ek teminat)",
+            "scene": "travelers waiting with their luggage at an airport gate at night, airplanes outside the large window on a rainy apron, a tired traveler seen from behind",
+            "stock": "airport waiting delay"
+          }
         ]
       },
       "facts": [
@@ -636,6 +899,28 @@
           {
             "scene": "a person seen from behind slipping on a wet staircase at home, a laundry basket tumbling, motion blur",
             "stock": "fall stairs accident"
+          }
+        ],
+        "coverages": [
+          {
+            "name": "Kaza sonucu tedavi masrafları",
+            "scene": "a man with his leg in a cast on crutches walking slowly in a hospital corridor, a nurse beside him, bright daylight",
+            "stock": "man crutches leg cast hospital"
+          },
+          {
+            "name": "Ev kazası",
+            "scene": "a fallen stepladder and a toppled paint bucket on a living room floor, a person with an arm sling seen from behind sitting on the sofa",
+            "stock": "home accident ladder"
+          },
+          {
+            "name": "Spor kazası",
+            "scene": "a cyclist sitting on the roadside beside a fallen bicycle, a helmet on the ground, a passer-by calling for help, park road at morning",
+            "stock": "cyclist accident roadside"
+          },
+          {
+            "name": "Fizik tedavi ve iyileşme",
+            "scene": "a physiotherapist helping a patient walk between parallel bars in a rehabilitation center, sunlit room",
+            "stock": "rehabilitation parallel bars"
           }
         ]
       },
@@ -794,6 +1079,28 @@
             "scene": "a warehouse worker seen from behind photographing a damaged crate at the loading dock with a tablet",
             "stock": "damaged cargo inspection"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Kara yolu taşımacılığı",
+            "scene": "an overturned cargo truck on a highway shoulder with spilled boxes and pallets on the asphalt, workers in safety vests collecting goods, daylight",
+            "stock": "overturned truck cargo spilled"
+          },
+          {
+            "name": "Deniz yolu taşımacılığı",
+            "scene": "a container ship in a heavy storm at sea, several containers fallen and tilted on the deck, huge waves, dark sky",
+            "stock": "container ship storm"
+          },
+          {
+            "name": "Hava yolu taşımacılığı",
+            "scene": "air cargo pallets with crushed and wet boxes on an airport apron, a cargo plane behind, ground crew inspecting the goods",
+            "stock": "air cargo damaged boxes"
+          },
+          {
+            "name": "Yükleme ve boşaltma",
+            "scene": "a forklift that has dropped a pallet of goods in a warehouse loading dock, broken crates on the floor, workers seen from behind",
+            "stock": "forklift dropped pallet warehouse"
+          }
         ]
       },
       "facts": [
@@ -839,6 +1146,18 @@
           {
             "scene": "a client and a professional seen from behind in a tense meeting across a glass table, documents spread out",
             "stock": "business meeting tension"
+          }
+        ],
+        "coverages": [
+          {
+            "name": "Mesleki hata sonucu üçüncü kişiye zarar",
+            "scene": "a professional office meeting where a client seen from behind points at an error on blurred documents, the consultant looking concerned, evening office light",
+            "stock": "business meeting problem documents"
+          },
+          {
+            "name": "İhmal sonucu zarar",
+            "scene": "a technician seen from behind looking at a water leak he caused under a client's sink, water on the kitchen floor, tools around",
+            "stock": "plumber water leak kitchen"
           }
         ]
       },
@@ -891,6 +1210,23 @@
             "scene": "a dentist seen from behind treating a patient in a bright modern dental clinic",
             "stock": "dentist clinic"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Tıbbi uygulama",
+            "scene": "a surgeon in scrubs seen from behind reviewing a patient file before an operation in a modern hospital corridor",
+            "stock": "surgeon hospital corridor"
+          },
+          {
+            "name": "Muayene ve tedavi",
+            "scene": "a doctor examining a patient's x-ray on a light board in a clinic, the patient seated, calm light",
+            "stock": "doctor x-ray clinic"
+          },
+          {
+            "name": "Diş hekimliği uygulaması",
+            "scene": "a dentist preparing instruments next to a dental chair in a modern clinic, bright lamp, patient seen from behind",
+            "stock": "dentist clinic instruments"
+          }
         ]
       },
       "facts": [
@@ -938,6 +1274,18 @@
             "scene": "a lawyer late at night surrounded by stacks of case files and law books, desk lamp glowing, city lights outside",
             "stock": "lawyer working late"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Süre kaçırma",
+            "scene": "a lawyer's desk at night with stacks of case files, a desk clock showing late hour, a lawyer seen from behind rubbing his neck, warm lamp light",
+            "stock": "lawyer desk files night"
+          },
+          {
+            "name": "Hatalı belge",
+            "scene": "a lawyer seen from behind reviewing contract pages with a red pen in a classic law office, bookshelves of legal books",
+            "stock": "lawyer reviewing contract"
+          }
         ]
       },
       "facts": [
@@ -983,6 +1331,18 @@
           },
           {
             "scene": "an accountant and a small business owner seen from behind reviewing documents together in a bright office",
+            "stock": "accountant client meeting"
+          }
+        ],
+        "coverages": [
+          {
+            "name": "Beyanname ve kayıt hatası",
+            "scene": "an accountant seen from behind at a desk covered with ledgers, receipts and a calculator, two monitors with blurred spreadsheets, evening",
+            "stock": "accountant desk receipts"
+          },
+          {
+            "name": "Müşteri zararı",
+            "scene": "a business owner and an accountant seen from the side discussing blurred financial papers in an office, serious mood",
             "stock": "accountant client meeting"
           }
         ]
@@ -1032,6 +1392,18 @@
             "scene": "an engineer seen from behind examining cracks in a newly built concrete wall with a flashlight",
             "stock": "engineer inspecting wall"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Proje / hesap hatası",
+            "scene": "a construction site with a visible structural crack in a new concrete beam, an engineer in a hard hat seen from behind inspecting it, daylight",
+            "stock": "structural crack construction engineer"
+          },
+          {
+            "name": "Uygulama hatası",
+            "scene": "an architect and site engineer seen from behind looking at a partly collapsed scaffolding at a building site, tape barrier, overcast sky",
+            "stock": "construction site problem engineers"
+          }
         ]
       },
       "facts": [
@@ -1074,6 +1446,13 @@
           {
             "scene": "a pharmacist handing a medicine box to an elderly customer across the counter of a modern pharmacy, faces not in focus",
             "stock": "pharmacist customer"
+          }
+        ],
+        "coverages": [
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "a pharmacist seen from the side carefully checking a prescription and medicine boxes at the counter of a modern pharmacy, shelves of medicine behind",
+            "stock": "pharmacist checking prescription"
           }
         ]
       },
@@ -1126,6 +1505,38 @@
             "scene": "a herd of cows grazing in a lush green pasture at sunset, a farmer seen from behind leaning on a fence",
             "stock": "cows pasture farmer"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Dolu",
+            "scene": "a wheat field flattened and shredded by a hailstorm, hailstones on the ground between the broken stalks, a farmer seen from behind looking at the field, dark clouds leaving",
+            "stock": "hail damaged crops"
+          },
+          {
+            "name": "Fırtına / hortum",
+            "scene": "a greenhouse with torn plastic covers and bent metal frames after a strong storm, damaged tomato plants inside, grey sky",
+            "stock": "storm damaged greenhouse"
+          },
+          {
+            "name": "Sel",
+            "scene": "flooded farmland after heavy rain, rows of crops under muddy water, a tractor stuck at the edge, overcast",
+            "stock": "flooded farmland"
+          },
+          {
+            "name": "Don",
+            "scene": "frost-covered apricot blossoms in an orchard at sunrise, ice crystals on the petals and branches, a farmer seen from behind in the distance",
+            "stock": "frost orchard blossoms"
+          },
+          {
+            "name": "Yangın",
+            "scene": "a dry wheat field on fire at dusk, smoke rising, a farmer and a fire truck at a distance",
+            "stock": "wheat field fire"
+          },
+          {
+            "name": "Hayvan hayat (büyükbaş / küçükbaş)",
+            "scene": "a herd of cattle in a barn being examined by a veterinarian, the farmer seen from behind, warm morning light",
+            "stock": "veterinarian cattle barn"
+          }
         ]
       },
       "facts": [
@@ -1176,6 +1587,23 @@
             "scene": "a cat curled up asleep on a sofa, its owner's hand gently petting it, warm afternoon light",
             "stock": "cat sofa owner"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Veteriner tedavisi",
+            "scene": "a veterinarian examining a golden retriever on a clinic table, the owner seen from behind gently holding the dog, bright clinic",
+            "stock": "veterinarian dog clinic"
+          },
+          {
+            "name": "Kaza sonrası tedavi",
+            "scene": "a cat with a small bandage on its leg resting in a soft bed at a vet clinic, a vet nurse seen from behind",
+            "stock": "cat bandage vet"
+          },
+          {
+            "name": "Üçüncü kişiye zarar (sorumluluk)",
+            "scene": "a playful dog that has knocked over and broken a neighbor's large flower pot in a garden, soil scattered, the owner seen from behind apologizing",
+            "stock": "dog broke flower pot"
+          }
         ]
       },
       "facts": [
@@ -1223,6 +1651,28 @@
             "scene": "a white yacht moored in a calm marina at night, soft lights reflecting on the water",
             "stock": "yacht marina night"
           }
+        ],
+        "coverages": [
+          {
+            "name": "Gövde hasarı",
+            "scene": "a sailing boat with a scraped and cracked hull resting on rocks near a coast, the owner seen from behind on the shore, clear water",
+            "stock": "boat hull damage rocks"
+          },
+          {
+            "name": "Makine arızası",
+            "scene": "a mechanic repairing the smoking engine of a motor boat at a marina, the engine cover open, tools around",
+            "stock": "boat engine repair marina"
+          },
+          {
+            "name": "Fırtına",
+            "scene": "yachts tossed in a marina during a storm, broken mooring lines, waves crashing over the pier, dark sky",
+            "stock": "storm marina yachts"
+          },
+          {
+            "name": "Çatışma (sorumluluk)",
+            "scene": "two motor boats that have collided at a marina pier, scratched hulls touching, owners seen from behind looking at the damage",
+            "stock": "boat collision marina"
+          }
         ]
       },
       "facts": [
@@ -1260,6 +1710,18 @@
           {
             "scene": "passengers seen from behind boarding a modern intercity coach at a clean bus terminal in the early morning, luggage being loaded",
             "stock": "bus terminal passengers"
+          }
+        ],
+        "coverages": [
+          {
+            "name": "Yolcu otobüsü kazası",
+            "scene": "an intercity bus stopped on a highway shoulder after a minor collision, passengers safely standing at a distance with their luggage, emergency vehicles arriving, daylight",
+            "stock": "bus accident highway passengers"
+          },
+          {
+            "name": "Minibüs kazası",
+            "scene": "a city minibus with a dented front stopped at the roadside, passengers seen from behind waiting on the sidewalk, police officer present",
+            "stock": "minibus accident city"
           }
         ]
       },

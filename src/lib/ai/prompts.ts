@@ -30,7 +30,7 @@ export interface DayContext {
   /** ozelGunler.json kategorisi: milli, anma, dini, genel, sigorta, yerel, mevsimsel, ozel. */
   category?: string;
   /** Elle yazılmış İngilizce sahne ve stok kelimeleri (varsa yapay zekâya sorulmaz). */
-  visual?: { scene: string; stock: string; photo?: string[]; album?: string; places?: string[]; scenes?: { scene: string; stock: string }[] };
+  visual?: { scene: string; stock: string; photo?: string[]; album?: string; places?: string[]; scenes?: { scene: string; stock: string }[]; ordered?: boolean };
 }
 
 const RULES = [
@@ -148,11 +148,17 @@ function seedOf(day: DayContext): number {
   return h;
 }
 
+/** Hasar anı sahneleri (kaza, yangın, sel, hırsızlık…): "iyimser" yerine gerçekçi ve ciddi ton istenir. */
+export const DAMAGE_SCENE =
+  /\b(crash\w*|collision|collided|rear-ended|pileup|crumpled|crushed|dented|dents|damaged?|smashed|shattered|cracked|cracks?|overturned|fire|flames|smoke|flooded|submerged|burst pipe|burglary|ransacked|stolen|forced|broken[- ]down|hail\w*|landslide|earthquake|storm|keyed|scraped)\b/i;
+
 function compose(scene: string, day: DayContext, variant: number): string {
   const style = pick(day.category === 'urun' ? PHOTO_STYLES : IMAGE_STYLES, variant);
   const mood = day.solemn
     ? ' Calm, respectful, dignified atmosphere with muted desaturated colors and soft low-key light; no celebration, no festive elements.'
-    : ' Warm, optimistic and trustworthy atmosphere.';
+    : day.category === 'urun' && DAMAGE_SCENE.test(scene)
+      ? ' Realistic, serious yet calm atmosphere: the damage is shown clearly and believably as the main subject, without drama or gore.'
+      : ' Warm, optimistic and trustworthy atmosphere.';
   // Belge, takvim, ekran gibi yazı taşıyan nesnelerde modeller anlamsız yazı çiziyor; bu da denetimde elenmeye yol açıyordu.
   const blank = TEXT_PRONE.test(scene)
     ? ' Any documents, forms, screens, calendars, charts or signs show no legible writing: blank, abstract lines or softly out of focus.'
@@ -189,7 +195,7 @@ export function briefFromVisual(day: DayContext, variant = 0): ImageBrief | null
   const scenes = day.visual.scenes ?? [];
   if (scenes.length > 0) {
     const all = [{ scene: day.visual.scene, stock: day.visual.stock }, ...scenes];
-    const s = pick(all, variant + (seedOf(day) % all.length));
+    const s = pick(all, variant + (day.visual.ordered ? 0 : seedOf(day) % all.length));
     const scene = tidy(s.scene, keep);
     return { imagePrompt: compose(scene, day, variant), stockQuery: tidy(s.stock, keep), scene };
   }
