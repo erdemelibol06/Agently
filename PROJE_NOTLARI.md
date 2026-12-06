@@ -326,3 +326,8 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Her kampanya bir ürün + konuya ve sabit bir güne bağlıdır (sabit tarihli özel günlerle çakışmaz; testle denetlenir). `productOccurrences` kampanya günlerini `product_slots` tablosuna `origin = 'donem'` ile ekler; Havuz'dan "Kaldır" ile atlanabilir.
 - İçerik ürün akışından geçer (bilgi tabanı + kaynak kontrolü). Başlık kampanyadan gelir (`Occurrence.campaign`), metin istemine "Dönem:" satırı eklenir (yalnızca giriş için, yeni bilgi eklenmez).
 - Ürünler ekranında "Dönemsel kampanyalar" bölümünden tek tek açılıp kapatılır (`campaigns_off`); kapatılınca görseli olmayan gelecekteki yerleri silinir. Ürünü paylaşım dışı olan kampanya eklenmez.
+
+## Logodan marka renkleri
+- Ayarlar → Kurumsal kimlik'te logo varsa "Renkleri logodan al" kartı (`src/features/profile/BrandSection.tsx`, `logoColors.ts`). Logo telefonda 64 piksele küçültülüp PNG olarak okunur; internet ve yapay zekâ gerekmez.
+- `src/lib/png.ts`: küçük PNG çözücü (fflate ile; 8 bit, taramasız). `src/lib/brandColors.ts`: beyaz/gri/saydam pikseller atılır, renkler gruplanır, en baskın ana renk olur (beyaz yazı okunacak kadar koyulaştırılır, kontrast ≥ 3), ikincisi vurgu rengi. Renk yoksa koyu gri önerilir. Öneriler kaydedilmeden önce kullanıcı değiştirebilir; renk dairesine dokununca vurgu, basılı tutunca ana renk olur.
+- Yeni bağımlılık: `fflate` (saf JS, Expo Go'da çalışır).

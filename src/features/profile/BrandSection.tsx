@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Icon, TextField } from '@/components';
+import { AppText, Button, Card, Icon, TextField } from '@/components';
+import { logoPalette } from './logoColors';
+import type { LogoPalette } from '@/lib/brandColors';
 import { getProfile, updateProfile, type FontStyle } from '@/db/repositories';
 import * as v from '@/lib/validation';
 import { fonts, useTheme } from '@/theme';
@@ -68,6 +70,10 @@ export function BrandSection({ chrome }: SectionProps) {
   const [fontStyle, setFontStyle] = useState<FontStyle>('modern');
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [saving, setSaving] = useState(false);
+  const [logoFile, setLogoFile] = useState<string | null>(null);
+  const [palette, setPalette] = useState<LogoPalette | null>(null);
+  const [paletteBusy, setPaletteBusy] = useState(false);
+  const [paletteError, setPaletteError] = useState<string | null>(null);
 
   useEffect(() => {
     getProfile(db).then((p) => {
@@ -75,6 +81,7 @@ export function BrandSection({ chrome }: SectionProps) {
       setPrimary(p.primaryColor);
       setSecondary(p.secondaryColor);
       setFontStyle(p.fontStyle);
+      setLogoFile(p.logoFile);
       setLoaded(true);
     });
   }, [db]);
@@ -89,6 +96,25 @@ export function BrandSection({ chrome }: SectionProps) {
       return true;
     } finally {
       setSaving(false);
+    }
+  };
+
+  const fromLogo = async () => {
+    if (!logoFile) return;
+    setPaletteBusy(true);
+    setPaletteError(null);
+    try {
+      const p = await logoPalette(logoFile);
+      setPalette(p);
+      if (!p.primary) setPaletteError('Logoda belirgin bir renk bulunamadı; renkleri aşağıdan seçebilirsiniz.');
+      else {
+        setPrimary(p.primary);
+        if (p.secondary) setSecondary(p.secondary);
+      }
+    } catch {
+      setPaletteError('Logonun renkleri okunamadı; renkleri aşağıdan seçebilirsiniz.');
+    } finally {
+      setPaletteBusy(false);
     }
   };
 
@@ -149,6 +175,40 @@ export function BrandSection({ chrome }: SectionProps) {
           <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: '#FFFFFF' }} />
         </View>
       </View>
+
+      {logoFile ? (
+        <Card style={{ gap: t.spacing.sm }}>
+          <AppText variant="label">Logonuzun renkleri</AppText>
+          <AppText variant="caption" color="textSecondary">
+            Logonuzdaki baskın renkler bulunup ana renk ve vurgu rengi olarak önerilir. Ana renk, üzerine beyaz yazı okunacak şekilde gerekirse koyulaştırılır. Beğenmezseniz aşağıdan değiştirebilirsiniz.
+          </AppText>
+          {palette && palette.colors.length > 0 ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm }}>
+              {palette.colors.map((c) => (
+                <Pressable
+                  key={c}
+                  onPress={() => setSecondary(c)}
+                  onLongPress={() => setPrimary(c)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Logo rengi ${c}: dokunun vurgu rengi, basılı tutun ana renk olsun`}
+                  style={{ alignItems: 'center', gap: 4 }}
+                >
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c, borderWidth: 1, borderColor: t.colors.border }} />
+                  <AppText variant="caption" color="textSecondary">
+                    {c}
+                  </AppText>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          {paletteError ? (
+            <AppText variant="caption" color="warning">
+              {paletteError}
+            </AppText>
+          ) : null}
+          <Button title={palette ? 'Logodan yeniden öner' : 'Renkleri logodan al'} icon="palette" size="small" variant="secondary" loading={paletteBusy} onPress={fromLogo} />
+        </Card>
+      ) : null}
 
       <View style={{ gap: t.spacing.md }}>
         <AppText variant="heading">Ana renk</AppText>
