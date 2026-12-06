@@ -15,7 +15,7 @@ import {
   type TermEntry,
   samePrefs,
 } from '@/lib/glossary';
-import { allDefinitions, loadDisabled } from './definitions';
+import { allDefinitions, loadDayScenes, loadDisabled } from './definitions';
 import { isProductDay, loadProducts, productDayOccurrence, productOccurrences } from '@/features/products/productService';
 
 /** Uygulamayla gelen hazır terimler. */
@@ -173,8 +173,8 @@ async function glossaryOccurrences(db: SQLiteDatabase, from: IsoDate, days: numb
 
 /** Özel günler + acenteye özel günler + Sigorta Sözlüğü, tarih sırasıyla. */
 export async function loadOccurrences(db: SQLiteDatabase, from: IsoDate, days: number): Promise<Occurrence[]> {
-  const [disabled, custom] = await Promise.all([loadDisabled(db), getCustomDays(db)]);
-  const base = upcomingOccurrences(allDefinitions(custom), { from, days, disabled });
+  const [disabled, custom, scenes] = await Promise.all([loadDisabled(db), getCustomDays(db), loadDayScenes(db)]);
+  const base = upcomingOccurrences(allDefinitions(custom, scenes), { from, days, disabled });
   const gloss = await glossaryOccurrences(db, from, days);
   const products = await productOccurrences(db, from, days);
   return [...base, ...gloss, ...products].sort((a, b) => (a.start === b.start ? a.name.localeCompare(b.name, 'tr') : a.start < b.start ? -1 : 1));
@@ -191,6 +191,6 @@ export async function findOccurrence(db: SQLiteDatabase, dayId: string, start: I
     const term = findTerm(dayId.slice(GLOSSARY_PREFIX.length));
     return term ? glossaryOccurrence(term, start) : null;
   }
-  const custom = await getCustomDays(db);
-  return upcomingOccurrences(allDefinitions(custom), { from: addDays(start, -1), days: 3 }).find((x) => x.dayId === dayId && x.start === start) ?? null;
+  const [custom, scenes] = await Promise.all([getCustomDays(db), loadDayScenes(db)]);
+  return upcomingOccurrences(allDefinitions(custom, scenes), { from: addDays(start, -1), days: 3 }).find((x) => x.dayId === dayId && x.start === start) ?? null;
 }

@@ -1,7 +1,8 @@
 import config from '@/config/ozelGunler.json';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDayPrefs, type CustomDay } from '@/db/calendarRepository';
-import { getBranches, getProfile } from '@/db/repositories';
+import { getBranches, getProfile, getSetting, setSetting } from '@/db/repositories';
+import { applyAllDayScenes, cleanScenes, DAY_SCENES_KEY, parseDayScenes, type DayScenes } from '@/lib/calendar/dayScenes';
 import { effectiveDisabled } from '@/lib/calendar/cities';
 import { parseIso, type DayDefinition } from '@/lib/calendar/engine';
 
@@ -29,8 +30,22 @@ export async function loadDisabled(db: SQLiteDatabase): Promise<Set<string>> {
   return effectiveDisabled(BUILTIN_DAYS, prefs, [profile?.address ?? '', ...branches.map((b) => b.address)]);
 }
 
-export function allDefinitions(custom: CustomDay[]): DayDefinition[] {
-  return [...BUILTIN_DAYS, ...custom.map(customDayToDefinition)];
+export function allDefinitions(custom: CustomDay[], scenes: DayScenes = {}): DayDefinition[] {
+  return applyAllDayScenes([...BUILTIN_DAYS, ...custom.map(customDayToDefinition)], scenes);
+}
+
+/** Kullanıcının özel günler için yazdığı görsel sahneleri. */
+export async function loadDayScenes(db: SQLiteDatabase): Promise<DayScenes> {
+  return parseDayScenes(await getSetting(db, DAY_SCENES_KEY).catch(() => null));
+}
+
+/** Bir günün sahnelerini kaydeder; boş liste hazır sahnelere döndürür. */
+export async function saveDayScenes(db: SQLiteDatabase, dayId: string, scenes: string[]): Promise<void> {
+  const map = await loadDayScenes(db);
+  const clean = cleanScenes(scenes);
+  if (clean.length > 0) map[dayId] = clean;
+  else delete map[dayId];
+  await setSetting(db, DAY_SCENES_KEY, JSON.stringify(map));
 }
 
 export function isCustomId(id: string): boolean {

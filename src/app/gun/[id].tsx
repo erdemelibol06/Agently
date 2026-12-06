@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Icon, Screen, SwitchRow } from '@/components';
+import { AppText, Badge, Button, Card, Icon, IconButton, Screen, SwitchRow, TextField } from '@/components';
 import { deleteCustomDay, setDayEnabled } from '@/db/calendarRepository';
-import { CATEGORY_LABELS, customIdNumber } from '@/features/calendar/definitions';
+import { BUILTIN_DAYS, CATEGORY_LABELS, customIdNumber, saveDayScenes } from '@/features/calendar/definitions';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
+import { MAX_DAY_SCENES, sameScenes, sceneProblems, scenesOf } from '@/lib/calendar/dayScenes';
+import { findBannedPhrases } from '@/lib/ai/prompts';
 import { formatLong, formatRange, relativeLabel, todayIso } from '@/lib/calendar/engine';
 import { useTheme } from '@/theme';
 
@@ -15,6 +17,15 @@ export default function DayDetailScreen() {
   const t = useTheme();
   const router = useRouter();
   const { data, reload } = useCalendarData();
+  const [scenes, setScenes] = useState<string[] | null>(null);
+  const [sceneError, setSceneError] = useState<string | null>(null);
+  const [savingScenes, setSavingScenes] = useState(false);
+  const loadedDef = data?.definitions.find((d) => d.id === id);
+
+  // Ekran açıldığında günün şu an kullanılan sahneleri (kullanıcınınki varsa onlar) forma gelir.
+  useEffect(() => {
+    if (loadedDef && scenes === null) setScenes(scenesOf(loadedDef));
+  }, [loadedDef, scenes]);
 
   if (!data) return null;
   const def = data.definitions.find((d) => d.id === id);
@@ -32,6 +43,49 @@ export default function DayDetailScreen() {
     reload();
   };
 
+  const builtin = BUILTIN_DAYS.find((d) => d.id === def.id);
+  const builtinScenes = builtin ? scenesOf(builtin) : [];
+  const hasOwnScenes = Boolean(data.scenes[def.id]);
+  const list = scenes ?? [];
+  const current = scenesOf(def);
+  const dirty = !sameScenes(list, current);
+
+  const setScene = (index: number, text: string) => setScenes(list.map((s, i) => (i === index ? text : s)));
+  const addScene = () => setScenes([...list, '']);
+  const removeScene = (index: number) => setScenes(list.filter((_, i) => i !== index));
+
+  const saveScenes = async () => {
+    const problems = sceneProblems(list);
+    const banned = findBannedPhrases(list.join(' '));
+    const err = problems[0] ?? (banned.length > 0 ? `Sahnede kullanılmaması gereken ifade var: ${banned.join(', ')}` : null);
+    setSceneError(err);
+    if (err) return;
+    setSavingScenes(true);
+    try {
+      // Hazır sahnelerle aynıysa kayıt tutulmaz; böylece uygulama güncellemelerindeki yeni sahneler de gelir.
+      await saveDayScenes(db, def.id, builtin && sameScenes(list, builtinScenes) ? [] : list);
+      await reload();
+      setScenes(null);
+    } finally {
+      setSavingScenes(false);
+    }
+  };
+
+  const resetScenes = () => {
+    Alert.alert('Hazır sahnelere dönülsün mü?', 'Yazdığınız sahneler silinir, bu gün için uygulamanın hazır sahneleri kullanılır.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Hazır sahnelere dön',
+        onPress: async () => {
+          await saveDayScenes(db, def.id, []);
+          setSceneError(null);
+          await reload();
+          setScenes(null);
+        },
+      },
+    ]);
+  };
+
   const remove = () => {
     if (customId === null) return;
     Alert.alert(`"${def.name}" silinsin mi?`, undefined, [
@@ -41,6 +95,7 @@ export default function DayDetailScreen() {
         style: 'destructive',
         onPress: async () => {
           await deleteCustomDay(db, customId);
+          await saveDayScenes(db, def.id, []);
           router.back();
         },
       },
@@ -96,6 +151,44 @@ export default function DayDetailScreen() {
               onValueChange={toggle}
               last
             />
+          </Card>
+
+          <Card style={{ gap: t.spacing.md }}>
+            <View style={{ gap: t.spacing.xs }}>
+              <AppText variant="heading">Görsel sahneleri</AppText>
+              <AppText variant="caption" color="textSecondary">
+                Yapay zekâ görseli bu sahnelerden biriyle çizer; her alternatif farklı bir sahne kullanır. İlk sahne ana sahnedir. Sahneyi İngilizce yazarsanız sonuç daha isabetli olur. İnsanları arkadan ya da uzaktan anlatın; müşteri bilgisi yazmayın.
+              </AppText>
+            </View>
+            {list.length === 0 ? (
+              <AppText variant="caption" color="textSecondary">
+                Bu gün için sahne yok; görsel, gün adına ve açıklamasına göre hazırlanır.
+              </AppText>
+            ) : null}
+            {list.map((scene, i) => (
+              <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm }}>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label={i === 0 ? '1. sahne (ana sahne)' : `${i + 1}. sahne`}
+                    multiline
+                    value={scene}
+                    onChangeText={(text) => setScene(i, text)}
+                    placeholder="ör. a family seen from behind watching fireworks over a city skyline at night"
+                  />
+                </View>
+                <View style={{ paddingTop: 26 }}>
+                  <IconButton icon="close" label={`${i + 1}. sahneyi sil`} size={36} onPress={() => removeScene(i)} />
+                </View>
+              </View>
+            ))}
+            {list.length < MAX_DAY_SCENES ? <Button title="Sahne ekle" icon="plus" size="small" variant="ghost" onPress={addScene} /> : null}
+            {sceneError ? (
+              <AppText variant="caption" color="danger">
+                {sceneError}
+              </AppText>
+            ) : null}
+            {dirty ? <Button title="Sahneleri kaydet" onPress={saveScenes} loading={savingScenes} /> : null}
+            {builtin && hasOwnScenes ? <Button title="Hazır sahnelere dön" variant="secondary" size="small" onPress={resetScenes} /> : null}
           </Card>
 
           {customId !== null ? <Button title="Bu özel günü sil" variant="danger" icon="trash" onPress={remove} /> : null}
