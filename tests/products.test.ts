@@ -162,4 +162,29 @@ describe('sigorta ürünleri', () => {
     assert.deepEqual(cleaned.facts, [{ topic: 'kapsam', text: 'A' }]);
     assert.deepEqual(cleaned.tags, ['KaskoSigortası']);
   });
+
+  it('kendi ürününde teminat sahneleri: boşlar atılır, stok kelimeleri sahneden, eksikler uyarılır', () => {
+    const base = byId('sorumluluk');
+    const draft = {
+      ...base,
+      visual: {
+        ...base.visual,
+        coverages: [
+          { name: ' Su baskını ', scene: ' a dental clinic flooded by a burst pipe, water around the chair ', stock: '' },
+          { name: '', scene: '', stock: '' },
+          { name: 'Yangın', scene: 'a dental clinic after a small electrical fire', stock: 'clinic fire' },
+        ],
+      },
+    };
+    const c = cleanProduct(draft);
+    assert.deepEqual(c.visual.coverages, [
+      { name: 'Su baskını', scene: 'a dental clinic flooded by a burst pipe, water around the chair', stock: 'a dental clinic flooded' },
+      { name: 'Yangın', scene: 'a dental clinic after a small electrical fire', stock: 'clinic fire' },
+    ]);
+    // İki sahne varsa "Neleri kapsar?" bunlarla hazırlanır.
+    const v = visualFor(c, 'kapsam', '2026-12-10');
+    assert.equal([v.scene, ...(v.scenes ?? []).map((x) => x.scene)].every((x) => x.includes('dental clinic') && x.includes(COVERAGE_SAFETY)), true);
+    assert.equal(productProblems({ ...draft, visual: { ...draft.visual, coverages: [{ name: 'Hırsızlık', scene: ' ', stock: '' }] } }).length, 1);
+    assert.equal(productProblems({ ...draft, visual: { ...draft.visual, coverages: [{ name: '', scene: 'a broken window', stock: '' }] } }).length, 1);
+  });
 });

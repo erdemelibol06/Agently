@@ -327,10 +327,17 @@ export function productProblems(p: Product): string[] {
   if (!p.short.trim()) out.push('Kısa adı yazın (başlıklarda kullanılır).');
   if (!p.facts.some((f) => f.topic === 'nedir' && f.text.trim())) out.push('"Nedir?" konusuna en az bir bilgi yazın.');
   if (!p.visual.scene.trim()) out.push('Görselde ne olacağını yazın.');
+  (p.visual.coverages ?? []).forEach((c, i) => {
+    if (c.name.trim() && !c.scene.trim()) out.push(`"${c.name.trim()}" teminatının görsel sahnesini yazın.`);
+    else if (!c.name.trim() && c.scene.trim()) out.push(`${i + 1}. teminat sahnesinin teminat adını yazın.`);
+  });
   return out;
 }
 
 /** Boş bilgileri atar, metinleri kırpar. */
+/** Stok arama kelimeleri yazılmadıysa sahnenin ilk dört kelimesi. */
+const stockFrom = (scene: string) => scene.trim().split(/\s+/).slice(0, 4).join(' ');
+
 export function cleanProduct(p: Product): Product {
   return {
     ...p,
@@ -340,7 +347,14 @@ export function cleanProduct(p: Product): Product {
     source: p.source.trim() || 'Poliçe genel ve özel şartları',
     match: p.match.trim() || matchFor(p.short),
     tags: p.tags.map((t) => t.replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean),
-    visual: { ...p.visual, scene: p.visual.scene.trim(), stock: p.visual.stock.trim() || p.visual.scene.trim().split(/\s+/).slice(0, 4).join(' ') },
+    visual: {
+      ...p.visual,
+      scene: p.visual.scene.trim(),
+      stock: p.visual.stock.trim() || stockFrom(p.visual.scene),
+      coverages: (p.visual.coverages ?? [])
+        .map((c) => ({ name: c.name.trim(), scene: c.scene.trim(), stock: c.stock.trim() || stockFrom(c.scene) }))
+        .filter((c) => c.name && c.scene),
+    },
     facts: p.facts.map((f) => ({ ...f, text: f.text.trim() })).filter((f) => f.text),
   };
 }

@@ -6,7 +6,7 @@ import { AppText, Button, Card, IconButton, Screen, SwitchRow, TextField } from 
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { builtinProduct, findEntry, loadProducts, PRODUCT_CONFIG, saveUserProduct } from '@/features/products/productService';
 import { findBannedPhrases } from '@/lib/ai/prompts';
-import { cleanProduct, matchFor, newProductId, productProblems, TOPIC_ORDER, type Product, type ProductTopic } from '@/lib/products';
+import { cleanProduct, matchFor, newProductId, productProblems, TOPIC_ORDER, type CoverageScene, type Product, type ProductTopic } from '@/lib/products';
 import { useTheme } from '@/theme';
 
 const TOPIC_LABELS: Record<ProductTopic, string> = {
@@ -64,6 +64,13 @@ export default function ProductEditScreen() {
   const setFact = (index: number, text: string) => set({ facts: draft.facts.map((f, i) => (i === index ? { ...f, text } : f)) });
   const addFact = (topic: ProductTopic) => set({ facts: [...draft.facts, { topic, text: '' }] });
   const removeFact = (index: number) => set({ facts: draft.facts.filter((_, i) => i !== index) });
+  const coverages = draft.visual.coverages ?? [];
+  const setCoverages = (list: CoverageScene[]) => set({ visual: { ...draft.visual, coverages: list } });
+  // Sahne değişince stok kelimeleri kayıtta sahneden yeniden çıkarılır.
+  const setCoverage = (index: number, patch: Partial<CoverageScene>) =>
+    setCoverages(coverages.map((c, i) => (i === index ? { ...c, ...patch, ...(patch.scene !== undefined ? { stock: '' } : {}) } : c)));
+  const addCoverage = () => setCoverages([...coverages, { name: '', scene: '', stock: '' }]);
+  const removeCoverage = (index: number) => setCoverages(coverages.filter((_, i) => i !== index));
 
   const isBuiltin = !!id && !!builtinProduct(id);
   const title = id ? 'Ürünü düzenle' : from ? 'Benzer ürün oluştur' : 'Ürün ekle';
@@ -82,7 +89,7 @@ export default function ProductEditScreen() {
       Alert.alert('Eksik bilgi', problems.join('\n'));
       return;
     }
-    const banned = findBannedPhrases([p.name, p.tagline, ...p.facts.map((f) => f.text)].join(' '));
+    const banned = findBannedPhrases([p.name, p.tagline, ...p.facts.map((f) => f.text), ...(p.visual.coverages ?? []).map((c) => c.name)].join(' '));
     if (banned.length) {
       Alert.alert('İfadeyi değiştirin', `Şu ifadeler kullanılmamalı: ${banned.join(', ')}.`);
       return;
@@ -169,6 +176,32 @@ export default function ProductEditScreen() {
             onChangeText={(scene) => set({ visual: { ...draft.visual, scene, stock: '' } })}
             placeholder="ör. a dentist seen from behind in a bright modern dental clinic"
           />
+          <View style={{ gap: t.spacing.sm }}>
+            <AppText variant="label">Teminat sahneleri</AppText>
+            <AppText variant="caption" color="textSecondary">
+              Her teminat için bir hasar anı yazın (ör. Yangın: dumanı tüten bir mutfak). En az iki teminat sahnesi varsa "Neleri kapsar?" görselleri bunlarla sırayla hazırlanır; diğer konularda üstteki sahneyle karışık kullanılır. Görsellerde kimse yaralı gösterilmez. Teminat adı yalnızca uygulamada görünür, paylaşım metnine yazılmaz.
+            </AppText>
+            {coverages.map((c, i) => (
+              <View key={i} style={{ gap: t.spacing.sm, padding: t.spacing.md, borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.border }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm }}>
+                  <View style={{ flex: 1 }}>
+                    <TextField label={`${i + 1}. teminat`} value={c.name} onChangeText={(name) => setCoverage(i, { name })} placeholder="ör. Yangın" />
+                  </View>
+                  <View style={{ paddingTop: 26 }}>
+                    <IconButton icon="close" label="Teminat sahnesini sil" size={36} onPress={() => removeCoverage(i)} />
+                  </View>
+                </View>
+                <TextField
+                  label="Görselde ne olsun?"
+                  multiline
+                  value={c.scene}
+                  onChangeText={(scene) => setCoverage(i, { scene })}
+                  placeholder="ör. a dental clinic after a burst pipe, water on the floor around the dental chair"
+                />
+              </View>
+            ))}
+            <Button title="Teminat sahnesi ekle" icon="plus" size="small" variant="ghost" onPress={addCoverage} />
+          </View>
           <TextField label="Hashtag'ler" value={tagsText} onChangeText={setTagsText} placeholder="#DişHekimi #MeslekiSorumluluk" autoCapitalize="none" />
         </Card>
 
