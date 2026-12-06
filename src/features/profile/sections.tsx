@@ -3,6 +3,7 @@ import type { IconName } from '@/components';
 import { AiSection } from './AiSection';
 import { TemplatesSection } from './TemplatesSection';
 import { HashtagSection } from './HashtagSection';
+import { ToneSection } from './ToneSection';
 import { GlossarySection } from './GlossarySection';
 import { SourcesSection } from './SourcesSection';
 import { AlbumsSection } from './AlbumsSection';
@@ -12,7 +13,7 @@ import { IdentitySection } from './IdentitySection';
 import type { SectionChrome } from './SectionScaffold';
 import { SocialSection } from './SocialSection';
 
-export type SectionId = 'kimlik' | 'subeler' | 'sosyal' | 'marka' | 'albumler' | 'yapay-zeka' | 'sablonlar' | 'hashtagler' | 'sozluk' | 'kaynaklar';
+export type SectionId = 'kimlik' | 'subeler' | 'sosyal' | 'marka' | 'albumler' | 'yapay-zeka' | 'sablonlar' | 'hashtagler' | 'metin-tonu' | 'sozluk' | 'kaynaklar';
 
 export interface SectionDef {
   id: SectionId;
@@ -34,6 +35,7 @@ export const SECTIONS: SectionDef[] = [
   { id: 'yapay-zeka', group: 'Yapay zekâ', title: 'Yapay zekâ modelleri', icon: 'key', available: true, render: (c) => <AiSection chrome={c} /> },
   { id: 'sablonlar', group: 'Şablonlar', title: 'Şablonlar', icon: 'studio', available: true, render: (c) => <TemplatesSection chrome={c} /> },
   { id: 'hashtagler', group: 'Şablonlar', title: 'Hashtagler', icon: 'share', available: true, render: (c) => <HashtagSection chrome={c} /> },
+  { id: 'metin-tonu', group: 'Şablonlar', title: 'Metin tonu', icon: 'sparkle', available: true, render: (c) => <ToneSection chrome={c} /> },
   { id: 'sozluk', group: 'Kaynaklar', title: 'Sigorta Sözlüğü', icon: 'info', available: true, render: (c) => <GlossarySection chrome={c} /> },
   { id: 'kaynaklar', group: 'Kaynaklar', title: 'Kaynak güncelleme', icon: 'refresh', available: true, render: (c) => <SourcesSection chrome={c} /> },
 ];

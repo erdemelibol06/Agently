@@ -1,4 +1,5 @@
 import type { TextRequest } from './adapters';
+import { lengthInstruction, toneInstruction, type TextTone } from './tone';
 
 /**
  * Komut (prompt) hazırlama ve mevzuat kontrolü.
@@ -31,6 +32,8 @@ export interface DayContext {
   category?: string;
   /** Elle yazılmış İngilizce sahne ve stok kelimeleri (varsa yapay zekâya sorulmaz). */
   visual?: { scene: string; stock: string; photo?: string[]; album?: string; places?: string[]; scenes?: { scene: string; stock: string }[]; ordered?: boolean };
+  /** Metin üslubu (Ayarlar → Metin tonu). */
+  textTone?: TextTone;
 }
 
 const RULES = [
@@ -57,8 +60,9 @@ export function buildPostTextRequest(day: DayContext, previous?: string): TextRe
       day.description ? `Bilgi: ${day.description}` : '',
       day.agencyName ? `Acente: ${day.agencyName} (metnin sonunda acente adıyla kısa bir dilek ya da imza olabilir).` : '',
       tone,
+      toneInstruction(day.textTone, { solemn: day.solemn, religious: day.category === 'dini' }),
       previous ? `Önceki metin şuydu, bundan farklı bir metin yaz:\n"${previous.slice(0, 600)}"` : '',
-      'Instagram ve Facebook için 2-4 cümlelik bir paylaşım metni yaz. Yalnızca metni yaz; başlık, tırnak ya da açıklama ekleme.',
+      `Instagram ve Facebook için ${lengthInstruction(day.textTone)} bir paylaşım metni yaz. Yalnızca metni yaz; başlık, tırnak ya da açıklama ekleme.`,
     ]
       .filter(Boolean)
       .join('\n'),

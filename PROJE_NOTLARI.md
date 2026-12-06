@@ -316,3 +316,7 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 ## Aylık takvim
 - Ekran `src/app/takvim.tsx` (Takvim başlığındaki takvim simgesi). Saf mantık `src/lib/calendar/month.ts`.
 - Noktalar: mavi planlı, yeşil paylaşıldı, gri hazırlanmamış özel gün (geçmiş günlerde gösterilmez), turuncu aynı gün iki paylaşım. Altta seçili günün listesi; ay içindeki kalabalık ve boş günler için not.
+
+## Metin tonu
+- Ayarlar → Şablonlar → Metin tonu (`src/features/profile/ToneSection.tsx`; kurulum sihirbazının Şablonlar adımında da görünür). Saf mantık `src/lib/ai/tone.ts`, ayar anahtarı `text_tone`.
+- Seçenekler: Dengeli (varsayılan, önceki davranış), Resmî, Samimi, Kısa ve net. Özel gün ve ürün metni istemlerine "Üslup:" satırı eklenir; Kısa ve net'te uzunluk 1-2 cümle. Anma ve dini günlerde ağırbaşlılık ve emojisizlik korunur. Sözlük metinleri sabittir, tondan etkilenmez.

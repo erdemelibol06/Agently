@@ -188,3 +188,30 @@ describe('sigorta ürünleri', () => {
     assert.equal(productProblems({ ...draft, visual: { ...draft.visual, coverages: [{ name: '', scene: 'a broken window', stock: '' }] } }).length, 1);
   });
 });
+
+import { buildPostTextRequest as _bptr } from '../src/lib/ai/prompts';
+import { buildProductTextRequest as _bprod } from '../src/lib/products';
+import { parseTone, toneInstruction } from '../src/lib/ai/tone';
+
+describe('metin tonu', () => {
+  it('ayar okunur, bilinmeyen değer dengeliye döner', () => {
+    assert.equal(parseTone('samimi'), 'samimi');
+    assert.equal(parseTone('xyz'), 'dengeli');
+    assert.equal(parseTone(null), 'dengeli');
+  });
+
+  it('istemlere yansır; kısa tonda uzunluk değişir', () => {
+    const base = { name: 'Yılbaşı', dateText: '1 Ocak', category: 'genel' };
+    assert.match(_bptr({ ...base, textTone: 'resmi' }).user, /resmî ve kurumsal/);
+    assert.match(_bptr({ ...base, textTone: 'kisa' }).user, /1-2 kısa cümlelik/);
+    assert.match(_bptr(base).user, /2-4 cümlelik/);
+    assert.doesNotMatch(_bptr(base).user, /Üslup:/);
+    assert.match(_bprod(CFG, byId('kasko'), 'kapsam', 'Acente', undefined, 'samimi').user, /samimi/);
+  });
+
+  it('anma ve dini günlerde samimi ton emoji önermez', () => {
+    assert.match(toneInstruction('samimi', { solemn: true }), /emoji kullanma/);
+    assert.match(toneInstruction('samimi', { religious: true }), /ağırbaşlılığını koru/);
+    assert.match(toneInstruction('samimi'), /tek bir emoji/);
+  });
+});

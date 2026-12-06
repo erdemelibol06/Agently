@@ -11,6 +11,7 @@ import { PRODUCT_CONFIG, productOf } from '@/features/products/productService';
 import { buildProductTextRequest, checkProductText, factsFor, fallbackProductText, stripSource, type Product, type ProductTopic } from '@/lib/products';
 import { buildCardRequest, fallbackExtras, iconFor, parseCardResponse, parseExtras, type CardSource } from '@/lib/templates/cards';
 import { buildPostTextRequest, cleanPostText, findBannedPhrases, type DayContext } from '@/lib/ai/prompts';
+import { parseTone, TONE_KEY, type TextTone } from '@/lib/ai/tone';
 import type { Occurrence } from '@/lib/calendar/engine';
 import { buildHashtags, parseHashtagPrefs, suggestLocalTags, type HashtagPrefs } from '@/lib/hashtags';
 import { deleteMedia, mediaUri } from '@/lib/media';
@@ -31,7 +32,15 @@ export async function saveHashtagPrefs(db: SQLiteDatabase, prefs: HashtagPrefs):
 
 async function contextFor(db: SQLiteDatabase, o: Occurrence): Promise<DayContext> {
   const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
-  return dayContextOf(o, agencyName);
+  return { ...dayContextOf(o, agencyName), textTone: await loadTextTone(db) };
+}
+
+export async function loadTextTone(db: SQLiteDatabase): Promise<TextTone> {
+  return parseTone(await getSetting(db, TONE_KEY).catch(() => null));
+}
+
+export async function saveTextTone(db: SQLiteDatabase, tone: TextTone): Promise<void> {
+  await setSetting(db, TONE_KEY, tone);
 }
 
 export async function hashtagsFor(db: SQLiteDatabase, o: Occurrence): Promise<string> {
@@ -91,9 +100,10 @@ export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?
  */
 async function writeProductText(db: SQLiteDatabase, product: Product, topic: ProductTopic, previous?: string): Promise<TextResult> {
   const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
+  const tone = await loadTextTone(db);
   let best: { body: string; providerName: string; banned: string[]; issues: number } | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const r = await generateText(db, buildProductTextRequest(PRODUCT_CONFIG, product, topic, agencyName, attempt === 0 ? previous : best?.body));
+    const r = await generateText(db, buildProductTextRequest(PRODUCT_CONFIG, product, topic, agencyName, attempt === 0 ? previous : best?.body, tone));
     if (!r.ok) break;
     const body = stripSource(cleanPostText(r.value.text));
     const cand = { body, providerName: r.used.providerName, banned: findBannedPhrases(body), issues: checkProductText(body, product).length };

@@ -5,6 +5,7 @@
  */
 
 import type { IsoDate, Occurrence } from './calendar/engine';
+import { toneInstruction, type TextTone } from './ai/tone';
 
 export type ProductTopic = 'nedir' | 'kapsam' | 'kimler' | 'hasar' | 'ipucu';
 export const TOPIC_ORDER: ProductTopic[] = ['nedir', 'kapsam', 'kimler', 'hasar', 'ipucu'];
@@ -182,7 +183,7 @@ const RULES = [
   'Kaynak, genel şart ya da kanun adı yazma. Emoji kullanma. Hashtag yazma. 3-5 kısa cümle yaz. Sonuna kısa bir iletişim çağrısı ekle.',
 ];
 
-export function buildProductTextRequest(cfg: Pick<ProductConfig, 'topics'>, p: Product, topic: ProductTopic, agencyName?: string, previous?: string) {
+export function buildProductTextRequest(cfg: Pick<ProductConfig, 'topics'>, p: Product, topic: ProductTopic, agencyName?: string, previous?: string, tone?: TextTone) {
   return {
     system: `Bir sigorta acentesinin sosyal medya hesabı için bilgilendirici paylaşım metni yazıyorsun.\n${RULES.map((r) => `- ${r}`).join('\n')}`,
     user: [
@@ -190,6 +191,8 @@ export function buildProductTextRequest(cfg: Pick<ProductConfig, 'topics'>, p: P
       `Bilgiler (kaynak: ${p.source}):`,
       ...factsFor(p, topic).map((f) => `- ${f}`),
       agencyName ? `Acente adı: ${agencyName}` : '',
+      toneInstruction(tone),
+      tone === 'kisa' ? 'En fazla üç kısa cümle yaz; yalnızca en önemli bilgiyi ver.' : '',
       previous ? `Önceki metinden farklı yaz:\n${previous}` : '',
       'Yalnızca paylaşım metnini yaz.',
     ]
