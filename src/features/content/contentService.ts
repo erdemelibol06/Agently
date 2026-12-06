@@ -70,7 +70,7 @@ export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?
     return { ok: true, body, providerName: 'Sigorta Sözlüğü', banned: findBannedPhrases(body) };
   }
   const prod = productOf(o.dayId);
-  if (prod) return writeProductText(db, prod.product, prod.topic, previous);
+  if (prod) return writeProductText(db, prod.product, prod.topic, previous, o.campaign?.context);
   const ctx = await contextFor(db, o);
   let last: { body: string; providerName: string; banned: string[] } | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -98,12 +98,12 @@ export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?
  * Sigorta ürünü metni: yalnızca bilgi tabanındaki (genel şartlara dayanan) bilgilerle yazılır,
  * kaynak kontrolünden geçmezse en fazla iki kez yeniden istenir. Metin hizmeti yoksa bilgiler doğrudan kullanılır.
  */
-async function writeProductText(db: SQLiteDatabase, product: Product, topic: ProductTopic, previous?: string): Promise<TextResult> {
+async function writeProductText(db: SQLiteDatabase, product: Product, topic: ProductTopic, previous?: string, period?: string): Promise<TextResult> {
   const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
   const tone = await loadTextTone(db);
   let best: { body: string; providerName: string; banned: string[]; issues: number } | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const r = await generateText(db, buildProductTextRequest(PRODUCT_CONFIG, product, topic, agencyName, attempt === 0 ? previous : best?.body, tone));
+    const r = await generateText(db, buildProductTextRequest(PRODUCT_CONFIG, product, topic, agencyName, attempt === 0 ? previous : best?.body, tone, period));
     if (!r.ok) break;
     const body = stripSource(cleanPostText(r.value.text));
     const cand = { body, providerName: r.used.providerName, banned: findBannedPhrases(body), issues: checkProductText(body, product).length };

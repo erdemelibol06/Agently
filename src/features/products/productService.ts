@@ -1,5 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import config from '@/config/sigortaUrunleri.json';
+import campaignConfig from '@/config/donemselKampanyalar.json';
+import { applyCampaign, campaignAt, campaignsInRange, CAMPAIGNS_OFF_KEY, type Campaign } from '@/lib/campaigns';
 import { getSetting, setSetting } from '@/db/repositories';
 import { getSourceItems, type SourceItem } from '@/features/sources/sourceService';
 import { todayIso, type IsoDate, type Occurrence } from '@/lib/calendar/engine';
@@ -121,7 +123,41 @@ export function productOf(dayId: string): { product: Product; topic: ProductTopi
 
 export function productDayOccurrence(dayId: string, date: IsoDate): Occurrence | null {
   const r = productOf(dayId);
-  return r ? productOccurrence(PRODUCT_CONFIG, r.product, r.topic, date) : null;
+  if (!r) return null;
+  const o = productOccurrence(PRODUCT_CONFIG, r.product, r.topic, date);
+  const c = campaignAt(CAMPAIGNS, r.product.id, r.topic, date);
+  return c ? applyCampaign(o, c, r.product.short) : o;
+}
+
+/* ---------- Dönemsel kampanyalar ---------- */
+
+export const CAMPAIGNS: Campaign[] = campaignConfig.campaigns as Campaign[];
+
+export async function loadCampaignsOff(db: SQLiteDatabase): Promise<string[]> {
+  try {
+    const v = JSON.parse((await getSetting(db, CAMPAIGNS_OFF_KEY)) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Kampanyayı açar/kapatır; kapatılan kampanyanın görseli olmayan gelecekteki yerleri silinir. */
+export async function setCampaignEnabled(db: SQLiteDatabase, id: string, enabled: boolean): Promise<void> {
+  const off = new Set(await loadCampaignsOff(db));
+  if (enabled) off.delete(id);
+  else off.add(id);
+  await setSetting(db, CAMPAIGNS_OFF_KEY, JSON.stringify([...off]));
+  const c = CAMPAIGNS.find((x) => x.id === id);
+  if (!c || enabled) return;
+  const dayId = productDayId(c.product, c.topic);
+  await db.runAsync(
+    `DELETE FROM product_slots WHERE origin = 'donem' AND day_id = ? AND date >= ?
+     AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.day_id = product_slots.day_id AND p.occ_start = product_slots.date)
+     AND NOT EXISTS (SELECT 1 FROM pool_items i WHERE i.day_id = product_slots.day_id AND i.occ_start = product_slots.date)`,
+    dayId,
+    todayIso(),
+  );
 }
 
 /* ---------- Haftalık seri ---------- */
@@ -152,7 +188,7 @@ export async function saveSeriesPrefs(db: SQLiteDatabase, prefs: GlossaryPrefs):
 interface SlotRow {
   date: string;
   day_id: string;
-  origin: 'manual' | 'seri';
+  origin: 'manual' | 'seri' | 'donem';
   skipped: number;
 }
 
@@ -175,10 +211,22 @@ export async function productOccurrences(db: SQLiteDatabase, from: IsoDate, days
     }
   }
   const end = new Date(Date.parse(`${from}T00:00:00Z`) + days * 86400_000).toISOString().slice(0, 10);
+  // Dönemsel kampanyalar: kapatılmamış ve ürünü gizlenmemiş olanlar takvime eklenir (Havuz'dan "Kaldır" ile atlanabilir).
+  const off = await loadCampaignsOff(db);
+  const visible = new Set(entries.filter((e) => !e.hidden).map((e) => e.product.id));
+  for (const { campaign, date } of campaignsInRange(CAMPAIGNS, from < todayIso() ? todayIso() : from, end, off)) {
+    if (!visible.has(campaign.product)) continue;
+    const dayId = productDayId(campaign.product, campaign.topic);
+    if (rows.some((r) => r.date === date && r.day_id === dayId)) continue;
+    await db.runAsync("INSERT OR IGNORE INTO product_slots (date, day_id, origin) VALUES (?, ?, 'donem')", date, dayId);
+    rows.push({ date, day_id: dayId, origin: 'donem', skipped: 0 });
+  }
+  const offDays = new Set(CAMPAIGNS.filter((c) => off.includes(c.id)).map((c) => productDayId(c.product, c.topic)));
   const out: Occurrence[] = [];
   for (const r of rows) {
     if (r.skipped || r.date < from || r.date > end) continue;
     if (r.origin === 'seri' && !prefs.enabled) continue;
+    if (r.origin === 'donem' && offDays.has(r.day_id)) continue;
     const o = productDayOccurrence(r.day_id, r.date);
     if (o) out.push(o);
   }

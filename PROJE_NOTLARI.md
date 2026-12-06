@@ -320,3 +320,9 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 ## Metin tonu
 - Ayarlar → Şablonlar → Metin tonu (`src/features/profile/ToneSection.tsx`; kurulum sihirbazının Şablonlar adımında da görünür). Saf mantık `src/lib/ai/tone.ts`, ayar anahtarı `text_tone`.
 - Seçenekler: Dengeli (varsayılan, önceki davranış), Resmî, Samimi, Kısa ve net. Özel gün ve ürün metni istemlerine "Üslup:" satırı eklenir; Kısa ve net'te uzunluk 1-2 cümle. Anma ve dini günlerde ağırbaşlılık ve emojisizlik korunur. Sözlük metinleri sabittir, tondan etkilenmez.
+
+## Dönemsel kampanyalar
+- Liste `src/config/donemselKampanyalar.json` (11 kampanya: yeni yılda sağlık, kışın işyeri, bahar tarım, deniz sezonu, yaz seyahat, tatile çıkarken konut, uzun yol, okullar açılırken, DASK hatırlatma, yağış mevsimi konut, kışa hazırlık kasko). Saf mantık `src/lib/campaigns.ts`.
+- Her kampanya bir ürün + konuya ve sabit bir güne bağlıdır (sabit tarihli özel günlerle çakışmaz; testle denetlenir). `productOccurrences` kampanya günlerini `product_slots` tablosuna `origin = 'donem'` ile ekler; Havuz'dan "Kaldır" ile atlanabilir.
+- İçerik ürün akışından geçer (bilgi tabanı + kaynak kontrolü). Başlık kampanyadan gelir (`Occurrence.campaign`), metin istemine "Dönem:" satırı eklenir (yalnızca giriş için, yeni bilgi eklenmez).
+- Ürünler ekranında "Dönemsel kampanyalar" bölümünden tek tek açılıp kapatılır (`campaigns_off`); kapatılınca görseli olmayan gelecekteki yerleri silinir. Ürünü paylaşım dışı olan kampanya eklenmez.

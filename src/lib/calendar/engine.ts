@@ -72,6 +72,8 @@ export interface Occurrence {
   tags?: string[];
   /** Görsel başlığı gün adından farklıysa (ör. "Muafiyet nedir?"). */
   headline?: string;
+  /** Dönemsel kampanya içeriği ise kampanya bilgisi (metin bu döneme bağlanır). */
+  campaign?: { id: string; title: string; context: string };
   start: IsoDate;
   end: IsoDate;
   /** Tarih resmî kaynakla doğrulanmadı, tahmini. */

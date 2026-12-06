@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, ListRow, Screen, SegmentedControl, SwitchRow } from '@/components';
-import { loadProducts, loadSeriesPrefs, PRODUCT_CONFIG, productSourceStatus, saveSeriesPrefs, type ProductSourceStatus } from '@/features/products/productService';
+import { CAMPAIGNS, loadCampaignsOff, loadProducts, loadSeriesPrefs, PRODUCT_CONFIG, productSourceStatus, saveSeriesPrefs, setCampaignEnabled, type ProductSourceStatus } from '@/features/products/productService';
+import { nextCampaignDate } from '@/lib/campaigns';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatLong, todayIso } from '@/lib/calendar/engine';
 import { glossarySlots, type GlossaryPrefs } from '@/lib/glossary';
@@ -30,10 +31,13 @@ export default function ProductsScreen() {
   const [status, setStatus] = useState<Map<string, ProductSourceStatus>>(new Map());
   const [entries, setEntries] = useState<ProductEntry[]>([]);
   const [showHidden, setShowHidden] = useState(false);
+  const [campaignsOff, setCampaignsOff] = useState<string[] | null>(null);
+  const [showCampaigns, setShowCampaigns] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       loadSeriesPrefs(db).then(setPrefs);
+      loadCampaignsOff(db).then(setCampaignsOff);
       loadProducts(db).then((list) => {
         setEntries(list);
         productSourceStatus(db).then(setStatus);
@@ -44,6 +48,12 @@ export default function ProductsScreen() {
   const update = async (next: GlossaryPrefs) => {
     setPrefs(next);
     await saveSeriesPrefs(db, next);
+    engine.touch();
+  };
+
+  const toggleCampaign = async (id: string, on: boolean) => {
+    setCampaignsOff((prev) => (on ? (prev ?? []).filter((x) => x !== id) : [...(prev ?? []), id]));
+    await setCampaignEnabled(db, id, on);
     engine.touch();
   };
 
@@ -109,6 +119,49 @@ export default function ProductsScreen() {
                 </AppText>
               </>
             ) : null}
+          </View>
+        ) : null}
+
+        {campaignsOff ? (
+          <View style={{ gap: t.spacing.sm }}>
+            <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+              Dönemsel kampanyalar
+            </AppText>
+            <AppText variant="caption" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+              Yılın belirli dönemlerinde ilgili ürün içeriği takvime kendiliğinden eklenir (ör. kış öncesi kasko, yaz tatili öncesi seyahat sağlık). Metin yine yalnızca ürün bilgileriyle yazılır.
+            </AppText>
+            {(() => {
+              const today = todayIso();
+              const sorted = [...CAMPAIGNS].sort((a, b) => (nextCampaignDate(a, today) < nextCampaignDate(b, today) ? -1 : 1));
+              const shown = showCampaigns ? sorted : sorted.slice(0, 3);
+              const productName = (id: string) => entries.find((e) => e.product.id === id);
+              return (
+                <>
+                  <Card padded={false}>
+                    {shown.map((c, i) => {
+                      const e = productName(c.product);
+                      const on = !campaignsOff.includes(c.id);
+                      return (
+                        <SwitchRow
+                          key={c.id}
+                          title={c.title}
+                          subtitle={`${e?.product.short ?? c.product} · ${formatLong(nextCampaignDate(c, today), false)}${e?.hidden ? ' · ürün paylaşım dışı' : ''}`}
+                          value={on}
+                          onValueChange={(v) => toggleCampaign(c.id, v)}
+                          last={i === shown.length - 1}
+                        />
+                      );
+                    })}
+                  </Card>
+                  <Button
+                    title={showCampaigns ? 'Daha az göster' : `Tüm kampanyalar (${CAMPAIGNS.length})`}
+                    variant="ghost"
+                    size="small"
+                    onPress={() => setShowCampaigns((v) => !v)}
+                  />
+                </>
+              );
+            })()}
           </View>
         ) : null}
 

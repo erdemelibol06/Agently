@@ -183,7 +183,7 @@ const RULES = [
   'Kaynak, genel şart ya da kanun adı yazma. Emoji kullanma. Hashtag yazma. 3-5 kısa cümle yaz. Sonuna kısa bir iletişim çağrısı ekle.',
 ];
 
-export function buildProductTextRequest(cfg: Pick<ProductConfig, 'topics'>, p: Product, topic: ProductTopic, agencyName?: string, previous?: string, tone?: TextTone) {
+export function buildProductTextRequest(cfg: Pick<ProductConfig, 'topics'>, p: Product, topic: ProductTopic, agencyName?: string, previous?: string, tone?: TextTone, period?: string) {
   return {
     system: `Bir sigorta acentesinin sosyal medya hesabı için bilgilendirici paylaşım metni yazıyorsun.\n${RULES.map((r) => `- ${r}`).join('\n')}`,
     user: [
@@ -191,6 +191,7 @@ export function buildProductTextRequest(cfg: Pick<ProductConfig, 'topics'>, p: P
       `Bilgiler (kaynak: ${p.source}):`,
       ...factsFor(p, topic).map((f) => `- ${f}`),
       agencyName ? `Acente adı: ${agencyName}` : '',
+      period ? `Dönem: ${period} Bu dönem bilgisini yalnızca giriş için kullan; ürünle ilgili bilgiler yukarıdaki listeden gelmeli, yeni bilgi ekleme.` : '',
       toneInstruction(tone),
       tone === 'kisa' ? 'En fazla üç kısa cümle yaz; yalnızca en önemli bilgiyi ver.' : '',
       previous ? `Önceki metinden farklı yaz:\n${previous}` : '',

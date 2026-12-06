@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "campaigns": [
+    { "id": "yeni-yil-saglik", "title": "Yeni yılda sağlık", "product": "tss", "topic": "nedir", "month": 1, "day": 12, "context": "Yeni yılın başı: sağlık için yeni kararlar alınan dönem. Metni bu döneme doğal biçimde bağla." },
+    { "id": "kis-isyeri", "title": "Kışın işyerinde yangın riski", "product": "isyeri", "topic": "kapsam", "month": 1, "day": 26, "context": "Kış ayları: ısınma kaynaklı yangın riskinin arttığı dönem. İşyerinde ısıtıcı ve elektrik tesisatı kontrolünü hatırlat." },
+    { "id": "bahar-tarim", "title": "Ekim dönemi öncesi tarım", "product": "tarim", "topic": "kapsam", "month": 3, "day": 25, "context": "İlkbahar: ekim dönemi ve geç don riskinin olduğu mevsim. Üreticilere ürünlerini güvenceye almayı hatırlat." },
+    { "id": "deniz-sezonu", "title": "Deniz sezonu açılırken", "product": "tekne", "topic": "kapsam", "month": 5, "day": 10, "context": "Deniz sezonunun açıldığı dönem: tekneler suya iniyor. Sezon öncesi bakım ve poliçe kontrolünü hatırlat." },
+    { "id": "yaz-seyahat", "title": "Yaz tatili öncesi", "product": "seyahat", "topic": "kapsam", "month": 6, "day": 3, "context": "Yaz tatili ve yurt dışı seyahatlerinin başladığı dönem. Yola çıkmadan önce seyahat sağlık poliçesini hatırlat." },
+    { "id": "tatil-konut", "title": "Tatile çıkarken eviniz", "product": "konut", "topic": "ipucu", "month": 7, "day": 8, "context": "Yaz tatili: evlerin uzun süre boş kaldığı dönem. Vanaları kapatma, kapı ve pencere kontrolü gibi önlemleri hatırlat." },
+    { "id": "uzun-yol", "title": "Uzun yol öncesi", "product": "trafik", "topic": "ipucu", "month": 7, "day": 20, "context": "Yaz aylarında uzun yol yolculuklarının arttığı dönem. Yola çıkmadan önce araç kontrolü ve poliçe süresini hatırlat." },
+    { "id": "okul-donemi", "title": "Okullar açılırken", "product": "ferdi-kaza", "topic": "kapsam", "month": 9, "day": 14, "context": "Okulların açıldığı ve günlük koşturmanın yeniden başladığı dönem. Ailece güvende olmanın önemine değin." },
+    { "id": "dask-hatirlatma", "title": "DASK poliçenizi kontrol edin", "product": "dask", "topic": "nedir", "month": 9, "day": 20, "context": "Yıl içinde deprem sigortasını hatırlatma zamanı. Poliçenin süresini ve konut bilgilerinin güncelliğini kontrol etmeyi öner." },
+    { "id": "yagis-mevsimi", "title": "Yağış mevsimi öncesi", "product": "konut", "topic": "kapsam", "month": 10, "day": 8, "context": "Sonbahar: yağışların ve su baskını riskinin arttığı dönem. Çatı, oluk ve gider kontrolünü ve konut poliçesini hatırlat." },
+    { "id": "kis-kasko", "title": "Kışa hazırlık", "product": "kasko", "topic": "ipucu", "month": 11, "day": 15, "context": "Kış yaklaşıyor: araç bakımı, kış lastiği ve kasko poliçesini gözden geçirme zamanı. Güvenli sürüş önerileri ver." }
+  ]
+}
