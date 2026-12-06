@@ -15,7 +15,7 @@ import { chipLabel, itemSourceLabel } from '@/features/pool/labels';
 import { usePoolData, type PoolEntry } from '@/features/pool/usePoolData';
 import { PostCanvas } from '@/features/templates/PostCanvas';
 import { useBrand } from '@/features/templates/useBrand';
-import { defaultTemplateFor, effectiveTemplate, TEMPLATES } from '@/lib/templates/templates';
+import { defaultTemplateFor, effectiveTemplate, groupOf, isEnabled, isTemplateId, TEMPLATES } from '@/lib/templates/templates';
 import { formatRange, monthShort, parseIso } from '@/lib/calendar/engine';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { LoopingVideo } from '@/features/media/LoopingVideo';
@@ -126,14 +126,15 @@ export default function PoolScreen() {
     productSourceStatus(db, [prod.product]).then((m) => setSourceAlerts(m.get(prod.product.id)?.alerts ?? []));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [db, prod?.product.id]);
-  const templateOf = (tpl: string | null) => (prefs ? effectiveTemplate(tpl, prefs, active?.occurrence.category) : 'gradyan');
+  const seed = active ? `${active.occurrence.dayId}|${active.occurrence.start}` : undefined;
+  const templateOf = (tpl: string | null) => (prefs ? effectiveTemplate(tpl, prefs, active?.occurrence.category, seed) : 'gradyan');
 
   const changeTemplate = async (id: string) => {
     if (!item || !active) return;
-    await setItemTemplate(db, item.id, prefs && id === defaultTemplateFor(prefs, active.occurrence.category) ? null : id);
+    await setItemTemplate(db, item.id, prefs && id === defaultTemplateFor(prefs, active.occurrence.category, seed) ? null : id);
     engine.touch();
     // Bilgi kartı şablonları soru, cevap ve maddelere ihtiyaç duyar; yoksa yazılır.
-    if (TEMPLATES.find((x) => x.id === id)?.group === 'bilgi') {
+    if (isTemplateId(id) && groupOf(id) === 'bilgi') {
       await ensureCardExtras(db, active.occurrence);
       engine.touch();
     }
@@ -557,7 +558,7 @@ export default function PoolScreen() {
               ) : null}
               {item && prefs && item.kind !== 'video' ? (
                 <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.spacing.xs, flexWrap: 'wrap' }}>
-                  {TEMPLATES.map((tp) => {
+                  {TEMPLATES.filter((tp) => isEnabled(prefs, tp.id) || templateOf(item.template) === tp.id).map((tp) => {
                     const on = templateOf(item.template) === tp.id;
                     return (
                       <Pressable

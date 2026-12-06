@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import type { DayDefinition } from '../src/lib/calendar/engine';
-import { dateEyebrow, defaultHeadline, DEFAULT_TEMPLATE_PREFS, displayWebsite, effectiveTemplate, normalizeTemplateId, parseTemplatePrefs, readableOn, shade, TEMPLATES, titleSize, withAlpha } from '../src/lib/templates/templates';
+import { dateEyebrow, defaultHeadline, DEFAULT_TEMPLATE_PREFS, defaultTemplateFor, displayWebsite, effectiveTemplate, enabledTemplates, lineChunks, normalizeTemplateId, parseTemplatePrefs, readableOn, shade, TEMPLATES, termOf, titleSize, withAlpha, type TemplateId } from '../src/lib/templates/templates';
 
 const DAYS: DayDefinition[] = JSON.parse(readFileSync(new URL('../src/config/ozelGunler.json', import.meta.url), 'utf8')).days;
 
@@ -12,12 +12,16 @@ describe('şablonlar', () => {
     assert.equal(parseTemplatePrefs(null).defaultId, 'gradyan');
     assert.equal(parseTemplatePrefs('{bozuk').showLogo, true);
     assert.equal(parseTemplatePrefs('{"defaultId":"yok","showPhone":false,"v":2}').defaultId, 'gradyan');
-    // Kaldırılan şablonlar en yakın yeni şablona taşınır.
-    assert.equal(parseTemplatePrefs('{"defaultId":"kose","v":2}').defaultId, 'gradyan');
-    assert.equal(parseTemplatePrefs('{"defaultId":"kart","storyId":"cerceve","v":2}').storyId, 'editoryal');
+    // Geri getirilen eski şablonlar kendi adlarıyla geçerli.
+    assert.equal(parseTemplatePrefs('{"defaultId":"kose","v":2}').defaultId, 'kose');
+    assert.equal(parseTemplatePrefs('{"defaultId":"kart","storyId":"cerceve","v":2}').storyId, 'cerceve');
     assert.equal(parseTemplatePrefs('{"defaultId":"editoryal","v":3}').defaultId, 'editoryal');
     assert.equal(parseTemplatePrefs('{"v":3}').infoId, 'soru');
-    assert.equal(parseTemplatePrefs('{"infoId":"liste","v":3}').infoId, 'karusel');
+    assert.equal(parseTemplatePrefs('{"infoId":"liste","v":4}').infoId, 'liste');
+    // Kapatılan şablonlar okunur, tanınmayanlar atılır.
+    assert.deepEqual(parseTemplatePrefs('{"disabled":["kose","yok","kose"],"v":4}').disabled, ['kose']);
+    assert.equal(parseTemplatePrefs('{"variety":true,"v":4}').variety, true);
+    assert.equal(parseTemplatePrefs(null).variety, false);
     // Eski (yalnızca klasik şablonların olduğu) kayıtlar modern varsayılana geçer, diğer tercihler korunur.
     assert.equal(parseTemplatePrefs('{"defaultId":"bant","showPhone":false}').defaultId, 'gradyan');
     assert.equal(parseTemplatePrefs('{}').logoPlate, 'none');
@@ -32,9 +36,9 @@ describe('şablonlar', () => {
     assert.equal(defaultHeadline({ name: 'Kasko', start: '2026-12-07', category: 'urun' }).eyebrow, undefined);
     assert.equal(shade('#FFFFFF', 0.5), '#808080');
     assert.equal(withAlpha('#2B59C3', 0.5), 'rgba(43,89,195,0.5)');
-    assert.equal(TEMPLATES.length, 5);
-    assert.deepEqual(TEMPLATES.filter((t) => t.group === 'gonderi').map((t) => t.id), ['gradyan', 'cam', 'editoryal']);
-    assert.deepEqual(TEMPLATES.filter((t) => t.group === 'bilgi').map((t) => t.id), ['soru', 'karusel']);
+    assert.equal(TEMPLATES.length, 25);
+    assert.deepEqual(TEMPLATES.filter((t) => t.group === 'gonderi').slice(0, 4).map((t) => t.id), ['gradyan', 'cam', 'dinamik', 'editoryal']);
+    assert.deepEqual(TEMPLATES.filter((t) => t.group === 'bilgi').map((t) => t.id), ['soru', 'liste', 'ikon', 'karusel', 'biliyor', 'sozlukkart']);
   });
 
   it('web adresi sadeleşir', () => {
@@ -67,14 +71,50 @@ describe('şablonlar', () => {
     }
   });
 
-  it('içerik türüne göre şablon: ürün ve sözlükte bilgi kartı, eski seçimler taşınır', () => {
+  it('içerik türüne göre şablon: ürün ve sözlükte bilgi kartı, görsele özel seçim korunur', () => {
     const p = DEFAULT_TEMPLATE_PREFS;
     assert.equal(effectiveTemplate(null, p, 'urun'), 'soru');
     assert.equal(effectiveTemplate(null, p, 'sozluk'), 'soru');
     assert.equal(effectiveTemplate(null, p, 'milli'), 'gradyan');
     assert.equal(effectiveTemplate('cam', p, 'urun'), 'cam');
-    assert.equal(effectiveTemplate('bant', p, 'milli'), 'gradyan');
-    assert.equal(effectiveTemplate('ikon', p, 'urun'), 'soru');
+    assert.equal(effectiveTemplate('bant', p, 'milli'), 'bant');
+    assert.equal(effectiveTemplate('ikon', p, 'urun'), 'ikon');
     assert.equal(normalizeTemplateId('yok'), null);
+  });
+
+  it('en az 20 şablon; kimlikler benzersiz', () => {
+    assert.ok(TEMPLATES.length >= 20 && TEMPLATES.length <= 25, String(TEMPLATES.length));
+    assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, TEMPLATES.length);
+    assert.ok(TEMPLATES.filter((t) => t.group === 'bilgi').length >= 5);
+  });
+
+  it('kapatılan varsayılan yerine grubun ilk açık şablonu kullanılır', () => {
+    const p = { ...DEFAULT_TEMPLATE_PREFS, disabled: ['gradyan', 'soru'] as TemplateId[] };
+    assert.equal(defaultTemplateFor(p, 'milli'), 'cam');
+    assert.equal(defaultTemplateFor(p, 'urun'), 'liste');
+    assert.deepEqual(enabledTemplates(p, 'bilgi').map((t) => t.id).includes('soru'), false);
+  });
+
+  it('çeşitlendirme: açık şablonlardan içeriğe göre sabit seçim, karusel hariç', () => {
+    const p = { ...DEFAULT_TEMPLATE_PREFS, variety: true, disabled: TEMPLATES.filter((t) => !['cam', 'bant', 'soru', 'karusel'].includes(t.id)).map((t) => t.id) };
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const id = defaultTemplateFor(p, 'milli', `gun${i}|2026-12-0${i % 9}`);
+      assert.ok(id === 'cam' || id === 'bant', id);
+      seen.add(id);
+      assert.equal(defaultTemplateFor(p, 'milli', `gun${i}|2026-12-0${i % 9}`), id);
+      assert.equal(defaultTemplateFor(p, 'urun', `u${i}`), 'soru');
+    }
+    assert.equal(seen.size, 2);
+    // Tohum yoksa varsayılan (kapalıysa grubun ilk açık şablonu).
+    assert.equal(defaultTemplateFor(p, 'milli'), 'cam');
+  });
+
+  it('vurgulu başlık satırlara bölünür, sözlük terimi sadeleşir', () => {
+    assert.deepEqual(lineChunks('Cumhuriyet Bayramımız Kutlu Olsun', 16), ['Cumhuriyet', 'Bayramımız Kutlu', 'Olsun']);
+    assert.deepEqual(lineChunks('Kasko', 16), ['Kasko']);
+    assert.equal(termOf('Muafiyet nedir?'), 'Muafiyet');
+    assert.equal(termOf('Rücu ne demek?'), 'Rücu');
+    assert.equal(termOf('Teminat'), 'Teminat');
   });
 });

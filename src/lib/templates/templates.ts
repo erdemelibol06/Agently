@@ -3,7 +3,34 @@
  * React'ten bağımsız; ölçüler 1080 px genişliğe göre yazılır, çizimde ölçeklenir.
  */
 
-export type TemplateId = 'gradyan' | 'cam' | 'editoryal' | 'soru' | 'karusel';
+export type TemplateId =
+  // Gönderi: özel günler ve gündem
+  | 'gradyan'
+  | 'cam'
+  | 'dinamik'
+  | 'editoryal'
+  | 'bant'
+  | 'kart'
+  | 'cerceve'
+  | 'kose'
+  | 'bolunmus'
+  | 'polaroid'
+  | 'daire'
+  | 'manset'
+  | 'gece'
+  | 'kemer'
+  | 'filtre'
+  | 'tebrik'
+  | 'vurgu'
+  | 'prestij'
+  | 'serit'
+  // Bilgi kartı: sigorta ürünleri ve sözlük
+  | 'soru'
+  | 'liste'
+  | 'ikon'
+  | 'karusel'
+  | 'biliyor'
+  | 'sozlukkart';
 
 /** Logonun arkasındaki zemin: yok (yalnızca logo), açık ya da koyu küçük zemin. */
 export type LogoPlate = 'none' | 'light' | 'dark';
@@ -16,13 +43,33 @@ export interface TemplateDef {
   group: 'gonderi' | 'bilgi';
 }
 
-/** Sürekli kullanılan 5 premium şablon. */
+/** Tüm şablonlar (25). Ayarlarda her biri açılıp kapatılabilir; Havuz'da yalnızca açık olanlar listelenir. */
 export const TEMPLATES: TemplateDef[] = [
   { id: 'gradyan', name: 'Gradyan', description: 'Tam ekran görsel, kurumsal renkte derin geçiş ve büyük başlık', group: 'gonderi' },
   { id: 'cam', name: 'Cam panel', description: 'Görselin bulanık hâlinden buzlu cam panelde başlık ve iletişim', group: 'gonderi' },
+  { id: 'dinamik', name: 'Dinamik', description: 'Eğik renk bloğu ve vurgu şeridiyle hareketli düzen', group: 'gonderi' },
   { id: 'editoryal', name: 'Editoryal', description: 'Dergi düzeni: açık zemin, çerçeveli görsel, zarif başlık', group: 'gonderi' },
+  { id: 'bant', name: 'Alt bant', description: 'Başlık üstte, logo ve iletişim altta renkli bantta', group: 'gonderi' },
+  { id: 'kart', name: 'Alt kart', description: 'Altta beyaz kart içinde başlık ve iletişim', group: 'gonderi' },
+  { id: 'cerceve', name: 'Çerçeve', description: 'Kurumsal renkte çerçeve, bilgiler çerçevede', group: 'gonderi' },
+  { id: 'kose', name: 'Sade', description: 'Köşede küçük logo, altta başlık ve telefon', group: 'gonderi' },
+  { id: 'bolunmus', name: 'Bölünmüş', description: 'Üstte görsel, altta kurumsal renk zeminde büyük başlık', group: 'gonderi' },
+  { id: 'polaroid', name: 'Polaroid', description: 'Krem zeminde hafif eğik, beyaz kenarlı fotoğraf', group: 'gonderi' },
+  { id: 'daire', name: 'Daire', description: 'Kurumsal renk zeminde yuvarlak görsel, ortalı başlık', group: 'gonderi' },
+  { id: 'manset', name: 'Manşet', description: 'Gazete manşeti: acente adı başlıkta, çizgiler ve tarih', group: 'gonderi' },
+  { id: 'gece', name: 'Gece', description: 'Koyu zemin, parlayan vurgu rengiyle başlık', group: 'gonderi' },
+  { id: 'kemer', name: 'Kemer', description: 'Açık zeminde kemer biçimli görsel, zarif yazı', group: 'gonderi' },
+  { id: 'filtre', name: 'Renk filtresi', description: 'Görsel kurumsal renge boyanır, ortada büyük başlık', group: 'gonderi' },
+  { id: 'tebrik', name: 'Tebrik kartı', description: 'Ortada başlık, üstte logo, altta iletişim; kutlamalar için', group: 'gonderi' },
+  { id: 'vurgu', name: 'Vurgulu başlık', description: 'Başlık satırları renkli etiket zeminde', group: 'gonderi' },
+  { id: 'prestij', name: 'Prestij', description: 'Koyu zemin, ince çift çerçeve ve serif başlık', group: 'gonderi' },
+  { id: 'serit', name: 'Yan şerit', description: 'Solda dikey renkli şerit, başlık sağ altta', group: 'gonderi' },
   { id: 'soru', name: 'Soru-cevap', description: 'Büyük soru ve kısa cevap; ürün ve sözlük içerikleri için', group: 'bilgi' },
+  { id: 'liste', name: 'Kontrol listesi', description: '3 maddelik numaralı liste (ör. hasar anında yapılacaklar)', group: 'bilgi' },
+  { id: 'ikon', name: 'İkonlu kart', description: 'Büyük ikon, başlık ve tek cümlelik bilgi', group: 'bilgi' },
   { id: 'karusel', name: 'Karusel', description: 'Kaydırmalı çoklu gönderi: kapak, her madde ayrı sayfa, iletişim sayfası', group: 'bilgi' },
+  { id: 'biliyor', name: 'Biliyor muydunuz?', description: 'Büyük etiket ve kısa bilgi notu', group: 'bilgi' },
+  { id: 'sozlukkart', name: 'Sözlük kartı', description: 'Sözlük maddesi düzeni: terim, tür ve tanım', group: 'bilgi' },
 ];
 
 export const TEMPLATE_GROUPS: { id: TemplateDef['group']; label: string; hint: string }[] = [
@@ -30,18 +77,8 @@ export const TEMPLATE_GROUPS: { id: TemplateDef['group']; label: string; hint: s
   { id: 'bilgi', label: 'Bilgi kartı', hint: 'Sigorta ürünleri ve sözlük' },
 ];
 
-/**
- * Kaldırılan şablonlar en yakın yeni şablona taşınır (kayıtlı tercihler ve havuzdaki seçimler bozulmasın).
- */
-const LEGACY_TEMPLATES: Record<string, TemplateId> = {
-  dinamik: 'gradyan',
-  bant: 'gradyan',
-  kose: 'gradyan',
-  kart: 'cam',
-  cerceve: 'editoryal',
-  ikon: 'soru',
-  liste: 'karusel',
-};
+/** Hikâyede kullanılamayan (çok sayfalı) şablonlar. */
+export const MULTI_PAGE_TEMPLATES: TemplateId[] = ['karusel'];
 
 export interface TemplatePrefs {
   /** Özel günler ve gündem için varsayılan şablon. */
@@ -50,6 +87,10 @@ export interface TemplatePrefs {
   infoId: TemplateId;
   /** Hikâye (9:16) çıktısında ortadaki gönderinin şablonu. */
   storyId: TemplateId;
+  /** Kapatılan şablonlar (Havuz'da ve otomatik seçimde kullanılmaz). Yeni eklenen şablonlar açık gelir. */
+  disabled: TemplateId[];
+  /** Açıksa her içerik açık şablonlar arasından sırayla farklı bir şablonla hazırlanır. */
+  variety: boolean;
   showLogo: boolean;
   showPhone: boolean;
   showWebsite: boolean;
@@ -63,6 +104,8 @@ export const DEFAULT_TEMPLATE_PREFS: TemplatePrefs = {
   defaultId: 'gradyan',
   infoId: 'soru',
   storyId: 'cam',
+  disabled: [],
+  variety: false,
   showLogo: true,
   showPhone: true,
   showWebsite: true,
@@ -75,37 +118,67 @@ export function isTemplateId(v: unknown): v is TemplateId {
   return typeof v === 'string' && TEMPLATES.some((t) => t.id === v);
 }
 
-/** Geçerli şablon kimliği; kaldırılan bir şablonsa yerine geçen şablon, tanınmıyorsa null. */
+/** Geçerli şablon kimliği; tanınmıyorsa null. */
 export function normalizeTemplateId(v: unknown): TemplateId | null {
-  if (isTemplateId(v)) return v;
-  return typeof v === 'string' && LEGACY_TEMPLATES[v] ? LEGACY_TEMPLATES[v] : null;
+  return isTemplateId(v) ? v : null;
 }
 
 /** Tarihe bağlı olmayan içerikler (sigorta ürünleri, sözlük): bilgi kartı şablonu ve tarih etiketsiz görsel. */
 export const UNDATED_CATEGORIES = ['urun', 'sozluk'];
 
-/** İçerik türüne göre varsayılan şablon: ürün ve sözlükte bilgi kartı, diğerlerinde gönderi şablonu. */
-export function defaultTemplateFor(prefs: TemplatePrefs, category?: string): TemplateId {
-  return UNDATED_CATEGORIES.includes(category ?? '') ? prefs.infoId : prefs.defaultId;
+export const groupOf = (id: TemplateId): TemplateDef['group'] => TEMPLATES.find((t) => t.id === id)?.group ?? 'gonderi';
+
+export const isEnabled = (prefs: TemplatePrefs, id: TemplateId) => !prefs.disabled.includes(id);
+
+/** Ayarı açık şablonlar (isteğe bağlı olarak tek grupta). */
+export function enabledTemplates(prefs: TemplatePrefs, group?: TemplateDef['group']): TemplateDef[] {
+  return TEMPLATES.filter((t) => isEnabled(prefs, t.id) && (!group || t.group === group));
+}
+
+/** Basit, kararlı karma (aynı içerik her seferinde aynı şablonu alsın). */
+function hashOf(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+  return h;
+}
+
+/**
+ * İçerik türüne göre varsayılan şablon: ürün ve sözlükte bilgi kartı, diğerlerinde gönderi şablonu.
+ * Seçili varsayılan kapatıldıysa grubun ilk açık şablonu kullanılır. "Çeşitlendir" açıksa ve `seed`
+ * verildiyse açık şablonlar arasından içeriğe göre sabit bir şablon seçilir (karusel hariç).
+ */
+export function defaultTemplateFor(prefs: TemplatePrefs, category?: string, seed?: string): TemplateId {
+  const group = UNDATED_CATEGORIES.includes(category ?? '') ? 'bilgi' : 'gonderi';
+  const chosen = group === 'bilgi' ? prefs.infoId : prefs.defaultId;
+  const pool = enabledTemplates(prefs, group);
+  if (prefs.variety && seed) {
+    const rot = pool.filter((t) => !MULTI_PAGE_TEMPLATES.includes(t.id));
+    if (rot.length > 0) return rot[hashOf(seed) % rot.length].id;
+  }
+  if (isEnabled(prefs, chosen) || pool.length === 0) return chosen;
+  return pool[0].id;
 }
 
 /** Görselde kullanılacak şablon: görsele özel seçim varsa o, yoksa içerik türünün varsayılanı. */
-export function effectiveTemplate(itemTemplate: string | null | undefined, prefs: TemplatePrefs, category?: string): TemplateId {
-  return normalizeTemplateId(itemTemplate) ?? defaultTemplateFor(prefs, category);
+export function effectiveTemplate(itemTemplate: string | null | undefined, prefs: TemplatePrefs, category?: string, seed?: string): TemplateId {
+  return normalizeTemplateId(itemTemplate) ?? defaultTemplateFor(prefs, category, seed);
 }
 
-export const TEMPLATE_PREFS_VERSION = 3;
+export const TEMPLATE_PREFS_VERSION = 4;
 
 export function parseTemplatePrefs(json: string | null): TemplatePrefs {
   try {
     const j = json ? JSON.parse(json) : {};
     // Sürüm 2'den önce kaydedilen tercihlerde (yalnızca klasik şablonlar varken) modern varsayılanlara geçilir.
-    const legacy = j.v !== 2 && j.v !== TEMPLATE_PREFS_VERSION;
+    const legacy = j.v !== 2 && j.v !== 3 && j.v !== TEMPLATE_PREFS_VERSION;
     const pick = (v: unknown, fallback: TemplateId) => (legacy ? fallback : (normalizeTemplateId(v) ?? fallback));
+    const disabled = Array.isArray(j.disabled) ? [...new Set(j.disabled.filter(isTemplateId))] as TemplateId[] : [];
     return {
       defaultId: pick(j.defaultId, DEFAULT_TEMPLATE_PREFS.defaultId),
       infoId: normalizeTemplateId(j.infoId) ?? DEFAULT_TEMPLATE_PREFS.infoId,
       storyId: pick(j.storyId, DEFAULT_TEMPLATE_PREFS.storyId),
+      disabled,
+      variety: j.variety === true,
       showDate: typeof j.showDate === 'boolean' ? j.showDate : true,
       logoPlate: j.logoPlate === 'light' || j.logoPlate === 'dark' ? j.logoPlate : 'none',
       showLogo: typeof j.showLogo === 'boolean' ? j.showLogo : true,
@@ -214,4 +287,29 @@ export function titleSize(title: string): number {
   if (n <= 24) return 78;
   if (n <= 36) return 64;
   return 54;
+}
+
+/**
+ * Başlığı satırlara böler (vurgulu başlık şablonunda her satır ayrı renkli zeminde durur).
+ * Kelimeler bölünmez; satır en fazla `max` karakter olur (tek kelime daha uzunsa kendi satırında kalır).
+ */
+export function lineChunks(text: string, max = 16): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    if (!cur) cur = w;
+    else if (cur.length + 1 + w.length <= max) cur = `${cur} ${w}`;
+    else {
+      lines.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+/** Sözlük kartında terim: "Muafiyet nedir?" → "Muafiyet". */
+export function termOf(title: string): string {
+  return title.replace(/\s+(nedir|ne demek|ne demektir)\s*\??\s*$/i, '').replace(/\?$/, '').trim() || title;
 }

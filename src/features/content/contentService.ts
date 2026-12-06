@@ -220,7 +220,7 @@ export async function approve(
     fileName = item.fileName;
   } else {
     const [brand, prefs] = await Promise.all([loadBrand(db), loadTemplatePrefs(db)]);
-    const template = effectiveTemplate(item.template, prefs, o.category);
+    const template = effectiveTemplate(item.template, prefs, o.category, `${o.dayId}|${o.start}`);
     const headline = headlineOf(o, text);
     try {
       fileName = await exporter({ imageUri: mediaUri(item.fileName), template, prefs, brand, headline });

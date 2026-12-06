@@ -280,3 +280,10 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Metinde yasak ifade varsa gönderilmez. Açıklama 30 etiket / 2200 karakterle sınırlanır.
 - Gerçek cihazda doğrulanmadı: Meta'nın görsel adresini Instagram'ın kabul etmesi, uygulama oluşturma ekranındaki seçenek adları. Web testinde Meta yanıtları taklit edilerek tüm akış denendi.
 - Veritabanı v21: posts tablosuna fb_post_id, fb_status, fb_error, fb_sig, ig_media_id, ig_status, ig_error, ig_permalink.
+
+## Şablonlar 25'e çıkarıldı, açık/kapalı seçimi (Ayarlar > Şablonlar)
+- Kullanıcının isteğiyle 5'e indirme geri alındı: eski 7 şablon (Dinamik, Alt bant, Alt kart, Çerçeve, Sade, Kontrol listesi, İkonlu kart) aynen geri geldi; 13 yeni şablon eklendi. Toplam 25: 19 gönderi (Gradyan, Cam panel, Dinamik, Editoryal, Alt bant, Alt kart, Çerçeve, Sade, Bölünmüş, Polaroid, Daire, Manşet, Gece, Kemer, Renk filtresi, Tebrik kartı, Vurgulu başlık, Prestij, Yan şerit) ve 6 bilgi kartı (Soru-cevap, Kontrol listesi, İkonlu kart, Karusel, Biliyor muydunuz?, Sözlük kartı).
+- Her şablonun altında "Kullanılıyor/Kullanılmıyor" anahtarı, her grupta "Tümünü aç / Tümünü kapat". Varsayılan: hepsi açık. Her grupta en az bir şablon açık kalır. Varsayılan şablon kapatılırsa grubun ilk açık şablonuna geçilir; hikâye şablonu da yalnızca açıklardan seçilir.
+- Havuz'daki şablon seçeneklerinde yalnızca açık şablonlar listelenir (görselde önceden seçilmiş kapalı bir şablon varsa o da görünür).
+- "Her içerikte farklı şablon" (varsayılan kapalı): açıkken her içerik, açık şablonlar arasından içeriğe göre sabit bir şablonla hazırlanır (karusel hariç); Havuz önizlemesi ve onay aynı şablonu kullanır (tohum: gün kimliği + tarih).
+- Tercih kaydı sürüm 4: `disabled` (kapatılan şablonlar; yeni eklenen şablonlar açık gelir) ve `variety`.
