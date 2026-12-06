@@ -1,0 +1,95 @@
+/**
+ * Yedek dosyası biçimi (saf mantık; dosya ve veri tabanı işleri features/backup içinde).
+ *
+ * Yedeğe girenler: veri tabanındaki tüm tablolar (acentenin kurumsal bilgileri, ayarlar, içerikler)
+ * ve isteğe bağlı olarak medya klasöründeki dosyalar. Yapay zekâ / stok sitesi anahtarları ve
+ * Facebook sayfa anahtarı iPhone'un güvenli deposunda durur ve yedeğe ASLA girmez.
+ * Uygulamada müşteri kişisel verisi tutulmadığı için yedekte de yoktur.
+ */
+
+export const BACKUP_APP = 'agently-yedek';
+export const BACKUP_FORMAT = 1;
+
+export type Row = Record<string, string | number | null>;
+
+export interface BackupFile {
+  app: typeof BACKUP_APP;
+  format: number;
+  /** Yedeği alan uygulamanın veri tabanı sürümü (PRAGMA user_version). */
+  schema: number;
+  createdAt: string;
+  tables: Record<string, Row[]>;
+  /** Dosya adı → base64 içerik. */
+  media: Record<string, string>;
+}
+
+/** Cihaza bağlı olduğu için geri yüklenmeyen ayarlar (yeni telefonda yeniden kurulur). */
+export const DEVICE_SETTINGS = ['social_meta', 'gallery_backfill_v1'];
+
+/** Medya klasöründeki dosyalardan veri tabanında (JSON içindekiler dâhil) adı geçenler; artık kullanılmayanlar yedeğe girmez. */
+export function mediaRefs(tables: Record<string, Row[]>, available: string[]): string[] {
+  const parts: string[] = [];
+  for (const rows of Object.values(tables)) for (const row of rows) for (const v of Object.values(row)) if (typeof v === 'string') parts.push(v);
+  const blob = parts.join('\n');
+  return available.filter((name) => name.length > 3 && blob.includes(name)).sort();
+}
+
+export function backupFileName(date: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `agently-yedek-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}.json`;
+}
+
+export type BackupCheck = { ok: true; backup: BackupFile } | { ok: false; error: string };
+
+/** Seçilen dosyanın geçerli bir yedek olup olmadığını denetler. */
+export function checkBackup(parsed: unknown, currentSchema: number): BackupCheck {
+  const b = parsed as Partial<BackupFile> | null;
+  if (!b || typeof b !== 'object' || b.app !== BACKUP_APP) return { ok: false, error: 'Bu dosya bir Agently yedeği değil.' };
+  if (typeof b.format !== 'number' || b.format > BACKUP_FORMAT) return { ok: false, error: 'Bu yedek uygulamanın daha yeni bir sürümüyle alınmış. Önce uygulamayı güncelleyin.' };
+  if (typeof b.schema !== 'number' || b.schema > currentSchema) return { ok: false, error: 'Bu yedek uygulamanın daha yeni bir sürümüyle alınmış. Önce uygulamayı güncelleyin.' };
+  if (!b.tables || typeof b.tables !== 'object') return { ok: false, error: 'Yedek dosyası bozuk: tablolar okunamadı.' };
+  for (const [name, rows] of Object.entries(b.tables)) {
+    if (!/^[a-z_][a-z0-9_]*$/i.test(name) || !Array.isArray(rows)) return { ok: false, error: 'Yedek dosyası bozuk.' };
+  }
+  const media = b.media && typeof b.media === 'object' ? b.media : {};
+  for (const name of Object.keys(media)) {
+    if (!/^[\w.-]+$/.test(name) || name.startsWith('.')) return { ok: false, error: 'Yedek dosyası bozuk: geçersiz dosya adı.' };
+  }
+  return { ok: true, backup: { ...(b as BackupFile), media } };
+}
+
+/** Geri yüklenecek satırları mevcut tablonun sütunlarına göre süzer (eski yedeklerde olmayan sütunlar varsayılanını alır). */
+export function rowsForTable(rows: Row[], columns: string[], table: string): { cols: string[]; values: (string | number | null)[][] } {
+  let filtered = rows;
+  if (table === 'app_settings') filtered = rows.filter((r) => !DEVICE_SETTINGS.includes(String(r.key)));
+  const set = new Set(columns);
+  const cols = [...new Set(filtered.flatMap((r) => Object.keys(r)))].filter((c) => set.has(c));
+  const values = filtered.map((r) => cols.map((c) => (r[c] === undefined ? null : r[c])));
+  return { cols, values };
+}
+
+export interface BackupSummary {
+  posts: number;
+  products: number;
+  albums: number;
+  photos: number;
+  media: number;
+}
+
+export function summarize(b: BackupFile): BackupSummary {
+  const n = (t: string) => b.tables[t]?.length ?? 0;
+  return { posts: n('posts'), products: n('user_products'), albums: n('albums'), photos: n('album_photos'), media: Object.keys(b.media).length };
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB`;
+}
+
+/** Son yedekten bu yana geçen gün; hiç yedek yoksa null. */
+export function daysSince(iso: string | null, now: Date): number | null {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return null;
+  return Math.max(0, Math.floor((now.getTime() - t) / 86_400_000));
+}

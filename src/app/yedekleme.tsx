@@ -1,0 +1,175 @@
+import React, { useCallback, useState } from 'react';
+import { Alert, View } from 'react-native';
+import { reloadAppAsync } from 'expo';
+import { useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { AppText, Button, Card, Icon, Screen, SwitchRow } from '@/components';
+import { createBackup, lastBackupAt, pickBackup, previewBackup, restoreBackup, type BackupPreview } from '@/features/backup/backupService';
+import { daysSince, formatBytes, type BackupFile, type BackupSummary } from '@/lib/backup';
+import { useTheme } from '@/theme';
+
+function lastText(iso: string | null): string {
+  const d = daysSince(iso, new Date());
+  if (d === null) return 'Henüz yedek alınmadı';
+  const date = new Date(iso!).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return d === 0 ? `Son yedek: bugün (${date})` : `Son yedek: ${d} gün önce (${date})`;
+}
+
+/** Yedekleme ve geri yükleme: tüm uygulama verisi tek dosyada, iCloud Drive'a ya da istenen yere kaydedilir. */
+export default function BackupScreen() {
+  const db = useSQLiteContext();
+  const t = useTheme();
+  const [last, setLast] = useState<string | null>(null);
+  const [preview, setPreview] = useState<BackupPreview | null>(null);
+  const [includeMedia, setIncludeMedia] = useState(true);
+  const [busy, setBusy] = useState<'backup' | 'pick' | 'restore' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ backup: BackupFile; summary: BackupSummary } | null>(null);
+
+  const load = useCallback(async () => {
+    setLast(await lastBackupAt(db));
+    setPreview(await previewBackup(db).catch(() => null));
+  }, [db]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const backup = async () => {
+    setError(null);
+    setBusy('backup');
+    try {
+      const r = await createBackup(db, { includeMedia });
+      if (r === 'unavailable') setError('Bu cihazda paylaşım menüsü açılamadı.');
+      await load();
+    } catch (e) {
+      setError(`Yedek hazırlanamadı: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const pick = async () => {
+    setError(null);
+    setPicked(null);
+    setBusy('pick');
+    try {
+      const r = await pickBackup(db);
+      if (r.status === 'error') setError(r.error);
+      if (r.status === 'ok') setPicked({ backup: r.backup, summary: r.summary });
+    } catch (e) {
+      setError(`Dosya açılamadı: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const doRestore = async () => {
+    if (!picked) return;
+    setBusy('restore');
+    try {
+      await restoreBackup(db, picked.backup);
+      // Tüm ekranlar ve bildirimler yedekteki verilerle yeniden kurulsun.
+      await reloadAppAsync('Yedek geri yüklendi').catch(() => {
+        setPicked(null);
+        Alert.alert('Yedek geri yüklendi', 'Değişikliklerin tamamen görünmesi için uygulamayı kapatıp yeniden açın.');
+      });
+    } catch (e) {
+      setError(`Geri yükleme yapılamadı, verileriniz değiştirilmedi: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const confirmRestore = () =>
+    Alert.alert('Yedek geri yüklensin mi?', 'Bu telefondaki uygulama verileri yedekteki verilerle değiştirilir. Bu işlem geri alınamaz.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Geri yükle', style: 'destructive', onPress: doRestore },
+    ]);
+
+  const createdText = picked ? new Date(picked.backup.createdAt).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+  return (
+    <Screen hasNativeHeader>
+      <View style={{ gap: t.spacing.xl }}>
+        <View style={{ gap: t.spacing.sm }}>
+          <AppText variant="title" accessibilityRole="header">
+            Yedekleme
+          </AppText>
+          <AppText color="textSecondary">
+            Uygulamadaki her şey yalnızca bu telefonda durur. Telefon değişir ya da uygulama silinirse kaybolmaması için düzenli yedek alın.
+          </AppText>
+        </View>
+
+        <Card style={{ gap: t.spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+            <Icon name="download" size={20} color={t.colors.primary} strokeWidth={2} />
+            <AppText variant="heading">Yedek al</AppText>
+          </View>
+          <AppText variant="caption" color="textSecondary">
+            {lastText(last)}
+          </AppText>
+          <AppText variant="caption" color="textSecondary">
+            Acente bilgileri, ürünler, şablon ayarları, özel günler, sahneler ve hazır paylaşımlar tek dosyaya yazılır. Açılan menüden "Dosyalar'a Kaydet" → iCloud Drive'ı seçin.
+          </AppText>
+          <SwitchRow
+            title="Görselleri ve fotoğrafları da ekle"
+            subtitle={
+              preview
+                ? preview.mediaCount > 0
+                  ? `${preview.mediaCount} dosya · yaklaşık ${formatBytes(preview.mediaBytes * 1.34)}`
+                  : 'Eklenecek görsel yok'
+                : 'Hesaplanıyor…'
+            }
+            value={includeMedia}
+            onValueChange={setIncludeMedia}
+            last
+          />
+          <Button title="Yedek al ve kaydet" icon="download" onPress={backup} loading={busy === 'backup'} disabled={busy !== null} />
+        </Card>
+
+        <Card style={{ gap: t.spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+            <Icon name="refresh" size={20} color={t.colors.primary} strokeWidth={2} />
+            <AppText variant="heading">Yedekten geri yükle</AppText>
+          </View>
+          <AppText variant="caption" color="textSecondary">
+            Yeni telefonda uygulamayı kurduktan sonra yedek dosyasını (agently-yedek-….json) seçin.
+          </AppText>
+          {picked ? (
+            <View style={{ gap: t.spacing.sm, padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceMuted }}>
+              <AppText variant="label">{createdText} tarihli yedek</AppText>
+              <AppText variant="caption" color="textSecondary">
+                {picked.summary.posts} paylaşım · {picked.summary.albums} albüm ({picked.summary.photos} fotoğraf) · {picked.summary.products} eklenen ürün ·{' '}
+                {picked.summary.media > 0 ? `${picked.summary.media} görsel dosyası` : 'görsel dosyası yok'}
+              </AppText>
+              {picked.summary.media === 0 ? (
+                <AppText variant="caption" color="warning">
+                  Bu yedekte görseller yok; hazır paylaşımların ve albümlerin görselleri bu telefonda görünmeyebilir.
+                </AppText>
+              ) : null}
+              <Button title="Bu yedeği geri yükle" variant="danger" onPress={confirmRestore} loading={busy === 'restore'} disabled={busy !== null} />
+            </View>
+          ) : (
+            <Button title="Yedek dosyası seç" variant="secondary" icon="folder" onPress={pick} loading={busy === 'pick'} disabled={busy !== null} />
+          )}
+        </Card>
+
+        {error ? (
+          <AppText variant="caption" color="danger">
+            {error}
+          </AppText>
+        ) : null}
+
+        <View style={{ flexDirection: 'row', gap: t.spacing.md, padding: t.spacing.md + 2, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceMuted }}>
+          <Icon name="key" size={20} color={t.colors.textSecondary} strokeWidth={2} />
+          <AppText variant="caption" color="textSecondary" style={{ flex: 1 }}>
+            Güvenliğiniz için yapay zekâ ve stok sitesi anahtarları ile Facebook bağlantısı yedeğe girmez. Yeni telefonda bunları yeniden girmeniz gerekir. Yedek dosyasında müşteri bilgisi yoktur.
+          </AppText>
+        </View>
+      </View>
+    </Screen>
+  );
+}

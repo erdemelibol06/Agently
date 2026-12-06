@@ -105,6 +105,15 @@ export default function SettingsScreen() {
           </Card>
         </View>
 
+        <View style={{ gap: t.spacing.sm }}>
+          <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+            Veriler
+          </AppText>
+          <Card padded={false} style={{ overflow: 'hidden' }}>
+            <ListRow icon="download" title="Yedekleme" subtitle="Yedek alın, yeni telefonda geri yükleyin" onPress={() => router.push('/yedekleme')} last />
+          </Card>
+        </View>
+
         {__DEV__ ? (
           <View style={{ gap: t.spacing.sm }}>
             <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>

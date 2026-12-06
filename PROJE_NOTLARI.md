@@ -301,3 +301,9 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Gerçek fotoğraf günlerinde (Atatürk albümü vb.) stok araması yine `photo` listesinden gelir; yeni sahneler yalnızca yapay zekâ çizimi içindir.
 - Yer adı temizliğinde (`tidy`) "Izmir" gibi büyük I ile başlayan adlar artık izinli yer listesine doğru eşleşir (önceden Türkçe küçük harf dönüşümü yüzünden siliniyordu).
 - Gün detay ekranında (`src/app/gun/[id].tsx`) "Görsel sahneleri" kartı var: hazır ve acenteye özel her günün sahneleri düzenlenebilir, eklenip silinebilir (en fazla 8). Kayıt `app_settings` → `day_scenes` (gün kimliği → sahne listesi); mantık `src/lib/calendar/dayScenes.ts`. Kayıt varsa hazır sahnelerin yerine geçer; fotoğraf, albüm ve yer adı ayarları korunur. Hazır sahnelerle aynı liste kaydedilmez, "Hazır sahnelere dön" kaydı siler. Acenteye özel gün silinince sahneleri de silinir.
+
+## Yedekleme ve geri yükleme
+- Ekran: `src/app/yedekleme.tsx` (Ayarlar → Veriler → Yedekleme). Servis `src/features/backup/backupService.ts`, saf mantık `src/lib/backup.ts`.
+- Yedek tek JSON dosyasıdır (`agently-yedek-YYYY-AA-GG.json`): tüm tablolar + isteğe bağlı medya (base64, yalnızca veri tabanında adı geçen dosyalar). Paylaşım menüsüyle "Dosyalar'a Kaydet" → iCloud Drive.
+- Anahtarlar (Keychain) ve Facebook bağlantısı yedeğe girmez; `social_meta` ayarı geri yüklenmez (bu telefonda sayfa anahtarı varsa mevcut bağlantı korunur).
+- Geri yükleme: dosya `File.pickFileAsync` ile seçilir, `checkBackup` denetler (daha yeni sürüm yedeği reddedilir), tek işlemde tablolar silinip yeniden yazılır, medya eklenir, uygulama `reloadAppAsync` ile yeniden başlar (bildirimler açılışta yeniden kurulur).
