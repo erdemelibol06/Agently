@@ -77,6 +77,13 @@ async function request(url: string, init?: RequestInit, timeoutMs = 60_000): Pro
 const get = (path: string, params: Record<string, string>, token: string) =>
   request(`${GRAPH_URL}/${path}?${formBody({ ...params, access_token: token })}`);
 
+/** Performans verisi için: kayıtlı sayfa anahtarıyla okuma isteği (bağlantı yoksa null). */
+export async function graphRead(path: string, params: Record<string, string>): Promise<Record<string, unknown> | null> {
+  const token = await pageToken();
+  if (!token) return null;
+  return get(path, params, token);
+}
+
 const post = (path: string, params: Record<string, string | number | boolean | undefined>, token: string) =>
   request(`${GRAPH_URL}/${path}`, {
     method: 'POST',

@@ -225,6 +225,7 @@ export async function approve(
   const isVideo = item.kind === 'video';
   let fileName: string;
   let storyFile: string | null = null;
+  let usedTemplate: string | null = null;
   const slides: string[] = [];
   if (isVideo) {
     // Hazır video olduğu gibi paylaşılır; dosya havuzdan içeriğe devredilir.
@@ -233,6 +234,7 @@ export async function approve(
     const [brand, prefs] = await Promise.all([loadBrand(db), loadTemplatePrefs(db)]);
     const template = effectiveTemplate(item.template, prefs, o.category, `${o.dayId}|${o.start}`);
     const headline = headlineOf(o, text);
+    usedTemplate = template;
     try {
       fileName = await exporter({ imageUri: mediaUri(item.fileName), template, prefs, brand, headline });
       if (isCarousel(template)) {
@@ -265,6 +267,8 @@ export async function approve(
     kind: isVideo ? 'video' : 'image',
     thumbFile: isVideo ? item.thumbFile : null,
     slides,
+    template: usedTemplate,
+    category: o.campaign ? 'kampanya' : o.category,
   });
 
   const created = await getPost(db, postId);

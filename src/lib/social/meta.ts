@@ -15,6 +15,9 @@ export const META_PERMISSIONS = [
   'business_management',
   'instagram_basic',
   'instagram_content_publish',
+  // Erişim (kaç kişiye ulaştı) sayıları için; yoksa yalnızca beğeni ve yorum gösterilir.
+  'read_insights',
+  'instagram_manage_insights',
 ];
 
 /** Facebook planlı gönderi: en erken 10 dakika, en geç 30 gün sonrası. */

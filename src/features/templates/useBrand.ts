@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { getProfile, getSetting, setSetting } from '@/db/repositories';
+import { loadTemplateWeights } from '@/features/social/statsService';
 import { mediaUri } from '@/lib/media';
 import { parseTemplatePrefs, TEMPLATE_PREFS_VERSION, type TemplatePrefs } from '@/lib/templates/templates';
 import { Image } from 'expo-image';
@@ -10,11 +11,14 @@ import type { Brand } from './PostCanvas';
 const PREFS_KEY = 'template_prefs';
 
 export async function loadTemplatePrefs(db: SQLiteDatabase): Promise<TemplatePrefs> {
-  return parseTemplatePrefs(await getSetting(db, PREFS_KEY));
+  const [raw, weights] = await Promise.all([getSetting(db, PREFS_KEY), loadTemplateWeights(db).catch(() => ({}))]);
+  return { ...parseTemplatePrefs(raw), weights };
 }
 
 export async function saveTemplatePrefs(db: SQLiteDatabase, prefs: TemplatePrefs): Promise<void> {
-  await setSetting(db, PREFS_KEY, JSON.stringify({ ...prefs, v: TEMPLATE_PREFS_VERSION }));
+  // Ağırlıklar performans verisinden hesaplanır, tercihlerle birlikte kaydedilmez.
+  const { weights: _w, ...rest } = prefs;
+  await setSetting(db, PREFS_KEY, JSON.stringify({ ...rest, v: TEMPLATE_PREFS_VERSION }));
 }
 
 const aspectCache = new Map<string, number | null>();

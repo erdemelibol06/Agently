@@ -301,6 +301,22 @@ const MIGRATIONS: string[] = [
   ALTER TABLE posts ADD COLUMN ig_error TEXT;
   ALTER TABLE posts ADD COLUMN ig_permalink TEXT;
   `,
+  // v22 — paylaşım performansı: gönderinin şablonu ve içerik türü, Facebook/Instagram istatistikleri
+  `
+  ALTER TABLE posts ADD COLUMN template TEXT;
+  ALTER TABLE posts ADD COLUMN category TEXT;
+  CREATE TABLE IF NOT EXISTS post_stats (
+    post_id INTEGER PRIMARY KEY NOT NULL,
+    fb_reactions INTEGER,
+    fb_comments INTEGER,
+    fb_shares INTEGER,
+    fb_reach INTEGER,
+    ig_likes INTEGER,
+    ig_comments INTEGER,
+    ig_reach INTEGER,
+    fetched_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

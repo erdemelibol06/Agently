@@ -111,6 +111,9 @@ export interface Post {
   igStatus: SocialStatus | null;
   igError: string | null;
   igPermalink: string | null;
+  /** Gönderide kullanılan şablon ve içerik türü (performans özeti için; eski içeriklerde yok). */
+  template: string | null;
+  category: string | null;
 }
 
 export type SocialStatus = 'scheduled' | 'published' | 'error' | 'publishing';
@@ -141,6 +144,8 @@ interface PostRow {
   ig_status?: string | null;
   ig_error?: string | null;
   ig_permalink?: string | null;
+  template?: string | null;
+  category?: string | null;
 }
 
 const socialStatus = (s: string | null | undefined): SocialStatus | null =>
@@ -181,6 +186,8 @@ const toPost = (r: PostRow): Post => ({
   igStatus: socialStatus(r.ig_status),
   igError: r.ig_error ?? null,
   igPermalink: r.ig_permalink ?? null,
+  template: r.template ?? null,
+  category: r.category ?? null,
 });
 
 export async function getPosts(db: SQLiteDatabase): Promise<Post[]> {
@@ -194,10 +201,16 @@ export async function getPost(db: SQLiteDatabase, id: number): Promise<Post | nu
 
 export async function addPost(
   db: SQLiteDatabase,
-  p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'kind' | 'thumbFile' | 'slides' | SocialKeys> & { kind?: 'image' | 'video'; thumbFile?: string | null; slides?: string[] },
+  p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'kind' | 'thumbFile' | 'slides' | 'template' | 'category' | SocialKeys> & {
+    kind?: 'image' | 'video';
+    thumbFile?: string | null;
+    slides?: string[];
+    template?: string | null;
+    category?: string | null;
+  },
 ): Promise<number> {
   const r = await db.runAsync(
-    'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at, story_file, kind, thumb_file, slides) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at, story_file, kind, thumb_file, slides, template, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     p.dayId,
     p.occStart,
     p.occEnd,
@@ -210,6 +223,8 @@ export async function addPost(
     p.kind ?? 'image',
     p.thumbFile ?? null,
     p.slides?.length ? JSON.stringify(p.slides) : null,
+    p.template ?? null,
+    p.category ?? null,
   );
   return r.lastInsertRowId;
 }
@@ -248,5 +263,6 @@ export async function updatePost(
 export async function deletePost(db: SQLiteDatabase, id: number): Promise<Post | null> {
   const p = await getPost(db, id);
   await db.runAsync('DELETE FROM posts WHERE id = ?', id);
+  await db.runAsync('DELETE FROM post_stats WHERE post_id = ?', id);
   return p;
 }

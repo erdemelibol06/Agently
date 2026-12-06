@@ -98,6 +98,8 @@ export interface TemplatePrefs {
   /** Başlığın üstünde tarih etiketi (ör. "5 ARALIK"). */
   showDate: boolean;
   logoPlate: LogoPlate;
+  /** Paylaşım performansına göre şablon seçim ağırlıkları (kaydedilmez; performans verisinden hesaplanır). */
+  weights?: Record<string, number>;
 }
 
 export const DEFAULT_TEMPLATE_PREFS: TemplatePrefs = {
@@ -153,7 +155,21 @@ export function defaultTemplateFor(prefs: TemplatePrefs, category?: string, seed
   const pool = enabledTemplates(prefs, group);
   if (prefs.variety && seed) {
     const rot = pool.filter((t) => !MULTI_PAGE_TEMPLATES.includes(t.id));
-    if (rot.length > 0) return rot[hashOf(seed) % rot.length].id;
+    if (rot.length > 0) {
+      const w = prefs.weights;
+      if (w && Object.keys(w).length > 0) {
+        // Başarılı şablonlar daha sık: ağırlıklı ama yine tohuma bağlı (aynı gün hep aynı şablon).
+        const ws = rot.map((t) => w[t.id] ?? 1);
+        const total = ws.reduce((a, b) => a + b, 0);
+        let r = ((hashOf(seed) % 10_000) / 10_000) * total;
+        for (let i = 0; i < rot.length; i++) {
+          r -= ws[i];
+          if (r < 0) return rot[i].id;
+        }
+        return rot[rot.length - 1].id;
+      }
+      return rot[hashOf(seed) % rot.length].id;
+    }
   }
   if (isEnabled(prefs, chosen) || pool.length === 0) return chosen;
   return pool[0].id;

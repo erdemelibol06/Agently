@@ -62,6 +62,7 @@ function RootNavigator() {
           <Stack.Screen name="yedekleme" options={{ title: '' }} />
           <Stack.Screen name="toplu-hazirla" options={{ title: '' }} />
           <Stack.Screen name="takvim" options={{ title: '' }} />
+          <Stack.Screen name="performans" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="album/[id]" options={{ title: 'Albüm' }} />
         <Stack.Screen name="ai/[provider]" options={{ title: '' }} />

@@ -336,3 +336,10 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Her pazartesi 09.00'da tek bir yerel bildirim (`haftalik-ozet`): o hafta Hazır'da planlı paylaşım sayısı, onay bekleyen içerik sayısı ve ilk paylaşımın adı. Onay bekleyen varsa dokununca Toplu hazırla, yoksa Aylık takvim açılır.
 - Saf mantık `src/lib/weekly.ts`, servis `src/features/notifications/weeklySummary.ts`. Sunucu olmadığı için bildirim içeriği kurulurken hesaplanır: uygulama her açıldığında (NotificationBridge) ve her onayda yeniden kurulur.
 - Ayarlar → Paylaşım → "Haftalık özet" anahtarı (varsayılan açık, `weekly_summary`).
+
+## Paylaşım performansı
+- Ekran `src/app/performans.tsx` (Ayarlar → Paylaşım → Performans). Servis `src/features/social/statsService.ts`, saf mantık `src/lib/social/stats.ts`.
+- Veri tabanı v22: `posts.template`, `posts.category` (onayda kaydedilir; kampanyalar 'kampanya') ve `post_stats` tablosu.
+- Uygulamadan yayınlanan son 90 günün gönderileri için Graph API'den Facebook tepki/yorum/paylaşım ve Instagram beğeni/yorum okunur (mevcut izinler yeterli). Erişim sayıları `read_insights` ve `instagram_manage_insights` izinleriyle gelir (META_PERMISSIONS'a eklendi; yoksa sessizce atlanır ve ekranda not gösterilir). Ekran açılınca bayat sayılar yenilenir (ilk 7 gün 6 saatte, sonra 3 günde bir).
+- Etkileşim puanı: beğeni + 2×yorum + 3×paylaşım. Özet: en iyi 5 paylaşım, şablonlara ve içerik türüne göre ortalamalar, son iki ay.
+- "Başarılı şablonları daha sık kullan" (varsayılan açık, `template_smart`): en az 6 ölçülmüş paylaşım varsa şablon başına ağırlık (0,5–2; en az 2 ölçüm) `template_weights` ayarına yazılır, `loadTemplatePrefs` bunu `prefs.weights` olarak ekler; çeşitlilik açıkken `defaultTemplateFor` ağırlıklı ama tohuma bağlı seçer. Ağırlıklar tercihlerle birlikte kaydedilmez.

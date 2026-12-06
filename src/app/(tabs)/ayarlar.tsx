@@ -96,6 +96,7 @@ export default function SettingsScreen() {
           </AppText>
           <Card padded={false} style={{ overflow: 'hidden' }}>
             <ListRow icon="share" title="Otomatik paylaşım" subtitle="Facebook Sayfası ve Instagram işletme hesabı" onPress={() => router.push('/otomatik-paylasim')} />
+            <ListRow icon="sparkle" title="Performans" subtitle="Beğeni, yorum ve erişim; en başarılı şablonlar" onPress={() => router.push('/performans')} />
             <SwitchRow
               title="Haftalık özet"
               subtitle="Her pazartesi 09.00'da o haftanın planı bildirilir"
