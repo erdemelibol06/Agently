@@ -7,6 +7,7 @@ import { bulkStatus, bulkWindow, SELECTABLE } from '@/lib/pool/bulk';
 import { QuotaPill } from '@/features/ai/QuotaPill';
 import { DayRow } from '@/features/calendar/DayRow';
 import { ProductionCard } from '@/features/pool/ProductionCard';
+import { StartCard } from '@/features/onboarding/StartCard';
 import { usePoolState } from '@/features/pool/PoolContext';
 import { entryBadge, usePoolData } from '@/features/pool/usePoolData';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
@@ -64,6 +65,7 @@ export default function UpcomingScreen() {
       }
     >
       <View style={{ gap: t.spacing.lg }}>
+        <StartCard />
         <ProductionCard />
         {bulkReady >= 2 ? <Button title={`Toplu hazırla · ${bulkReady} gün hazır`} icon="check" variant="secondary" onPress={() => router.push('/toplu-hazirla')} /> : null}
         <SegmentedControl options={RANGES} value={range} onChange={setRange} accessibilityLabel="Zaman aralığı" />

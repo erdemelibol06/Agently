@@ -343,3 +343,10 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Uygulamadan yayınlanan son 90 günün gönderileri için Graph API'den Facebook tepki/yorum/paylaşım ve Instagram beğeni/yorum okunur (mevcut izinler yeterli). Erişim sayıları `read_insights` ve `instagram_manage_insights` izinleriyle gelir (META_PERMISSIONS'a eklendi; yoksa sessizce atlanır ve ekranda not gösterilir). Ekran açılınca bayat sayılar yenilenir (ilk 7 gün 6 saatte, sonra 3 günde bir).
 - Etkileşim puanı: beğeni + 2×yorum + 3×paylaşım. Özet: en iyi 5 paylaşım, şablonlara ve içerik türüne göre ortalamalar, son iki ay.
 - "Başarılı şablonları daha sık kullan" (varsayılan açık, `template_smart`): en az 6 ölçülmüş paylaşım varsa şablon başına ağırlık (0,5–2; en az 2 ölçüm) `template_weights` ayarına yazılır, `loadTemplatePrefs` bunu `prefs.weights` olarak ekler; çeşitlilik açıkken `defaultTemplateFor` ağırlıklı ama tohuma bağlı seçer. Ağırlıklar tercihlerle birlikte kaydedilmez.
+
+## İlk kullanım
+- Takvim'in üstünde "Başlangıç" kartı (`src/features/onboarding/StartCard.tsx`, saf mantık `src/lib/onboarding.ts`): acente bilgileri ve logo, Gemini anahtarı, görselleri hazırla, ilk onay, Facebook/Instagram bağlantısı, ilk yedek. Adımlar gerçek durumdan hesaplanır; hepsi bitince ya da kapatılınca (`onboarding_dismissed`) görünmez.
+- "Örnek paylaşımlar" ekranı (`src/app/ornekler.tsx`): yaklaşan günlerden en fazla 4 farklı tür (özel gün, ürün, sözlük, kampanya) acentenin renk, logo ve iletişim bilgileriyle çizilir; yapay zekâ gerekmez. Görsel varsa Havuz'dan ya da albümden gelir; yoksa görselsiz de dolu görünen şablonlar kullanılır (özel gün: Tebrik/Filtre, bilgi: Liste/Biliyor muydunuz). Sözlük ve ürün metinleri bilgi tabanından hazırlanır.
+
+## Ana ekran widget'ı (yapılmadı)
+- iOS widget'ı ve ana ekran kısayolları yerel (native) kod ister; uygulama Expo Go ile çalıştığı için şu an eklenemez. Geliştirme derlemesine (development build / TestFlight) geçilirse eklenebilir. Bu arada haftalık özet bildirimi ve paylaşım bildirimleri aynı işi görür.
