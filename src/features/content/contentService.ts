@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { addPost, deletePoolText, getPost, getPoolText, savePoolText, type PoolText } from '@/db/contentRepository';
 import { scheduleReminder } from '@/features/ready/postService';
+import { refreshWeeklySummary } from '@/features/notifications/weeklySummary';
 import { getShareTime, removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolRepository';
 import { getBranches, getProfile, getSetting, setSetting } from '@/db/repositories';
 import { generateText } from '@/features/ai/aiService';
@@ -268,6 +269,7 @@ export async function approve(
 
   const created = await getPost(db, postId);
   if (created) await scheduleReminder(db, created).catch(() => {});
+  void refreshWeeklySummary(db).catch(() => {});
 
   for (const i of allItems) {
     const files = await removePoolItem(db, i.id);

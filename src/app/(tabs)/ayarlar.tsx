@@ -3,7 +3,9 @@ import { Alert, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Icon, ListRow, Screen } from '@/components';
+import { AppText, Button, Card, Icon, ListRow, Screen, SwitchRow } from '@/components';
+import { getWeeklyEnabled, setWeeklyEnabled } from '@/features/notifications/weeklySummary';
+import { ensureNotificationPermission } from '@/lib/notifications';
 import { getProfile, type Profile } from '@/db/repositories';
 import { SECTIONS } from '@/features/profile/sections';
 import { useSetup } from '@/features/setup/SetupContext';
@@ -16,10 +18,12 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { resetSetup } = useSetup();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [weekly, setWeekly] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
       getProfile(db).then(setProfile);
+      getWeeklyEnabled(db).then(setWeekly);
     }, [db]),
   );
 
@@ -91,7 +95,18 @@ export default function SettingsScreen() {
             Paylaşım
           </AppText>
           <Card padded={false} style={{ overflow: 'hidden' }}>
-            <ListRow icon="share" title="Otomatik paylaşım" subtitle="Facebook Sayfası ve Instagram işletme hesabı" onPress={() => router.push('/otomatik-paylasim')} last />
+            <ListRow icon="share" title="Otomatik paylaşım" subtitle="Facebook Sayfası ve Instagram işletme hesabı" onPress={() => router.push('/otomatik-paylasim')} />
+            <SwitchRow
+              title="Haftalık özet"
+              subtitle="Her pazartesi 09.00'da o haftanın planı bildirilir"
+              value={weekly}
+              onValueChange={async (v) => {
+                setWeekly(v);
+                if (v) await ensureNotificationPermission();
+                await setWeeklyEnabled(db, v);
+              }}
+              last
+            />
           </Card>
         </View>
 

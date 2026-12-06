@@ -331,3 +331,8 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Ayarlar → Kurumsal kimlik'te logo varsa "Renkleri logodan al" kartı (`src/features/profile/BrandSection.tsx`, `logoColors.ts`). Logo telefonda 64 piksele küçültülüp PNG olarak okunur; internet ve yapay zekâ gerekmez.
 - `src/lib/png.ts`: küçük PNG çözücü (fflate ile; 8 bit, taramasız). `src/lib/brandColors.ts`: beyaz/gri/saydam pikseller atılır, renkler gruplanır, en baskın ana renk olur (beyaz yazı okunacak kadar koyulaştırılır, kontrast ≥ 3), ikincisi vurgu rengi. Renk yoksa koyu gri önerilir. Öneriler kaydedilmeden önce kullanıcı değiştirebilir; renk dairesine dokununca vurgu, basılı tutunca ana renk olur.
 - Yeni bağımlılık: `fflate` (saf JS, Expo Go'da çalışır).
+
+## Haftalık özet bildirimi
+- Her pazartesi 09.00'da tek bir yerel bildirim (`haftalik-ozet`): o hafta Hazır'da planlı paylaşım sayısı, onay bekleyen içerik sayısı ve ilk paylaşımın adı. Onay bekleyen varsa dokununca Toplu hazırla, yoksa Aylık takvim açılır.
+- Saf mantık `src/lib/weekly.ts`, servis `src/features/notifications/weeklySummary.ts`. Sunucu olmadığı için bildirim içeriği kurulurken hesaplanır: uygulama her açıldığında (NotificationBridge) ve her onayda yeniden kurulur.
+- Ayarlar → Paylaşım → "Haftalık özet" anahtarı (varsayılan açık, `weekly_summary`).

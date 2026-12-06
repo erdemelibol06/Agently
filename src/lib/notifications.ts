@@ -80,4 +80,20 @@ export async function scheduleAgendaReminder(post: { id: number; name: string; a
   });
 }
 
+
+
+const WEEKLY_ID = 'haftalik-ozet';
+
+/** Haftalık özet: tek bir bildirim, uygulama her açıldığında ve içerik onaylandığında yeniden kurulur. */
+export async function scheduleWeeklySummary(s: { at: Date; title: string; body: string; url: string } | null): Promise<void> {
+  await Notifications.cancelScheduledNotificationAsync(WEEKLY_ID).catch(() => {});
+  if (!s || s.at.getTime() <= Date.now() + 60_000) return;
+  const perm = await Notifications.getPermissionsAsync();
+  if (!perm.granted) return;
+  await Notifications.scheduleNotificationAsync({
+    identifier: WEEKLY_ID,
+    content: { title: s.title, body: s.body, data: { url: s.url } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: s.at },
+  });
+}
 export { Notifications };
