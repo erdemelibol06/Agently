@@ -294,3 +294,9 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Her teminat sahnesine "kimse yaralı değil, kişiler arkadan ya da uzaktan" notu eklenir. Ürünlerde hasar sahnesi varsa istemdeki "iyimser atmosfer" yerine "gerçekçi, ciddi ama sakin; hasar net görünür" tonu kullanılır (`DAMAGE_SCENE`; özel günlerde değişmez).
 - Metinler değişmedi: paylaşım metni yine yalnızca ürünün doğrulanmış bilgileriyle yazılır; görseldeki teminat metinde iddia edilmez. Cam kırılması ve yolda kalma (asistans) gibi poliçeye göre değişen teminatlar yalnızca görselde kullanılır.
 - Ürün düzenleme ekranında (Stüdyo > Sigorta ürünleri > ürün > Düzenle / Benzer ürün / Ürün ekle) "Teminat sahneleri" alanı: her satırda teminat adı + görselde ne olsun; ekle/sil. Hazır ürünler düzenlenince kendi teminat sahneleri gelir ve değiştirilebilir. Kayıtta boş satırlar atılır, stok kelimeleri sahneden çıkarılır; adı olup sahnesi olmayan (ya da tersi) satır uyarı verir. Teminat sahnesi olmayan ürünlerde eski davranış sürer.
+
+## Özel gün görsel sahneleri
+- `src/config/ozelGunler.json`: her özel günün `visual.scenes` alanında ana sahneye ek 3 ayrıntılı sahne var (93 gün, 279 sahne). Yapay zekâ görsel isteği bu dört sahne arasında güne göre değişerek seçer; üç alternatif üç farklı sahne kullanır.
+- Kurtuluş günlerinde şehir meydanı ve bayraklar, çocuk geçidi ve anıtta çelenk töreni sahneleri; dini günlerde bina içermeyen sembolik sahneler (fener, hilal, aile sofrası); anma günlerinde mum ve çiçek kullanılır.
+- Gerçek fotoğraf günlerinde (Atatürk albümü vb.) stok araması yine `photo` listesinden gelir; yeni sahneler yalnızca yapay zekâ çizimi içindir.
+- Yer adı temizliğinde (`tidy`) "Izmir" gibi büyük I ile başlayan adlar artık izinli yer listesine doğru eşleşir (önceden Türkçe küçük harf dönüşümü yüzünden siliniyordu).

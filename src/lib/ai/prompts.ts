@@ -131,7 +131,7 @@ const allowsFlag = (day: DayContext) => day.category === 'milli' || !!day.visual
 function tidy(text: string, keep: string[] = []): string {
   const allowed = keep.map((k) => k.toLocaleLowerCase('tr-TR'));
   return text
-    .replace(PLACE_WORDS, (w) => (allowed.includes(w.toLocaleLowerCase('tr-TR')) ? w : ''))
+    .replace(PLACE_WORDS, (w) => ((allowed.includes(w.toLocaleLowerCase('tr-TR')) || allowed.includes(w.toLowerCase())) ? w : ''))
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+([,.])/g, '$1')
     .trim();
@@ -197,7 +197,9 @@ export function briefFromVisual(day: DayContext, variant = 0): ImageBrief | null
     const all = [{ scene: day.visual.scene, stock: day.visual.stock }, ...scenes];
     const s = pick(all, variant + (day.visual.ordered ? 0 : seedOf(day) % all.length));
     const scene = tidy(s.scene, keep);
-    return { imagePrompt: compose(scene, day, variant), stockQuery: tidy(s.stock, keep), scene };
+    // Gerçek fotoğraf günlerinde stok araması yine fotoğraf listesinden gelir; sahne yalnızca yapay zekâ çizimi içindir.
+    const stock = photos.length > 0 ? pick(photos, variant) : s.stock;
+    return { imagePrompt: compose(scene, day, variant), stockQuery: tidy(stock, keep), scene };
   }
   // Gerçek fotoğraf günlerinde her alternatif farklı bir stok aramasıyla gelir.
   const stock = photos.length > 0 ? pick(photos, variant) : day.visual.stock;
