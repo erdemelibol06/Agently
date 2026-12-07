@@ -17,7 +17,13 @@ import { fonts } from '@/theme';
  */
 
 const W = 1080;
-const H = 1350;
+const H_POST = 1350;
+const H_STORY = 1920;
+/** Hikâyede Instagram'ın üst (profil) ve alt (yanıt) alanlarına yazı gelmesin diye bırakılan boşluk. */
+const STORY_TOP = 200;
+const STORY_BOTTOM = 200;
+
+export type AdFormat = 'post' | 'story';
 const INK = '#13233F';
 const GOLD = '#E0B457';
 /** Rengi beyaza doğru açar (0–1). */
@@ -47,9 +53,16 @@ interface Ctx {
   contact: string[];
   headline: string;
   width: number;
+  /** Toplam yükseklik (1080 ölçeğinde), üst/alt güvenli boşluk ve hikâyede içeriğe eklenen yükseklik. */
+  H: number;
+  top: number;
+  bottom: number;
+  grow: number;
 }
 
-export function AdCanvas({ width, design, brand, onImagesLoaded }: { width: number; design: AdDesign; brand: Brand; onImagesLoaded?: () => void }) {
+export function AdCanvas({ width, design, brand, format = 'post', onImagesLoaded }: { width: number; design: AdDesign; brand: Brand; format?: AdFormat; onImagesLoaded?: () => void }) {
+  const story = format === 'story';
+  const H = story ? H_STORY : H_POST;
   const k = width / W;
   const primary = isHex(brand.primary) ? brand.primary : '#1E40AF';
   const accent = isHex(brand.secondary) && brand.secondary.toLowerCase() !== primary.toLowerCase() ? brand.secondary : GOLD;
@@ -79,6 +92,10 @@ export function AdCanvas({ width, design, brand, onImagesLoaded }: { width: numb
     contact: design.showContact ? [brand.phone ? formatPhone(brand.phone) : '', brand.website ? displayWebsite(brand.website) : ''].filter(Boolean) : [],
     headline: design.headline.trim().toLocaleUpperCase('tr'),
     width,
+    H,
+    top: story ? STORY_TOP : 0,
+    bottom: story ? STORY_BOTTOM : 0,
+    grow: story ? H_STORY - H_POST - STORY_TOP - STORY_BOTTOM : 0,
   };
 
   const body =
@@ -207,10 +224,10 @@ function Vitrin({ c }: { c: Ctx }) {
   return (
     <>
       <Photo c={c} file={design.backgroundImage} fallback={<LinearGradient colors={['#EEF3FA', '#FFFFFF']} style={fill} />} />
-      <LinearGradient colors={['rgba(255,255,255,0.94)', 'rgba(255,255,255,0.72)', 'rgba(255,255,255,0)']} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 470 * k }} />
-      <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.96)', '#FFFFFF']} locations={[0, 0.45, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 470 * k }} />
+      <LinearGradient colors={['rgba(255,255,255,0.94)', 'rgba(255,255,255,0.72)', 'rgba(255,255,255,0)']} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: (470 + c.top) * k }} />
+      <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.96)', '#FFFFFF']} locations={[0, 0.45, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: (470 + c.bottom) * k }} />
 
-      <View style={{ alignItems: 'center', paddingTop: 44 * k, paddingHorizontal: 60 * k }}>
+      <View style={{ alignItems: 'center', paddingTop: (44 + c.top) * k, paddingHorizontal: 60 * k }}>
         <Logo c={c} color={dark} />
         <View style={{ marginTop: 26 * k }}>
           <Overline c={c} color={deep} />
@@ -221,7 +238,7 @@ function Vitrin({ c }: { c: Ctx }) {
         <Swoosh c={c} color={primary} />
       </View>
 
-      <View style={{ flexDirection: 'row', gap: 22 * k, paddingHorizontal: 44 * k, marginTop: 30 * k, height: 600 * k }}>
+      <View style={{ flexDirection: 'row', gap: 22 * k, paddingHorizontal: 44 * k, marginTop: 30 * k, height: (600 + c.grow) * k }}>
         {design.cards.map((card, i) => {
           const { size, lines } = fitTitle(card.title.toLocaleUpperCase('tr'), cardInner, titleBase);
           return (
@@ -270,10 +287,10 @@ function Vitrin({ c }: { c: Ctx }) {
         <Features c={c} iconColor={dark} textColor={INK} divider="rgba(19,35,63,0.15)" />
       </View>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: (c.contact.length ? 62 : 46) * k, alignItems: 'center' }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: ((c.contact.length ? 62 : 46) + c.bottom) * k, alignItems: 'center' }}>
         <Cta c={c} colors={[dark, deep]} textColor="#FFFFFF" />
       </View>
-      <Contact c={c} color={withAlpha(INK, 0.75)} style={{ position: 'absolute', bottom: 18 * k, left: 0, right: 0 }} />
+      <Contact c={c} color={withAlpha(INK, 0.75)} style={{ position: 'absolute', bottom: (18 + c.bottom) * k, left: 0, right: 0 }} />
     </>
   );
 }
@@ -290,14 +307,14 @@ function Manset({ c }: { c: Ctx }) {
       <LinearGradient
         colors={[withAlpha(deep, 0), withAlpha(deep, 0.82), withAlpha(shade(deep, 0.3), 0.97)]}
         locations={[0, 0.4, 1]}
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 880 * k }}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: (880 + c.grow + c.bottom) * k }}
       />
 
-      <View style={{ position: 'absolute', top: 56 * k, left: 60 * k }}>
+      <View style={{ position: 'absolute', top: (56 + c.top) * k, left: 60 * k }}>
         <Logo c={c} color="#FFFFFF" h={96} maxW={460} plate />
       </View>
 
-      <View style={{ position: 'absolute', left: 60 * k, right: 60 * k, bottom: (c.contact.length ? 70 : 54) * k, gap: 22 * k }}>
+      <View style={{ position: 'absolute', left: 60 * k, right: 60 * k, bottom: ((c.contact.length ? 70 : 54) + c.bottom) * k, gap: 22 * k }}>
         <Overline c={c} color={accent} center={false} />
         <Text numberOfLines={head.lines} style={c.t(head.size, { color: '#FFFFFF', letterSpacing: -1.5 * k, lineHeight: head.size * 1.02 * k })}>
           {c.headline}
@@ -342,7 +359,7 @@ function Manset({ c }: { c: Ctx }) {
           </View>
         ) : null}
       </View>
-      <Contact c={c} color="rgba(255,255,255,0.75)" style={{ position: 'absolute', bottom: 22 * k, left: 60 * k, right: 60 * k, textAlign: 'left' }} />
+      <Contact c={c} color="rgba(255,255,255,0.75)" style={{ position: 'absolute', bottom: (22 + c.bottom) * k, left: 60 * k, right: 60 * k, textAlign: 'left' }} />
     </>
   );
 }
@@ -356,15 +373,15 @@ function Liste({ c }: { c: Ctx }) {
   const rowH = n === 1 ? 190 : n === 2 ? 150 : 128;
   return (
     <>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 600 * k }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: (600 + c.top + c.grow) * k }}>
         <Photo c={c} file={design.backgroundImage} fallback={<LinearGradient colors={[primary, deep]} style={fill} />} />
         <LinearGradient colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 240 * k }} />
       </View>
-      <View style={{ position: 'absolute', top: 50 * k, left: 56 * k }}>
+      <View style={{ position: 'absolute', top: (50 + c.top) * k, left: 56 * k }}>
         <Logo c={c} color="#FFFFFF" h={90} maxW={440} plate />
       </View>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 540 * k, bottom: 0, backgroundColor: '#FFFFFF', borderTopLeftRadius: 64 * k, borderTopRightRadius: 64 * k, paddingHorizontal: 60 * k, paddingTop: 44 * k }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: (540 + c.top + c.grow) * k, bottom: 0, backgroundColor: '#FFFFFF', borderTopLeftRadius: 64 * k, borderTopRightRadius: 64 * k, paddingHorizontal: 60 * k, paddingTop: 44 * k }}>
         <Overline c={c} color={primary} center={false} />
         <Text numberOfLines={head.lines} style={c.t(head.size, { color: deep, letterSpacing: -1 * k, marginTop: 10 * k, lineHeight: head.size * 1.05 * k })}>
           {c.headline}
@@ -395,7 +412,7 @@ function Liste({ c }: { c: Ctx }) {
         colors={[dark, deep]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
-        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 140 * k, paddingHorizontal: 60 * k, paddingVertical: 24 * k, flexDirection: 'row', alignItems: 'center', gap: 24 * k }}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: (140 + c.bottom) * k, paddingHorizontal: 60 * k, paddingTop: 24 * k, paddingBottom: (24 + c.bottom) * k, flexDirection: 'row', alignItems: 'center', gap: 24 * k }}
       >
         <CardGlyph icon="calendar" size={60 * k} color="#FFFFFF" />
         <View style={{ flex: 1 }}>
@@ -436,7 +453,7 @@ function Koyu({ c }: { c: Ctx }) {
       ) : null}
       <LinearGradient colors={[withAlpha(night, 0.2), withAlpha(night, 0.75), night]} locations={[0, 0.55, 1]} style={fill} />
 
-      <View style={{ alignItems: 'center', paddingTop: 48 * k, paddingHorizontal: 60 * k }}>
+      <View style={{ alignItems: 'center', paddingTop: (48 + c.top) * k, paddingHorizontal: 60 * k }}>
         <Logo c={c} color="#FFFFFF" h={104} maxW={500} plate={!!c.brand.logoUri} />
         <View style={{ marginTop: 28 * k }}>
           <Overline c={c} color={accent} />
@@ -451,7 +468,7 @@ function Koyu({ c }: { c: Ctx }) {
         {design.cards.map((card, i) => {
           const { size, lines } = fitTitle(card.title.toLocaleUpperCase('tr'), colInner, n === 3 ? 36 : 42);
           return (
-            <View key={i} style={{ flex: 1, alignItems: 'center', paddingVertical: 30 * k, paddingHorizontal: 18 * k, borderRadius: 40 * k, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 2 * k, borderColor: withAlpha(accent, 0.55), gap: 16 * k, minHeight: 600 * k }}>
+            <View key={i} style={{ flex: 1, alignItems: 'center', paddingVertical: 30 * k, paddingHorizontal: 18 * k, borderRadius: 40 * k, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 2 * k, borderColor: withAlpha(accent, 0.55), gap: 16 * k, minHeight: (600 + c.grow) * k }}>
               <View style={{ width: circle * k, height: circle * k, borderRadius: (circle / 2) * k, overflow: 'hidden', borderWidth: 5 * k, borderColor: accent, alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(accent, 0.12) }}>
                 {card.image ? <Photo c={c} file={card.image} /> : <CardGlyph icon={card.icon} size={circle * 0.45 * k} color={accent} />}
               </View>
@@ -472,10 +489,10 @@ function Koyu({ c }: { c: Ctx }) {
         <Features c={c} iconColor={accent} textColor="#FFFFFF" divider="rgba(255,255,255,0.18)" />
       </View>
 
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: (c.contact.length ? 62 : 46) * k, alignItems: 'center' }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: ((c.contact.length ? 62 : 46) + c.bottom) * k, alignItems: 'center' }}>
         <Cta c={c} colors={[lighten(accent, 0.18), shade(accent, 0.1)]} textColor={night} />
       </View>
-      <Contact c={c} color="rgba(255,255,255,0.7)" style={{ position: 'absolute', bottom: 18 * k, left: 0, right: 0 }} />
+      <Contact c={c} color="rgba(255,255,255,0.7)" style={{ position: 'absolute', bottom: (18 + c.bottom) * k, left: 0, right: 0 }} />
     </>
   );
 }
@@ -490,7 +507,7 @@ function Sade({ c }: { c: Ctx }) {
   return (
     <>
       <View style={[fill, { backgroundColor: '#F6F4EF' }]} />
-      <View style={{ paddingHorizontal: 64 * k, paddingTop: 54 * k }}>
+      <View style={{ paddingHorizontal: 64 * k, paddingTop: (54 + c.top) * k }}>
         <Logo c={c} color={dark} h={92} maxW={460} />
         <View style={{ marginTop: 40 * k }}>
           <Overline c={c} color={primary} center={false} />
@@ -500,7 +517,7 @@ function Sade({ c }: { c: Ctx }) {
         </Text>
       </View>
 
-      <View style={{ marginHorizontal: 64 * k, marginTop: 30 * k, height: 330 * k, borderRadius: 44 * k, overflow: 'hidden' }}>
+      <View style={{ marginHorizontal: 64 * k, marginTop: 30 * k, height: (330 + c.grow) * k, borderRadius: 44 * k, overflow: 'hidden' }}>
         <Photo
           c={c}
           file={design.backgroundImage}
@@ -533,7 +550,7 @@ function Sade({ c }: { c: Ctx }) {
         })}
       </View>
 
-      <View style={{ position: 'absolute', left: 64 * k, right: 64 * k, bottom: (c.contact.length ? 66 : 50) * k, flexDirection: 'row', alignItems: 'center', gap: 26 * k }}>
+      <View style={{ position: 'absolute', left: 64 * k, right: 64 * k, bottom: ((c.contact.length ? 66 : 50) + c.bottom) * k, flexDirection: 'row', alignItems: 'center', gap: 26 * k }}>
         {design.ctaTitle.trim() ? (
           <View style={{ backgroundColor: deep, borderRadius: 40 * k, paddingVertical: 22 * k, paddingHorizontal: 36 * k, flexDirection: 'row', alignItems: 'center', gap: 14 * k }}>
             <CardGlyph icon="calendar" size={44 * k} color="#FFFFFF" />
@@ -548,7 +565,7 @@ function Sade({ c }: { c: Ctx }) {
           </Text>
         ) : null}
       </View>
-      <Contact c={c} color={withAlpha(INK, 0.6)} style={{ position: 'absolute', bottom: 22 * k, left: 64 * k, right: 64 * k, textAlign: 'left' }} />
+      <Contact c={c} color={withAlpha(INK, 0.6)} style={{ position: 'absolute', bottom: (22 + c.bottom) * k, left: 64 * k, right: 64 * k, textAlign: 'left' }} />
     </>
   );
 }

@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { StyleSheet, View, type HostInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { importFile } from '@/lib/media';
-import { AdCanvas, adImageCount } from '@/features/ads/AdCanvas';
+import { AdCanvas, adImageCount, type AdFormat } from '@/features/ads/AdCanvas';
 import type { AdDesign } from '@/lib/ads/ads';
 import { PostCanvas, type Brand } from './PostCanvas';
 import { StoryCanvas } from './StoryCanvas';
@@ -28,6 +28,8 @@ export interface AdJob {
   kind: 'ad';
   design: AdDesign;
   brand: Brand;
+  /** "story": 1080×1920 hikâye sürümü. */
+  format?: AdFormat;
 }
 
 type AnyJob = ExportJob | AdJob;
@@ -71,7 +73,7 @@ export function ExportProvider({ children }: { children: React.ReactNode }) {
       if (done) return;
       done = true;
       try {
-        const story = !isAd(running.job) && running.job.format === 'story';
+        const story = running.job.format === 'story';
         const uri = await captureRef(ref, { format: 'jpg', quality: 0.92, width: 1080, height: story ? 1920 : 1350, result: 'tmpfile' });
         running.resolve(await importFile(uri, story ? 'story' : 'post'));
       } catch (e) {
@@ -93,7 +95,7 @@ export function ExportProvider({ children }: { children: React.ReactNode }) {
         {running ? (
           <View ref={ref} collapsable={false} pointerEvents="none" style={styles.hidden}>
             {isAd(running.job) ? (
-              <AdCanvas width={CANVAS_W} design={running.job.design} brand={running.job.brand} onImagesLoaded={() => setLoaded(true)} />
+              <AdCanvas width={CANVAS_W} design={running.job.design} brand={running.job.brand} format={running.job.format} onImagesLoaded={() => setLoaded(true)} />
             ) : running.job.format === 'story' ? (
               <StoryCanvas width={CANVAS_W} {...running.job} onImageLoad={() => setLoaded(true)} />
             ) : (

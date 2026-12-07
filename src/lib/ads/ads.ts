@@ -44,6 +44,8 @@ export interface AdDesign {
   showContact: boolean;
   /** Şablon (düzen). */
   layout: AdLayout;
+  /** Paylaşıma eklerken hikâye (9:16) sürümü de hazırlansın mı? */
+  withStory: boolean;
 }
 
 export type AdLayout = 'vitrin' | 'manset' | 'liste' | 'koyu' | 'sade';
@@ -169,6 +171,7 @@ export function defaultAd(products: AdProductInfo[], customScenes: Record<string
     backgroundImage: null,
     showContact: true,
     layout: 'vitrin',
+    withStory: true,
   };
 }
 
@@ -197,6 +200,7 @@ export function parseAd(json: string | null | undefined): AdDesign | null {
       backgroundImage: typeof j.backgroundImage === 'string' ? j.backgroundImage : null,
       showContact: j.showContact !== false,
       layout: isLayout(j.layout) ? j.layout : 'vitrin',
+      withStory: j.withStory !== false,
     };
   } catch {
     return null;

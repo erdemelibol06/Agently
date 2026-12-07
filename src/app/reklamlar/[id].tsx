@@ -4,8 +4,8 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, IconButton, Screen, showActionMenu, SwitchRow, TextField } from '@/components';
-import { AdCanvas } from '@/features/ads/AdCanvas';
+import { AppText, Button, Card, EmptyState, IconButton, Screen, SegmentedControl, showActionMenu, SwitchRow, TextField } from '@/components';
+import { AdCanvas, type AdFormat } from '@/features/ads/AdCanvas';
 import {
   adProductInfos,
   addAdToReady,
@@ -52,6 +52,7 @@ export default function AdEditorScreen() {
   const [progress, setProgress] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [at, setAt] = useState(tomorrowAt10);
+  const [format, setFormat] = useState<AdFormat>('post');
   const latest = useRef<AdDesign | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -233,9 +234,24 @@ export default function AdEditorScreen() {
       <Stack.Screen options={{ title: '' }} />
       <Screen title="Reklam" subtitle="Değişiklikler kendiliğinden kaydedilir" hasNativeHeader>
         <View style={{ gap: t.spacing.xl }}>
-          <View style={{ borderRadius: t.radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: t.colors.border }}>
-            <AdCanvas width={previewW - 2} design={design} brand={brand} />
+          <SegmentedControl
+            accessibilityLabel="Önizleme boyutu"
+            options={[
+              { value: 'post', label: 'Gönderi 4:5' },
+              { value: 'story', label: 'Hikâye 9:16' },
+            ]}
+            value={format}
+            onChange={setFormat}
+          />
+          <View style={{ alignSelf: 'center', borderRadius: t.radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: t.colors.border }}>
+            {/* Hikâye önizlemesi ekrana sığsın diye daha dar çizilir. */}
+            <AdCanvas width={format === 'story' ? Math.min(previewW - 2, 300) : previewW - 2} design={design} brand={brand} format={format} />
           </View>
+          {format === 'story' ? (
+            <AppText variant="caption" color="textSecondary" align="center">
+              Hikâyede üstte ve altta Instagram'ın profil ve yanıt alanları için boşluk bırakılır.
+            </AppText>
+          ) : null}
 
           {/* Şablon */}
           <View style={{ gap: t.spacing.sm }}>
@@ -417,6 +433,13 @@ export default function AdEditorScreen() {
                 </AppText>
               )}
             </View>
+            <SwitchRow
+              title="Hikâye (9:16) sürümünü de hazırla"
+              subtitle="Instagram hikâyesi için 1080×1920 görsel; Paylaşıma hazır ekranında hikâyede paylaşabilirsiniz."
+              value={design.withStory}
+              onValueChange={(v) => update((d) => ({ ...d, withStory: v }))}
+              last
+            />
             <Button title="Paylaşıma ekle" icon="check" loading={busy === 'share'} disabled={!!busy || problems.length > 0} onPress={share} />
           </Section>
         </View>

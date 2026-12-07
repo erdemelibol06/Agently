@@ -216,14 +216,16 @@ export async function adHashtags(db: SQLiteDatabase, d: AdDesign): Promise<strin
   }).join(' ');
 }
 
-/** Reklamı 1080×1350 görsel olarak dışa aktarır. */
-export function exportAd(exporter: Exporter, design: AdDesign, brand: Brand): Promise<string> {
-  return exporter({ kind: 'ad', design, brand });
+/** Reklamı 1080×1350 (hikâyede 1080×1920) görsel olarak dışa aktarır. */
+export function exportAd(exporter: Exporter, design: AdDesign, brand: Brand, format: 'post' | 'story' = 'post'): Promise<string> {
+  return exporter({ kind: 'ad', design, brand, format });
 }
 
 /** Görseli kaydeder, metni yazar ve "Paylaşıma hazır"a ekler (Facebook planı ve bildirim kurulur). */
 export async function addAdToReady(db: SQLiteDatabase, exporter: Exporter, id: number, design: AdDesign, brand: Brand, at: Date): Promise<number> {
   const fileName = await exportAd(exporter, design, brand);
+  // Hikâye sürümü üretilemezse gönderi yine eklenir.
+  const storyFile = design.withStory ? await exportAd(exporter, design, brand, 'story').catch(() => null) : null;
   const [caption, hashtags] = await Promise.all([writeAdCaption(db, design), adHashtags(db, design)]);
   const stamp = toLocalStamp(at);
   const day = stamp.slice(0, 10);
@@ -236,7 +238,7 @@ export async function addAdToReady(db: SQLiteDatabase, exporter: Exporter, id: n
     body: caption.body,
     hashtags,
     scheduledAt: stamp,
-    storyFile: null,
+    storyFile,
     category: 'reklam',
   });
   const created = await getPost(db, postId);

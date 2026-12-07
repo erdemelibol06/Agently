@@ -128,3 +128,14 @@ describe('reklam şablonları', () => {
     assert.equal(layoutInfo('manset').cardImages, false);
   });
 });
+
+describe('reklam hikâyesi', () => {
+  it('hikâye sürümü varsayılan açık; kapatılınca kaydedilir', async () => {
+    const { parseAd, defaultAd: def } = await import('../src/lib/ads/ads');
+    const d = def(infos);
+    assert.equal(d.withStory, true);
+    const { withStory: _w, ...old } = d;
+    assert.equal(parseAd(JSON.stringify(old))!.withStory, true);
+    assert.equal(parseAd(JSON.stringify({ ...d, withStory: false }))!.withStory, false);
+  });
+});
