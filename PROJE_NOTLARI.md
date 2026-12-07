@@ -199,6 +199,7 @@ Kontroller: `npm run typecheck`, `npm test`
   - Takvimden bir gün ya da kendi konunuz seçilir. "Senaryo yaz", açılış yazısı, 3 sahne (her biri dikey video istemi ve ekran yazısı) ve kapanış üretir (`src/lib/video.ts`).
   - Video, ücretsiz bir dış araçta (CapCut, Canva, Meta AI…) üretilir. Expo Go'da video üretimi ya da kodlama yok, ücretsiz bir video API'si de yok.
   - "Videoyu seç ve güne ekle" videoyu o günün Havuz'una koyar; metin ve hashtag'ler hazırlanır. Kendi konu, tek seferlik özel gün olarak eklenir.
+  - Düzeltme (Aralık 2026): Ayrıştırıcı "no text", "no logos", Türkiye/şehir adı geçen sahneleri tamamen reddettiği için yapay zekâ senaryosu çoğu zaman atılıp sessizce hazır kalıba düşülüyordu. Artık bu ifadeler `cleanScene` ile temizleniyor; kod bloğu ve İngilizce anahtarlar (hook/scenes/prompt/text) okunuyor; çağrı eksikse varsayılan konuyor. Okunamayan yanıtta bir kez daha (yalnız JSON) isteniyor. Yine olmazsa hazır kalıp gösteriliyor ama nedeni (`notice`: hizmet yok/kota/okunamadı) uyarı kutusunda yazıyor. "Kendi konum"da hata olursa düğme takılı kalmıyor, aynı konu için ikinci gün açılmıyor.
 
 ## Havuz'da paylaşım zamanı (v16)
 

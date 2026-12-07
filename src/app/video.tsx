@@ -36,6 +36,7 @@ export default function VideoScreen() {
   const [date, setDate] = useState(new Date());
   const [script, setScript] = useState<VideoScript | null>(null);
   const [scriptBy, setScriptBy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -66,16 +67,22 @@ export default function VideoScreen() {
         Alert.alert('İfadeyi değiştirin', `Şu ifadeler kullanılmamalı: ${findBannedPhrases(`${topic} ${note}`).join(', ')}.`);
         return;
       }
-      setBusy(true);
-      target = await createTopicDay(db, topic, toIso(date), note);
-      setOcc(target);
     }
-    if (!target) return;
     setBusy(true);
+    setNotice(null);
     try {
+      // Aynı konu için ikinci kez gün açılmaz.
+      if (mode === 'konu' && !(target && target.name === topic.trim())) {
+        target = await createTopicDay(db, topic, toIso(date), note);
+        setOcc(target);
+      }
+      if (!target) throw new Error('Konu takvime eklenemedi. Yeniden deneyin.');
       const r = await writeVideoScript(db, target);
       setScript(r.script);
       setScriptBy(r.providerName);
+      setNotice(r.notice);
+    } catch (e) {
+      Alert.alert('Senaryo yazılamadı', (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -183,8 +190,18 @@ export default function VideoScreen() {
             <AppText variant="heading">2. Videoyu üretin</AppText>
             <AppText variant="caption" color="textSecondary">
               Sahne istemlerini kullandığınız video aracına (CapCut, Canva, Meta AI vb.) yapıştırın; ekran yazılarını videonun üzerine ekleyin. Çıkan videoyu telefonunuza kaydedin.
-              {scriptBy ? ` Senaryo: ${scriptBy}.` : ''}
+              {scriptBy ? ` Senaryo yapay zekâ ile yazıldı: ${scriptBy}.` : ''}
             </AppText>
+            {!scriptBy ? (
+              <View style={{ padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.warningSoft, gap: t.spacing.xs }}>
+                <AppText variant="bodyStrong" color="warning">
+                  Yapay zekâ senaryo yazamadı; hazır kalıp gösteriliyor.
+                </AppText>
+                <AppText variant="caption" color="textSecondary">
+                  {notice ? `${notice} ` : ''}Ayarlar {'>'} Yapay zekâ bölümünden metin hizmetlerini kontrol edip "Senaryoyu yeniden yaz"a basın.
+                </AppText>
+              </View>
+            ) : null}
             <View style={{ gap: 4 }}>
               <AppText variant="label">Açılış yazısı</AppText>
               <AppText variant="callout">{script.hook}</AppText>

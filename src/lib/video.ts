@@ -73,21 +73,40 @@ export function shotPrompt(scene: string): string {
   return `${scene.replace(/\.\s*$/, '')}. ${SHOT_SUFFIX}`;
 }
 
+/**
+ * Sahne tarifini temizler: yer adları ve "yazı/logo yok" gibi ifadeler çıkarılır (bunlar istemin sonuna zaten eklenir).
+ * Önceden bu sözcükleri içeren sahne tamamen reddediliyordu; modeller sık sık "no text" yazdığı için yapay zekâ
+ * senaryosu çoğu zaman atılıp hazır kalıba düşülüyordu.
+ */
+export function cleanScene(scene: string): string {
+  return scene
+    .replace(/[,;]?\s*\b(with\s+)?no\s+(on-?screen\s+)?(text|logos?|watermarks?|captions?|signs?)(\s*(,|or|and)\s*(logos?|text|watermarks?|captions?|signs?))*\b/gi, '')
+    .replace(/\b(in|on|of|across|near)\s+(an?\s+)?(turkey|türkiye|turkish|istanbul|ankara|izmir|i̇stanbul)\b/gi, '')
+    .replace(/\b(turkey|türkiye|turkish|istanbul|ankara|izmir)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.])/g, '$1')
+    .replace(/^[\s,.;]+|[\s,;]+$/g, '')
+    .trim();
+}
+
+const pick = (j: any, ...keys: string[]) => keys.map((k) => j?.[k]).find((v) => v != null);
+
 export function parseVideoScript(text: string): VideoScript | null {
-  const m = text.match(/\{[\s\S]*\}/);
+  const m = text.replace(/```(?:json)?/gi, '').match(/\{[\s\S]*\}/);
   if (!m) return null;
   try {
     const j = JSON.parse(m[0]);
-    const hook = clean(j.kanca ?? j.hook, 60);
-    const cta = clean(j.cagri ?? j.cta, 50);
-    const raw: any[] = Array.isArray(j.sahneler) ? j.sahneler : Array.isArray(j.shots) ? j.shots : [];
+    const hook = clean(pick(j, 'kanca', 'hook', 'acilis', 'açılış'), 60);
+    const cta = clean(pick(j, 'cagri', 'çağrı', 'cta', 'kapanis', 'kapanış'), 50);
+    const list = pick(j, 'sahneler', 'shots', 'scenes', 'sahne');
+    const raw: any[] = Array.isArray(list) ? list : [];
     const shots = raw
-      .map((s) => ({ scene: clean(s?.istem ?? s?.prompt, 400), text: clean(s?.yazi ?? s?.text, 50) }))
-      .filter((s) => s.scene && isOk(s.text) && !/\b(turkey|turkish|istanbul|ankara|logo|text)\b/i.test(s.scene))
+      .map((s) => ({ scene: cleanScene(String(pick(s, 'istem', 'prompt', 'scene', 'tarif') ?? '')).slice(0, 400), text: clean(pick(s, 'yazi', 'yazı', 'text', 'metin'), 50) }))
+      .filter((s) => s.scene.length > 10 && isOk(s.text))
       .slice(0, 4)
       .map((s) => ({ prompt: shotPrompt(s.scene), text: s.text }));
-    if (!isOk(hook) || !isOk(cta) || shots.length < 3) return null;
-    return { hook, shots, cta };
+    if (!isOk(hook) || shots.length < 3) return null;
+    return { hook, shots, cta: isOk(cta) ? cta : 'Sorularınız için bize ulaşın' };
   } catch {
     return null;
   }

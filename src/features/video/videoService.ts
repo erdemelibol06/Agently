@@ -4,6 +4,7 @@ import { addCustomDay } from '@/db/calendarRepository';
 import { addPoolItem, ensurePoolDay, setPoolDayStatus } from '@/db/poolRepository';
 import { getProfile } from '@/db/repositories';
 import { generateText } from '@/features/ai/aiService';
+import { chainFailureText } from '@/features/ai/AttemptList';
 import { CUSTOM_PREFIX } from '@/features/calendar/definitions';
 import { findOccurrence } from '@/features/calendar/occurrences';
 import { cardSourceOf, ensureText } from '@/features/content/contentService';
@@ -18,14 +19,26 @@ export function videoSourceOf(o: Occurrence): VideoSource {
   return { ...card, scenes, points: fallbackExtras(card).points };
 }
 
-/** Konunun video senaryosu: yapay zekâ yazar; yoksa günün sahnelerinden basit senaryo. */
-export async function writeVideoScript(db: SQLiteDatabase, o: Occurrence): Promise<{ script: VideoScript; providerName: string | null }> {
+/**
+ * Konunun video senaryosu: yapay zekâ yazar (okunamayan yanıtta bir kez daha istenir); olmazsa günün sahnelerinden
+ * basit senaryo ve nedeni (`notice`) döner — ekranda gösterilir, sessizce hazır kalıba düşülmez.
+ */
+export async function writeVideoScript(db: SQLiteDatabase, o: Occurrence): Promise<{ script: VideoScript; providerName: string | null; notice: string | null }> {
   const src = videoSourceOf(o);
-  const r = await generateText(db, buildVideoScriptRequest(src));
-  const parsed = r.ok ? parseVideoScript(r.value.text) : null;
-  if (parsed && r.ok) return { script: parsed, providerName: r.used.providerName };
+  const req = buildVideoScriptRequest(src);
+  let notice: string | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await generateText(db, attempt === 0 ? req : { ...req, system: `${req.system}\nÖNEMLİ: Yanıtın YALNIZCA geçerli JSON olsun; tam 3 sahne yaz, açıklama ekleme.` });
+    if (!r.ok) {
+      notice = chainFailureText(r.reason);
+      break;
+    }
+    const parsed = parseVideoScript(r.value.text);
+    if (parsed) return { script: parsed, providerName: r.used.providerName, notice: null };
+    notice = `${r.used.providerName} yanıtı senaryo olarak okunamadı.`;
+  }
   const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
-  return { script: fallbackVideoScript(src, agencyName), providerName: null };
+  return { script: fallbackVideoScript(src, agencyName), providerName: null, notice };
 }
 
 /** Takvimde olmayan bir konu için o güne tek seferlik içerik oluşturur. */

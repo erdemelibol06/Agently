@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { clip, fallbackExtras, iconFor, parseCardResponse } from '../src/lib/templates/cards';
 import { formatPhone, TEMPLATES } from '../src/lib/templates/templates';
-import { fallbackVideoScript, parseVideoScript, scriptAsText } from '../src/lib/video';
+import { cleanScene, fallbackVideoScript, parseVideoScript, scriptAsText } from '../src/lib/video';
 
 describe('telefon biçimi', () => {
   it('sabit, cep ve 444 numaraları boşluklu yazılır', () => {
@@ -60,5 +60,25 @@ describe('video senaryosu', () => {
     const f = fallbackVideoScript({ name: 'Kasko', headline: 'Kasko nedir?', scenes: ['a car in the rain'] }, 'Örnek Sigorta');
     assert.equal(f.shots.length, 3);
     assert.match(f.cta, /Örnek Sigorta/);
+  });
+
+  it('"no text" ve yer adı içeren sahneler atılmaz, temizlenir; kod bloğu ve İngilizce anahtarlar okunur', () => {
+    assert.equal(cleanScene('a family walking in Istanbul at dusk, no text or logos'), 'a family walking at dusk');
+    assert.equal(cleanScene('A car on a rainy road, no on-screen text.'), 'A car on a rainy road.');
+    const s = parseVideoScript(
+      '```json\n' +
+        JSON.stringify({
+          hook: 'Kışa hazır mısınız?',
+          scenes: [
+            { prompt: 'a car covered in snow in Ankara, no text', text: 'Lastikleri kontrol edin' },
+            { prompt: 'a driver scraping ice from a windshield, no logos', text: 'Camları temizleyin' },
+            { prompt: 'a family packing a car for a winter trip', text: 'Yola hazırlıklı çıkın' },
+          ],
+        }) +
+        '\n```',
+    )!;
+    assert.equal(s.shots.length, 3);
+    assert.doesNotMatch(s.shots[0].prompt, /Ankara/);
+    assert.equal(s.cta, 'Sorularınız için bize ulaşın');
   });
 });
