@@ -93,7 +93,7 @@ export default function GlossaryListScreen() {
             <Button title="Terim ekle" icon="plus" variant="secondary" onPress={() => router.push('/sozluk/duzenle')} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title="Seri ayarları" icon="calendar" variant="secondary" onPress={() => router.push({ pathname: '/ayarlar/[section]', params: { section: 'sozluk' } })} />
+            <Button title="Seri ayarları" icon="calendar" variant="secondary" onPress={() => router.push({ pathname: '/icerik/[section]', params: { section: 'sozluk' } })} />
           </View>
         </View>
         {renderList(active, true)}

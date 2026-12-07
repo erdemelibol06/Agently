@@ -28,7 +28,7 @@ export default function SettingsScreen() {
   );
 
   // Şablon, hashtag, metin tonu ve sözlük İçerik sekmesinde; burada yalnızca acente, hesaplar ve veri.
-  const agency = SECTIONS.filter((s) => s.group === 'Profil' && s.available);
+  const agency = SECTIONS.filter((s) => s.group === 'Profil' && s.place === 'ayarlar' && s.available);
   const openSection = (section: SectionId) => router.push({ pathname: '/ayarlar/[section]', params: { section } });
 
   return (
@@ -85,7 +85,7 @@ export default function SettingsScreen() {
           </AppText>
           <Card padded={false} style={{ overflow: 'hidden' }}>
             <ListRow icon="key" title="Yapay zekâ modelleri" subtitle="Ücretsiz modeller, anahtarlar ve aylık harcama sınırı" onPress={() => openSection('yapay-zeka')} />
-            <ListRow icon="share" title="Facebook ve Instagram" subtitle="Otomatik paylaşım için Sayfa ve işletme hesabı" onPress={() => router.push('/otomatik-paylasim')} last />
+            <ListRow icon="share" title="Sosyal medya hesapları" subtitle="Instagram, Facebook, X, TikTok ve LinkedIn: hesaplar ve paylaşım bağlantıları" onPress={() => router.push('/sosyal')} last />
           </Card>
         </View>
 

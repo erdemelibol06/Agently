@@ -160,7 +160,7 @@ export function readGraphError(json: unknown): GraphError | null {
 /** Graph hatasını kullanıcıya anlaşılır Türkçe metne çevirir. */
 export function explainGraphError(e: GraphError): string {
   const c = e.code;
-  if (c === 190) return 'Meta bağlantısının süresi dolmuş ya da iptal edilmiş. Ayarlar > Facebook ve Instagram bölümünden yeniden bağlanın.';
+  if (c === 190) return 'Meta bağlantısının süresi dolmuş ya da iptal edilmiş. Ayarlar > Sosyal medya hesapları > Facebook bölümünden yeniden bağlanın.';
   if (c === 10 || c === 200 || (c !== null && c >= 200 && c < 300)) return `İzin eksik: anahtarı alırken tüm izinleri seçtiğinizden emin olun (${META_PERMISSIONS.join(', ')}). Ayrıntı: ${e.message}`;
   if (c === 4 || c === 17 || c === 32 || c === 613) return 'Meta istek sınırına ulaşıldı. Biraz sonra yeniden deneyin.';
   if (c === 9 || e.subcode === 2207042) return 'Instagram günlük paylaşım sınırına ulaşıldı. Yarın yeniden deneyin.';

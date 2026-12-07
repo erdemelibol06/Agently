@@ -7,13 +7,11 @@ import { ToneSection } from './ToneSection';
 import { GlossarySection } from './GlossarySection';
 import { SourcesSection } from './SourcesSection';
 import { AlbumsSection } from './AlbumsSection';
-import { BranchesSection } from './BranchesSection';
 import { BrandSection } from './BrandSection';
 import { IdentitySection } from './IdentitySection';
 import type { SectionChrome } from './SectionScaffold';
-import { SocialSection } from './SocialSection';
 
-export type SectionId = 'kimlik' | 'subeler' | 'sosyal' | 'marka' | 'albumler' | 'yapay-zeka' | 'sablonlar' | 'hashtagler' | 'metin-tonu' | 'sozluk' | 'kaynaklar';
+export type SectionId = 'kimlik' | 'marka' | 'albumler' | 'yapay-zeka' | 'sablonlar' | 'hashtagler' | 'metin-tonu' | 'sozluk' | 'kaynaklar';
 
 export interface SectionDef {
   id: SectionId;
@@ -23,25 +21,28 @@ export interface SectionDef {
   icon: IconName;
   /** Ayarlar'da görünür mü (yakında olanlar pasif görünür). */
   available: boolean;
+  /** Sihirbaz dışında nerede açılır: Ayarlar (`/ayarlar/[section]`) ya da İçerik (`/icerik/[section]`). */
+  place: 'ayarlar' | 'icerik';
   render: (chrome: SectionChrome) => React.ReactNode;
 }
 
 export const SECTIONS: SectionDef[] = [
-  { id: 'kimlik', group: 'Profil', title: 'Acente bilgileri', icon: 'building', available: true, render: (c) => <IdentitySection chrome={c} /> },
-  { id: 'subeler', group: 'Profil', title: 'Şubeler', icon: 'building', available: true, render: (c) => <BranchesSection chrome={c} /> },
-  { id: 'sosyal', group: 'Profil', title: 'Sosyal medya', icon: 'share', available: true, render: (c) => <SocialSection chrome={c} /> },
-  { id: 'marka', group: 'Profil', title: 'Kurumsal kimlik', icon: 'palette', available: true, render: (c) => <BrandSection chrome={c} /> },
-  { id: 'albumler', group: 'Profil', title: 'Fotoğraf albümleri', icon: 'folder', available: true, render: (c) => <AlbumsSection chrome={c} /> },
-  { id: 'yapay-zeka', group: 'Yapay zekâ', title: 'Yapay zekâ modelleri', icon: 'key', available: true, render: (c) => <AiSection chrome={c} /> },
-  { id: 'sablonlar', group: 'Şablonlar', title: 'Şablonlar', icon: 'studio', available: true, render: (c) => <TemplatesSection chrome={c} /> },
-  { id: 'hashtagler', group: 'Şablonlar', title: 'Hashtagler', icon: 'share', available: true, render: (c) => <HashtagSection chrome={c} /> },
-  { id: 'metin-tonu', group: 'Şablonlar', title: 'Metin tonu', icon: 'sparkle', available: true, render: (c) => <ToneSection chrome={c} /> },
-  { id: 'sozluk', group: 'Kaynaklar', title: 'Sigorta Sözlüğü', icon: 'info', available: true, render: (c) => <GlossarySection chrome={c} /> },
-  { id: 'kaynaklar', group: 'Kaynaklar', title: 'Kaynak güncelleme', icon: 'refresh', available: true, render: (c) => <SourcesSection chrome={c} /> },
+  { id: 'kimlik', group: 'Profil', title: 'Acente bilgileri', icon: 'building', available: true, place: 'ayarlar', render: (c) => <IdentitySection chrome={c} /> },
+  { id: 'marka', group: 'Profil', title: 'Kurumsal kimlik', icon: 'palette', available: true, place: 'ayarlar', render: (c) => <BrandSection chrome={c} /> },
+  { id: 'albumler', group: 'Profil', title: 'Fotoğraf albümleri', icon: 'folder', available: true, place: 'ayarlar', render: (c) => <AlbumsSection chrome={c} /> },
+  { id: 'yapay-zeka', group: 'Yapay zekâ', title: 'Yapay zekâ modelleri', icon: 'key', available: true, place: 'ayarlar', render: (c) => <AiSection chrome={c} /> },
+  { id: 'sablonlar', group: 'Şablonlar', title: 'Şablonlar', icon: 'studio', available: true, place: 'icerik', render: (c) => <TemplatesSection chrome={c} /> },
+  { id: 'hashtagler', group: 'Şablonlar', title: 'Hashtagler', icon: 'share', available: true, place: 'icerik', render: (c) => <HashtagSection chrome={c} /> },
+  { id: 'metin-tonu', group: 'Şablonlar', title: 'Metin tonu', icon: 'sparkle', available: true, place: 'icerik', render: (c) => <ToneSection chrome={c} /> },
+  { id: 'sozluk', group: 'Kaynaklar', title: 'Sigorta Sözlüğü', icon: 'info', available: true, place: 'icerik', render: (c) => <GlossarySection chrome={c} /> },
+  { id: 'kaynaklar', group: 'Kaynaklar', title: 'Kaynak güncelleme', icon: 'refresh', available: true, place: 'ayarlar', render: (c) => <SourcesSection chrome={c} /> },
 ];
 
 export const WIZARD_GROUPS = ['Profil', 'Yapay zekâ', 'Şablonlar', 'Kaynaklar'];
 
-export function findSection(id: string | undefined): SectionDef | undefined {
-  return SECTIONS.find((s) => s.id === id);
+export function findSection(id: string | undefined, place?: SectionDef['place']): SectionDef | undefined {
+  return SECTIONS.find((s) => s.id === id && (!place || s.place === place));
 }
+
+/** İçerik sekmesindeki bölümler. */
+export type ContentSectionId = 'sablonlar' | 'hashtagler' | 'metin-tonu' | 'sozluk';

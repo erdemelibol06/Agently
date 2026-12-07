@@ -3,7 +3,7 @@ import { Alert, Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, ListRow, Screen, SwitchRow, TextField } from '@/components';
+import { AppText, Badge, Button, Card, ListRow, SwitchRow, TextField } from '@/components';
 import { resyncReminders } from '@/features/ready/postService';
 import { checkConnection, connectPage, disconnectMeta, fetchPages, getMetaConfig, saveMetaConfig } from '@/features/social/metaService';
 import { META_PERMISSIONS, type MetaConfig, type MetaPage } from '@/lib/social/meta';
@@ -13,8 +13,12 @@ const EXPLORER_URL = 'https://developers.facebook.com/tools/explorer/';
 const DEBUGGER_URL = 'https://developers.facebook.com/tools/debug/accesstoken/';
 const APPS_URL = 'https://developers.facebook.com/apps/';
 
-/** Otomatik paylaşım: Facebook Sayfası (planlı, kendiliğinden) ve Instagram işletme hesabı (bildirimden tek dokunuş). */
-export default function AutoShareScreen() {
+/**
+ * Facebook ve Instagram bağlantısı (tek Meta bağlantısı): Facebook Sayfası planlı ve kendiliğinden,
+ * Instagram işletme hesabı bildirimden tek dokunuşla. Sosyal medya hesapları > Facebook / Instagram ekranlarında açılır.
+ */
+export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
+  const ig = focus === 'instagram';
   const db = useSQLiteContext();
   const t = useTheme();
   const [cfg, setCfg] = useState<MetaConfig | null | undefined>(undefined);
@@ -133,7 +137,6 @@ export default function AutoShareScreen() {
   );
 
   return (
-    <Screen title="Otomatik paylaşım" subtitle="Facebook Sayfası ve Instagram işletme hesabı" hasNativeHeader>
       <View style={{ gap: t.spacing.lg }}>
         {cfg ? (
           <>
@@ -148,12 +151,17 @@ export default function AutoShareScreen() {
             </Card>
 
             <Card padded={false}>
-              <SwitchRow
-                title="Facebook'ta kendiliğinden yayınla"
-                subtitle="Onaylanan içerik Facebook'ta paylaşım saatine planlanır. Telefon kapalı olsa da yayınlanır."
-                value={cfg.autoFacebook}
-                onValueChange={(v) => toggle({ autoFacebook: v })}
-              />
+              {ig ? null : (
+                <SwitchRow
+                  title="Facebook'ta kendiliğinden yayınla"
+                  subtitle="Onaylanan içerik Facebook'ta paylaşım saatine planlanır. Telefon kapalı olsa da yayınlanır."
+                  value={cfg.autoFacebook}
+                  onValueChange={(v) => toggle({ autoFacebook: v })}
+                  last
+                />
+              )}
+              {ig ? (
+              <>
               <SwitchRow
                 title="Instagram'da tek dokunuşla yayınla"
                 subtitle="Paylaşım saatinde bildirim gelir; dokununca Instagram'da yayınlanır. Videolar elle paylaşılır."
@@ -167,7 +175,12 @@ export default function AutoShareScreen() {
                 onValueChange={(v) => toggle({ igStory: v })}
                 last
               />
+              </>
+              ) : null}
             </Card>
+            <AppText variant="caption" color="textSecondary">
+              Facebook ve Instagram aynı Meta bağlantısını kullanır; {ig ? 'Facebook ayarları Sosyal medya hesapları > Facebook ekranındadır.' : 'Instagram ayarları Sosyal medya hesapları > Instagram ekranındadır.'}
+            </AppText>
 
             <View style={{ gap: t.spacing.sm }}>
               <Button title="Bağlantıyı kontrol et" variant="secondary" icon="refresh" loading={busy} onPress={check} />
@@ -196,7 +209,9 @@ export default function AutoShareScreen() {
           <>
             <Card style={{ gap: t.spacing.md }}>
               <AppText variant="callout">
-                Bir kez bağlarsınız: onayladığınız içerikler Facebook Sayfanızda saatinde kendiliğinden yayınlanır, Instagram'da ise bildirime tek dokunuşla paylaşılır. Ücretsizdir.
+                {ig
+                  ? "Instagram, Facebook Sayfanız üzerinden (Meta) bağlanır; Facebook ile tek bağlantıdır. Bağlandıktan sonra paylaşım saatinde bildirim gelir, dokununca içerik Instagram'da yayınlanır. Ücretsizdir."
+                  : "Bir kez bağlarsınız: onayladığınız içerikler Facebook Sayfanızda saatinde kendiliğinden yayınlanır. Aynı bağlantı Instagram'da tek dokunuşla paylaşımı da açar. Ücretsizdir."}
               </AppText>
               <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
                 <Badge label="Facebook: tam otomatik" tone="success" />
@@ -253,6 +268,5 @@ export default function AutoShareScreen() {
           </>
         )}
       </View>
-    </Screen>
   );
 }

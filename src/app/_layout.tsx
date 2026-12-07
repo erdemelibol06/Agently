@@ -61,7 +61,9 @@ function RootNavigator() {
           <Stack.Screen name="sozluk/duzenle" options={{ title: '' }} />
           <Stack.Screen name="galeri/index" options={{ title: '' }} />
           <Stack.Screen name="galeri/[id]" options={{ title: '' }} />
-          <Stack.Screen name="otomatik-paylasim" options={{ title: '' }} />
+          <Stack.Screen name="sosyal/index" options={{ title: '' }} />
+          <Stack.Screen name="sosyal/[platform]" options={{ title: '' }} />
+          <Stack.Screen name="icerik/[section]" options={{ title: '' }} />
           <Stack.Screen name="yedekleme" options={{ title: '' }} />
           <Stack.Screen name="toplu-hazirla" options={{ title: '' }} />
           <Stack.Screen name="takvim" options={{ title: '' }} />

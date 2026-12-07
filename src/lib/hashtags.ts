@@ -26,7 +26,7 @@ export interface HashtagInput {
   dayTags?: string[];
   agencyName?: string;
   prefs: HashtagPrefs;
-  /** Ayarlarda konum etiketi yoksa profil/şube adresinden çıkarılanlar. */
+  /** Ayarlarda konum etiketi yoksa profil adresinden çıkarılanlar. */
   addressLocal?: string[];
 }
 

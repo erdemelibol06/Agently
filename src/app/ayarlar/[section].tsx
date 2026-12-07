@@ -5,7 +5,7 @@ import { findSection } from '@/features/profile/sections';
 export default function SettingsSectionScreen() {
   const { section: id } = useLocalSearchParams<{ section: string }>();
   const router = useRouter();
-  const section = findSection(id);
+  const section = findSection(id, 'ayarlar');
   if (!section) return null;
 
   return (

@@ -2,13 +2,14 @@ import React from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppText, Card, ListRow, Screen } from '@/components';
+import type { ContentSectionId } from '@/features/profile/sections';
 import { useTheme } from '@/theme';
 
 /** İçerik sekmesi: paylaşımların hammaddesi (konular, görseller, şablonlar, istemler, metin dili). */
 export default function ContentScreen() {
   const t = useTheme();
   const router = useRouter();
-  const open = (section: 'sablonlar' | 'hashtagler' | 'metin-tonu') => router.push({ pathname: '/ayarlar/[section]', params: { section } });
+  const open = (section: ContentSectionId) => router.push({ pathname: '/icerik/[section]', params: { section } });
 
   const group = (title: string, rows: React.ReactNode) => (
     <View style={{ gap: t.spacing.sm }}>

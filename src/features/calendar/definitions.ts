@@ -1,7 +1,7 @@
 import config from '@/config/ozelGunler.json';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getDayPrefs, type CustomDay } from '@/db/calendarRepository';
-import { getBranches, getProfile, getSetting, setSetting } from '@/db/repositories';
+import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { applyAllDayScenes, cleanScenes, DAY_SCENES_KEY, parseDayScenes, type DayScenes } from '@/lib/calendar/dayScenes';
 import { effectiveDisabled } from '@/lib/calendar/cities';
 import { parseIso, type DayDefinition } from '@/lib/calendar/engine';
@@ -26,8 +26,8 @@ export function customDayToDefinition(c: CustomDay): DayDefinition {
 
 /** Kapalı günler: kullanıcının kapattıkları + acentenin şehrine ait olmayan şehir günleri. */
 export async function loadDisabled(db: SQLiteDatabase): Promise<Set<string>> {
-  const [prefs, profile, branches] = await Promise.all([getDayPrefs(db), getProfile(db).catch(() => null), getBranches(db).catch(() => [])]);
-  return effectiveDisabled(BUILTIN_DAYS, prefs, [profile?.address ?? '', ...branches.map((b) => b.address)]);
+  const [prefs, profile] = await Promise.all([getDayPrefs(db), getProfile(db).catch(() => null)]);
+  return effectiveDisabled(BUILTIN_DAYS, prefs, [profile?.address ?? '']);
 }
 
 export function allDefinitions(custom: CustomDay[], scenes: DayScenes = {}): DayDefinition[] {

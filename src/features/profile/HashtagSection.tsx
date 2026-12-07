@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, SegmentedControl, TextField } from '@/components';
-import { getBranches, getProfile } from '@/db/repositories';
+import { getProfile } from '@/db/repositories';
 import { loadHashtagPrefs, saveHashtagPrefs } from '@/features/content/contentService';
 import { buildHashtags, parseTagList, suggestLocalTags } from '@/lib/hashtags';
 import { useTheme } from '@/theme';
@@ -26,8 +26,8 @@ export function HashtagSection({ chrome }: SectionProps) {
 
   useEffect(() => {
     (async () => {
-      const [p, profile, branches] = await Promise.all([loadHashtagPrefs(db), getProfile(db).catch(() => null), getBranches(db).catch(() => [])]);
-      setFromAddress(suggestLocalTags([profile?.address ?? '', ...branches.map((b) => b.address)]));
+      const [p, profile] = await Promise.all([loadHashtagPrefs(db), getProfile(db).catch(() => null)]);
+      setFromAddress(suggestLocalTags([profile?.address ?? '']));
       setFixed(p.fixed.join(' '));
       setLocal(p.local.join(' '));
       setMax(MAX_OPTIONS.some((o) => o.value === p.max) ? p.max : 12);

@@ -5,6 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, EmptyState, Icon } from '@/components';
 import { getPosts, type Post } from '@/db/contentRepository';
 import { getSocialAccounts } from '@/db/repositories';
+import { PLATFORMS } from '@/lib/social/platforms';
 import { confirmShared } from '@/features/ready/confirmShared';
 import { copyCaption, sharePost } from '@/features/ready/postService';
 import { formatLong, relativeLabel, todayIso } from '@/lib/calendar/engine';
@@ -44,9 +45,7 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
   const load = useCallback(async () => {
     const [p, accounts, perm] = await Promise.all([getPosts(db), getSocialAccounts(db), Notifications.getPermissionsAsync()]);
     setPosts(p);
-    const names = [...new Set(accounts.filter((a) => a.value.trim()).map((a) => a.platform))]
-      .filter((x) => x === 'instagram' || x === 'facebook')
-      .map((x) => (x === 'instagram' ? 'Instagram' : 'Facebook'));
+    const names = PLATFORMS.filter((pl) => accounts.some((a) => a.platform === pl.id && a.value.trim())).map((pl) => pl.label);
     setPlatforms(names.join(', '));
     setNotifOff(!perm.granted && p.some((x) => x.status === 'ready'));
     onChange?.();

@@ -28,7 +28,7 @@ export function PerformancePanel({ rows, connected, open, onToggle }: { rows: St
           <AppText variant="caption" color="textSecondary">
             Beğeni, yorum ve erişim sayılarını görmek için Facebook Sayfanızı ve Instagram işletme hesabınızı bağlayın. Yalnızca uygulamadan yayınlanan paylaşımlar ölçülür.
           </AppText>
-          <Button title="Hesapları bağla" variant="secondary" size="small" icon="share" onPress={() => router.push('/otomatik-paylasim')} />
+          <Button title="Hesapları bağla" variant="secondary" size="small" icon="share" onPress={() => router.push('/sosyal/facebook')} />
         </>
       ) : s.measured === 0 ? (
         <>

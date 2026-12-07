@@ -3,7 +3,7 @@ import { addPost, deletePoolText, getPost, getPoolText, savePoolText, type PoolT
 import { scheduleReminder } from '@/features/ready/postService';
 import { refreshWeeklySummary } from '@/features/notifications/weeklySummary';
 import { getShareDate, getShareTime, removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolRepository';
-import { getBranches, getProfile, getSetting, setSetting } from '@/db/repositories';
+import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { generateText } from '@/features/ai/aiService';
 import { dayContextOf } from '@/features/ai/samples';
 import { findTerm, isGlossaryDay } from '@/features/calendar/occurrences';
@@ -45,7 +45,7 @@ export async function saveTextTone(db: SQLiteDatabase, tone: TextTone): Promise<
 }
 
 export async function hashtagsFor(db: SQLiteDatabase, o: Occurrence): Promise<string> {
-  const [prefs, profile, branches] = await Promise.all([loadHashtagPrefs(db), getProfile(db).catch(() => null), getBranches(db).catch(() => [])]);
+  const [prefs, profile] = await Promise.all([loadHashtagPrefs(db), getProfile(db).catch(() => null)]);
   return buildHashtags({
     dayName: o.name,
     category: o.category,
@@ -54,7 +54,7 @@ export async function hashtagsFor(db: SQLiteDatabase, o: Occurrence): Promise<st
     dayTags: o.tags,
     agencyName: profile?.title || undefined,
     prefs,
-    addressLocal: suggestLocalTags([profile?.address ?? '', ...branches.map((b) => b.address)]),
+    addressLocal: suggestLocalTags([profile?.address ?? '']),
   }).join(' ');
 }
 

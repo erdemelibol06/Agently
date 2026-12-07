@@ -22,7 +22,7 @@ export interface Branch {
   address: string;
 }
 
-export type SocialPlatform = 'instagram' | 'facebook' | 'x' | 'linkedin' | 'youtube' | 'other';
+export type SocialPlatform = 'instagram' | 'facebook' | 'x' | 'tiktok' | 'linkedin' | 'youtube' | 'other';
 
 export interface SocialAccount {
   id?: number;

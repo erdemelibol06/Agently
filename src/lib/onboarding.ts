@@ -30,7 +30,7 @@ export function startSteps(s: StartState): StartStep[] {
     { id: 'anahtar', title: 'Ücretsiz Gemini anahtarı', hint: 'Görseller konuyla uyumu denetlenerek eklenir; bunun için gerekir.', done: s.hasChecker, route: '/ayarlar/yapay-zeka' },
     { id: 'uretim', title: 'Görselleri hazırla', hint: 'Önümüzdeki 30 günün özel günleri için görseller üretilir.', done: s.producing || s.hasPoolItems || s.postCount > 0, route: '/' },
     { id: 'onay', title: 'İlk içeriği onayla', hint: "Havuz'da seçim bekleyen bir günü açıp görsel seçin ya da Toplu hazırla'yı kullanın.", done: s.postCount > 0, route: '/havuz' },
-    { id: 'baglanti', title: 'Facebook ve Instagram bağla', hint: 'Paylaşımlar Facebook\'ta kendiliğinden, Instagram\'da tek dokunuşla yayınlanır.', done: s.socialConnected, route: '/otomatik-paylasim' },
+    { id: 'baglanti', title: 'Facebook ve Instagram bağla', hint: 'Paylaşımlar Facebook\'ta kendiliğinden, Instagram\'da tek dokunuşla yayınlanır.', done: s.socialConnected, route: '/sosyal/facebook' },
     { id: 'yedek', title: 'İlk yedeği al', hint: 'Telefon değişirse her şey yedekten geri gelir.', done: s.backedUp, route: '/yedekleme' },
   ];
 }

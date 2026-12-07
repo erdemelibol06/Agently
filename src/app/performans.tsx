@@ -108,7 +108,7 @@ export default function PerformanceScreen() {
               <AppText variant="caption" color="textSecondary">
                 Sayıları görmek için Facebook Sayfanızı ve Instagram işletme hesabınızı bağlayın. Yalnızca uygulamadan yayınlanan paylaşımlar ölçülür.
               </AppText>
-              <Button title="Otomatik paylaşımı aç" variant="secondary" icon="share" onPress={() => router.push('/otomatik-paylasim')} />
+              <Button title="Otomatik paylaşımı aç" variant="secondary" icon="share" onPress={() => router.push('/sosyal/facebook')} />
             </Card>
           ) : null}
 
