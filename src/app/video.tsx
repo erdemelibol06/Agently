@@ -12,6 +12,8 @@ import { loadProducts, planProductContent, PRODUCT_CONFIG, productDayOccurrence 
 import { listPastPosts, type PastPost } from '@/features/social/historyService';
 import { getTrends, prepareFromTrend, type StoredTrend } from '@/features/trends/trendService';
 import { addVideoToDay, createTopicDay, isVideoRenderAvailable, makeAiVideo, writeVideoScript, type MadeVideo, type VideoMakeStep } from '@/features/video/videoService';
+import { estimateVideo, generateModelVideo, getVideoPrefs, vendorReady, type GenStep } from '@/features/video/videoGenService';
+import { costLabel, findVideoModel, type VideoModel } from '@/lib/videoModels';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { formatRange, todayIso, type Occurrence } from '@/lib/calendar/engine';
 import type { GlossaryTerm } from '@/lib/glossary';
@@ -92,6 +94,11 @@ export default function VideoScreen() {
   const [showAll, setShowAll] = useState(false);
   const [showPrompts, setShowPrompts] = useState(false);
   const canRender = isVideoRenderAvailable();
+  const [models, setModels] = useState<VideoModel[]>([]);
+  const [ready, setReady] = useState<{ fal: boolean; heygen: boolean }>({ fal: false, heygen: false });
+  const [engine2, setEngine2] = useState<string>('free');
+  const [genStep, setGenStep] = useState<GenStep | null>(null);
+  const cancelRef = React.useRef(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -106,6 +113,9 @@ export default function VideoScreen() {
         setTerms(activeTerms());
         setTrends((await getTrends(db)).filter((x) => !x.sensitive && x.status !== 'dismissed'));
         setPast((await listPastPosts(db)).filter((p) => p.body.trim()));
+        const vp = await getVideoPrefs(db);
+        setModels(vp.enabled.map((id) => findVideoModel(id)).filter((m): m is VideoModel => !!m));
+        setReady(await vendorReady());
       })().catch(() => {});
     }, [db, params.id, params.start]),
   );
@@ -196,6 +206,45 @@ export default function VideoScreen() {
     await Clipboard.setStringAsync(text);
     setCopied(key);
     setTimeout(() => setCopied(null), 1800);
+  };
+
+  const makeModelVideo = async (m: VideoModel) => {
+    if (!script) return;
+    if (!ready[m.vendor]) {
+      Alert.alert('Anahtar gerekli', `${m.name} için ${m.vendor === 'fal' ? 'fal.ai' : 'HeyGen'} anahtarını Video modelleri ekranından ekleyin.`, [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Video modelleri', onPress: () => router.push('/video-modelleri') },
+      ]);
+      return;
+    }
+    const est = await estimateVideo(db, m, script);
+    const how = m.vendor === 'heygen' ? 'Avatar senaryoyu Türkçe seslendirir.' : est.parts > 1 ? `${est.parts} sahne ayrı üretilip birleştirilir.` : 'Senaryo tek parça (çok sahneli) video olarak üretilir.';
+    const price = m.vendor === 'heygen' ? 'Ücret HeyGen kredinizden düşer.' : `Tahmini ücret: ${costLabel(est.cost)} (fal.ai hesabınızdan).`;
+    Alert.alert(`${m.name} ile video`, `Yaklaşık ${est.seconds} saniye. ${how}\n${price}\nÜretim birkaç dakika sürebilir; bu ekranda kalın.`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Üret',
+        onPress: async () => {
+          cancelRef.current = false;
+          setGenStep({ phase: 'part', index: 0, total: est.parts });
+          try {
+            if (made) deleteMedia([made.fileName, made.thumbFile ?? ''].filter(Boolean));
+            const r = await generateModelVideo(db, m, script, setGenStep, () => cancelRef.current);
+            setMade({ fileName: r.fileName, thumbFile: r.thumbFile, seconds: r.seconds, providers: [`${r.modelName}${m.vendor === 'fal' ? ` · ${costLabel(r.estimatedCost)}` : ''}`] });
+          } catch (e) {
+            if (!cancelRef.current) Alert.alert('Video üretilemedi', (e as Error).message);
+          } finally {
+            setGenStep(null);
+          }
+        },
+      },
+    ]);
+  };
+
+  const create = () => {
+    if (engine2 === 'free') return makeVideo();
+    const m = findVideoModel(engine2);
+    if (m) makeModelVideo(m);
   };
 
   const makeVideo = async () => {
@@ -487,43 +536,78 @@ export default function VideoScreen() {
         {script ? (
           <Card style={{ gap: t.spacing.md }}>
             <AppText variant="heading">3. Videoyu oluşturun</AppText>
-            {canRender ? (
-              <>
-                <AppText variant="caption" color="textSecondary">
-                  Her sahne için ücretsiz görsel modelleriyle dikey görsel üretilir; yavaş yakınlaşma efekti ve ekran yazılarıyla yaklaşık {3 + script.shots.length * 4 + 3.5} saniyelik 9:16 video hazırlanır. Kapanışta acente adınız yazar.
-                </AppText>
-                {made ? (
-                  <View style={{ flexDirection: 'row', gap: t.spacing.md, alignItems: 'center' }}>
-                    <MediaThumb fileName={made.fileName} kind="video" thumbFile={made.thumbFile} style={{ width: 90, height: 160, borderRadius: t.radius.sm, backgroundColor: t.colors.surfaceMuted }} />
-                    <View style={{ flex: 1, gap: t.spacing.xs }}>
-                      <AppText variant="bodyStrong">Video hazır · {Math.round(made.seconds)} sn</AppText>
-                      <AppText variant="caption" color="textSecondary">
-                        Görseller: {made.providers.join(', ')}
-                      </AppText>
-                    </View>
-                  </View>
-                ) : null}
-                {making ? (
-                  <View style={{ flexDirection: 'row', gap: t.spacing.sm, alignItems: 'center' }}>
-                    <ActivityIndicator color={t.colors.textSecondary} />
-                    <AppText variant="caption" color="textSecondary">
-                      {makingText}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.sm }}>
+              {[{ id: 'free', label: 'Ücretsiz · görsellerden' }, ...models.map((m) => ({ id: m.id, label: m.name }))].map((o) => {
+                const on = engine2 === o.id;
+                return (
+                  <Pressable
+                    key={o.id}
+                    onPress={() => setEngine2(o.id)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    style={{ paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, borderWidth: 1, borderColor: on ? t.colors.primary : t.colors.border, backgroundColor: on ? t.colors.infoSoft : 'transparent' }}
+                  >
+                    <AppText variant="callout" color={on ? 'primary' : 'text'}>
+                      {o.label}
                     </AppText>
-                  </View>
-                ) : null}
-                {made ? (
-                  <>
-                    <Button title="Videoyu güne ekle" icon="play" loading={adding} onPress={addMade} />
-                    <Button title="Yeniden oluştur" variant="secondary" icon="refresh" disabled={!!making} onPress={makeVideo} />
-                  </>
-                ) : (
-                  <Button title="Yapay zekâ ile video oluştur" icon="sparkle" loading={!!making} onPress={makeVideo} />
-                )}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            <AppText variant="caption" color="textSecondary">
+              {engine2 === 'free'
+                ? canRender
+                  ? `Her sahne için ücretsiz görsel modelleriyle dikey görsel üretilir; yavaş yakınlaşma efekti ve ekran yazılarıyla yaklaşık ${3 + script.shots.length * 4 + 3.5} saniyelik 9:16 video hazırlanır. Kapanışta acente adınız yazar.`
+                  : 'Ücretsiz video oluşturma TestFlight sürümünde çalışır (Expo Go\'da yok). Ücretli bir model seçebilir ya da istemlerle başka bir araçta üretip aşağıdan ekleyebilirsiniz.'
+                : (() => {
+                    const m = findVideoModel(engine2);
+                    if (!m) return '';
+                    const key = ready[m.vendor] ? '' : ` ${m.vendor === 'fal' ? 'fal.ai' : 'HeyGen'} anahtarı gerekli.`;
+                    return `${m.note} ${m.vendor === 'heygen' ? 'Ücret HeyGen kredisinden düşer.' : `≈ ${m.pricePerSec.toLocaleString('tr-TR')} $/sn; üretmeden önce tahmini ücret gösterilir.`} Ekran yazıları bu videolara eklenmez; paylaşım metninde yer alır.${key}`;
+                  })()}
+            </AppText>
+            <Button title="Video modelleri ve anahtarlar" variant="ghost" size="small" onPress={() => router.push('/video-modelleri')} />
+            {made ? (
+              <View style={{ flexDirection: 'row', gap: t.spacing.md, alignItems: 'center' }}>
+                <MediaThumb fileName={made.fileName} kind="video" thumbFile={made.thumbFile} style={{ width: 90, height: 160, borderRadius: t.radius.sm, backgroundColor: t.colors.surfaceMuted }} />
+                <View style={{ flex: 1, gap: t.spacing.xs }}>
+                  <AppText variant="bodyStrong">Video hazır · {Math.round(made.seconds)} sn</AppText>
+                  <AppText variant="caption" color="textSecondary">
+                    {made.providers.join(', ')}
+                  </AppText>
+                </View>
+              </View>
+            ) : null}
+            {making || genStep ? (
+              <View style={{ flexDirection: 'row', gap: t.spacing.sm, alignItems: 'center' }}>
+                <ActivityIndicator color={t.colors.textSecondary} />
+                <AppText variant="caption" color="textSecondary" style={{ flex: 1 }}>
+                  {making
+                    ? makingText
+                    : genStep?.phase === 'part'
+                      ? genStep.total > 1
+                        ? `Video parçaları üretiliyor (${genStep.index}/${genStep.total})… birkaç dakika sürebilir.`
+                        : 'Video üretiliyor… birkaç dakika sürebilir.'
+                      : genStep?.phase === 'join'
+                        ? 'Parçalar birleştiriliyor…'
+                        : 'Video indiriliyor…'}
+                </AppText>
+                {genStep ? <Button title="İptal" variant="ghost" size="small" onPress={() => (cancelRef.current = true)} /> : null}
+              </View>
+            ) : null}
+            {made ? (
+              <>
+                <Button title="Videoyu güne ekle" icon="play" loading={adding} onPress={addMade} />
+                <Button title="Yeniden oluştur" variant="secondary" icon="refresh" disabled={!!making || !!genStep} onPress={create} />
               </>
             ) : (
-              <AppText variant="caption" color="textSecondary">
-                Videoyu uygulamada oluşturma, uygulamanın TestFlight sürümünde çalışır (Expo Go'da yok). Bu sürümde "Başka bir araçta üretmek için video istemleri" ile CapCut, Canva ya da Meta AI'da üretip aşağıdan ekleyebilirsiniz.
-              </AppText>
+              <Button
+                title={engine2 === 'free' ? 'Yapay zekâ ile video oluştur' : 'Bu modelle video üret'}
+                icon="sparkle"
+                loading={!!making || !!genStep}
+                disabled={engine2 === 'free' && !canRender}
+                onPress={create}
+              />
             )}
           </Card>
         ) : null}

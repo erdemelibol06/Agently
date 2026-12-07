@@ -498,3 +498,10 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Yerel modül yalnızca EAS/TestFlight derlemesinde vardır (`requireOptionalNativeModule`); Expo Go'da ve web'de ekran istemleri gösterir, "Hazır videonuzu ekleyin" çalışır. Modül bu ortamda (Linux) derlenemediği için ilk EAS derlemesinde Swift hatası çıkarsa düzeltilecek.
 - Gemini Veo (ücretli, isteğe bağlı) henüz bağlanmadı: ikinci el kaynaklara göre Gemini API'deki Veo 3.1 önizleme modelleri 22 Ekim 2026'da kapanmış, yerine "Gemini Omni Flash" gelmiş; resmî belgeye (ai.google.dev) erişilemediği için istek biçimi doğrulanamadı.
 
+## Ücretli video modelleri (Aralık 2026)
+- `src/lib/videoModels.ts` (saf, testli: `tests/videoModels.test.ts`): 10 model. fal.ai üzerinden (tek anahtar, kuyruk API'si `queue.fal.run/<uç nokta>` → `status_url`/`response_url`, başlık `Authorization: Key …`): Wan 2.7, MiniMax H3 Max Turbo, LTX 2.3, Kling 3.0 Standard, Seedance 2.0 Fast, Sora 2, Kling 4.0, Seedance 2.5, Veo 3.1. HeyGen doğrudan (`/v2/video/generate`, durum `/v1/video_status.get`, `X-Api-Key`): konuşan avatar senaryoyu Türkçe seslendirir (`narrationOf`); avatar ve ses `/v2/avatars`, `/v2/voices` listesinden seçilir.
+- Uç nokta kimlikleri ve parametreler fal model sayfalarından (arama sonuçları) alındı, gerçek anahtarla denenmedi. Süre metin olarak gider (Veo "4s"); 422 dönerse yalnızca istemle bir kez daha denenir. Fiyatlar yaklaşık (720p, $/sn), onay penceresinde tahmini ücret.
+- Akış (`features/video/videoGenService.ts`): birleştirme modülü varsa (TestFlight) her sahne ayrı parça, aynı anda üretilir ve `concatVideos` ile birleştirilir; yoksa (Expo Go) tek parça çok sahneli istem (`multiShotPrompt`). İptal düğmesi, 15 dk zaman aşımı, yarım kalan parçalar silinir. Ekran yazıları bu videolara eklenmez.
+- Anahtarlar Keychain (`secret_video_fal_key`, `secret_video_heygen_key`), ayarlar `video_models` (görünen modeller, HeyGen avatar/ses). Ekran `src/app/video-modelleri.tsx`; Video hazırla 3. adımda model seçimi.
+- Buzzy'nin herkese açık API'si yok (yalnızca web uygulaması; altında Seedance/Kling kullanıyor), eklenmedi.
+
