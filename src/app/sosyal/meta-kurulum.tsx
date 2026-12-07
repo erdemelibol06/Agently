@@ -18,6 +18,7 @@ import {
   isDomainErrorText,
   isVerifySessionText,
   isFacebookBrokenText,
+  isMobileUnsupportedText,
   isAppCreationUrl,
   OAUTH_REDIRECT,
   appIdFromUrl,
@@ -84,6 +85,7 @@ export default function MetaSetupWizard() {
     setVerifySession(false);
     setCreating(false);
     setBroken(false);
+    setMobileOnly(false);
     if (next === 'giris') setUrl(META_DEV_HOME);
     if (next === 'uygulama') setUrl(appId ? `https://developers.facebook.com/apps/${appId}/dashboard/` : META_APP_CREATE);
     if (next === 'izinler') setUrl(appUseCasesUrl(appId));
@@ -160,10 +162,12 @@ export default function MetaSetupWizard() {
   /** Facebook'un "alan adı uygulamada yok" sayfası: Giriş ayarı yapılmamış. */
   const [verifySession, setVerifySession] = useState(false);
   const [broken, setBroken] = useState(false);
+  const [mobileOnly, setMobileOnly] = useState(false);
   const [creating, setCreating] = useState(false);
   const onPageText = (text: string) => {
     if (step === 'baglan' && !explorer && isDomainErrorText(text)) setDomainError(true);
     if (step === 'baglan' && !explorer && isFacebookBrokenText(text)) setBroken(true);
+    if (step === 'baglan' && explorer) setMobileOnly(isMobileUnsupportedText(text));
     setVerifySession(isVerifySessionText(text));
   };
 
@@ -350,6 +354,20 @@ export default function MetaSetupWizard() {
                     Yeni Meta uygulamalarında bu pencere bazen açılmıyor. Kurulumunuz hazır; anahtarı Graph API Gezgini'nden alarak bağlantıyı şimdi tamamlayabilirsiniz (gizli kod hâlâ hafızada).
                   </AppText>
                   <Button title="Gezgin ile devam et" size="small" onPress={() => { setBroken(false); setExplorer(true); setError(null); }} />
+                </Card>
+              ) : null}
+              {step === 'baglan' && explorer && mobileOnly && !missing ? (
+                <Card style={{ gap: t.spacing.sm, borderColor: t.colors.danger, borderWidth: 1 }}>
+                  <AppText variant="label">Bu adımı bilgisayarda yapın</AppText>
+                  <AppText variant="caption" color="textSecondary">
+                    Meta, anahtar üretmeyi telefonda desteklemiyor. Bu ekranı kapatmadan:{'\n'}
+                    1) Bilgisayarda <B>developers.facebook.com/tools/explorer</B> adresini açıp aynı Facebook hesabıyla girin.{'\n'}
+                    2) Sağda <B>Meta App</B>'te uygulamanızı, <B>User Token</B>'ı seçin; "İzin listesini kopyala" ile aldığınız izinleri <B>Add a permission</B>'dan ekleyin.{'\n'}
+                    3) <B>Generate Access Token</B>'a basıp Sayfanızı ve Instagram hesabınızı onaylayın.{'\n'}
+                    4) Çıkan (EAA ile başlayan) anahtarı telefona aktarın: Mac'te aynı Apple hesabıyla kopyalamanız yeterli (Evrensel Pano), değilse kendinize Notlar ya da AirDrop ile gönderin.{'\n'}
+                    5) Telefonda kopyalayıp aşağıdaki <B>Panodan al</B>'a basın.{'\n'}
+                    Anahtar bir şifre gibidir; kimseyle paylaşmayın, aktardıktan sonra mesajı silin.
+                  </AppText>
                 </Card>
               ) : null}
               {verifySession ? (

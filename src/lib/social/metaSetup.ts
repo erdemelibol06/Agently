@@ -38,6 +38,10 @@ export function isDomainErrorText(text: string): boolean {
 /** Facebook'un genel "Sorry, something went wrong" sayfası (giriş penceresi bu uygulama türünde açılamadı). */
 export const isFacebookBrokenText = (text: string) => /Sorry, something went wrong|Üzgünüz, bir şeyler ters gitti/i.test(text);
 
+/** Gezgin'in "Bu akışı mobilde desteklemiyoruz" sayfası (anahtar üretme yalnızca bilgisayarda). */
+export const isMobileUnsupportedText = (text: string) =>
+  /mobilde desteklemiyoruz|not supported on mobile|support this flow on mobile/i.test(text);
+
 /** Meta'nın "Verify your session to continue" penceresi (işletme portföyü bağlanırken oturum doğrulaması istenir). */
 export const isVerifySessionText = (text: string) => /Verify your session/i.test(text);
 

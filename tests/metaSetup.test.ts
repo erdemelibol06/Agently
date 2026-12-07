@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isFacebookBrokenText, isVerifySessionText, isAppCreationUrl, appIdFromUrl, appLoginSettingsUrl, isDomainErrorText, extractSecret, isAppSecret, oauthDialogUrl, parseOAuthRedirect } from '../src/lib/social/metaSetup';
+import { isMobileUnsupportedText, isFacebookBrokenText, isVerifySessionText, isAppCreationUrl, appIdFromUrl, appLoginSettingsUrl, isDomainErrorText, extractSecret, isAppSecret, oauthDialogUrl, parseOAuthRedirect } from '../src/lib/social/metaSetup';
 
 describe('kolay Meta kurulumu', () => {
   it('giriş adresi', () => {
@@ -69,4 +69,9 @@ it('oturum doğrulama penceresi ve oluşturma ekranı tanınır', () => {
 it('Facebook genel hata sayfası tanınır', () => {
   assert.ok(isFacebookBrokenText("Sorry, something went wrong. We are working on it and we'll get it fixed as soon as we can."));
   assert.ok(!isFacebookBrokenText('Continue as Ali'));
+});
+
+it('Gezgin mobil desteklemiyor sayfası tanınır', () => {
+  assert.ok(isMobileUnsupportedText('Bu akışı mobilde desteklemiyoruz'));
+  assert.ok(!isMobileUnsupportedText('Generate Access Token'));
 });
