@@ -113,6 +113,29 @@ export async function fetchPages(userToken: string): Promise<MetaPage[]> {
   return pages;
 }
 
+/**
+ * Kısa süreli kullanıcı anahtarını (Facebook girişi ya da Gezgin) acentenin kendi uygulamasının gizli koduyla
+ * uzun süreli anahtara çevirir. Gizli kod yalnızca bu istekte kullanılır, hiçbir yerde saklanmaz.
+ */
+export async function exchangeToken(appId: string, appSecret: string, shortToken: string): Promise<string> {
+  const json = await request(
+    `${GRAPH_URL}/oauth/access_token?${formBody({
+      grant_type: 'fb_exchange_token',
+      client_id: appId.trim(),
+      client_secret: appSecret.trim(),
+      fb_exchange_token: shortToken.trim(),
+    })}`,
+  );
+  const token = typeof json.access_token === 'string' ? json.access_token : '';
+  if (!token) throw new MetaError('Meta uzun süreli anahtar vermedi. Uygulama kimliğini ve gizli kodu kontrol edin.');
+  return token;
+}
+
+const APP_ID_KEY = 'meta_app_id';
+/** Kolay kurulumda bulunan uygulama kimliği (gizli değildir; kurulum yarıda kalırsa kaldığı yerden devam için). */
+export const getMetaAppId = async (db: SQLiteDatabase) => (await getSetting(db, APP_ID_KEY)) || null;
+export const setMetaAppId = (db: SQLiteDatabase, id: string) => setSetting(db, APP_ID_KEY, id.trim());
+
 export async function connectPage(db: SQLiteDatabase, page: MetaPage): Promise<MetaConfig> {
   // Anahtarın Sayfada çalıştığını doğrula.
   await get(page.id, { fields: 'id,name' }, page.token);

@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, ListRow, SwitchRow, TextField } from '@/components';
 import { resyncReminders } from '@/features/ready/postService';
@@ -28,6 +28,8 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
   const [error, setError] = useState<string | null>(null);
   const [pages, setPages] = useState<MetaPage[] | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [manual, setManual] = useState(false);
+  const router = useRouter();
 
   const load = useCallback(async () => {
     setCfg(await getMetaConfig(db));
@@ -222,9 +224,19 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
               </View>
             </Card>
 
+            <Card style={{ gap: t.spacing.md }}>
+              <AppText variant="heading">Kolay kurulum</AppText>
+              <AppText variant="caption" color="textSecondary">
+                Adım adım ilerleyen sihirbaz: sayfalar uygulamanın içinde açılır, siz yalnızca giriş yapıp birkaç düğmeye basarsınız. Uygulama kimliğini ve anahtarları uygulama kendisi alır, uzun süreli hale getirir ve Sayfanızı bağlar. Yaklaşık 5 dakika.
+              </AppText>
+              <Button title="Kolay kurulumu başlat" icon="sparkle" onPress={() => router.push('/sosyal/meta-kurulum')} />
+            </Card>
+
+            <Button title={manual ? 'Elle kurulumu gizle' : 'Elle kurulum (gelişmiş)'} variant="ghost" size="small" onPress={() => setManual((v) => !v)} />
+            {manual ? (
             <Card style={{ gap: t.spacing.lg }}>
               <AppText variant="label" color="textSecondary">
-                Bir kerelik kurulum (bilgisayardan daha kolay)
+                Elle kurulum
               </AppText>
               <AppText variant="caption" color="textSecondary">
                 Telefondan yapıyorsanız bağlantıları Safari'de açın ve Facebook'a Safari'de giriş yapın; Facebook uygulamasının içinde açılırsa sağ üstteki menüden "Tarayıcıda aç"ı seçin. Bilgisayarda "Adresi kopyala" ile aldığınız adresi açabilirsiniz.
@@ -284,6 +296,7 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
               />
               <Button title="Bağlan" icon="key" loading={busy} disabled={!token} onPress={lookup} />
             </Card>
+            ) : null}
           </>
         )}
       </View>
