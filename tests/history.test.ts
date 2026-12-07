@@ -1,0 +1,48 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseFacebookPosts, parseInstagramMedia, splitCaption } from '../src/lib/social/history';
+
+describe('geçmiş paylaşımlar', () => {
+  it('metin ve hashtagler ayrılır', () => {
+    const r = splitCaption('Yeni yılınız kutlu olsun! #mutluyıllar dileriz.\n\n#sigorta #Ankara #kasko #sigorta');
+    assert.equal(r.body, 'Yeni yılınız kutlu olsun! #mutluyıllar dileriz.');
+    assert.deepEqual(r.hashtags, ['#mutluyıllar', '#sigorta', '#Ankara', '#kasko']);
+    assert.deepEqual(splitCaption('Sadece metin').hashtags, []);
+    assert.equal(splitCaption('#a #b').body, '');
+  });
+
+  it('Facebook gönderileri: karusel, tek görsel, boş gönderi atlanır', () => {
+    const r = parseFacebookPosts({
+      data: [
+        { id: '1_2', message: 'Merhaba', created_time: '2026-11-01T10:00:00+0000', permalink_url: 'https://fb/1', attachments: { data: [{ media_type: 'album', subattachments: { data: [{ media: { image: { src: 'a.jpg' } } }, { media: { image: { src: 'b.jpg' } } }] } }] } },
+        { id: '1_3', message: 'Tek', full_picture: 'c.jpg', attachments: { data: [{ media_type: 'photo', media: { image: { src: 'c.jpg' } } }] } },
+        { id: '1_4' },
+        { id: '1_5', message: 'Video', attachments: { data: [{ media_type: 'video', media: { image: { src: 'v.jpg' } } }] } },
+      ],
+      paging: { cursors: { after: 'XYZ' }, next: 'https://graph/next' },
+    });
+    assert.equal(r.items.length, 3);
+    assert.deepEqual(r.items[0].images, ['a.jpg', 'b.jpg']);
+    assert.equal(r.items[0].id, 'facebook:1_2');
+    assert.deepEqual(r.items[1].images, ['c.jpg']);
+    assert.equal(r.items[2].isVideo, true);
+    assert.equal(r.after, 'XYZ');
+    assert.equal(parseFacebookPosts({ data: [], paging: { cursors: { after: 'A' } } }).after, null);
+  });
+
+  it('Instagram gönderileri: karusel, video kapağı', () => {
+    const r = parseInstagramMedia({
+      data: [
+        { id: '9', caption: 'K', media_type: 'CAROUSEL_ALBUM', media_url: 'x.jpg', permalink: 'https://ig/9', timestamp: '2026-10-01T00:00:00+0000', children: { data: [{ media_type: 'IMAGE', media_url: 'c1.jpg' }, { media_type: 'VIDEO', media_url: 'v.mp4', thumbnail_url: 't.jpg' }] } },
+        { id: '8', media_type: 'VIDEO', media_url: 'v.mp4', thumbnail_url: 'th.jpg' },
+        { id: '7', media_type: 'IMAGE', media_url: 'i.jpg', caption: 'Görsel' },
+      ],
+    });
+    assert.deepEqual(r.items[0].images, ['c1.jpg', 't.jpg']);
+    assert.deepEqual(r.items[1].images, ['th.jpg']);
+    assert.equal(r.items[1].isVideo, true);
+    assert.equal(r.items[1].caption, '');
+    assert.equal(r.items[2].platform, 'instagram');
+    assert.equal(r.after, null);
+  });
+});

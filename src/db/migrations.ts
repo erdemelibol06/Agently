@@ -350,6 +350,21 @@ const MIGRATIONS: string[] = [
     updated_at TEXT NOT NULL
   );
   `,
+  // v27 — Geçmiş paylaşımlar: Facebook Sayfası ve Instagram'daki kendi gönderileri (görsel, metin, hashtag). Yorum/kişi verisi yok.
+  `
+  CREATE TABLE IF NOT EXISTS past_posts (
+    id TEXT PRIMARY KEY,
+    platform TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    hashtags TEXT NOT NULL DEFAULT '',
+    permalink TEXT,
+    is_video INTEGER NOT NULL DEFAULT 0,
+    files TEXT NOT NULL DEFAULT '[]',
+    fetched_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_past_posts_created ON past_posts(created_at DESC);
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

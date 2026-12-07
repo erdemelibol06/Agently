@@ -36,6 +36,9 @@ interface Props {
 }
 
 const INK = '#13233F';
+/** Genel şablonunun alt bandı (acentenin gönderdiği çerçeveden; beyaz alanlar saydam). 956 × 182 px. */
+const GENEL_BAND = require('../../../assets/templates/genel-bant.png');
+const GENEL_BAND_RATIO = 182 / 956;
 const PAPER = '#F6F3EE';
 const H = 1350;
 const SERIF_BOLD = Platform.select({ ios: 'Georgia-Bold', default: 'serif' });
@@ -185,7 +188,27 @@ export function PostCanvas({ width, imageUri, template, prefs, brand, headline, 
 
   let body: React.ReactNode;
 
-  if (template === 'cam') {
+  if (template === 'genel') {
+    // Genel: acentenin kendi alt bandı (logo, sosyal medya, telefon, web, e-posta) tam ekran görselin altında.
+    // Bant hazır bir görseldir (assets/templates/genel-bant.png); logo/telefon/web ayrıca çizilmez.
+    const bandW = 860;
+    const bandH = Math.round(bandW * GENEL_BAND_RATIO);
+    body = (
+      <>
+        {image({ left: 0, right: 0, top: 0, bottom: 0 })}
+        {showHeadline ? (
+          <>
+            <LinearGradient colors={['rgba(5,10,20,0.62)', 'rgba(5,10,20,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 560 * k }} />
+            <View style={{ position: 'absolute', left: 64 * k, right: 64 * k, top: 64 * k, gap: 24 * k }}>
+              {eyebrow('rgba(255,255,255,0.92)', '#FFFFFF')}
+              {headlineBlock('#FFFFFF', titleSize(headline.title), 'rgba(255,255,255,0.88)')}
+            </View>
+          </>
+        ) : null}
+        <Image source={GENEL_BAND} style={{ position: 'absolute', left: 0, bottom: 0, width: bandW * k, height: bandH * k }} contentFit="contain" />
+      </>
+    );
+  } else if (template === 'cam') {
     // Buzlu cam panel: panelin içi, görselin aynı bölgesinin bulanık hâlidir.
     const side = 48;
     const panelH = showHeadline ? (headline.title.length > 24 ? 520 : 460) : 230;
