@@ -17,6 +17,8 @@ import {
   largestImageUrl,
   limitCaption,
   parseAccounts,
+  parsePermissions,
+  type PermissionState,
   parseMetaConfig,
   postSignature,
   readGraphError,
@@ -135,6 +137,11 @@ const APP_ID_KEY = 'meta_app_id';
 /** Kolay kurulumda bulunan uygulama kimliği (gizli değildir; kurulum yarıda kalırsa kaldığı yerden devam için). */
 export const getMetaAppId = async (db: SQLiteDatabase) => (await getSetting(db, APP_ID_KEY)) || null;
 export const setMetaAppId = (db: SQLiteDatabase, id: string) => setSetting(db, APP_ID_KEY, id.trim());
+
+/** Kullanıcı anahtarının gerçekten aldığı izinler. */
+export async function fetchPermissions(userToken: string): Promise<PermissionState> {
+  return parsePermissions(await get('me/permissions', {}, userToken.trim()));
+}
 
 export async function connectPage(db: SQLiteDatabase, page: MetaPage): Promise<MetaConfig> {
   // Anahtarın Sayfada çalıştığını doğrula.

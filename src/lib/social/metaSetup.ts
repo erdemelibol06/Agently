@@ -13,13 +13,15 @@ export const OAUTH_REDIRECT = 'https://www.facebook.com/connect/login_success.ht
 export const appUseCasesUrl = (appId: string) => `https://developers.facebook.com/apps/${appId}/use_cases/`;
 export const appBasicSettingsUrl = (appId: string) => `https://developers.facebook.com/apps/${appId}/settings/basic/`;
 
-export function oauthDialogUrl(appId: string, scopes: readonly string[] = META_PERMISSIONS): string {
+/** Giriş penceresi; `rerequest`: daha önce kapatılan izinleri yeniden sorar. */
+export function oauthDialogUrl(appId: string, scopes: readonly string[] = META_PERMISSIONS, rerequest = false): string {
   const q = new URLSearchParams({
     client_id: appId,
     redirect_uri: OAUTH_REDIRECT,
     response_type: 'token',
     display: 'touch',
     scope: scopes.join(','),
+    ...(rerequest ? { auth_type: 'rerequest' } : {}),
   });
   return `https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth?${q.toString()}`;
 }

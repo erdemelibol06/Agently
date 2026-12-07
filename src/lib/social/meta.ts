@@ -157,15 +157,70 @@ export function readGraphError(json: unknown): GraphError | null {
   };
 }
 
+/** İzinlerin Türkçe adları (eksik izin ekranında gösterilir). */
+export const PERMISSION_LABELS: Record<string, string> = {
+  pages_show_list: 'Sayfalarınızı listeleme',
+  pages_read_engagement: 'Sayfa içeriğini okuma',
+  pages_manage_posts: 'Sayfada gönderi paylaşma',
+  business_management: 'İşletme portföyündeki Sayfalar',
+  instagram_basic: 'Instagram hesabını görme',
+  instagram_content_publish: "Instagram'da paylaşma",
+  read_insights: 'Sayfa istatistikleri',
+  instagram_manage_insights: 'Instagram istatistikleri',
+};
+
+/** Bunlar olmadan Facebook'ta paylaşım yapılamaz. */
+export const REQUIRED_PERMISSIONS = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'] as const;
+/** Instagram'da paylaşım için. */
+export const INSTAGRAM_PERMISSIONS = ['instagram_basic', 'instagram_content_publish'] as const;
+
+export const permissionText = (p: string) => (PERMISSION_LABELS[p] ? `${PERMISSION_LABELS[p]} (${p})` : p);
+
+export interface PermissionState {
+  granted: string[];
+  declined: string[];
+}
+
+/** /me/permissions yanıtı. */
+export function parsePermissions(json: unknown): PermissionState {
+  const data = (json as { data?: { permission?: unknown; status?: unknown }[] })?.data;
+  const out: PermissionState = { granted: [], declined: [] };
+  for (const d of Array.isArray(data) ? data : []) {
+    if (typeof d?.permission !== 'string') continue;
+    if (d.status === 'granted') out.granted.push(d.permission);
+    else if (d.status === 'declined') out.declined.push(d.permission);
+  }
+  return out;
+}
+
+export interface MissingPermissions {
+  required: string[];
+  instagram: string[];
+  /** Eksiklerden kullanıcının izin penceresinde kapattıkları. */
+  declined: string[];
+}
+
+export function missingPermissions(s: PermissionState): MissingPermissions {
+  const has = (p: string) => s.granted.includes(p);
+  const required = REQUIRED_PERMISSIONS.filter((p) => !has(p));
+  const instagram = INSTAGRAM_PERMISSIONS.filter((p) => !has(p));
+  return { required, instagram, declined: [...required, ...instagram].filter((p) => s.declined.includes(p)) };
+}
+
 /** Graph hatasını kullanıcıya anlaşılır Türkçe metne çevirir. */
 export function explainGraphError(e: GraphError): string {
   const c = e.code;
   if (c === 190) return 'Meta bağlantısının süresi dolmuş ya da iptal edilmiş. Ayarlar > Sosyal medya hesapları > Facebook bölümünden yeniden bağlanın.';
-  if (c === 10 || c === 200 || (c !== null && c >= 200 && c < 300)) return `İzin eksik: anahtarı alırken tüm izinleri seçtiğinizden emin olun (${META_PERMISSIONS.join(', ')}). Ayrıntı: ${e.message}`;
   if (c === 4 || c === 17 || c === 32 || c === 613) return 'Meta istek sınırına ulaşıldı. Biraz sonra yeniden deneyin.';
   if (c === 9 || e.subcode === 2207042) return 'Instagram günlük paylaşım sınırına ulaşıldı. Yarın yeniden deneyin.';
   if (c === 9007 || e.subcode === 2207027) return 'Instagram görseli henüz hazırlamadı. Biraz sonra yeniden deneyin.';
   if (c === 36003 || e.subcode === 2207009) return 'Görsel oranı Instagram için uygun değil.';
+  // "Bu işlem için 'pages_read_engagement' izni gerekir" gibi hatalar: izin adını Türkçe göster.
+  const named = META_PERMISSIONS.filter((p) => e.message.includes(p));
+  if ((c === 100 || c === 10 || c === 200) && named.length && /permission/i.test(e.message)) {
+    return `Bu bağlantıda şu izin yok: ${named.map(permissionText).join(', ')}. Kolay kurulumda "İzinleri yeniden ver"e basın ya da anahtarı alırken bu izni de seçin.`;
+  }
+  if (c === 10 || c === 200 || (c !== null && c >= 200 && c < 300)) return `İzin eksik: anahtarı alırken tüm izinleri seçtiğinizden emin olun. Ayrıntı: ${e.message}`;
   if (c === 100 && /scheduled_publish_time/i.test(e.message)) return 'Planlanan saat Facebook sınırlarının dışında (en erken 10 dakika, en geç 30 gün sonrası).';
   return e.message;
 }

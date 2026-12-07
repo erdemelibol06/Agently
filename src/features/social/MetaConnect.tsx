@@ -6,8 +6,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, ListRow, SwitchRow, TextField } from '@/components';
 import { resyncReminders } from '@/features/ready/postService';
 import { getHandle, setHandle } from './accountsService';
-import { checkConnection, connectPage, disconnectMeta, fetchPages, getMetaConfig, saveMetaConfig } from '@/features/social/metaService';
-import { META_PERMISSIONS, type MetaConfig, type MetaPage } from '@/lib/social/meta';
+import { checkConnection, connectPage, disconnectMeta, fetchPages, fetchPermissions, getMetaConfig, saveMetaConfig } from '@/features/social/metaService';
+import { META_PERMISSIONS, missingPermissions, permissionText, type MetaConfig, type MetaPage } from '@/lib/social/meta';
 import { useTheme } from '@/theme';
 
 const EXPLORER_URL = 'https://developers.facebook.com/tools/explorer/';
@@ -74,6 +74,12 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
     setBusy(true);
     setError(null);
     try {
+      const perms = await fetchPermissions(token).catch(() => null);
+      const miss = perms ? missingPermissions(perms).required : [];
+      if (miss.length) {
+        setError(`Anahtarda şu izinler yok: ${miss.map(permissionText).join(', ')}. Gezginde bu izinleri de ekleyip yeni anahtar alın ya da Kolay kurulumu kullanın.`);
+        return;
+      }
       const list = await fetchPages(token);
       if (list.length === 1) {
         setBusy(false);

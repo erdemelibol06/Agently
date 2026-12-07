@@ -30,3 +30,24 @@ describe('kolay Meta kurulumu', () => {
     assert.ok(isAppSecret('3f2a9c0d1e2f3a4b5c6d7e8f9a0b1c2d'));
   });
 });
+
+describe('Meta izin denetimi', () => {
+  it('eksik ve kapatılmış izinler bulunur; hata Türkçe anlatılır', async () => {
+    const { parsePermissions, missingPermissions, explainGraphError } = await import('../src/lib/social/meta');
+    const { oauthDialogUrl } = await import('../src/lib/social/metaSetup');
+    const s = parsePermissions({ data: [
+      { permission: 'pages_show_list', status: 'granted' },
+      { permission: 'pages_manage_posts', status: 'granted' },
+      { permission: 'instagram_basic', status: 'declined' },
+      { permission: 'instagram_content_publish', status: 'granted' },
+    ] });
+    const m = missingPermissions(s);
+    assert.deepEqual(m.required, ['pages_read_engagement']);
+    assert.deepEqual(m.instagram, ['instagram_basic']);
+    assert.deepEqual(m.declined, ['instagram_basic']);
+    const msg = explainGraphError({ code: 100, subcode: null, message: "(#100) Object does not exist, cannot be loaded due to missing permission or reviewable feature. This endpoint requires the 'pages_read_engagement' permission or the 'Page Public Content Access' feature." });
+    assert.match(msg, /Sayfa içeriğini okuma \(pages_read_engagement\)/);
+    assert.match(msg, /İzinleri yeniden ver/);
+    assert.equal(new URL(oauthDialogUrl('123456789', ['a'], true)).searchParams.get('auth_type'), 'rerequest');
+  });
+});

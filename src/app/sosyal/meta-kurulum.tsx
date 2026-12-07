@@ -7,9 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, Card, Icon, StepProgress, TextField } from '@/components';
 import { resyncReminders } from '@/features/ready/postService';
 import { getHandle, setHandle } from '@/features/social/accountsService';
-import { connectPage, exchangeToken, fetchPages, getMetaAppId, setMetaAppId } from '@/features/social/metaService';
+import { connectPage, exchangeToken, fetchPages, fetchPermissions, getMetaAppId, setMetaAppId } from '@/features/social/metaService';
 import { MetaWebView } from '@/features/social/MetaWebView';
-import { META_PERMISSIONS, type MetaPage } from '@/lib/social/meta';
+import { META_PERMISSIONS, missingPermissions, permissionText, type MetaPage, type MissingPermissions } from '@/lib/social/meta';
 import {
   META_APP_CREATE,
   META_DEV_HOME,
@@ -60,6 +60,8 @@ export default function MetaSetupWizard() {
   const [pasted, setPasted] = useState('');
   const [helpOpen, setHelpOpen] = useState(true);
   const handled = useRef(false);
+  const [missing, setMissing] = useState<MissingPermissions | null>(null);
+  const longToken = useRef<string | null>(null);
 
   useEffect(() => {
     getMetaAppId(db).then((id) => id && setAppId(id));
@@ -114,19 +116,43 @@ export default function MetaSetupWizard() {
     setError(null);
     try {
       const long = await exchangeToken(appId, secret, shortToken);
-      const list = await fetchPages(long);
-      if (list.length === 1) {
-        setBusy(false);
-        await finish(list[0]);
+      longToken.current = long;
+      // Anahtar hangi izinleri gerçekten aldı? Eksik varsa Sayfa seçiminden önce ne yapılacağı gösterilir.
+      const perms = await fetchPermissions(long).catch(() => null);
+      const m = perms ? missingPermissions(perms) : null;
+      if (m && (m.required.length || m.instagram.length)) {
+        setPages(null);
+        setMissing(m);
         return;
       }
-      setPages(list);
+      await proceed(long);
     } catch (e) {
       setError((e as Error).message);
       handled.current = false;
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Uzun süreli anahtarla Sayfaları bulur; tek Sayfa varsa doğrudan bağlar. */
+  const proceed = async (long: string) => {
+    setMissing(null);
+    const list = await fetchPages(long);
+    if (list.length === 1) {
+      await finish(list[0]);
+      return;
+    }
+    setPages(list);
+  };
+
+  /** Facebook izin penceresini baştan (kapatılan izinleri yeniden sorarak) açar. */
+  const restartLogin = () => {
+    setMissing(null);
+    setPages(null);
+    setError(null);
+    setExplorer(false);
+    handled.current = false;
+    setUrl(oauthDialogUrl(appId, META_PERMISSIONS, true) + '&r=' + Date.now());
   };
 
   const onUrl = (u: string): boolean | void => {
@@ -195,7 +221,11 @@ export default function MetaSetupWizard() {
     ),
     baglan: explorer ? (
       <AppText variant="caption" color="textSecondary">
-        Sağdaki <B>Meta App</B> listesinden uygulamanızı seçin, <B>Permissions</B>'a izinleri ekleyip <B>Generate Access Token</B>'a basın; Sayfanızı ve Instagram hesabınızı seçip onaylayın. Çıkan anahtarı kopyalayıp <B>Panodan al</B>'a dokunun. Uzun süreli hale getirme işini uygulama yapar.
+        1) <B>Meta App</B> listesinden uygulamanızı, <B>User or Page</B> listesinden <B>User Token</B>'ı seçin.{'\n'}
+        2) <B>Permissions</B> kutusuna şu {META_PERMISSIONS.length} izni tek tek yazıp ekleyin (hiçbirini atlamayın):{'\n'}
+        {META_PERMISSIONS.map((p, i) => `   ${i + 1}. ${p}`).join('\n')}{'\n'}
+        3) <B>Generate Access Token</B>'a basın; açılan pencerede Sayfanızı ve Instagram hesabınızı seçip tüm izinleri açık bırakarak onaylayın.{'\n'}
+        4) Çıkan anahtarı kopyalayıp <B>Panodan al</B>'a dokunun. Gerisini uygulama yapar.
       </AppText>
     ) : (
       <AppText variant="caption" color="textSecondary">
@@ -267,18 +297,65 @@ export default function MetaSetupWizard() {
               {step === 'uygulama' && isAppId(appId) ? (
                 <Status ok text={`Uygulama bulundu: ${appId}`} />
               ) : null}
-              {step === 'izinler' ? (
+              {step === 'izinler' || (step === 'baglan' && explorer && !missing) ? (
                 <Button title="İzin listesini kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(META_PERMISSIONS.join(','))} style={{ alignSelf: 'flex-start' }} />
               ) : null}
               {error ? <Status text={error} /> : null}
             </View>
 
-            {pages ? (
+            {missing ? (
+              <ScrollView contentContainerStyle={{ padding: t.spacing.lg, gap: t.spacing.md }}>
+                <AppText variant="heading">{missing.required.length ? 'Bazı izinler verilmemiş' : 'Instagram izinleri verilmemiş'}</AppText>
+                <AppText variant="callout" color="textSecondary">
+                  {missing.required.length
+                    ? "Bu izinler olmadan Facebook Sayfanızda paylaşım yapılamaz. Anahtarı alırken eksik kalmışlar:"
+                    : "Facebook bağlantısı için gerekenler tamam; yalnızca Instagram'da paylaşım için şu izinler eksik:"}
+                </AppText>
+                <Card style={{ gap: t.spacing.sm }}>
+                  {[...missing.required, ...missing.instagram].map((p) => (
+                    <View key={p} style={{ flexDirection: 'row', gap: t.spacing.sm, alignItems: 'flex-start' }}>
+                      <Icon name="close" size={16} color={missing.required.includes(p) ? t.colors.danger : t.colors.textSecondary} />
+                      <AppText variant="callout" style={{ flex: 1 }}>
+                        {permissionText(p)}
+                        {missing.declined.includes(p) ? ' · izin penceresinde kapatılmış' : ''}
+                      </AppText>
+                    </View>
+                  ))}
+                </Card>
+                <AppText variant="label">Nasıl düzeltilir?</AppText>
+                <AppText variant="caption" color="textSecondary">
+                  1) "İzinleri yeniden ver"e basın. Facebook penceresi yeniden açılır; <B>Ayarları düzenle</B> çıkarsa tüm izinlerin ve Sayfanızın açık olduğundan emin olup onaylayın.{'\n'}
+                  2) İzin pencerede hiç sorulmuyorsa uygulamanıza eklenmemiştir: "İzinler adımına dön"e basın, Use cases {'>'} Customize bölümünde eksik iznin yanındaki <B>Add</B>'e dokunun, sonra buraya dönün.
+                </AppText>
+                <Button title="İzinleri yeniden ver" icon="refresh" onPress={restartLogin} />
+                <Button title="İzinler adımına dön" variant="secondary" onPress={() => { setMissing(null); go('izinler'); }} />
+                {explorer ? (
+                  <Button title="Gezginde eksik izinleri ekleyip yeniden dene" variant="ghost" onPress={() => { setMissing(null); setError(null); setPasted(''); }} />
+                ) : null}
+                {!missing.required.length && longToken.current ? (
+                  <Button
+                    title="Şimdilik Instagram olmadan devam et"
+                    variant="ghost"
+                    onPress={async () => {
+                      setBusy(true);
+                      try {
+                        await proceed(longToken.current!);
+                      } catch (e) {
+                        setError((e as Error).message);
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  />
+                ) : null}
+              </ScrollView>
+            ) : pages ? (
               <ScrollView contentContainerStyle={{ padding: t.spacing.lg, gap: t.spacing.md }}>
                 <AppText variant="label">Hangi Sayfa?</AppText>
                 {pages.map((p) => (
                   <Button key={p.id} title={p.ig ? `${p.name} · @${p.ig.username}` : p.name} variant="secondary" disabled={busy} onPress={() => finish(p)} />
                 ))}
+                {error ? <Button title="İzinleri yeniden ver" icon="refresh" onPress={restartLogin} /> : null}
               </ScrollView>
             ) : busy ? (
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: t.spacing.md }}>
@@ -321,21 +398,21 @@ export default function MetaSetupWizard() {
           {step === 'gizli' ? (
             <Button title={secret ? 'Gizli kod alındı ✓  (yeniden al)' : 'Panodan al'} variant="secondary" icon="key" onPress={pasteSecret} />
           ) : null}
-          {step === 'baglan' && !pages ? (
+          {step === 'baglan' && !pages && !missing ? (
             explorer ? (
               <>
                 <Button title={pasted ? 'Anahtarı yeniden al' : 'Panodan al'} variant="secondary" icon="key" loading={busy} onPress={pasteToken} />
-                <Button title="Facebook girişine dön" variant="ghost" size="small" onPress={() => { setExplorer(false); setError(null); handled.current = false; setUrl(oauthDialogUrl(appId) + '&r=' + Date.now()); }} />
+                <Button title="Facebook girişine dön" variant="ghost" size="small" onPress={restartLogin} />
               </>
             ) : (
               <>
-                <Button title="Girişi yeniden başlat" variant="secondary" icon="refresh" disabled={busy} onPress={() => { handled.current = false; setError(null); setUrl(oauthDialogUrl(appId) + '&r=' + Date.now()); }} />
+                <Button title="Girişi yeniden başlat" variant="secondary" icon="refresh" disabled={busy} onPress={restartLogin} />
                 <Button title="Olmuyor mu? Gezgin ile anahtar al" variant="ghost" size="small" onPress={() => { setExplorer(true); setError(null); }} />
               </>
             )
           ) : null}
           <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
-            {prev ? <Button title="Geri" variant="ghost" onPress={() => { setPages(null); go(prev); }} style={{ flex: 1 }} /> : null}
+            {prev ? <Button title="Geri" variant="ghost" onPress={() => { setPages(null); setMissing(null); go(prev); }} style={{ flex: 1 }} /> : null}
             {next ? (
               <Button
                 title={step === 'hazirlik' ? 'Başla' : 'Devam'}
