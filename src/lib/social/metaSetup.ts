@@ -11,6 +11,8 @@ export const META_APP_CREATE = 'https://developers.facebook.com/apps/creation/';
 export const OAUTH_REDIRECT = 'https://www.facebook.com/connect/login_success.html';
 
 export const appUseCasesUrl = (appId: string) => `https://developers.facebook.com/apps/${appId}/use_cases/`;
+/** Facebook Login for Business ayarları (geçerli yönlendirme adresi burada eklenir). */
+export const appLoginSettingsUrl = (appId: string) => `https://developers.facebook.com/apps/${appId}/business-login/settings/`;
 export const appBasicSettingsUrl = (appId: string) => `https://developers.facebook.com/apps/${appId}/settings/basic/`;
 
 /** Giriş penceresi; `rerequest`: daha önce kapatılan izinleri yeniden sorar. */
@@ -27,6 +29,11 @@ export function oauthDialogUrl(appId: string, scopes: readonly string[] = META_P
 }
 
 export type OAuthResult = { token: string } | { error: string };
+
+/** Facebook'un "bu adresin alan adı uygulamanın alan adlarında yok" hata sayfası mı? (Giriş ayarı yapılmamış.) */
+export function isDomainErrorText(text: string): boolean {
+  return /(App Domains|Uygulama Domainleri|domain of this URL|bağlantının domaini|Can.t load URL|URL Yüklenemedi)/i.test(text);
+}
 
 /** Giriş sonrası yönlenilen adresten anahtarı ya da hatayı okur; başka bir adresse null. */
 export function parseOAuthRedirect(url: string): OAuthResult | null {

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { appIdFromUrl, extractSecret, isAppSecret, oauthDialogUrl, parseOAuthRedirect } from '../src/lib/social/metaSetup';
+import { appIdFromUrl, appLoginSettingsUrl, isDomainErrorText, extractSecret, isAppSecret, oauthDialogUrl, parseOAuthRedirect } from '../src/lib/social/metaSetup';
 
 describe('kolay Meta kurulumu', () => {
   it('giriş adresi', () => {
@@ -50,4 +50,11 @@ describe('Meta izin denetimi', () => {
     assert.match(msg, /İzinleri yeniden ver/);
     assert.equal(new URL(oauthDialogUrl('123456789', ['a'], true)).searchParams.get('auth_type'), 'rerequest');
   });
+});
+
+it('Facebook alan adı hata sayfası tanınır', () => {
+  assert.ok(isDomainErrorText("Hata\nURL Yüklenemedi: Bu bağlantının domaini uygulamanın domainlerinde yer almıyor."));
+  assert.ok(isDomainErrorText("Can't load URL: The domain of this URL isn't included in the app's domains. Add all domains to App Domains."));
+  assert.ok(!isDomainErrorText('Facebook ile devam et'));
+  assert.equal(appLoginSettingsUrl('123'), 'https://developers.facebook.com/apps/123/business-login/settings/');
 });

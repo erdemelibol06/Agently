@@ -9,13 +9,18 @@ export interface MetaWebViewProps {
   /** Her adres değişiminde çağrılır; true dönerse o adres açılmaz (giriş dönüşünü yakalamak için). */
   onUrl: (url: string) => boolean | void;
   onLoadingChange?: (loading: boolean) => void;
+  /** Sayfa yüklenince görünen yazının başı (hata sayfalarını tanımak için). */
+  onPageText?: (text: string) => void;
 }
 
 /**
  * Kolay Meta kurulumu için uygulama içi tarayıcı. Facebook oturumu adımlar arasında korunur (çerezler paylaşılır),
  * böylece acente bir kez giriş yapar ve geri kalan sayfalar doğrudan açılır.
  */
-export function MetaWebView({ url, onUrl, onLoadingChange }: MetaWebViewProps) {
+// Sayfa yüklenince görünen yazının ilk 600 karakterini uygulamaya bildirir.
+const READ_TEXT = `setTimeout(function(){try{window.ReactNativeWebView.postMessage(String(document.body&&document.body.innerText||'').slice(0,600));}catch(e){}},600);true;`;
+
+export function MetaWebView({ url, onUrl, onLoadingChange, onPageText }: MetaWebViewProps) {
   return (
     <WebView
       source={{ uri: url }}
@@ -30,6 +35,8 @@ export function MetaWebView({ url, onUrl, onLoadingChange }: MetaWebViewProps) {
       }}
       onLoadStart={() => onLoadingChange?.(true)}
       onLoadEnd={() => onLoadingChange?.(false)}
+      injectedJavaScript={READ_TEXT}
+      onMessage={(e) => onPageText?.(e.nativeEvent.data)}
       style={{ flex: 1, backgroundColor: 'transparent' }}
     />
   );

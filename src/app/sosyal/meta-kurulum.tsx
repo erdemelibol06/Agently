@@ -14,6 +14,9 @@ import {
   META_APP_CREATE,
   META_DEV_HOME,
   appBasicSettingsUrl,
+  appLoginSettingsUrl,
+  isDomainErrorText,
+  OAUTH_REDIRECT,
   appIdFromUrl,
   appUseCasesUrl,
   extractSecret,
@@ -25,8 +28,8 @@ import { useTheme } from '@/theme';
 
 const EXPLORER_URL = 'https://developers.facebook.com/tools/explorer/';
 
-type StepId = 'hazirlik' | 'giris' | 'uygulama' | 'izinler' | 'gizli' | 'baglan';
-const STEPS: StepId[] = ['hazirlik', 'giris', 'uygulama', 'izinler', 'gizli', 'baglan'];
+type StepId = 'hazirlik' | 'giris' | 'uygulama' | 'izinler' | 'gizli' | 'ayar' | 'baglan';
+const STEPS: StepId[] = ['hazirlik', 'giris', 'uygulama', 'izinler', 'gizli', 'ayar', 'baglan'];
 
 const TITLES: Record<StepId, string> = {
   hazirlik: 'Hazırlık',
@@ -34,6 +37,7 @@ const TITLES: Record<StepId, string> = {
   uygulama: 'Uygulamanızı oluşturun',
   izinler: 'İzinleri ekleyin',
   gizli: 'Gizli kodu kopyalayın',
+  ayar: 'Giriş ayarı',
   baglan: 'Bağlanın',
 };
 
@@ -78,6 +82,7 @@ export default function MetaSetupWizard() {
     if (next === 'uygulama') setUrl(appId ? `https://developers.facebook.com/apps/${appId}/dashboard/` : META_APP_CREATE);
     if (next === 'izinler') setUrl(appUseCasesUrl(appId));
     if (next === 'gizli') setUrl(appBasicSettingsUrl(appId));
+    if (next === 'ayar') setUrl(appLoginSettingsUrl(appId));
     if (next === 'baglan') setUrl(oauthDialogUrl(appId));
     setStep(next);
   };
@@ -145,11 +150,18 @@ export default function MetaSetupWizard() {
     setPages(list);
   };
 
+  const [domainError, setDomainError] = useState(false);
+  /** Facebook'un "alan adı uygulamada yok" sayfası: Giriş ayarı yapılmamış. */
+  const onPageText = (text: string) => {
+    if (step === 'baglan' && !explorer && isDomainErrorText(text)) setDomainError(true);
+  };
+
   /** Facebook izin penceresini baştan (kapatılan izinleri yeniden sorarak) açar. */
   const restartLogin = () => {
     setMissing(null);
     setPages(null);
     setError(null);
+    setDomainError(false);
     setExplorer(false);
     handled.current = false;
     setUrl(oauthDialogUrl(appId, META_PERMISSIONS, true) + '&r=' + Date.now());
@@ -219,6 +231,16 @@ export default function MetaSetupWizard() {
         Sayfada <B>App secret</B> satırındaki <B>Show</B>'a basın, Facebook şifrenizi isterse girin, çıkan kodu basılı tutup kopyalayın. Sonra aşağıdaki <B>Panodan al</B>'a dokunun. Kod yalnızca bağlantı anında kullanılır, telefonda saklanmaz.
       </AppText>
     ),
+    ayar: (
+      <AppText variant="caption" color="textSecondary">
+        Facebook girişinin uygulamaya dönebilmesi için bir kez yapılır. Aşağıda <B>Facebook Login for Business {'>'} Settings</B> sayfası açılır (açılmazsa soldaki menüden bulun; menüde yoksa Dashboard'da <B>Add product</B> ile Facebook Login for Business'ı ekleyin).{'\n'}
+        1) <B>Client OAuth login</B>: Yes{'\n'}
+        2) <B>Web OAuth login</B>: Yes{'\n'}
+        3) <B>Embedded browser OAuth login</B>: Yes{'\n'}
+        4) <B>Valid OAuth Redirect URIs</B> kutusuna "Adresi kopyala" ile aldığınız adresi yapıştırın{'\n'}
+        5) En alttaki <B>Save changes</B>'e basın, sonra Devam.
+      </AppText>
+    ),
     baglan: explorer ? (
       <AppText variant="caption" color="textSecondary">
         1) <B>Meta App</B> listesinden uygulamanızı, <B>User or Page</B> listesinden <B>User Token</B>'ı seçin.{'\n'}
@@ -240,6 +262,7 @@ export default function MetaSetupWizard() {
     uygulama: isAppId(appId),
     izinler: true,
     gizli: !!secret,
+    ayar: true,
     baglan: false,
   };
 
@@ -297,10 +320,22 @@ export default function MetaSetupWizard() {
               {step === 'uygulama' && isAppId(appId) ? (
                 <Status ok text={`Uygulama bulundu: ${appId}`} />
               ) : null}
+              {step === 'ayar' ? (
+                <Button title="Adresi kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(OAUTH_REDIRECT)} style={{ alignSelf: 'flex-start' }} />
+              ) : null}
               {step === 'izinler' || (step === 'baglan' && explorer && !missing) ? (
                 <Button title="İzin listesini kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(META_PERMISSIONS.join(','))} style={{ alignSelf: 'flex-start' }} />
               ) : null}
               {error ? <Status text={error} /> : null}
+              {step === 'baglan' && domainError && !explorer ? (
+                <Card style={{ gap: t.spacing.sm, borderColor: t.colors.danger, borderWidth: 1 }}>
+                  <AppText variant="label">Giriş ayarı eksik</AppText>
+                  <AppText variant="caption" color="textSecondary">
+                    Facebook, girişten sonra uygulamaya dönecek adresi tanımıyor. Uygulamanızın Facebook Login ayarlarına bu adresi bir kez eklemek gerekiyor (yaklaşık 1 dakika).
+                  </AppText>
+                  <Button title="Giriş ayarını yap" size="small" onPress={() => { setDomainError(false); go('ayar'); }} />
+                </Card>
+              ) : null}
             </View>
 
             {missing ? (
@@ -366,7 +401,7 @@ export default function MetaSetupWizard() {
               </View>
             ) : (
               <View style={{ flex: 1, marginTop: t.spacing.sm, borderTopWidth: 1, borderColor: t.colors.border }}>
-                <MetaWebView url={explorer ? EXPLORER_URL : url} onUrl={onUrl} onLoadingChange={setLoading} />
+                <MetaWebView url={explorer ? EXPLORER_URL : url} onUrl={onUrl} onLoadingChange={setLoading} onPageText={onPageText} />
                 {loading ? (
                   <View style={{ position: 'absolute', top: 8, right: 8 }}>
                     <ActivityIndicator color={t.colors.primary} />
