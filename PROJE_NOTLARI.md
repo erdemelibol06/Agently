@@ -307,6 +307,7 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Yedek tek JSON dosyasıdır (`agently-yedek-YYYY-AA-GG.json`): tüm tablolar + isteğe bağlı medya (base64, yalnızca veri tabanında adı geçen dosyalar). Paylaşım menüsüyle "Dosyalar'a Kaydet" → iCloud Drive.
 - Anahtarlar (Keychain) ve Facebook bağlantısı yedeğe girmez; `social_meta` ayarı geri yüklenmez (bu telefonda sayfa anahtarı varsa mevcut bağlantı korunur).
 - Geri yükleme: dosya `File.pickFileAsync` ile seçilir, `checkBackup` denetler (daha yeni sürüm yedeği reddedilir), tek işlemde tablolar silinip yeniden yazılır, medya eklenir, uygulama `reloadAppAsync` ile yeniden başlar (bildirimler açılışta yeniden kurulur).
+- Yedek alırken paylaşım menüsü artık açılmaz: önce Dosyalar'da klasör seçilir (`Directory.pickDirectoryAsync`, iCloud Drive seçilebilir), ZIP önbellekte hazırlanıp seçilen klasöre kopyalanır, önbellek kopyası silinir. Aynı adlı yedek varsa üzerine yazılmaz, ada saat eklenir. Bitince "Yedek kaydedildi" uyarısı dosya adı ve klasörle çıkar.
 
 ## Toplu hazırlama
 - Ekran `src/app/toplu-hazirla.tsx` (Takvim'de "Toplu hazırla · N gün hazır" ve Havuz'da "Toplu hazırla" düğmeleri; en az 2 gün hazırsa görünür). Saf mantık `src/lib/pool/bulk.ts`, servis `src/features/pool/bulkService.ts`.

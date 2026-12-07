@@ -42,8 +42,12 @@ export default function BackupScreen() {
     setError(null);
     setBusy('backup');
     try {
-      const r = await createBackup(db, { includeMedia, onProgress: (d, total) => setProgress(`Görseller ekleniyor · ${d + 1}/${total}`) });
-      if (r === 'unavailable') setError('Bu cihazda paylaşım menüsü açılamadı.');
+      const r = await createBackup(db, {
+        includeMedia,
+        onFolder: () => setProgress('Yedek hazırlanıyor…'),
+        onProgress: (d, total) => setProgress(`Görseller ekleniyor · ${d + 1}/${total}`),
+      });
+      if (r.status === 'saved') Alert.alert('Yedek kaydedildi', `${r.fileName}${r.folder ? `\n\nKlasör: ${r.folder}` : ''}`);
       await load();
     } catch (e) {
       setError(`Yedek hazırlanamadı: ${e instanceof Error ? e.message : String(e)}`);
@@ -115,7 +119,7 @@ export default function BackupScreen() {
             {lastText(last)}
           </AppText>
           <AppText variant="caption" color="textSecondary">
-            Acente bilgileri, ürünler, şablon ayarları, özel günler, sahneler ve hazır paylaşımlar tek bir ZIP dosyasına yazılır. Açılan menüden "Dosyalar'a Kaydet" → iCloud Drive'ı seçin.
+            Acente bilgileri, ürünler, şablon ayarları, özel günler, sahneler ve hazır paylaşımlar tek bir ZIP dosyasına yazılır. Düğmeye basınca Dosyalar penceresi açılır: iCloud Drive'da bir klasör seçip "Aç"a basın, yedek doğrudan oraya kaydedilir.
           </AppText>
           <SwitchRow
             title="Görselleri ve fotoğrafları da ekle"

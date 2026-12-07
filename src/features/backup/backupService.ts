@@ -1,5 +1,4 @@
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '@/db/repositories';
 import { getSecret } from '@/lib/secrets';
@@ -64,14 +63,36 @@ function clearOldBackups() {
   }
 }
 
+export type BackupResult = { status: 'saved'; folder: string; fileName: string } | { status: 'cancelled' };
+
+const isCancel = (e: unknown) => /cancel/i.test(e instanceof Error ? e.message : String(e));
+
+/** Seçilen klasörde aynı adlı yedek varsa üzerine yazılmaz; saat eklenir. */
+function freeTarget(dir: Directory, name: string, now: Date): File {
+  const first = new File(dir, name);
+  if (!first.exists) return first;
+  const p = (n: number) => String(n).padStart(2, '0');
+  const stamped = name.replace(/\.zip$/, `-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}.zip`);
+  return new File(dir, stamped);
+}
+
 /**
- * Yedek dosyasını (ZIP) hazırlar ve paylaşım menüsünü açar ("Dosyalar'a Kaydet" ile iCloud Drive'a kaydedilir).
- * Görseller dosya dosya, parça parça yazılır; büyük yedeklerde de bellek ve metin sınırına takılmaz.
+ * Önce kaydedilecek klasör seçtirilir (Dosyalar penceresi; iCloud Drive seçilebilir), sonra yedek (ZIP) hazırlanıp
+ * doğrudan oraya kaydedilir. Paylaşım menüsü açılmaz. Görseller dosya dosya, parça parça yazılır.
  */
 export async function createBackup(
   db: SQLiteDatabase,
-  opts: { includeMedia: boolean; onProgress?: (done: number, total: number) => void },
-): Promise<'shared' | 'unavailable'> {
+  opts: { includeMedia: boolean; onProgress?: (done: number, total: number) => void; onFolder?: () => void },
+): Promise<BackupResult> {
+  let dir: Directory;
+  try {
+    dir = await Directory.pickDirectoryAsync();
+  } catch (e) {
+    if (isCancel(e)) return { status: 'cancelled' };
+    throw e;
+  }
+  if (!dir) return { status: 'cancelled' };
+  opts.onFolder?.();
   const tables = await dumpTables(db);
   const now = new Date();
   const json = JSON.stringify(await snapshot(db, tables, now));
@@ -93,10 +114,19 @@ export async function createBackup(
     throw e;
   }
   handle.close();
-  if (!(await Sharing.isAvailableAsync())) return 'unavailable';
-  await Sharing.shareAsync(file.uri, { mimeType: 'application/zip', UTI: 'public.zip-archive', dialogTitle: 'Agently yedeği' });
+  const target = freeTarget(dir, file.name, now);
+  try {
+    file.copy(target);
+  } finally {
+    // Önbellekteki kopya yüzlerce MB olabilir; klasöre kaydedildikten (ya da hata verdikten) sonra silinir.
+    try {
+      file.delete();
+    } catch {
+      // Silinemezse bir sonraki yedekte temizlenir.
+    }
+  }
   await setSetting(db, LAST_KEY, now.toISOString());
-  return 'shared';
+  return { status: 'saved', folder: decodeURIComponent(dir.name || ''), fileName: target.name };
 }
 
 export async function lastBackupAt(db: SQLiteDatabase): Promise<string | null> {
