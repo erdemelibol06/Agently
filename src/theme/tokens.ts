@@ -29,6 +29,8 @@ export interface Palette {
   danger: string;
   dangerSoft: string;
   neutralSoft: string;
+  /** Geçmiş paylaşımlar (takvimde Facebook/Instagram'daki eski gönderiler). */
+  history: string;
   overlay: string;
 }
 
@@ -56,6 +58,7 @@ const light: Palette = {
   danger: '#9A2B2B',
   dangerSoft: '#FBE7E7',
   neutralSoft: '#EEF0F3',
+  history: '#7A3FB0',
   overlay: 'rgba(19,35,63,0.45)',
 };
 
@@ -83,6 +86,7 @@ const dark: Palette = {
   danger: '#F29B9B',
   dangerSoft: '#3D1C1C',
   neutralSoft: '#1C2740',
+  history: '#C9A6F2',
   overlay: 'rgba(0,0,0,0.6)',
 };
 

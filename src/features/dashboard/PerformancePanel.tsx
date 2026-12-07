@@ -9,7 +9,7 @@ import { useTheme } from '@/theme';
 import { Panel } from './Panel';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('tr-TR');
-const categoryName = (id: string) => (id === 'kampanya' ? 'Dönemsel kampanya' : id === 'reklam' ? 'Reklam' : (CATEGORY_LABELS[id] ?? id));
+const categoryName = (id: string) => (id === 'kampanya' ? 'Dönemsel kampanya' : id === 'reklam' ? 'Reklam' : id === 'gecmis' ? 'Yeniden paylaşım' : (CATEGORY_LABELS[id] ?? id));
 const templateName = (id: string) => TEMPLATES.find((x) => x.id === id)?.name ?? id;
 
 /** Paylaşımların performans özeti; ayrıntılar Performans ekranında. */

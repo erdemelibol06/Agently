@@ -5,6 +5,9 @@
  * (müşteri kişisel verisi uygulamada tutulmaz).
  */
 
+import type { TextRequest } from '../ai/adapters';
+import { lengthInstruction, toneInstruction, type TextTone } from '../ai/tone';
+
 export type HistoryPlatform = 'facebook' | 'instagram';
 
 export interface RemotePast {
@@ -119,4 +122,63 @@ export const IG_MEDIA_FIELDS = 'id,caption,media_type,media_url,thumbnail_url,pe
 export function pastDate(iso: string, short = false): string {
   const d = new Date(iso.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: short ? 'short' : 'long', year: 'numeric' });
+}
+
+/** Gönderi zamanından yerel gün: "2026-11-20T22:30:00+0000" → (Türkiye'de) "2026-11-21". */
+export function pastLocalDay(iso: string): string {
+  const d = new Date(iso.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
+  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** İki "AA-GG" arasındaki gün farkı (yıl dönümü; artık yıl farkı önemsiz). */
+function dayOfYearDiff(a: string, b: string): number {
+  const toN = (s: string) => {
+    const [m, d] = s.split('-').map(Number);
+    return Date.UTC(2001, m - 1, d) / 86_400_000;
+  };
+  const diff = Math.abs(toN(a) - toN(b));
+  return Math.min(diff, 365 - diff);
+}
+
+/**
+ * Geçmişte bugün: önceki yıllarda aynı gün paylaşılanlar (`exact`); yoksa ±`window` gün içindekiler (`near`).
+ * Yeniden eskiye sıralı.
+ */
+export function onThisDay<T extends { createdAt: string }>(posts: T[], today: string, window = 7): { exact: T[]; near: T[] } {
+  const md = today.slice(5, 10);
+  const year = today.slice(0, 4);
+  const older = posts.filter((p) => pastLocalDay(p.createdAt).slice(0, 4) < year);
+  const exact = older.filter((p) => pastLocalDay(p.createdAt).slice(5, 10) === md);
+  const near = exact.length > 0 ? [] : older.filter((p) => dayOfYearDiff(pastLocalDay(p.createdAt).slice(5, 10), md) <= window);
+  const byDate = (a: T, b: T) => (a.createdAt < b.createdAt ? 1 : -1);
+  return { exact: exact.sort(byDate), near: near.sort(byDate) };
+}
+
+/** "1 yıl önce", "3 yıl önce" */
+export function yearsAgo(iso: string, today: string): string {
+  const n = Number(today.slice(0, 4)) - Number(pastLocalDay(iso).slice(0, 4));
+  return n <= 0 ? 'Bu yıl' : `${n} yıl önce`;
+}
+
+/** Eski paylaşım metnini yeniden yazdırma isteği (yeniden paylaşırken). */
+export function buildRepostTextRequest(oldText: string, agencyName: string, tone?: TextTone, note?: string): TextRequest {
+  return {
+    system: [
+      'Sen bir Türk sigorta acentesinin sosyal medya metin yazarısın. Instagram ve Facebook için Türkçe paylaşım metni yazarsın.',
+      toneInstruction(tone),
+      lengthInstruction(tone),
+      'Görev: Acentenin daha önce paylaştığı metni, aynı konu ve mesajı koruyarak yeniden, taze bir dille yaz. Aynı cümleleri tekrar etme.',
+      'Kurallar:',
+      '- "en ucuz", "en uygun fiyat", "kesin ödeme", "garanti", "%100", "bedava", "risksiz" ve benzeri vaatler kesinlikle yok.',
+      '- Eski metinde geçen tarih, yıl, fiyat ya da kampanya bilgisini bugüne taşıma; emin olmadığın rakam yazma. Müşteri adı ya da kişisel bilgi yok.',
+      '- Emoji en fazla 2 tane. Hashtag yazma.',
+      '- Yalnızca paylaşım metnini yaz; başlık, tırnak ya da açıklama ekleme.',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    user: [agencyName ? `Acente: ${agencyName}` : '', note ? `Not: ${note}` : '', `Eski metin:\n${oldText}`].filter(Boolean).join('\n'),
+    maxTokens: 600,
+  };
 }

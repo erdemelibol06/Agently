@@ -6,6 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, EmptyState, Icon, Screen, SegmentedControl } from '@/components';
 import { historyState, listPastPosts, syncPastPosts, type PastPost } from '@/features/social/historyService';
 import { getMetaConfig } from '@/features/social/metaService';
+import { OnThisDayCard } from '@/features/social/OnThisDayCard';
 import { mediaUri } from '@/lib/media';
 import type { MetaConfig } from '@/lib/social/meta';
 import { pastDate } from '@/lib/social/history';
@@ -95,6 +96,7 @@ export default function PastPostsScreen() {
               </AppText>
             </Card>
 
+            <OnThisDayCard />
             {items && items.length > 0 ? (
               <>
                 <SegmentedControl

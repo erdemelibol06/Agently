@@ -6,6 +6,8 @@ import { AppText, Card, Icon, IconButton, Screen } from '@/components';
 import { getPosts, type Post } from '@/db/contentRepository';
 import { isGlossaryDay, loadOccurrences } from '@/features/calendar/occurrences';
 import { productOf } from '@/features/products/productService';
+import { listPastPosts, type PastPost } from '@/features/social/historyService';
+import { pastLocalDay, yearsAgo } from '@/lib/social/history';
 import { PRODUCTION_DAYS } from '@/lib/pool/plan';
 import { addDays, formatLong, todayIso, type Occurrence } from '@/lib/calendar/engine';
 import { crowdedDays, daysInMonth, EMPTY_MARKS, emptyDays, isoOf, MONTH_NAMES, monthGrid, monthMarks, shiftMonth, WEEKDAY_SHORT } from '@/lib/calendar/month';
@@ -21,12 +23,14 @@ export default function MonthScreen() {
   const [selected, setSelected] = useState<string>(today);
   const [occ, setOcc] = useState<Occurrence[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [past, setPast] = useState<PastPost[]>([]);
 
   const load = useCallback(async () => {
     const from = isoOf(ym.year, ym.month, 1);
-    const [o, p] = await Promise.all([loadOccurrences(db, from, daysInMonth(ym.year, ym.month)).catch(() => []), getPosts(db)]);
+    const [o, p, h] = await Promise.all([loadOccurrences(db, from, daysInMonth(ym.year, ym.month)).catch(() => []), getPosts(db), listPastPosts(db).catch(() => [])]);
     setOcc(o);
     setPosts(p);
+    setPast(h);
   }, [db, ym]);
 
   useFocusEffect(
@@ -44,6 +48,21 @@ export default function MonthScreen() {
       keys,
     );
   }, [occ, posts, today]);
+
+  // Facebook/Instagram'daki geçmiş paylaşımlar kendi günlerine; seçili günde önceki yıllarda aynı gün paylaşılanlar da listelenir.
+  const pastByDay = useMemo(() => {
+    const m = new Map<string, PastPost[]>();
+    for (const p of past) {
+      const d = pastLocalDay(p.createdAt);
+      m.set(d, [...(m.get(d) ?? []), p]);
+    }
+    return m;
+  }, [past]);
+  const pastOn = (iso: string) => pastByDay.get(iso) ?? [];
+  const pastYears = (iso: string) => past.filter((p) => {
+    const d = pastLocalDay(p.createdAt);
+    return d.slice(5) === iso.slice(5) && d.slice(0, 4) < iso.slice(0, 4);
+  });
 
   const prefix = `${ym.year}-${String(ym.month).padStart(2, '0')}`;
   const crowded = crowdedDays(marks).filter((d) => d.startsWith(prefix));
@@ -109,7 +128,7 @@ export default function MonthScreen() {
                       key={di}
                       onPress={() => setSelected(iso)}
                       accessibilityRole="button"
-                      accessibilityLabel={`${formatLong(iso)}: ${m.planned.length} planlı, ${m.shared.length} paylaşıldı, ${m.days.length} özel gün`}
+                      accessibilityLabel={`${formatLong(iso)}: ${m.planned.length} planlı, ${m.shared.length} paylaşıldı, ${m.days.length} özel gün${pastOn(iso).length ? `, ${pastOn(iso).length} geçmiş paylaşım` : ''}`}
                       accessibilityState={{ selected: on }}
                       style={{ flex: 1, height: 52, alignItems: 'center', justifyContent: 'center', gap: 4 }}
                     >
@@ -133,6 +152,7 @@ export default function MonthScreen() {
                         {m.planned.length > 0 ? <Dot color={busy ? t.colors.warning : t.colors.primary} /> : null}
                         {m.shared.length > 0 ? <Dot color={t.colors.success} /> : null}
                         {m.days.length > 0 ? <Dot color={t.colors.textSecondary} /> : null}
+                        {pastOn(iso).length > 0 ? <Dot color={t.colors.history} /> : null}
                       </View>
                     </Pressable>
                   );
@@ -146,6 +166,7 @@ export default function MonthScreen() {
             <Legend color={t.colors.success} label="Paylaşıldı" />
             <Legend color={t.colors.textSecondary} label="Özel gün" />
             <Legend color={t.colors.warning} label="Aynı gün iki paylaşım" />
+            {past.length > 0 ? <Legend color={t.colors.history} label="Geçmiş paylaşım" /> : null}
           </View>
 
           {crowded.length > 0 || empty > 0 ? (
@@ -166,7 +187,7 @@ export default function MonthScreen() {
             <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
               {formatLong(selected)}
             </AppText>
-            {sel.planned.length + sel.shared.length + sel.days.length === 0 ? (
+            {sel.planned.length + sel.shared.length + sel.days.length + pastOn(selected).length + pastYears(selected).length === 0 ? (
               <Card>
                 <AppText color="textSecondary">Bu gün için planlanmış bir şey yok.</AppText>
               </Card>
@@ -176,6 +197,13 @@ export default function MonthScreen() {
                   ...sel.planned.map((p) => ({ key: `p${p.id}`, title: p.name, sub: `Planlı · ${p.scheduledAt.slice(11, 16)}`, color: t.colors.primary, onPress: () => router.push({ pathname: '/hazir/[id]', params: { id: String(p.id) } }) })),
                   ...sel.shared.map((p) => ({ key: `s${p.id}`, title: p.name, sub: 'Paylaşıldı', color: t.colors.success, onPress: () => router.push({ pathname: '/hazir/[id]', params: { id: String(p.id) } }) })),
                   ...sel.days.map((d) => ({ key: `d${d.dayId}`, title: d.name, sub: 'Henüz hazırlanmadı', color: t.colors.textSecondary, onPress: () => openDay(d) })),
+                  ...[...pastOn(selected), ...pastYears(selected)].map((p) => ({
+                    key: `h${p.id}`,
+                    title: (p.body.split('\n').find((l) => l.trim()) ?? '').slice(0, 60) || 'Görsel paylaşım',
+                    sub: `${p.platform === 'instagram' ? 'Instagram' : 'Facebook'} · ${pastLocalDay(p.createdAt) === selected ? 'geçmiş paylaşım' : `${yearsAgo(p.createdAt, selected)} bugün`}${p.isVideo ? '' : ' · yeniden paylaşılabilir'}`,
+                    color: t.colors.history,
+                    onPress: () => router.push({ pathname: '/gecmis/[id]', params: { id: p.id } }),
+                  })),
                 ].map((r, i, all) => (
                   <Pressable
                     key={r.key}

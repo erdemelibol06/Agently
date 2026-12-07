@@ -68,6 +68,7 @@ function RootNavigator() {
           <Stack.Screen name="reklamlar/istemler" options={{ title: '' }} />
           <Stack.Screen name="gecmis/index" options={{ title: '' }} />
           <Stack.Screen name="gecmis/[id]" options={{ title: '' }} />
+          <Stack.Screen name="gecmis/paylas" options={{ title: '' }} />
           <Stack.Screen name="sosyal/meta-kurulum" options={{ title: 'Kolay kurulum' }} />
           <Stack.Screen name="icerik/[section]" options={{ title: '' }} />
           <Stack.Screen name="yedekleme" options={{ title: '' }} />

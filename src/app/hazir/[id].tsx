@@ -66,7 +66,7 @@ function PostVideo({ uri }: { uri: string }) {
 }
 
 export default function PostScreen() {
-  const { id, publish } = useLocalSearchParams<{ id: string; publish?: string }>();
+  const { id, publish, paylas } = useLocalSearchParams<{ id: string; publish?: string; paylas?: string }>();
   const db = useSQLiteContext();
   const t = useTheme();
   const { width: winW } = useWindowDimensions();
@@ -88,6 +88,8 @@ export default function PostScreen() {
   const [handles, setHandles] = useState<{ x: string; tiktok: string; instagram: string }>({ x: '', tiktok: '', instagram: '' });
   const [igHintOff, setIgHintOff] = useState(false);
   const autoStarted = useRef(false);
+  const shareStarted = useRef(false);
+  const autoShareRef = useRef<(() => void) | null>(null);
 
   const load = useCallback(async () => {
     const [p, m, l, accounts] = await Promise.all([getPost(db, Number(id)), getMetaConfig(db), getLinkedInConnection(db), getSocialAccounts(db).catch(() => [])]);
@@ -170,6 +172,13 @@ export default function PostScreen() {
       if (wanted.includes('li') && li?.sub && post.liStatus !== 'published') await publishLi();
     })();
   }, [publish, post, meta, li, runShare, publishLi]);
+
+  // Geçmiş paylaşımdan "Şimdi paylaş": ekran açılınca Paylaş onayı kendiliğinden gelir (bir kez).
+  useEffect(() => {
+    if (paylas !== '1' || shareStarted.current || !post || !meta) return;
+    shareStarted.current = true;
+    setTimeout(() => autoShareRef.current?.(), 400);
+  }, [paylas, post, meta]);
 
   if (!post) return null;
   const at = fromLocalStamp(post.scheduledAt);
@@ -313,6 +322,8 @@ export default function PostScreen() {
       },
     ]);
   };
+
+  autoShareRef.current = autoTargets.length > 0 ? autoShare : sharePrimary;
 
   return (
     <Screen title={post.name} subtitle={formatLong(post.occStart)} hasNativeHeader headerRight={isShared ? <Badge label="Paylaşıldı" tone="success" /> : undefined}>

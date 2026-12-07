@@ -46,3 +46,30 @@ describe('geçmiş paylaşımlar', () => {
     assert.equal(r.after, null);
   });
 });
+
+import { onThisDay, pastLocalDay, yearsAgo } from '../src/lib/social/history';
+describe('geçmişte bugün', () => {
+  const posts = [
+    { id: 'a', createdAt: '2025-12-08T09:00:00+0000' },
+    { id: 'b', createdAt: '2024-12-08T09:00:00+0000' },
+    { id: 'c', createdAt: '2025-12-12T09:00:00+0000' },
+    { id: 'd', createdAt: '2026-12-08T09:00:00+0000' },
+    { id: 'e', createdAt: '2025-06-01T09:00:00+0000' },
+  ];
+  it('aynı gün önceki yıllar; bu yıl hariç', () => {
+    const r = onThisDay(posts, '2026-12-08');
+    assert.deepEqual(r.exact.map((p) => p.id), ['a', 'b']);
+    assert.deepEqual(r.near, []);
+  });
+  it('aynı gün yoksa yakın günler', () => {
+    const r = onThisDay(posts, '2026-12-10');
+    assert.deepEqual(r.exact, []);
+    assert.deepEqual(r.near.map((p) => p.id), ['c', 'a', 'b']);
+    assert.deepEqual(onThisDay(posts, '2026-01-02', 7).near.map((p) => p.id), []);
+    assert.deepEqual(onThisDay([{ createdAt: '2025-12-30T09:00:00+0000' }], '2026-01-02').near.length, 1);
+  });
+  it('yerel gün ve yıl farkı', () => {
+    assert.equal(pastLocalDay('2025-12-08T09:00:00+0000').length, 10);
+    assert.equal(yearsAgo('2024-12-08T09:00:00+0000', '2026-12-08'), '2 yıl önce');
+  });
+});

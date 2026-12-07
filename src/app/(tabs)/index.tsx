@@ -17,6 +17,7 @@ import { StartCard } from '@/features/onboarding/StartCard';
 import { usePoolState } from '@/features/pool/PoolContext';
 import { usePoolData } from '@/features/pool/usePoolData';
 import { getMetaConfig } from '@/features/social/metaService';
+import { OnThisDayCard } from '@/features/social/OnThisDayCard';
 import { loadStatRows } from '@/features/social/statsService';
 import type { LimitState, SpendRow } from '@/lib/ai/spend';
 import { formatLong, todayIso } from '@/lib/calendar/engine';
@@ -95,6 +96,7 @@ export default function HomeScreen() {
     >
       <View style={{ gap: t.spacing.lg }}>
         <StartCard />
+        <OnThisDayCard />
 
         {loading ? null : (
           <>

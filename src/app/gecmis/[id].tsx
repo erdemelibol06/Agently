@@ -95,7 +95,14 @@ export default function PastPostScreen() {
           </View>
         </Card>
 
-        {post.files.length > 0 ? <Button title={post.files.length > 1 ? "Görselleri Fotoğraflar'a kaydet" : "Görseli Fotoğraflar'a kaydet"} icon="download" onPress={save} /> : null}
+        {post.files.length > 0 && !post.isVideo ? (
+          <Button title="Yeniden paylaş / planla" icon="share" onPress={() => router.push({ pathname: '/gecmis/paylas', params: { id: post.id } })} />
+        ) : post.isVideo ? (
+          <AppText variant="caption" color="textSecondary">
+            Videolar yeniden paylaşılamaz; yalnızca kapak görseli alındı. Videoyu Instagram'dan kaydedip Galeri'den ekleyebilirsiniz.
+          </AppText>
+        ) : null}
+        {post.files.length > 0 ? <Button variant="secondary" title={post.files.length > 1 ? "Görselleri Fotoğraflar'a kaydet" : "Görseli Fotoğraflar'a kaydet"} icon="download" onPress={save} /> : null}
         {post.permalink ? <Button title={`${platform}'da aç`} variant="secondary" icon="external" onPress={() => Linking.openURL(post.permalink!)} /> : null}
         <Button title="Uygulamadan kaldır" variant="ghost" icon="trash" onPress={remove} />
       </View>

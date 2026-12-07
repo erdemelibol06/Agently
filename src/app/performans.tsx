@@ -13,7 +13,7 @@ import { useTheme } from '@/theme';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('tr-TR');
 const templateName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
-const categoryName = (id: string) => (id === 'kampanya' ? 'Dönemsel kampanya' : id === 'reklam' ? 'Reklam' : (CATEGORY_LABELS[id] ?? id));
+const categoryName = (id: string) => (id === 'kampanya' ? 'Dönemsel kampanya' : id === 'reklam' ? 'Reklam' : id === 'gecmis' ? 'Yeniden paylaşım' : (CATEGORY_LABELS[id] ?? id));
 const monthName = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 
 /** Paylaşım performansı: Facebook ve Instagram'daki beğeni, yorum, paylaşım ve erişim sayıları. */

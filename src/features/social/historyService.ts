@@ -1,7 +1,14 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { getSetting, setSetting } from '@/db/repositories';
-import { deleteMedia, downloadImage } from '@/lib/media';
+import { addPost, getPost } from '@/db/contentRepository';
+import { getProfile, getSetting, setSetting } from '@/db/repositories';
+import { generateText } from '@/features/ai/aiService';
+import { loadTextTone } from '@/features/content/contentService';
+import { scheduleReminder } from '@/features/ready/postService';
+import { cleanPostText, findBannedPhrases } from '@/lib/ai/prompts';
+import { deleteMedia, downloadImage, importFile, mediaUri } from '@/lib/media';
+import { toLocalStamp } from '@/lib/schedule';
 import {
+  buildRepostTextRequest,
   FB_POST_FIELDS,
   IG_MEDIA_FIELDS,
   parseFacebookPosts,
@@ -191,4 +198,62 @@ export async function historyState(db: SQLiteDatabase): Promise<{ count: number;
   const fbOpen = ends[0] !== '1';
   const igOpen = !!cfg?.igId && ends[1] !== '1';
   return { count: n, canLoadOlder: n > 0 && (fbOpen || igOpen) };
+}
+
+/* ---------- Yeniden paylaşım ---------- */
+
+export const REPOST_DAY_PREFIX = 'gecmis:';
+
+/** Eski metni yapay zekâyla yeniden yazar (yasaklı ifade içeren sonuç kabul edilmez). */
+export async function rewritePastText(db: SQLiteDatabase, oldText: string): Promise<{ ok: true; body: string; providerName: string } | { ok: false; message: string }> {
+  if (!oldText.trim()) return { ok: false, message: 'Yeniden yazılacak metin yok.' };
+  const [profile, tone] = await Promise.all([getProfile(db).catch(() => null), loadTextTone(db).catch(() => undefined)]);
+  let last = 'Yapay zekâ metin yazamadı. Ayarlar > Yapay zekâ bölümünden bir metin sağlayıcısı ekleyin.';
+  for (let i = 0; i < 3; i++) {
+    const r = await generateText(db, buildRepostTextRequest(oldText, profile?.title ?? '', tone)).catch(() => null);
+    if (!r?.ok) {
+      if (r && !r.ok && 'message' in r && typeof r.message === 'string') last = r.message;
+      break;
+    }
+    const body = cleanPostText(r.value.text);
+    if (body && findBannedPhrases(body).length === 0) return { ok: true, body, providerName: r.used.providerName };
+    last = 'Yapay zekânın yazdığı metin kurallara uymadı; yeniden deneyin ya da elle düzenleyin.';
+  }
+  return { ok: false, message: last };
+}
+
+/**
+ * Geçmiş paylaşımı yeniden paylaşım olarak "Paylaşıma hazır"a ekler: görseller kopyalanır (asıl kayıt etkilenmez),
+ * seçilen tarih ve saate bildirim kurulur, Facebook bağlıysa planlanır. Yeni gönderinin kimliğini döndürür.
+ */
+export async function repostPast(db: SQLiteDatabase, past: PastPost, opts: { at: Date; body: string; hashtags: string }): Promise<number> {
+  if (past.isVideo) throw new Error("Videolar yeniden paylaşılamaz (yalnızca kapak görseli alındı). Videoyu Instagram'dan kaydedip Galeri'den ekleyin.");
+  if (past.files.length === 0) throw new Error('Bu paylaşımın görseli yok; yeniden paylaşmak için görsel gerekli.');
+  const banned = findBannedPhrases(`${opts.body} ${opts.hashtags}`);
+  if (banned.length > 0) throw new Error(`Metinde kullanılmaması gereken ifade var: ${banned.join(', ')}. Metni düzeltin.`);
+  const copies: string[] = [];
+  for (const f of past.files) {
+    const ext = /\.([a-z0-9]{2,5})$/i.exec(f)?.[1]?.toLowerCase() ?? 'jpg';
+    copies.push(await importFile(mediaUri(f), 'yeniden', ext));
+  }
+  const stamp = toLocalStamp(opts.at);
+  const day = stamp.slice(0, 10);
+  const first = opts.body.split('\n').find((l) => l.trim()) ?? '';
+  const title = first.length > 40 ? `${first.slice(0, 40).trim()}…` : first || 'Paylaşım';
+  const postId = await addPost(db, {
+    dayId: `${REPOST_DAY_PREFIX}${past.id}`,
+    occStart: day,
+    occEnd: day,
+    name: `Yeniden · ${title}`,
+    fileName: copies[0],
+    slides: copies.length > 1 ? copies : undefined,
+    body: opts.body.trim(),
+    hashtags: opts.hashtags.trim(),
+    scheduledAt: stamp,
+    storyFile: null,
+    category: 'gecmis',
+  });
+  const created = await getPost(db, postId);
+  if (created) await scheduleReminder(db, created).catch(() => {});
+  return postId;
 }
