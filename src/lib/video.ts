@@ -140,3 +140,53 @@ export function scriptAsText(s: VideoScript): string {
     `\nKapanış yazısı: ${s.cta}`,
   ].join('\n');
 }
+
+/* ---------- Yapay zekâ ile video (sahne görsellerinden) ---------- */
+
+/** Video istemindeki sahne tarifi (sondaki video kuralları çıkarılır). */
+export function sceneOf(shot: Pick<VideoShot, 'prompt'>): string {
+  const i = shot.prompt.indexOf(SHOT_SUFFIX);
+  return (i >= 0 ? shot.prompt.slice(0, i) : shot.prompt).replace(/[.\s]+$/, '').trim();
+}
+
+/** Sahne görseli için istem: dikey, fotoğraf gerçekçiliğinde, yazısız. */
+export function imagePromptOf(shot: Pick<VideoShot, 'prompt'>): string {
+  return `${sceneOf(shot)}. Vertical portrait composition with the main subject centered, photorealistic, natural light, cinematic depth of field, people seen from behind or with faces out of focus, no text, no logos.`;
+}
+
+const STOP = new Set(['a', 'an', 'the', 'of', 'in', 'on', 'at', 'with', 'and', 'or', 'to', 'from', 'seen', 'behind', 'their', 'his', 'her', 'is', 'are', 'by', 'for', 'into', 'near']);
+
+/** Stok fotoğraf sitesi için sahneden birkaç anahtar kelime. */
+export function stockQueryOf(shot: Pick<VideoShot, 'prompt'>): string {
+  return sceneOf(shot)
+    .toLowerCase()
+    .replace(/[^a-z\s-]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !STOP.has(w))
+    .slice(0, 5)
+    .join(' ');
+}
+
+export interface SlidePlan {
+  /** Sahne görselinin sırası (images dizisinde). */
+  image: number;
+  duration: number;
+  text: string;
+  subtext: string;
+}
+
+/**
+ * Videonun sahne planı: açılış yazısı ilk görselin üzerinde, her sahne kendi yazısıyla, kapanışta çağrı ve acente adı.
+ * Toplam süre yaklaşık 3 + 4×sahne + 3,5 sn.
+ */
+export function slidePlan(script: VideoScript, imageCount: number, agencyName = ''): SlidePlan[] {
+  if (imageCount <= 0) return [];
+  const at = (i: number) => Math.min(i, imageCount - 1);
+  return [
+    { image: 0, duration: 3, text: script.hook, subtext: '' },
+    ...script.shots.map((s, i) => ({ image: at(i), duration: 4, text: s.text, subtext: '' })),
+    { image: at(script.shots.length - 1), duration: 3.5, text: script.cta, subtext: agencyName },
+  ];
+}
+
+export const planSeconds = (plan: SlidePlan[]) => plan.reduce((n, s) => n + s.duration, 0);

@@ -3,7 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { addCustomDay } from '@/db/calendarRepository';
 import { addPoolItem, ensurePoolDay, setPoolDayStatus } from '@/db/poolRepository';
 import { getProfile } from '@/db/repositories';
-import { generateText } from '@/features/ai/aiService';
+import { generateImage, generateText } from '@/features/ai/aiService';
 import { chainFailureText } from '@/features/ai/AttemptList';
 import { CUSTOM_PREFIX } from '@/features/calendar/definitions';
 import { findOccurrence } from '@/features/calendar/occurrences';
@@ -11,7 +11,11 @@ import { cardSourceOf, ensureText } from '@/features/content/contentService';
 import type { IsoDate, Occurrence } from '@/lib/calendar/engine';
 import { keyOf } from '@/lib/pool/plan';
 import { fallbackExtras } from '@/lib/templates/cards';
-import { buildVideoScriptRequest, fallbackVideoScript, parseVideoScript, type VideoScript, type VideoSource } from '@/lib/video';
+import { buildVideoScriptRequest, fallbackVideoScript, imagePromptOf, parseVideoScript, planSeconds, slidePlan, stockQueryOf, type VideoScript, type VideoSource } from '@/lib/video';
+import { deleteMedia, makeVideoThumb, mediaUri, newMediaFile } from '@/lib/media';
+import { isVideoRenderAvailable, renderSlideshow } from '../../../modules/agently-video';
+
+export { isVideoRenderAvailable };
 
 export function videoSourceOf(o: Occurrence): VideoSource {
   const card = cardSourceOf(o);
@@ -68,4 +72,49 @@ export async function addVideoToDay(db: SQLiteDatabase, o: Occurrence, fileName:
   await saveToGallery(db, { fileName, kind: 'video', thumbFile, origin: 'uploaded', topic: o.name, ref: `pool:${poolId}` });
   await ensureText(db, o);
   return keyOf(o.dayId, o.start);
+}
+
+export type VideoMakeStep = { phase: 'image'; index: number; total: number } | { phase: 'render' };
+
+export interface MadeVideo {
+  fileName: string;
+  thumbFile: string | null;
+  seconds: number;
+  /** Sahne görsellerini üreten modeller (ör. "Cloudflare Lucid, Pexels"). */
+  providers: string[];
+}
+
+/**
+ * Senaryodan video: her sahne için ücretsiz görsel modelleriyle (Ayarlar > Yapay zekâ sırası) dikey görsel üretilir,
+ * yerel modül görselleri yavaş yakınlaşma ve ekran yazılarıyla 9:16 videoya dönüştürür. Yalnızca TestFlight/EAS
+ * sürümünde çalışır (Expo Go'da yerel modül yok).
+ */
+export async function makeAiVideo(db: SQLiteDatabase, script: VideoScript, onStep?: (s: VideoMakeStep) => void): Promise<MadeVideo> {
+  if (!isVideoRenderAvailable()) throw new Error('Video oluşturma bu kurulumda yok. Uygulamanın TestFlight sürümünde çalışır.');
+  const images: string[] = [];
+  const providers = new Set<string>();
+  try {
+    for (let i = 0; i < script.shots.length; i++) {
+      onStep?.({ phase: 'image', index: i + 1, total: script.shots.length });
+      const shot = script.shots[i];
+      const r = await generateImage(db, { prompt: imagePromptOf(shot), stockQuery: stockQueryOf(shot) });
+      if (!r.ok) {
+        if (images.length >= 2) break; // En az iki sahneyle yine de video yapılır.
+        throw new Error(`Sahne görseli üretilemedi: ${chainFailureText(r.reason)}`);
+      }
+      images.push(r.value.fileName);
+      providers.add(r.used.providerName);
+    }
+    const agencyName = (await getProfile(db).catch(() => null))?.title ?? '';
+    const plan = slidePlan({ ...script, shots: script.shots.slice(0, images.length) }, images.length, agencyName);
+    onStep?.({ phase: 'render' });
+    const out = newMediaFile('vid', 'mp4');
+    await renderSlideshow(
+      plan.map((p) => ({ uri: mediaUri(images[p.image]), duration: p.duration, text: p.text, subtext: p.subtext })),
+      { output: out.uri },
+    );
+    return { fileName: out.name, thumbFile: await makeVideoThumb(out.name), seconds: planSeconds(plan), providers: [...providers] };
+  } finally {
+    deleteMedia(images); // Sahne görselleri videoya işlendi; telefonda yer kaplamasın.
+  }
 }

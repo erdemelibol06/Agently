@@ -94,6 +94,12 @@ export async function downloadImage(url: string, prefix: string, headers?: Recor
   return result.name;
 }
 
+/** Medya klasöründe yeni (boş) bir dosya adı ve adresi; yerel modüllerin çıktısı için. */
+export function newMediaFile(prefix: string, ext: string): { name: string; uri: string } {
+  const name = `${prefix}-${uniqueId()}.${ext}`;
+  return { name, uri: new File(mediaDirectory(), name).uri };
+}
+
 /** Geçici bir dosyayı (ör. ekran yakalama) medya klasörüne kopyalar; dosya adını döndürür. */
 export async function importFile(uri: string, prefix: string, ext = 'jpg'): Promise<string> {
   const name = `${prefix}-${uniqueId()}.${ext}`;

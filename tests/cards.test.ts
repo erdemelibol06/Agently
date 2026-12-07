@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { clip, fallbackExtras, iconFor, parseCardResponse } from '../src/lib/templates/cards';
 import { formatPhone, TEMPLATES } from '../src/lib/templates/templates';
-import { cleanScene, fallbackVideoScript, parseVideoScript, scriptAsText } from '../src/lib/video';
+import { cleanScene, fallbackVideoScript, imagePromptOf, parseVideoScript, planSeconds, sceneOf, scriptAsText, slidePlan, stockQueryOf } from '../src/lib/video';
 
 describe('telefon biçimi', () => {
   it('sabit, cep ve 444 numaraları boşluklu yazılır', () => {
@@ -80,5 +80,20 @@ describe('video senaryosu', () => {
     assert.equal(s.shots.length, 3);
     assert.doesNotMatch(s.shots[0].prompt, /Ankara/);
     assert.equal(s.cta, 'Sorularınız için bize ulaşın');
+  });
+
+  it('videodan sahne görseli istemi ve sahne planı', () => {
+    const script = fallbackVideoScript({ name: 'Kasko', headline: 'Kasko nedir?', scenes: ['a car parked in the rain at night'] }, 'Örnek Sigorta');
+    assert.equal(sceneOf(script.shots[0]), 'a car parked in the rain at night');
+    assert.match(imagePromptOf(script.shots[0]), /^a car parked in the rain at night\. Vertical portrait/);
+    assert.doesNotMatch(imagePromptOf(script.shots[0]), /9:16 video clip/);
+    assert.equal(stockQueryOf(script.shots[0]), 'car parked rain night');
+    const plan = slidePlan(script, 3, 'Örnek Sigorta');
+    assert.equal(plan.length, 5);
+    assert.equal(plan[0].text, script.hook);
+    assert.equal(plan[4].subtext, 'Örnek Sigorta');
+    assert.equal(planSeconds(plan), 18.5);
+    assert.deepEqual(slidePlan(script, 2).map((p) => p.image), [0, 0, 1, 1, 1]);
+    assert.deepEqual(slidePlan(script, 0), []);
   });
 });

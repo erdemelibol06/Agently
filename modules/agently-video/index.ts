@@ -1,0 +1,41 @@
+import { requireOptionalNativeModule } from 'expo';
+
+/** Videodaki bir sahne: görsel, ekranda kalma süresi ve üzerine yazılacak metinler. */
+export interface VideoSlide {
+  /** file:// adresi */
+  uri: string;
+  /** Saniye */
+  duration: number;
+  /** Büyük ekran yazısı */
+  text?: string;
+  /** Küçük alt yazı (ör. acente adı) */
+  subtext?: string;
+}
+
+export interface SlideshowOptions {
+  /** Çıktı dosyası (file:// adresi) */
+  output: string;
+  width?: number;
+  height?: number;
+  fps?: number;
+}
+
+interface NativeAgentlyVideo {
+  renderSlideshow(slides: VideoSlide[], options: SlideshowOptions): Promise<string>;
+  concatVideos(uris: string[], output: string): Promise<string>;
+}
+
+/** Yerel modül yalnızca TestFlight/EAS derlemesinde vardır; Expo Go'da ve web'de null. */
+const native = requireOptionalNativeModule<NativeAgentlyVideo>('AgentlyVideo');
+
+export const isVideoRenderAvailable = (): boolean => native != null;
+
+export function renderSlideshow(slides: VideoSlide[], options: SlideshowOptions): Promise<string> {
+  if (!native) return Promise.reject(new Error('Video oluşturma bu kurulumda yok (TestFlight sürümü gerekir).'));
+  return native.renderSlideshow(slides, { width: 1080, height: 1920, fps: 30, ...options });
+}
+
+export function concatVideos(uris: string[], output: string): Promise<string> {
+  if (!native) return Promise.reject(new Error('Video birleştirme bu kurulumda yok (TestFlight sürümü gerekir).'));
+  return native.concatVideos(uris, output);
+}
