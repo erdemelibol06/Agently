@@ -139,3 +139,34 @@ describe('reklam hikâyesi', () => {
     assert.equal(parseAd(JSON.stringify({ ...d, withStory: false }))!.withStory, false);
   });
 });
+
+describe('reklam metinleri (yapay zekâ)', () => {
+  it('istek ürün bilgilerini ve kuralları içerir; yanıt ayrıştırılıp uygulanır', async () => {
+    const { buildAdCopyRequest, parseAdCopy, applyAdCopy, adProblems: probs, defaultAd: def } = await import('../src/lib/ads/ads');
+    const d = def(infos);
+    const req = buildAdCopyRequest(d, { agencyName: 'Örnek', brief: 'Yaz dönemi kasko', products: d.cards.map((c) => ({ title: c.title, facts: ['Bilgi A'] })) });
+    assert.match(req.user, /Yaz dönemi kasko/);
+    assert.match(req.user, /Bilgi A/);
+    assert.match(req.system, /garanti/);
+    const reply = JSON.stringify({ overline: 'Yolunuz açık olsun', headline: 'Yazın içi rahat', cards: ['A açıklama', 'B açıklama', 'C açıklama'], features: ['Hızlı teklif', 'Uzman destek'], ctaTitle: 'Teklif alın', ctaText: 'Size uygun teminatı birlikte seçelim.' });
+    const copy = parseAdCopy(reply, d)!;
+    assert.equal(copy.cards[1], 'B açıklama');
+    const next = applyAdCopy(d, copy);
+    assert.equal(next.headline, 'Yazın içi rahat');
+    assert.equal(next.features.length, 2);
+    assert.equal(next.features[0].icon, d.features[0].icon);
+    assert.equal(next.cards[0].title, d.cards[0].title);
+    assert.deepEqual(probs(next), []);
+  });
+
+  it('yasaklı ifade, "en uygun" ya da eksik yanıt reddedilir', async () => {
+    const { parseAdCopy, defaultAd: def } = await import('../src/lib/ads/ads');
+    const d = def(infos);
+    const base = { overline: 'x', headline: 'Başlık', cards: [], features: [], ctaTitle: 'Teklif alın', ctaText: '' };
+    assert.equal(parseAdCopy(JSON.stringify({ ...base, headline: 'Garantili güvence' }), d), null);
+    assert.equal(parseAdCopy(JSON.stringify({ ...base, ctaText: 'En uygun teklif bizde' }), d), null);
+    assert.equal(parseAdCopy(JSON.stringify({ ...base, headline: '' }), d), null);
+    assert.equal(parseAdCopy('bozuk', d), null);
+    assert.equal(parseAdCopy(JSON.stringify(base), d)!.cards[0], d.cards[0].text);
+  });
+});

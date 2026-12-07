@@ -4,12 +4,16 @@ import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { loadHashtagPrefs, loadTextTone } from '@/features/content/contentService';
 import { generateImage, generateText } from '@/features/ai/aiService';
 import { scheduleReminder } from '@/features/ready/postService';
-import { productEntries } from '@/features/products/productService';
+import { findProduct, productEntries } from '@/features/products/productService';
 import type { Exporter } from '@/features/templates/ExportProvider';
 import type { Brand } from '@/features/templates/PostCanvas';
 import { cleanPostText, findBannedPhrases } from '@/lib/ai/prompts';
 import {
   adFiles,
+  applyAdCopy,
+  buildAdCopyRequest,
+  parseAdCopy,
+  type AdCopy,
   adImagePrompt,
   adTopics,
   buildAdCaptionRequest,
@@ -183,6 +187,47 @@ export async function generateAdImage(db: SQLiteDatabase, sceneTr: string, kind:
         : r.reason === 'all-exhausted'
           ? 'Görsel hizmetlerinin bugünkü kotası doldu.'
           : 'Görsel hizmetlerine ulaşılamadı. Biraz sonra yeniden deneyin.',
+  };
+}
+
+/* ---------- Reklam metinleri (yapay zekâ) ---------- */
+
+export type AdCopyResult = { ok: true; design: AdDesign; providerName: string } | { ok: false; message: string };
+
+/**
+ * Görseldeki yazıları (üst yazı, başlık, kart açıklamaları, öne çıkanlar, çağrı) yapay zekâyla yazar.
+ * Kart başlıkları (ürün adları) değişmez. Yasaklı ifade ya da bozuk yanıt gelirse en fazla üç kez dener.
+ */
+export async function writeAdCopy(db: SQLiteDatabase, design: AdDesign, previous?: AdCopy | null): Promise<AdCopyResult> {
+  const [profile, tone] = await Promise.all([getProfile(db).catch(() => null), loadTextTone(db).catch(() => undefined)]);
+  const products = design.cards.map((c) => ({
+    title: c.title,
+    facts: c.productId ? (findProduct(c.productId)?.facts ?? []).map((f) => f.text) : [],
+  }));
+  let reason: 'no-provider' | 'all-exhausted' | 'all-failed' | 'bad' = 'bad';
+  for (let i = 0; i < 3; i++) {
+    const r = await generateText(db, buildAdCopyRequest(design, { agencyName: profile?.title ?? '', tone, brief: design.brief, products, previous })).catch(() => null);
+    if (!r) {
+      reason = 'all-failed';
+      break;
+    }
+    if (!r.ok) {
+      reason = r.reason;
+      break;
+    }
+    const copy = parseAdCopy(r.value.text, design);
+    if (copy) return { ok: true, design: applyAdCopy(design, copy), providerName: r.used.providerName };
+  }
+  return {
+    ok: false,
+    message:
+      reason === 'no-provider'
+        ? 'Metin hizmeti ayarlanmamış. Ayarlar > Yapay zekâ bölümünden bir metin modeli açın.'
+        : reason === 'all-exhausted'
+          ? 'Metin hizmetlerinin bugünkü kotası doldu.'
+          : reason === 'all-failed'
+            ? 'Metin hizmetlerine ulaşılamadı. Biraz sonra yeniden deneyin.'
+            : 'Uygun metin yazılamadı (kurallara uymayan yanıt). Yeniden deneyin.',
   };
 }
 

@@ -37,7 +37,7 @@ export default function AdsScreen() {
     try {
       await loadProducts(db);
       const id = await createAd(db);
-      router.push({ pathname: '/reklamlar/[id]', params: { id: String(id) } });
+      router.push({ pathname: '/reklamlar/[id]', params: { id: String(id), yeni: '1' } });
     } finally {
       setBusy(false);
     }

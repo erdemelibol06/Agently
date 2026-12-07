@@ -12,6 +12,7 @@ import {
   backgroundOptions,
   discardAdFile,
   generateAdImage,
+  writeAdCopy,
   getAd,
   loadAdPrompts,
   saveAd,
@@ -37,7 +38,7 @@ const tomorrowAt10 = () => {
 
 /** Reklam düzenleyici: canlı önizleme, görseller, yazılar, Türkçe görsel istemleri ve paylaşıma ekleme. */
 export default function AdEditorScreen() {
-  const { id: rawId } = useLocalSearchParams<{ id: string }>();
+  const { id: rawId, yeni } = useLocalSearchParams<{ id: string; yeni?: string }>();
   const id = Number(rawId);
   const db = useSQLiteContext();
   const t = useTheme();
@@ -53,6 +54,9 @@ export default function AdEditorScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [at, setAt] = useState(tomorrowAt10);
   const [format, setFormat] = useState<AdFormat>('post');
+  const [undo, setUndo] = useState<AdDesign | null>(null);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
+  const autoWritten = useRef(false);
   const latest = useRef<AdDesign | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -86,6 +90,40 @@ export default function AdEditorScreen() {
       return next;
     });
   };
+  /** Görseldeki yazıları yapay zekâyla yazar (kart başlıkları ve görseller değişmez). */
+  const writeCopy = useCallback(
+    async (silent = false) => {
+      const cur = latest.current;
+      if (!cur) return;
+      setBusy('copy');
+      setCopyNote(null);
+      try {
+        const r = await writeAdCopy(db, cur);
+        if (r.ok) {
+          const before = latest.current ?? cur;
+          setUndo(before);
+          // Yazarken yapılan görsel/şablon değişiklikleri korunur; yalnızca yazılar değişir.
+          const merged: AdDesign = { ...before, overline: r.design.overline, headline: r.design.headline, ctaTitle: r.design.ctaTitle, ctaText: r.design.ctaText, features: r.design.features, cards: before.cards.map((c, i) => ({ ...c, text: r.design.cards[i]?.text ?? c.text })) };
+          latest.current = merged;
+          setDesign(merged);
+          saveAd(db, id, merged).catch(() => {});
+          setCopyNote(`Metinler yazıldı (${r.providerName}). Beğenmezseniz yeniden yazdırın ya da geri alın.`);
+        } else if (!silent) setCopyNote(r.message);
+      } finally {
+        setBusy(null);
+      }
+    },
+    [db, id],
+  );
+
+  // Yeni reklamda metinler bir kez kendiliğinden yazılır (metin hizmeti yoksa hazır metinler kalır).
+  useEffect(() => {
+    if (yeni === '1' && design && !autoWritten.current) {
+      autoWritten.current = true;
+      writeCopy(true);
+    }
+  }, [yeni, design, writeCopy]);
+
   const setCard = (i: number, patch: Partial<AdCard>) => update((d) => ({ ...d, cards: d.cards.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
 
   if (design === undefined || !brand) {
@@ -294,6 +332,37 @@ export default function AdEditorScreen() {
               ))}
             </Card>
           ) : null}
+
+          {/* Metinler (yapay zekâ) */}
+          <Section title="Metinler" note="Başlık, kart açıklamaları, öne çıkanlar ve çağrı yapay zekâyla yazılır; ürün adları ve görseller değişmez. Yasaklı ifadeler (garanti, en ucuz…) denetlenir.">
+            <TextField
+              label="Reklamın konusu (isteğe bağlı)"
+              hint="Ör. yaz dönemi kasko, deprem haftası, yeni şube açılışı, okul dönemi ferdi kaza."
+              value={design.brief}
+              onChangeText={(v) => update((d) => ({ ...d, brief: v }))}
+              maxLength={120}
+            />
+            <Button title="Metinleri yapay zekâ ile yaz" icon="sparkle" loading={busy === 'copy'} disabled={!!busy && busy !== 'copy'} onPress={() => writeCopy(false)} />
+            {copyNote ? (
+              <AppText variant="caption" color="textSecondary">
+                {copyNote}
+              </AppText>
+            ) : null}
+            {undo ? (
+              <Button
+                title="Önceki metinlere dön"
+                size="small"
+                variant="ghost"
+                onPress={() => {
+                  const prev = undo;
+                  update((d) => ({ ...d, overline: prev.overline, headline: prev.headline, ctaTitle: prev.ctaTitle, ctaText: prev.ctaText, features: prev.features, cards: d.cards.map((c, i) => ({ ...c, text: prev.cards[i]?.text ?? c.text })) }));
+                  setUndo(null);
+                  setCopyNote(null);
+                }}
+                style={{ alignSelf: 'flex-start' }}
+              />
+            ) : null}
+          </Section>
 
           {/* Görseller */}
           <Section title="Görseller" note="Arka plan ve kart görsellerini yapay zekâ çizer; görsellerde yazı olmaz, yazıları uygulama basar. Görsel istemlerini aşağıda Türkçe düzenleyebilirsiniz.">

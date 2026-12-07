@@ -452,3 +452,8 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 ## Reklamlarda hikâye (9:16)
 - Reklam düzenleyicide önizlemenin üstünde **Gönderi 4:5 / Hikâye 9:16** geçişi. Beş şablonun hepsinin hikâye düzeni var (`AdCanvas` `format="story"`, 1080×1920): üstte 200, altta 200 px Instagram'ın profil ve yanıt alanları için boş bırakılır, kalan ek yükseklik şablonun esneyen kısmına verilir (Vitrin/Premium koyu kart yüksekliği, Liste ve Sade fotoğraf alanı, Manşet arka plan geçişi).
 - "Paylaşıma hazırla" bölümünde **Hikâye (9:16) sürümünü de hazırla** anahtarı (varsayılan açık, tasarımda `withStory`). Açıksa paylaşıma eklerken hikâye görseli de dışa aktarılır ve gönderinin `storyFile` alanına yazılır: Paylaşıma hazır ekranında hikâyede paylaşılabilir, Instagram hikâye ayarı açıksa tek dokunuşla yayında hikâye de gider. Hikâye üretilemezse gönderi yine eklenir.
+
+## Reklam metinleri yapay zekâyla
+- Reklam düzenleyicide **Metinler** bölümü: "Reklamın konusu (isteğe bağlı)" (ör. yaz dönemi kasko; tasarımda `brief`) ve **Metinleri yapay zekâ ile yaz**. Üst yazı, ana başlık, kart açıklamaları, öne çıkanlar ve çağrı (başlık + alt yazı) tek istekte yazılır (`buildAdCopyRequest`); kart başlıkları (ürün adları), görseller ve şablon değişmez. "Önceki metinlere dön" ile geri alınır.
+- Kart açıklamaları ürünün kaynaklı bilgilerine (ürün `facts`) dayanır; metin tonu ayarı kullanılır. Yanıt `parseAdCopy` ile denetlenir: karakter sınırlarına kırpılır, yasaklı ifadeler ile "en uygun" ve "indirim" geçerse reddedilip en fazla üç kez yeniden istenir. Öne çıkanların simgeleri korunur.
+- **Yeni reklam** açılınca metinler bir kez kendiliğinden yazılır; metin hizmeti yoksa sessizce hazır metinler kalır.

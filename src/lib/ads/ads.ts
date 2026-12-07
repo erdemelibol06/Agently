@@ -46,6 +46,8 @@ export interface AdDesign {
   layout: AdLayout;
   /** Paylaşıma eklerken hikâye (9:16) sürümü de hazırlansın mı? */
   withStory: boolean;
+  /** Yapay zekâya verilen konu / vurgu (isteğe bağlı). */
+  brief: string;
 }
 
 export type AdLayout = 'vitrin' | 'manset' | 'liste' | 'koyu' | 'sade';
@@ -172,6 +174,7 @@ export function defaultAd(products: AdProductInfo[], customScenes: Record<string
     showContact: true,
     layout: 'vitrin',
     withStory: true,
+    brief: '',
   };
 }
 
@@ -201,6 +204,7 @@ export function parseAd(json: string | null | undefined): AdDesign | null {
       showContact: j.showContact !== false,
       layout: isLayout(j.layout) ? j.layout : 'vitrin',
       withStory: j.withStory !== false,
+      brief: str(j.brief),
     };
   } catch {
     return null;
@@ -407,4 +411,98 @@ export function fitTitle(text: string, maxWidth: number, base: number): { size: 
   for (let s = start; s >= base * 0.72; s -= 1) if (estimateLines(text, maxWidth, s) <= 2) return { size: s, lines: 2 };
   for (let s = start; s >= base * 0.55; s -= 1) if (estimateLines(text, maxWidth, s) <= 3) return { size: s, lines: 3 };
   return { size: base * 0.55, lines: 3 };
+}
+
+/* ---------- Reklam metinleri (yapay zekâ) ---------- */
+
+export interface AdCopyProduct {
+  title: string;
+  /** Ürünle ilgili kaynaklı bilgiler (kart metni uydurma olmasın diye). */
+  facts: string[];
+}
+
+export interface AdCopy {
+  overline: string;
+  headline: string;
+  cards: string[];
+  features: string[];
+  ctaTitle: string;
+  ctaText: string;
+}
+
+/** Görseldeki tüm yazıları (kart başlıkları hariç: ürün adları) tek seferde yazdırma isteği. */
+export function buildAdCopyRequest(
+  d: AdDesign,
+  o: { agencyName: string; tone?: TextTone; brief?: string; products: AdCopyProduct[]; previous?: AdCopy | null },
+): TextRequest {
+  const nf = d.features.length || (layoutInfo(d.layout).features ? MAX_FEATURES : 0);
+  return {
+    system: [
+      'Sen bir Türk sigorta acentesi için reklam afişi metni yazan deneyimli bir metin yazarısın.',
+      toneInstruction(o.tone),
+      'Kurallar:',
+      '- Kısa, akılda kalan, güven veren Türkçe. Doğru Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü).',
+      '- "en ucuz", "en uygun fiyat", "en uygun", "kesin ödeme", "garanti", "%100", "bedava", "risksiz", "indirim" ve benzeri vaatler, fiyat, rakam, oran ya da kampanya uydurma YOK.',
+      '- Ürün açıklamaları yalnızca verilen bilgilere dayansın; teminat uydurma.',
+      '- Müşteri adı ya da kişisel bilgi yok. Emoji yok. Ünlem en fazla bir tane.',
+      `- Uzunluk sınırları (karakter): overline ≤ ${LIMITS.overline}, headline ≤ ${LIMITS.headline - 6}, her kart ≤ ${LIMITS.cardText - 15}, her öne çıkan ≤ ${LIMITS.feature - 8}, ctaTitle ≤ ${LIMITS.ctaTitle - 10}, ctaText ≤ ${LIMITS.ctaText - 10}.`,
+      '- Yanıt YALNIZCA JSON: {"overline": string, "headline": string, "cards": string[], "features": string[], "ctaTitle": string, "ctaText": string}.',
+    ].join('\n'),
+    user: [
+      o.agencyName ? `Acente: ${o.agencyName}` : '',
+      o.brief?.trim() ? `Reklamın konusu / vurgusu: ${o.brief.trim()}` : 'Reklamın konusu: acentenin ürünlerini genel olarak tanıtan bir afiş.',
+      `Kartlar (sırayla, her biri için bir kısa açıklama yaz; "cards" dizisi ${d.cards.length} eleman olsun):`,
+      ...o.products.map((p, i) => `${i + 1}. ${p.title}${p.facts.length ? ` — bilgiler: ${p.facts.slice(0, 4).join(' | ')}` : ''}`),
+      nf ? `"features": ${nf} kısa madde (acentenin hizmetini anlatan, 2-4 kelime; ör. "Hızlı teklif ve poliçe").` : '"features": boş dizi.',
+      'overline: başlığın üstündeki kısa slogan (2-4 kelime). headline: ana başlık (2-4 kelime, güçlü). ctaTitle: harekete çağrı (ör. "Hemen teklif alın"). ctaText: çağrının altındaki tek cümle.',
+      o.previous ? `Önceki metinden farklı yaz. Önceki başlık: "${o.previous.headline}".` : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    maxTokens: 700,
+    json: true,
+  };
+}
+
+const clip = (s: unknown, max: number) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').replace(/^["“]|["”]$/g, '').trim().slice(0, max).trim() : '');
+
+/** Yanıtı güvenle ayrıştırır; eksik, bozuk ya da yasaklı ifade içeriyorsa null. */
+export function parseAdCopy(text: string, d: AdDesign): AdCopy | null {
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    const j = JSON.parse(m[0]);
+    const cards = Array.isArray(j.cards) ? j.cards.map((c: unknown) => clip(c, LIMITS.cardText)) : [];
+    const copy: AdCopy = {
+      overline: clip(j.overline, LIMITS.overline),
+      headline: clip(j.headline, LIMITS.headline),
+      cards: d.cards.map((c, i) => cards[i] || c.text),
+      features: (Array.isArray(j.features) ? j.features : []).map((f: unknown) => clip(f, LIMITS.feature)).filter(Boolean).slice(0, MAX_FEATURES),
+      ctaTitle: clip(j.ctaTitle, LIMITS.ctaTitle),
+      ctaText: clip(j.ctaText, LIMITS.ctaText),
+    };
+    if (!copy.headline || !copy.ctaTitle) return null;
+    const all = [copy.overline, copy.headline, ...copy.cards, ...copy.features, copy.ctaTitle, copy.ctaText].join('\n');
+    if (findBannedPhrases(all).length || /\ben\s+uygun\b|\bindirim/i.test(all.toLocaleLowerCase('tr'))) return null;
+    return copy;
+  } catch {
+    return null;
+  }
+}
+
+/** Yazılan metinleri tasarıma uygular; öne çıkanların simgeleri korunur (yeni satırlara sırayla simge verilir). */
+export function applyAdCopy(d: AdDesign, copy: AdCopy): AdDesign {
+  const icons: CardIcon[] = ['handshake', 'shield', 'clock', 'users'];
+  const features = copy.features.length
+    ? copy.features.map((label, i) => ({ icon: d.features[i]?.icon ?? icons[i % icons.length], label }))
+    : d.features;
+  return {
+    ...d,
+    overline: copy.overline || d.overline,
+    headline: copy.headline,
+    cards: d.cards.map((c, i) => ({ ...c, text: copy.cards[i] ?? c.text })),
+    features,
+    ctaTitle: copy.ctaTitle,
+    ctaText: copy.ctaText || d.ctaText,
+  };
 }
