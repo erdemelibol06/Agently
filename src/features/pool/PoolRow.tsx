@@ -7,7 +7,7 @@ import { useTheme } from '@/theme';
 import type { EngineState } from './engine';
 import { entryBadge, type PoolEntry } from './usePoolData';
 
-/** "Bugün · 7 Aralık", "Yarın · 8 Aralık", "9 Aralık Çarşamba" (Onaylanan listesindeki gibi). */
+/** "Bugün · 7 Aralık", "Yarın · 8 Aralık", "9 Aralık Çarşamba" (Onaylandı listesindeki gibi). */
 function dayText(e: PoolEntry, today: string): string {
   const o = e.occurrence;
   const rel = relativeLabel(o, today);
@@ -15,7 +15,7 @@ function dayText(e: PoolEntry, today: string): string {
   return rel === 'Bugün' || rel === 'Yarın' ? `${rel} · ${long}` : formatLong(o.start).replace(/ \d{4} /, ' ');
 }
 
-/** Havuz listelerinde küçük görselli satır (Seçim bekliyor ve Hazırlanacak). */
+/** Havuz listelerinde küçük görselli satır (Seçim bekliyor ve Hazırlanıyor). */
 export function PoolRow({ entry: e, today, engine, onPress, last }: { entry: PoolEntry; today: string; engine: EngineState; onPress: () => void; last: boolean }) {
   const t = useTheme();
   const media = e.selected ?? e.items[0];

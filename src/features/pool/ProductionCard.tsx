@@ -88,7 +88,7 @@ export function ProductionCard() {
   }
   if (s.remaining > 0) {
     return shell({
-      title: s.auto ? 'Görseller hazırlanacak' : 'Görselleri hazırla',
+      title: s.auto ? 'Görseller hazırlanıyor' : 'Görselleri hazırla',
       detail: `Önümüzdeki 30 günde ${s.remaining} gün için konuyla uyumu denetlenmiş en fazla 3'er görsel.`,
       actions: <Button title={s.phase === 'paused' ? 'Devam et' : 'Görselleri hazırla'} icon="sparkle" onPress={() => engine.start()} />,
     });

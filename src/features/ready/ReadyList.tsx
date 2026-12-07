@@ -31,7 +31,7 @@ function socialNote(p: Post): string {
   return '';
 }
 
-/** Havuz > Onaylanan: paylaşım sırası gelen içerik, sonrakiler ve paylaşılanlar. */
+/** Havuz > Onaylandı: paylaşım sırası gelen içerik, sonrakiler ve paylaşılanlar. */
 export function ReadyList({ onChange }: { onChange?: () => void }) {
   const db = useSQLiteContext();
   const t = useTheme();

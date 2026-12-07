@@ -32,7 +32,7 @@ export interface DayContext {
   category?: string;
   /** Elle yazılmış İngilizce sahne ve stok kelimeleri (varsa yapay zekâya sorulmaz). */
   visual?: { scene: string; stock: string; photo?: string[]; album?: string; places?: string[]; scenes?: { scene: string; stock: string }[]; ordered?: boolean };
-  /** Metin üslubu (Ayarlar → Metin tonu). */
+  /** Metin üslubu (İçerik → Metin tonu). */
   textTone?: TextTone;
 }
 

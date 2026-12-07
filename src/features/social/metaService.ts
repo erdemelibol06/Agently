@@ -302,7 +302,7 @@ export async function publishInstagram(db: SQLiteDatabase, postId: number, onSte
     if (p.igStatus === 'published') return { ok: true, permalink: p.igPermalink };
     const cfg = await getMetaConfig(db);
     token = await pageToken();
-    if (!cfg?.igId || !token) return { ok: false, message: 'Instagram işletme hesabı bağlı değil. Ayarlar > Otomatik paylaşım bölümünden bağlayın.' };
+    if (!cfg?.igId || !token) return { ok: false, message: 'Instagram işletme hesabı bağlı değil. Ayarlar > Facebook ve Instagram bölümünden bağlayın.' };
     if (p.kind === 'video') return { ok: false, message: "Videolar şimdilik Instagram'da elle paylaşılır: Paylaş'a basın." };
 
     const caption = limitCaption(checkedCaption(p));

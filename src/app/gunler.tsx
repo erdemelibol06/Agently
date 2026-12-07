@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Card, Screen, SwitchRow } from '@/components';
+import { AppText, Button, Card, Screen, SwitchRow } from '@/components';
 import { setDayEnabled } from '@/db/calendarRepository';
 import { CATEGORY_LABELS } from '@/features/calendar/definitions';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
@@ -15,6 +15,7 @@ const CATEGORY_ORDER = ['ozel', 'sigorta', 'milli', 'anma', 'dini', 'genel', 'ye
 export default function AllDaysScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
+  const router = useRouter();
   const { data, reload } = useCalendarData();
 
   const nextById = useMemo(() => {
@@ -52,6 +53,7 @@ export default function AllDaysScreen() {
           <AppText color="textSecondary">
             Kapattığınız günler listede görünmez ve onlar için içerik üretilmez. İstediğiniz zaman yeniden açabilirsiniz.
           </AppText>
+          <Button title="Özel gün ekle" icon="plus" variant="secondary" onPress={() => router.push('/gun/yeni')} />
           {groups.map((g) => (
             <View key={g.cat} style={{ gap: t.spacing.sm }}>
               <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>

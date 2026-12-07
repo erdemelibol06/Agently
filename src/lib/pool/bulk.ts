@@ -43,7 +43,7 @@ export function bulkStatus(e: BulkInput): BulkStatus {
 export const SELECTABLE: BulkStatus[] = ['ready', 'needs-text'];
 
 export const BULK_STATUS_LABELS: Record<BulkStatus, string> = {
-  ready: 'Hazır',
+  ready: 'Onaylanabilir',
   'needs-text': 'Metin yazılacak',
   banned: "Metni düzenleyin (Havuz'da)",
   source: "Kaynak kontrolü (Havuz'da)",

@@ -24,7 +24,7 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 
 ## Klasör yapısı
 
-- `src/app/` – Ekranlar (Expo Router). `(tabs)/` alt menüdeki 4 sekme: Anasayfa, Havuz, Stüdyo, Ayarlar (Hazır sekmesi Havuz'un Onaylanan bölümüne taşındı).
+- `src/app/` – Ekranlar (Expo Router). `(tabs)/` alt menüdeki 4 sekme: Anasayfa, Havuz, İçerik (rota adı `studyo`), Ayarlar (Hazır sekmesi Havuz'un Onaylandı bölümüne taşındı).
   `setup.tsx` kurulum sihirbazı, `ayarlar/[section].tsx` profil bölümlerinin Ayarlar'daki hâli, `album/[id].tsx` albüm detayı.
 - `src/theme/tokens.ts` – **Tek tema dosyası**: renk (açık/koyu), yazı, boşluk, köşe. Ekranlarda sabit renk/boyut yazılmaz.
 - `src/components/` – Ortak bileşenler (AppText, Button, Card, TextField, Screen, ListRow, EmptyState, Icon …).
@@ -374,3 +374,19 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 
 ## Paylaşım tarihi (v24)
 - Gün ekranında (`havuz/[key].tsx`) tarih seçici artık her içerikte var. Ürün içeriğinde içerik takvimde yeni güne taşınır (eskisi gibi). Özel gün ve Sigorta Sözlüğü'nde gün takvimde yerinde kalır; yalnızca hatırlatmanın geleceği gün `pool_days.share_date`'e yazılır (boşsa günün ilk günü). Onay (`approve`, toplu hazırlama dâhil) bu günü kullanır. Seçilebilen aralık: bugün – 30 gün (özel gün daha ileriyse onun son günü). Takvimdeki günden farklıysa altında "Takvimdeki günden N gün önce/sonra paylaşılır." yazar.
+
+## Sadeleştirme: tek yer, tek terim, İçerik sekmesi, Görsel istemleri
+- **Terimler** her yerde aynı akış: Hazırlanıyor → Seçim bekliyor → Onaylandı → Paylaşıldı. Havuz bölümleri bu sırayla: Hazırlanıyor · Seçim bekliyor · Onaylandı (`src/lib/pool/sections.ts`; rota parametreleri `hazirlanacak|secim|onayli` aynı kaldı). Anasayfa kutucukları ve hafta şeridi de bu adları kullanır; toplu hazırlamada uygun gün "Onaylanabilir".
+- **Her şey tek yerde:**
+  - Anasayfa: başlangıç listesi, hafta, içerik durumu, performans, harcama; sağ üstte yalnızca Aylık takvim. Görsel üretim kartı ve Toplu hazırla yalnızca Havuz'da.
+  - Havuz: takvim simgesi, "Tüm günler" ve "Özel gün ekle" bağlantıları kaldırıldı.
+  - Önemli günler ve Özel gün ekle: İçerik > Önemli günler (ekranın üstünde "Özel gün ekle").
+  - Sözlük seri ayarları: Sigorta Sözlüğü ekranındaki "Seri ayarları" düğmesi (`/ayarlar/sozluk`).
+- **İçerik sekmesi** (`(tabs)/studyo.tsx`): Konular (Sigorta ürünleri, Önemli günler, Sigorta Sözlüğü, Gündem) · Görsel ve video (Görsel istemleri, Şablonlar, Galeri, Video hazırla) · Metin (Metin tonu, Hashtagler). Şablon, hashtag ve metin tonu formları `/ayarlar/[section]` ile açılmaya devam eder.
+- **Ayarlar** gruplandı: Acentem (acente bilgileri, şubeler, sosyal medya, kurumsal kimlik, albümler) · Hesaplar (Yapay zekâ modelleri, Facebook ve Instagram) · Bildirimler (Haftalık özet) · Veri (Yedekleme, Kaynak güncelleme). Performans Anasayfa panelinden açılır.
+- **Görsel istemleri** (`src/app/istemler/index.tsx`, `istemler/[id].tsx`, mantık `src/lib/productPrompts.ts`): her sigorta ürünü için görsellerin çizildiği sahneler üç grupta: Genel sahneler (Nedir / Kimler için / Bilmeniz gerekenler), Teminat sahneleri (Neleri kapsar; teminat adı + sahne) ve Hasar anı sahneleri. Grup başına en fazla 12; ekle, sil, değiştir, Kaydet. Kayıt ürünü kullanıcı ürünü olarak saklar (`saveUserProduct`), ürün bilgileri değişmez; "Hazır istemlere dön" yalnızca görsel alanını uygulamanın hazır hâline döndürür. İlk genel sahne ürünün ana sahnesidir ve en az bir genel sahne zorunludur. Özel gün sahneleri gün düzenleme ekranında, sözlük görseli terim düzenlemede kalır.
+- **Gün ekranı** (`havuz/[key].tsx`):
+  - Sıra: başlık (Görselleri yenile, ⋯) → görseller → şablonlar → metin → kaynak kontrolü (yalnızca sorun varsa) → paylaşım zamanı → Görseli sil / Bunu seç ve onayla.
+  - ⋯ menüsü (`showActionMenu`, `src/components/actionMenu.ts`; iOS'ta yerel eylem sayfası): Kendi görselini ya da videonu ekle · Gün/Ürün bilgilerini düzenle · Günü kapat / İçeriği takvimden kaldır.
+  - Şablon çipleri: en fazla 5 tane öne çıkar (`src/lib/templates/quick.ts`): şu anki şablon, son 60 onaylanan içerikte en çok kullanılanlar, içerik türünün varsayılanı, performans ağırlığı, ayar sırası. Geri kalanlar "Diğer şablonlar · N" ile açılır.
+  - "Metni yenile": Yeniden yaz · Daha kısa · Daha samimi · Daha resmî. Seçilen ton yalnızca o metin için kullanılır (`regenerateText(db, o, tone)`), Metin tonu ayarı değişmez. Sözlük metni sabit olduğu için menü açılmaz.

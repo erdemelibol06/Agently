@@ -1,26 +1,54 @@
 import React from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Card, ListRow, Screen } from '@/components';
+import { AppText, Card, ListRow, Screen } from '@/components';
 import { useTheme } from '@/theme';
 
-export default function StudioScreen() {
+/** İçerik sekmesi: paylaşımların hammaddesi (konular, görseller, şablonlar, istemler, metin dili). */
+export default function ContentScreen() {
   const t = useTheme();
   const router = useRouter();
-  const open = (section: 'sablonlar' | 'hashtagler') => router.push({ pathname: '/ayarlar/[section]', params: { section } });
+  const open = (section: 'sablonlar' | 'hashtagler' | 'metin-tonu') => router.push({ pathname: '/ayarlar/[section]', params: { section } });
+
+  const group = (title: string, rows: React.ReactNode) => (
+    <View style={{ gap: t.spacing.sm }}>
+      <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+        {title}
+      </AppText>
+      <Card padded={false} style={{ overflow: 'hidden' }}>
+        {rows}
+      </Card>
+    </View>
+  );
 
   return (
-    <Screen title="Stüdyo" subtitle="Ürünler, gündem, galeri, videolar ve şablonlar" hasTabBar>
-      <View style={{ gap: t.spacing.lg }}>
-        <Card padded={false}>
-          <ListRow icon="info" title="Sigorta ürünleri" subtitle="Trafik, kasko, DASK, sağlık… bilgilendirici içerikler" onPress={() => router.push('/urunler')} />
-          <ListRow icon="folder" title="Sigorta Sözlüğü" subtitle="Haftalık terim serisi: terimleri açın, kapatın, ekleyin" onPress={() => router.push('/sozluk')} />
-          <ListRow icon="sparkle" title="Gündem" subtitle="Viral konular, maçlar: tek dokunuşla paylaşım hazırla" onPress={() => router.push('/gundem')} />
-          <ListRow icon="image" title="Galeri" subtitle="Yüklediğiniz ve oluşturulan görseller, videolar: yeniden kullanın" onPress={() => router.push('/galeri')} />
-          <ListRow icon="play" title="Video hazırla" subtitle="Konuya göre Reels senaryosu; videoyu güne ekleyin, metin ve hashtag hazırlansın" onPress={() => router.push('/video')} />
-          <ListRow icon="studio" title="Şablonlar" subtitle="25 şablon: kullanacaklarınızı açın, gerisini kapatın" onPress={() => open('sablonlar')} />
-          <ListRow icon="share" title="Hashtagler" subtitle="Sabit ve yerel etiketler" onPress={() => open('hashtagler')} last />
-        </Card>
+    <Screen title="İçerik" subtitle="Konular, görseller, şablonlar ve istemler" hasTabBar>
+      <View style={{ gap: t.spacing.xxl }}>
+        {group(
+          'Konular',
+          <>
+            <ListRow icon="info" title="Sigorta ürünleri" subtitle="Trafik, kasko, DASK, sağlık… bilgilendirici içerikler" onPress={() => router.push('/urunler')} />
+            <ListRow icon="calendar" title="Önemli günler" subtitle="Günleri açın, kapatın; kendi özel gününüzü ekleyin" onPress={() => router.push('/gunler')} />
+            <ListRow icon="folder" title="Sigorta Sözlüğü" subtitle="Haftalık terim serisi: terimler ve seri günü" onPress={() => router.push('/sozluk')} />
+            <ListRow icon="sparkle" title="Gündem" subtitle="Viral konular, maçlar: tek dokunuşla paylaşım hazırla" onPress={() => router.push('/gundem')} last />
+          </>,
+        )}
+        {group(
+          'Görsel ve video',
+          <>
+            <ListRow icon="image" title="Görsel istemleri" subtitle="Hangi sigorta ürünü için hangi sahneler çiziliyor: ekleyin, silin" onPress={() => router.push('/istemler')} />
+            <ListRow icon="studio" title="Şablonlar" subtitle="Kullanacaklarınızı açın, gerisini kapatın" onPress={() => open('sablonlar')} />
+            <ListRow icon="folder" title="Galeri" subtitle="Yüklediğiniz ve oluşturulan görseller, videolar" onPress={() => router.push('/galeri')} />
+            <ListRow icon="play" title="Video hazırla" subtitle="Konuya göre Reels senaryosu" onPress={() => router.push('/video')} last />
+          </>,
+        )}
+        {group(
+          'Metin',
+          <>
+            <ListRow icon="sparkle" title="Metin tonu" subtitle="Paylaşım metinlerinin dili ve uzunluğu" onPress={() => open('metin-tonu')} />
+            <ListRow icon="share" title="Hashtagler" subtitle="Sabit ve yerel etiketler" onPress={() => open('hashtagler')} last />
+          </>,
+        )}
       </View>
     </Screen>
   );

@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, Icon, IconButton, Screen, SegmentedControl, SwipeRow } from '@/components';
+import { AppText, Button, Card, EmptyState, Icon, Screen, SegmentedControl, SwipeRow } from '@/components';
 import { getPosts } from '@/db/contentRepository';
 import { getUncheckedItems } from '@/db/poolRepository';
 import { getSetting, setSetting } from '@/db/repositories';
-import { useCalendarData } from '@/features/calendar/useCalendarData';
 import { auditExistingImages } from '@/features/pool/audit';
 import { usePoolEngine, usePoolState } from '@/features/pool/PoolContext';
 import { ProductionCard } from '@/features/pool/ProductionCard';
@@ -23,8 +22,8 @@ import { useTheme } from '@/theme';
 /**
  * İçerik Havuzu: üç bölüm.
  *  Seçim bekliyor — görselleri hazır günler (dokununca alternatifler ve onay ekranı açılır)
- *  Onaylanan — paylaşıma hazır ve paylaşılmış içerikler
- *  Hazırlanacak — görseli henüz olmayan günler
+ *  Onaylandı — onaylanmış ve paylaşılmış içerikler
+ *  Hazırlanıyor — görseli henüz olmayan günler
  */
 export default function PoolScreen() {
   const t = useTheme();
@@ -34,7 +33,6 @@ export default function PoolScreen() {
   const es = usePoolState();
   const params = useLocalSearchParams<{ bolum?: string; t?: string }>();
   const { entries } = usePoolData();
-  const { data } = useCalendarData();
   const [section, setSection] = useState<PoolSection | null>(parseSection(params.bolum));
   const [readyCount, setReadyCount] = useState<number | null>(null);
   const [unchecked, setUnchecked] = useState(0);
@@ -63,7 +61,7 @@ export default function PoolScreen() {
         Alert.alert('Onaylanamadı', `${out.name}: ${out.reason}`);
         return;
       }
-      setQuick({ key: e.key, text: `${e.occurrence.name} onaylandı ve Onaylanan bölümüne geçti.` });
+      setQuick({ key: e.key, text: `${e.occurrence.name} onaylandı ve Onaylandı bölümüne geçti.` });
       setTimeout(() => setQuick((q) => (q?.key === e.key ? null : q)), 3000);
     } catch (err) {
       setQuick(null);
@@ -157,7 +155,7 @@ export default function PoolScreen() {
   const subtitle =
     entries === null
       ? 'Yükleniyor…'
-      : [counts.secim > 0 ? `${counts.secim} seçim bekliyor` : '', counts.onayli > 0 ? `${counts.onayli} onaylı` : '', counts.hazirlanacak > 0 ? `${counts.hazirlanacak} hazırlanacak` : '']
+      : [counts.secim > 0 ? `${counts.secim} seçim bekliyor` : '', counts.onayli > 0 ? `${counts.onayli} onaylandı` : '', counts.hazirlanacak > 0 ? `${counts.hazirlanacak} hazırlanıyor` : '']
           .filter(Boolean)
           .join(' · ') || 'Önümüzdeki 30 günün içerikleri';
 
@@ -166,7 +164,6 @@ export default function PoolScreen() {
       title="İçerik Havuzu"
       subtitle={subtitle}
       hasTabBar
-      headerRight={<IconButton icon="calendar" label="Aylık takvim" onPress={() => router.push('/takvim')} />}
     >
       <View style={{ gap: t.spacing.lg }}>
         <SegmentedControl
@@ -212,10 +209,10 @@ export default function PoolScreen() {
                 title="Seçim bekleyen içerik yok"
                 message={
                   groups.hazirlanacak.length > 0
-                    ? `${groups.hazirlanacak.length} günün görselleri hazırlanacak. Görseller hazır oldukça burada listelenir.`
+                    ? `${groups.hazirlanacak.length} günün görselleri hazırlanıyor. Görseller hazır oldukça burada listelenir.`
                     : 'Önümüzdeki 30 günün içerikleri onaylandı.'
                 }
-                action={groups.hazirlanacak.length > 0 ? <Button title="Hazırlanacakları gör" variant="secondary" onPress={() => setSection('hazirlanacak')} /> : undefined}
+                action={groups.hazirlanacak.length > 0 ? <Button title="Hazırlananları gör" variant="secondary" onPress={() => setSection('hazirlanacak')} /> : undefined}
               />
             ) : (
               dayList(groups.secim, true)
@@ -225,24 +222,10 @@ export default function PoolScreen() {
           <View style={{ gap: t.spacing.lg }}>
             <ProductionCard />
             {groups.hazirlanacak.length === 0 ? (
-              <EmptyState icon="check" title="Hazırlanacak gün yok" message="Önümüzdeki 30 günün bütün içeriklerinin görselleri hazır." />
+              <EmptyState icon="check" title="Hazırlanan gün yok" message="Önümüzdeki 30 günün bütün içeriklerinin görselleri hazır." />
             ) : (
               dayList(groups.hazirlanacak)
             )}
-            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.spacing.lg }}>
-              <Pressable onPress={() => router.push('/gunler')} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
-                <AppText variant="label" color="primary">
-                  Tüm günler{data && data.disabled.size > 0 ? ` · ${data.disabled.size} kapalı` : ''}
-                </AppText>
-                <Icon name="chevronRight" size={16} color={t.colors.primary} strokeWidth={2} />
-              </Pressable>
-              <Pressable onPress={() => router.push('/gun/yeni')} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
-                <Icon name="plus" size={16} color={t.colors.primary} strokeWidth={2} />
-                <AppText variant="label" color="primary">
-                  Özel gün ekle
-                </AppText>
-              </Pressable>
-            </View>
           </View>
         )}
       </View>

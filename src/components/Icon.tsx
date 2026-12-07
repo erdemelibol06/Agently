@@ -28,7 +28,8 @@ export type IconName =
   | 'download'
   | 'home'
   | 'chart'
-  | 'wallet';
+  | 'wallet'
+  | 'more';
 
 interface IconProps {
   name: IconName;
@@ -53,6 +54,14 @@ function renderIcon(name: IconName, p: Record<string, unknown>) {
       return <Path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.4-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5Z" {...p} />;
     case 'home':
       return <Path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19v-8.5Z" {...p} />;
+    case 'more':
+      return (
+        <>
+          <Circle cx={5.5} cy={12} r={1.4} {...p} fill={p.stroke as string} />
+          <Circle cx={12} cy={12} r={1.4} {...p} fill={p.stroke as string} />
+          <Circle cx={18.5} cy={12} r={1.4} {...p} fill={p.stroke as string} />
+        </>
+      );
     case 'chart':
       return <Path d="M4 20h16M7 16.5v-5M12 16.5V7M17 16.5v-8" {...p} />;
     case 'wallet':

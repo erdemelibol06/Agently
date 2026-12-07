@@ -1,4 +1,4 @@
-/** Paylaşım metinlerinin üslubu (Ayarlar → Metin tonu). Yasaklı ifadeler kuralı her tonda geçerlidir. */
+/** Paylaşım metinlerinin üslubu (İçerik → Metin tonu). Yasaklı ifadeler kuralı her tonda geçerlidir. */
 
 export type TextTone = 'dengeli' | 'resmi' | 'samimi' | 'kisa';
 

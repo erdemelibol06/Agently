@@ -42,7 +42,7 @@ export interface WeekItem extends WeekInput {
   state: WeekState;
 }
 
-export const WEEK_STATE_LABELS: Record<WeekState, string> = { shared: 'Paylaşıldı', ready: 'Hazır', waiting: 'Seçim bekliyor', todo: 'Hazırlanacak' };
+export const WEEK_STATE_LABELS: Record<WeekState, string> = { shared: 'Paylaşıldı', ready: 'Onaylandı', waiting: 'Seçim bekliyor', todo: 'Hazırlanıyor' };
 
 /** "Bu hafta" şeridi: bugünden itibaren 7 günün içerikleri, tarih sırasıyla. */
 export function weekStrip(entries: WeekInput[], today: string, days = 7): WeekItem[] {

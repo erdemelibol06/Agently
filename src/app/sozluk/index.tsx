@@ -88,7 +88,14 @@ export default function GlossaryListScreen() {
   return (
     <Screen title="Sigorta Sözlüğü" subtitle={`${active.length} terim · seri bu sırayla ilerler${hidden.length ? ` · ${hidden.length} çıkarıldı` : ''}`} hasNativeHeader>
       <View style={{ gap: t.spacing.lg }}>
-        <Button title="Terim ekle" icon="plus" variant="secondary" onPress={() => router.push('/sozluk/duzenle')} />
+        <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <Button title="Terim ekle" icon="plus" variant="secondary" onPress={() => router.push('/sozluk/duzenle')} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button title="Seri ayarları" icon="calendar" variant="secondary" onPress={() => router.push({ pathname: '/ayarlar/[section]', params: { section: 'sozluk' } })} />
+          </View>
+        </View>
         {renderList(active, true)}
         <AppText variant="caption" color="textSecondary">
           Bir terimi açıp “Seriden çıkar” diyebilir ya da açıklamasını düzenleyebilirsiniz. Eklediğiniz terimler serinin sonuna girer.

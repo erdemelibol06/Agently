@@ -4,7 +4,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, IconButton, Screen } from '@/components';
+import { AppText, Button, Card, EmptyState, IconButton, Screen, showActionMenu } from '@/components';
 import { removePoolItem, setItemTemplate, setPoolDayStatus, setShareDate, setShareTime } from '@/db/poolRepository';
 import { approve, ensureCardExtras, headlineOf, regenerateText } from '@/features/content/contentService';
 import { useExporter } from '@/features/templates/ExportProvider';
@@ -21,7 +21,9 @@ import { deleteMedia, mediaUri } from '@/lib/media';
 import { LoopingVideo } from '@/features/media/LoopingVideo';
 import { MediaThumb } from '@/features/media/MediaThumb';
 import { setDayEnabled } from '@/db/calendarRepository';
-import { deletePoolText } from '@/db/contentRepository';
+import { deletePoolText, getPosts } from '@/db/contentRepository';
+import type { TextTone } from '@/lib/ai/tone';
+import { quickTemplates } from '@/lib/templates/quick';
 import { isGlossaryDay } from '@/features/calendar/occurrences';
 import { moveProductContent, productOf, productSourceStatus, skipProductContent } from '@/features/products/productService';
 import { keyOf, PRODUCTION_DAYS } from '@/lib/pool/plan';
@@ -56,6 +58,15 @@ export default function PoolDayScreen() {
   const exporter = useExporter();
   const [textBusy, setTextBusy] = useState(false);
   const [approving, setApproving] = useState(false);
+  const [usedTemplates, setUsedTemplates] = useState<(string | null)[]>([]);
+  const [allTemplates, setAllTemplates] = useState(false);
+
+  // Öne çıkan şablonlar için son onaylanan içeriklerde kullanılan şablonlar.
+  useEffect(() => {
+    getPosts(db)
+      .then((ps) => setUsedTemplates(ps.slice(-60).map((p) => p.template)))
+      .catch(() => {});
+  }, [db]);
 
   useEffect(() => {
     if (params.key) setKeyState(params.key);
@@ -141,7 +152,7 @@ export default function PoolDayScreen() {
     if (!item || !active) return;
     if (!active.text?.body) {
       const go = await new Promise<boolean>((resolve) =>
-        Alert.alert('Metin yok', 'Bu içerik paylaşım metni olmadan onaylansın mı? Metni sonra Onaylanan bölümünde de yazabilirsiniz.', [
+        Alert.alert('Metin yok', 'Bu içerik paylaşım metni olmadan onaylansın mı? Metni sonra Onaylandı bölümünde de yazabilirsiniz.', [
           { text: 'Vazgeç', style: 'cancel', onPress: () => resolve(false) },
           { text: 'Onayla', onPress: () => resolve(true) },
         ]),
@@ -171,8 +182,8 @@ export default function PoolDayScreen() {
       );
       const nextName = next ? entries?.find((e) => e.key === next)?.occurrence.name : null;
       Alert.alert(
-        'Paylaşıma hazır',
-        `${active.occurrence.name} içeriği Onaylanan bölümüne eklendi. Paylaşım zamanı geldiğinde bildirim alacaksınız.`,
+        'Onaylandı',
+        `${active.occurrence.name} içeriği Onaylandı bölümüne eklendi. Paylaşım zamanı geldiğinde bildirim alacaksınız.`,
         next && nextName
           ? [
               { text: 'Listeye dön', style: 'cancel', onPress: () => router.back() },
@@ -185,16 +196,31 @@ export default function PoolDayScreen() {
     }
   };
 
-  const rewrite = async () => {
+  const rewrite = async (tone?: TextTone) => {
     if (!active) return;
     setTextBusy(true);
     try {
-      const r = await regenerateText(db, active.occurrence);
+      const r = await regenerateText(db, active.occurrence, tone);
       engine.touch();
       if (!r.ok) Alert.alert('Metin yazılamadı', r.message);
     } finally {
       setTextBusy(false);
     }
+  };
+
+  /** "Metni yenile": aynı üslupla yeniden ya da bu seferlik daha kısa / samimi / resmî. Sözlük metni sabittir. */
+  const rewriteMenu = () => {
+    if (!active) return;
+    if (!active.text?.body || isGlossaryDay(active.occurrence.dayId)) {
+      rewrite();
+      return;
+    }
+    showActionMenu('Metni yenile', [
+      { label: 'Yeniden yaz', onPress: () => rewrite() },
+      { label: 'Daha kısa', onPress: () => rewrite('kisa') },
+      { label: 'Daha samimi', onPress: () => rewrite('samimi') },
+      { label: 'Daha resmî', onPress: () => rewrite('resmi') },
+    ], 'Seçtiğiniz üslup yalnızca bu metin için kullanılır; Metin tonu ayarı değişmez.');
   };
 
   const regenerate = () => {
@@ -238,7 +264,7 @@ export default function PoolDayScreen() {
     }
     Alert.alert(
       `${o.name} kapatılsın mı?`,
-      'Bu gün için içerik hazırlanmaz; alternatif görseller ve taslak metin silinir. Tekrar açmak için Ayarlar > Önemli günler.',
+      'Bu gün için içerik hazırlanmaz; alternatif görseller ve taslak metin silinir. Tekrar açmak için İçerik > Önemli günler.',
       [
         { text: 'Vazgeç', style: 'cancel' },
         {
@@ -328,6 +354,76 @@ export default function PoolDayScreen() {
     else router.push({ pathname: '/gun/[id]', params: { id: o.dayId, start: o.start, end: o.end, estimated: o.estimated ? '1' : '0' } });
   };
 
+  /** Sağ üstteki ⋯ menüsü: sık kullanılmayan işlemler. */
+  const moreMenu = () => {
+    if (!active) return;
+    showActionMenu(active.occurrence.name, [
+      { label: 'Kendi görselini ya da videonu ekle', onPress: addExternal },
+      { label: prod ? 'Ürün bilgilerini düzenle' : 'Gün bilgilerini düzenle', onPress: editDay },
+      ...(isGlossaryDay(active.occurrence.dayId) ? [] : [{ label: prod ? 'İçeriği takvimden kaldır' : 'Günü kapat', destructive: true, onPress: closeDay }]),
+    ]);
+  };
+
+  const templateChip = (id: string, name: string, on: boolean) => (
+    <Pressable
+      key={id}
+      onPress={() => changeTemplate(id)}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={`Şablon: ${name}`}
+      style={{
+        height: 30,
+        paddingHorizontal: 12,
+        borderRadius: 15,
+        justifyContent: 'center',
+        backgroundColor: on ? t.colors.infoSoft : 'transparent',
+        borderWidth: 1,
+        borderColor: on ? t.colors.primary : t.colors.border,
+      }}
+    >
+      <AppText variant="caption" color={on ? 'primary' : 'textSecondary'}>
+        {name}
+      </AppText>
+    </Pressable>
+  );
+
+  const templateChips = () => {
+    if (!item || !prefs || item.kind === 'video' || !active) return null;
+    const current = templateOf(item.template);
+    const cat = active.occurrence.category;
+    const { top, rest } = quickTemplates({
+      enabled: TEMPLATES.filter((tp) => isEnabled(prefs, tp.id)).map((tp) => tp.id),
+      current,
+      defaults: [defaultTemplateFor(prefs, cat)],
+      used: usedTemplates,
+      weights: prefs.weights,
+    });
+    const nameOf = (id: string) => TEMPLATES.find((tp) => tp.id === id)?.name ?? id;
+    return (
+      <View style={{ gap: t.spacing.sm }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.spacing.xs, flexWrap: 'wrap' }}>
+          {top.map((id) => templateChip(id, nameOf(id), id === current))}
+          {rest.length > 0 && !allTemplates ? (
+            <Pressable
+              onPress={() => setAllTemplates(true)}
+              accessibilityRole="button"
+              style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            >
+              <AppText variant="caption" color="primary" style={{ fontFamily: t.fonts.semibold }}>
+                Diğer şablonlar · {rest.length}
+              </AppText>
+            </Pressable>
+          ) : null}
+        </View>
+        {allTemplates && rest.length > 0 ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.spacing.xs, flexWrap: 'wrap' }}>
+            {rest.map((id) => templateChip(id, nameOf(id), id === current))}
+          </View>
+        ) : null}
+      </View>
+    );
+  };
+
   return (
     <>
       <Stack.Screen options={{ title: '' }} />
@@ -345,7 +441,7 @@ export default function PoolDayScreen() {
         <View style={{ gap: t.spacing.lg }}>
           <AppText variant="title">{active.occurrence.name}</AppText>
           <Card style={{ gap: t.spacing.md }}>
-            <AppText color="textSecondary">Bu içerik onaylandı ve Onaylanan bölümünde. Görseli, metni ve paylaşım zamanını oradan değiştirebilirsiniz.</AppText>
+            <AppText color="textSecondary">Bu içerik onaylandı ve Onaylandı bölümünde. Görseli, metni ve paylaşım zamanını oradan değiştirebilirsiniz.</AppText>
             <Button title="İçeriği aç" variant="secondary" onPress={() => router.replace({ pathname: '/hazir/[id]', params: { id: String(active.post!.id) } })} />
           </Card>
         </View>
@@ -359,42 +455,8 @@ export default function PoolDayScreen() {
               </AppText>
             </View>
             {active.items.length > 0 ? <IconButton icon="refresh" label="Görselleri yenile" onPress={regenerate} /> : null}
+            <IconButton icon="more" label="Diğer işlemler" onPress={moreMenu} />
           </View>
-
-          <Card style={{ gap: t.spacing.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
-              <AppText variant="label" style={{ flex: 1 }}>
-                Paylaşım zamanı
-              </AppText>
-              <DateTimePicker
-                value={shareAt}
-                mode="date"
-                display="compact"
-                locale="tr-TR"
-                accentColor={t.colors.primary}
-                themeVariant={t.scheme}
-                minimumDate={today}
-                maximumDate={lastDay}
-                onChange={(_, d) => d && changeShareDate(d)}
-              />
-              <DateTimePicker
-                value={shareAt}
-                mode="time"
-                display="compact"
-                locale="tr-TR"
-                accentColor={t.colors.primary}
-                themeVariant={t.scheme}
-                minuteInterval={5}
-                onChange={(_, d) => d && changeShareTime(d)}
-              />
-            </View>
-            <AppText variant="caption" color="textSecondary">
-              {plannedLabel && !Number.isNaN(plannedLabel.getTime())
-                ? `Onaylayınca ${plannedLabel.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${formatTime(plannedLabel.getHours(), plannedLabel.getMinutes())}'da paylaşım hatırlatması gelir.`
-                : ''}
-              {dayNote ? ` ${dayNote}` : ''}
-            </AppText>
-          </Card>
 
           {noImage(active) ? (
             <Card style={{ gap: t.spacing.md, alignItems: 'center', paddingVertical: t.spacing.xl }}>
@@ -424,7 +486,7 @@ export default function PoolDayScreen() {
             >
               <ActivityIndicator color={t.colors.textSecondary} />
               <AppText variant="caption" color="textSecondary" align="center" style={{ paddingHorizontal: t.spacing.lg }}>
-                {generatingHere ? 'Görseller üretiliyor ve denetleniyor…' : es.currentKey ? 'Sırada: önce şu an üretilen gün bitecek, sonra bu günün görselleri hazırlanacak.' : 'Görseller hazırlanacak…'}
+                {generatingHere ? 'Görseller üretiliyor ve denetleniyor…' : es.currentKey ? 'Sırada: önce şu an üretilen gün bitecek, sonra bu günün görselleri hazırlanacak.' : 'Görseller hazırlanıyor…'}
               </AppText>
             </View>
           ) : (
@@ -524,35 +586,7 @@ export default function PoolDayScreen() {
                   Hazır video şablonsuz, olduğu gibi paylaşılır.
                 </AppText>
               ) : null}
-              {item && prefs && item.kind !== 'video' ? (
-                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.spacing.xs, flexWrap: 'wrap' }}>
-                  {TEMPLATES.filter((tp) => isEnabled(prefs, tp.id) || templateOf(item.template) === tp.id).map((tp) => {
-                    const on = templateOf(item.template) === tp.id;
-                    return (
-                      <Pressable
-                        key={tp.id}
-                        onPress={() => changeTemplate(tp.id)}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: on }}
-                        accessibilityLabel={`Şablon: ${tp.name}`}
-                        style={{
-                          height: 30,
-                          paddingHorizontal: 12,
-                          borderRadius: 15,
-                          justifyContent: 'center',
-                          backgroundColor: on ? t.colors.infoSoft : 'transparent',
-                          borderWidth: 1,
-                          borderColor: on ? t.colors.primary : t.colors.border,
-                        }}
-                      >
-                        <AppText variant="caption" color={on ? 'primary' : 'textSecondary'}>
-                          {tp.name}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ) : null}
+              {templateChips()}
             </View>
           )}
 
@@ -577,7 +611,7 @@ export default function PoolDayScreen() {
               </AppText>
             )}
             <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
-              <Button title={active.text?.body ? 'Metni Yenile' : 'Metni yaz'} variant="secondary" size="small" icon="refresh" loading={textBusy} onPress={rewrite} />
+              <Button title={active.text?.body ? 'Metni yenile' : 'Metni yaz'} variant="secondary" size="small" icon="refresh" loading={textBusy} onPress={rewriteMenu} />
               <Button
                 title="Düzenle"
                 variant="secondary"
@@ -620,6 +654,41 @@ export default function PoolDayScreen() {
             </Card>
           ) : null}
 
+          <Card style={{ gap: t.spacing.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+              <AppText variant="label" style={{ flex: 1 }}>
+                Paylaşım zamanı
+              </AppText>
+              <DateTimePicker
+                value={shareAt}
+                mode="date"
+                display="compact"
+                locale="tr-TR"
+                accentColor={t.colors.primary}
+                themeVariant={t.scheme}
+                minimumDate={today}
+                maximumDate={lastDay}
+                onChange={(_, d) => d && changeShareDate(d)}
+              />
+              <DateTimePicker
+                value={shareAt}
+                mode="time"
+                display="compact"
+                locale="tr-TR"
+                accentColor={t.colors.primary}
+                themeVariant={t.scheme}
+                minuteInterval={5}
+                onChange={(_, d) => d && changeShareTime(d)}
+              />
+            </View>
+            <AppText variant="caption" color="textSecondary">
+              {plannedLabel && !Number.isNaN(plannedLabel.getTime())
+                ? `Onaylayınca ${plannedLabel.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${formatTime(plannedLabel.getHours(), plannedLabel.getMinutes())}'da paylaşım hatırlatması gelir.`
+                : ''}
+              {dayNote ? ` ${dayNote}` : ''}
+            </AppText>
+          </Card>
+
           {item ? (
             <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
               <Button title="Görseli sil" variant="secondary" onPress={remove} style={{ paddingHorizontal: t.spacing.lg }} />
@@ -627,11 +696,6 @@ export default function PoolDayScreen() {
             </View>
           ) : null}
 
-          <View style={{ gap: t.spacing.xs }}>
-            <Button title="Kendi görselini ya da videonu ekle" variant="ghost" icon="image" onPress={addExternal} />
-            <Button title={prod ? 'Ürün bilgilerini düzenle' : 'Gün bilgilerini düzenle'} variant="ghost" onPress={editDay} />
-            {!isGlossaryDay(active.occurrence.dayId) ? <Button title={prod ? 'İçeriği takvimden kaldır' : 'Günü kapat'} variant="ghost" onPress={closeDay} /> : null}
-          </View>
         </View>
       )}
       </Screen>

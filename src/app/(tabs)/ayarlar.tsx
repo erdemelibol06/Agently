@@ -7,7 +7,7 @@ import { AppText, Button, Card, Icon, ListRow, Screen, SwitchRow } from '@/compo
 import { getWeeklyEnabled, setWeeklyEnabled } from '@/features/notifications/weeklySummary';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { getProfile, type Profile } from '@/db/repositories';
-import { SECTIONS } from '@/features/profile/sections';
+import { SECTIONS, type SectionId } from '@/features/profile/sections';
 import { useSetup } from '@/features/setup/SetupContext';
 import { mediaUri } from '@/lib/media';
 import { useTheme } from '@/theme';
@@ -27,10 +27,9 @@ export default function SettingsScreen() {
     }, [db]),
   );
 
-  const groups = [
-    { title: 'Profil', items: SECTIONS.filter((s) => s.group === 'Profil') },
-    { title: 'Üretim', items: SECTIONS.filter((s) => s.group !== 'Profil') },
-  ];
+  // Şablon, hashtag, metin tonu ve sözlük İçerik sekmesinde; burada yalnızca acente, hesaplar ve veri.
+  const agency = SECTIONS.filter((s) => s.group === 'Profil' && s.available);
+  const openSection = (section: SectionId) => router.push({ pathname: '/ayarlar/[section]', params: { section } });
 
   return (
     <Screen title="Ayarlar" hasTabBar>
@@ -69,34 +68,32 @@ export default function SettingsScreen() {
           </Card>
         ) : null}
 
-        {groups.map((g) => (
-          <View key={g.title} style={{ gap: t.spacing.sm }}>
-            <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
-              {g.title}
-            </AppText>
-            <Card padded={false} style={{ overflow: 'hidden' }}>
-              {g.items.map((s, i) => (
-                <ListRow
-                  key={s.id}
-                  icon={s.icon}
-                  title={s.title}
-                  subtitle={s.available ? undefined : 'Yakında'}
-                  disabled={!s.available}
-                  last={i === g.items.length - 1}
-                  onPress={s.available ? () => router.push({ pathname: '/ayarlar/[section]', params: { section: s.id } }) : undefined}
-                />
-              ))}
-            </Card>
-          </View>
-        ))}
+        <View style={{ gap: t.spacing.sm }}>
+          <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+            Acentem
+          </AppText>
+          <Card padded={false} style={{ overflow: 'hidden' }}>
+            {agency.map((s, i) => (
+              <ListRow key={s.id} icon={s.icon} title={s.title} last={i === agency.length - 1} onPress={() => openSection(s.id)} />
+            ))}
+          </Card>
+        </View>
 
         <View style={{ gap: t.spacing.sm }}>
           <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
-            Paylaşım
+            Hesaplar
           </AppText>
           <Card padded={false} style={{ overflow: 'hidden' }}>
-            <ListRow icon="share" title="Otomatik paylaşım" subtitle="Facebook Sayfası ve Instagram işletme hesabı" onPress={() => router.push('/otomatik-paylasim')} />
-            <ListRow icon="sparkle" title="Performans" subtitle="Beğeni, yorum ve erişim; en başarılı şablonlar" onPress={() => router.push('/performans')} />
+            <ListRow icon="key" title="Yapay zekâ modelleri" subtitle="Ücretsiz modeller, anahtarlar ve aylık harcama sınırı" onPress={() => openSection('yapay-zeka')} />
+            <ListRow icon="share" title="Facebook ve Instagram" subtitle="Otomatik paylaşım için Sayfa ve işletme hesabı" onPress={() => router.push('/otomatik-paylasim')} last />
+          </Card>
+        </View>
+
+        <View style={{ gap: t.spacing.sm }}>
+          <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+            Bildirimler
+          </AppText>
+          <Card padded={false} style={{ overflow: 'hidden' }}>
             <SwitchRow
               title="Haftalık özet"
               subtitle="Her pazartesi 09.00'da o haftanın planı bildirilir"
@@ -113,20 +110,11 @@ export default function SettingsScreen() {
 
         <View style={{ gap: t.spacing.sm }}>
           <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
-            Takvim
+            Veri
           </AppText>
           <Card padded={false} style={{ overflow: 'hidden' }}>
-            <ListRow icon="calendar" title="Önemli günler" subtitle="Günleri açın, kapatın" onPress={() => router.push('/gunler')} />
-            <ListRow icon="plus" title="Özel gün ekle" onPress={() => router.push('/gun/yeni')} last />
-          </Card>
-        </View>
-
-        <View style={{ gap: t.spacing.sm }}>
-          <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
-            Veriler
-          </AppText>
-          <Card padded={false} style={{ overflow: 'hidden' }}>
-            <ListRow icon="download" title="Yedekleme" subtitle="Yedek alın, yeni telefonda geri yükleyin" onPress={() => router.push('/yedekleme')} last />
+            <ListRow icon="download" title="Yedekleme" subtitle="Yedek alın, yeni telefonda geri yükleyin" onPress={() => router.push('/yedekleme')} />
+            <ListRow icon="refresh" title="Kaynak güncelleme" subtitle="TSB ve SEDDK belgelerindeki değişiklikler" onPress={() => openSection('kaynaklar')} last />
           </Card>
         </View>
 

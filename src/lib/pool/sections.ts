@@ -1,18 +1,19 @@
 /**
  * Havuz bölümleri (saf mantık): her içerik günü üç bölümden birindedir.
  *  - secim: görselleri hazır, kullanıcının seçip onaylaması bekleniyor
- *  - onayli: onaylandı (Paylaşıma Hazır) ya da paylaşıldı
+ *  - onayli: onaylandı ya da paylaşıldı
  *  - hazirlanacak: görseli henüz yok (sırada, üretiliyor ya da uygun görsel bulunamadı)
  */
 
 export type PoolSection = 'secim' | 'onayli' | 'hazirlanacak';
 
-export const POOL_SECTIONS: PoolSection[] = ['secim', 'onayli', 'hazirlanacak'];
+/** Akış sırası: Hazırlanıyor → Seçim bekliyor → Onaylandı (→ Paylaşıldı). */
+export const POOL_SECTIONS: PoolSection[] = ['hazirlanacak', 'secim', 'onayli'];
 
 export const SECTION_LABELS: Record<PoolSection, string> = {
   secim: 'Seçim bekliyor',
-  onayli: 'Onaylanan',
-  hazirlanacak: 'Hazırlanacak',
+  onayli: 'Onaylandı',
+  hazirlanacak: 'Hazırlanıyor',
 };
 
 export interface SectionInput {

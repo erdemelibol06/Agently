@@ -8,7 +8,7 @@ import { useTheme } from '@/theme';
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Anasayfa', icon: 'home' },
   { name: 'havuz', title: 'Havuz', icon: 'grid' },
-  { name: 'studyo', title: 'Stüdyo', icon: 'studio' },
+  { name: 'studyo', title: 'İçerik', icon: 'studio' },
   { name: 'ayarlar', title: 'Ayarlar', icon: 'settings' },
 ];
 

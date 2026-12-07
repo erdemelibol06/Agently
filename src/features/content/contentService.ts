@@ -61,7 +61,7 @@ export async function hashtagsFor(db: SQLiteDatabase, o: Occurrence): Promise<st
 export type TextResult = { ok: true; body: string; providerName: string; banned: string[] } | { ok: false; message: string };
 
 /** Paylaşım metni üretir; yasaklı ifade çıkarsa en fazla iki kez yeniden ister. */
-export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?: string): Promise<TextResult> {
+export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?: string, tone?: TextTone): Promise<TextResult> {
   // Sözlük: açıklama kaynaktaki tanıma dayanır, yapay zekâya yazdırılmaz.
   if (isGlossaryDay(o.dayId)) {
     const term = findTerm(o.dayId.slice(GLOSSARY_PREFIX.length));
@@ -71,8 +71,10 @@ export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?
     return { ok: true, body, providerName: 'Sigorta Sözlüğü', banned: findBannedPhrases(body) };
   }
   const prod = productOf(o.dayId);
-  if (prod) return writeProductText(db, prod.product, prod.topic, previous, o.campaign?.context);
-  const ctx = await contextFor(db, o);
+  if (prod) return writeProductText(db, prod.product, prod.topic, previous, o.campaign?.context, tone);
+  const base = await contextFor(db, o);
+  // Tek seferlik ton ("Daha kısa / samimi / resmî"): Ayarlar'daki ton değişmez.
+  const ctx = tone ? { ...base, textTone: tone } : base;
   let last: { body: string; providerName: string; banned: string[] } | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const r = await generateText(db, buildPostTextRequest(ctx, attempt === 0 ? previous : last?.body));
@@ -99,9 +101,9 @@ export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?
  * Sigorta ürünü metni: yalnızca bilgi tabanındaki (genel şartlara dayanan) bilgilerle yazılır,
  * kaynak kontrolünden geçmezse en fazla iki kez yeniden istenir. Metin hizmeti yoksa bilgiler doğrudan kullanılır.
  */
-async function writeProductText(db: SQLiteDatabase, product: Product, topic: ProductTopic, previous?: string, period?: string): Promise<TextResult> {
+async function writeProductText(db: SQLiteDatabase, product: Product, topic: ProductTopic, previous?: string, period?: string, oneOffTone?: TextTone): Promise<TextResult> {
   const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
-  const tone = await loadTextTone(db);
+  const tone = oneOffTone ?? (await loadTextTone(db));
   let best: { body: string; providerName: string; banned: string[]; issues: number } | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const r = await generateText(db, buildProductTextRequest(PRODUCT_CONFIG, product, topic, agencyName, attempt === 0 ? previous : best?.body, tone, period));
@@ -164,9 +166,10 @@ export async function ensureText(db: SQLiteDatabase, o: Occurrence): Promise<voi
 }
 
 /** "Metni Yenile": yeni metin yazılır; kullanıcı hashtag veya başlığı düzenlediyse onlar korunur. */
-export async function regenerateText(db: SQLiteDatabase, o: Occurrence): Promise<TextResult> {
+/** Metni yeniden yazar; `tone` verilirse yalnızca bu seferlik o üslupla (Daha kısa / samimi / resmî). */
+export async function regenerateText(db: SQLiteDatabase, o: Occurrence, tone?: TextTone): Promise<TextResult> {
   const current = await getPoolText(db, o.dayId, o.start);
-  const r = await writePostText(db, o, current?.body || undefined);
+  const r = await writePostText(db, o, current?.body || undefined, tone);
   if (!r.ok) return r;
   await savePoolText(db, {
     dayId: o.dayId,
@@ -208,7 +211,7 @@ const isCarousel = (t: TemplateId) => t === 'karusel';
 export type ApproveResult = { ok: true; postId: number } | { ok: false; message: string };
 
 /**
- * "Bunu seç ve onayla": şablonlu görsel 1080×1350 kaydedilir, içerik Paylaşıma Hazır'a geçer,
+ * "Bunu seç ve onayla": şablonlu görsel 1080×1350 kaydedilir, içerik Onaylandı'ya geçer,
  * günün diğer alternatifleri ve taslak metni silinir.
  */
 export async function approve(

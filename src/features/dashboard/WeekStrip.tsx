@@ -22,7 +22,7 @@ export function WeekStrip({ entries, today, open, onToggle }: { entries: PoolEnt
   );
   const colors: Record<WeekState, string> = { shared: t.colors.success, ready: t.colors.primary, waiting: t.colors.warning, todo: t.colors.textTertiary };
   const ready = items.filter((i) => i.state === 'ready' || i.state === 'shared').length;
-  const summary = items.length === 0 ? 'Bu hafta içerik yok' : `${items.length} içerik · ${ready} hazır`;
+  const summary = items.length === 0 ? 'Bu hafta içerik yok' : `${items.length} içerik · ${ready} onaylandı`;
   const dayLabel = (iso: string) => {
     if (iso === today) return 'Bugün';
     const [y, m, d] = iso.split('-').map(Number);

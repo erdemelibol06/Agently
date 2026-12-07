@@ -21,7 +21,7 @@ const TONES: Record<BulkStatus, BadgeTone> = {
   'no-image': 'neutral',
 };
 
-/** Toplu hazırlama: önümüzdeki 2 haftanın içerikleri tek dokunuşla onaylanıp Onaylanan bölümüne geçer. */
+/** Toplu hazırlama: önümüzdeki 2 haftanın içerikleri tek dokunuşla onaylanıp Onaylandı bölümüne geçer. */
 export default function BulkPrepareScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
@@ -92,7 +92,7 @@ export default function BulkPrepareScreen() {
       <Button title="Durdur" variant="secondary" onPress={() => (stopRef.current = true)} />
     </View>
   ) : (
-    <Button title={chosen.length > 0 ? `Seçilenleri hazırla (${chosen.length})` : 'Hazırlanacak gün seçin'} disabled={chosen.length === 0} onPress={run} />
+    <Button title={chosen.length > 0 ? `Seçilenleri hazırla (${chosen.length})` : 'Gün seçin'} disabled={chosen.length === 0} onPress={run} />
   );
 
   return (
@@ -106,7 +106,7 @@ export default function BulkPrepareScreen() {
             </AppText>
             <AppText color="textSecondary">
               Önümüzdeki {BULK_DAYS} günün içerikleri tek seferde hazırlanır: her gün için seçtiğiniz (seçmediyseniz ilk) görsel şablonla kaydedilir, metni yoksa yazılır ve
-              içerik Havuz'daki Onaylanan bölümüne geçer. Sonra orada tek tek bakıp düzeltebilirsiniz.
+              içerik Havuz'daki Onaylandı bölümüne geçer. Sonra orada tek tek bakıp düzeltebilirsiniz.
             </AppText>
           </View>
 
@@ -118,7 +118,7 @@ export default function BulkPrepareScreen() {
                   • {f.name}: {f.reason}
                 </AppText>
               ))}
-              {okCount > 0 ? <Button title="Onaylananları gör" variant="secondary" onPress={() => router.navigate({ pathname: '/havuz', params: { bolum: 'onayli', t: String(Date.now()) } })} /> : null}
+              {okCount > 0 ? <Button title="Onaylandı bölümünü aç" variant="secondary" onPress={() => router.navigate({ pathname: '/havuz', params: { bolum: 'onayli', t: String(Date.now()) } })} /> : null}
             </Card>
           ) : null}
 
@@ -142,7 +142,7 @@ export default function BulkPrepareScreen() {
 
           {entries && rows.length === 0 ? (
             <Card>
-              <AppText color="textSecondary">Önümüzdeki {BULK_DAYS} günde hazırlanacak içerik yok; hepsi zaten onaylandı.</AppText>
+              <AppText color="textSecondary">Önümüzdeki {BULK_DAYS} günde onaylanabilecek içerik yok; hepsi zaten onaylandı.</AppText>
             </Card>
           ) : null}
 

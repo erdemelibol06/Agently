@@ -17,7 +17,7 @@ export interface PoolEntry {
   selected: PoolItem | null;
   done: boolean;
   text: PoolText | null;
-  /** Onaylanıp Paylaşıma Hazır'a geçtiyse. */
+  /** Onaylandıysa. */
   post: Post | null;
   /** Havuz'da seçilen paylaşım saati ("HH:MM"); boşsa 10.00. */
   shareTime: string | null;
