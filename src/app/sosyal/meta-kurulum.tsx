@@ -16,6 +16,8 @@ import {
   appBasicSettingsUrl,
   appLoginSettingsUrl,
   isDomainErrorText,
+  isVerifySessionText,
+  isAppCreationUrl,
   OAUTH_REDIRECT,
   appIdFromUrl,
   appUseCasesUrl,
@@ -78,6 +80,8 @@ export default function MetaSetupWizard() {
     setHelpOpen(true);
     setExplorer(false);
     handled.current = false;
+    setVerifySession(false);
+    setCreating(false);
     if (next === 'giris') setUrl(META_DEV_HOME);
     if (next === 'uygulama') setUrl(appId ? `https://developers.facebook.com/apps/${appId}/dashboard/` : META_APP_CREATE);
     if (next === 'izinler') setUrl(appUseCasesUrl(appId));
@@ -152,8 +156,11 @@ export default function MetaSetupWizard() {
 
   const [domainError, setDomainError] = useState(false);
   /** Facebook'un "alan adı uygulamada yok" sayfası: Giriş ayarı yapılmamış. */
+  const [verifySession, setVerifySession] = useState(false);
+  const [creating, setCreating] = useState(false);
   const onPageText = (text: string) => {
     if (step === 'baglan' && !explorer && isDomainErrorText(text)) setDomainError(true);
+    setVerifySession(isVerifySessionText(text));
   };
 
   /** Facebook izin penceresini baştan (kapatılan izinleri yeniden sorarak) açar. */
@@ -168,6 +175,7 @@ export default function MetaSetupWizard() {
   };
 
   const onUrl = (u: string): boolean | void => {
+    if (/^https:\/\/developers\.facebook\.com\//.test(u)) setCreating(isAppCreationUrl(u));
     if (step === 'uygulama' || step === 'izinler' || step === 'gizli') {
       const id = appIdFromUrl(u);
       if (id) rememberAppId(id);
@@ -216,8 +224,8 @@ export default function MetaSetupWizard() {
       <AppText variant="caption" color="textSecondary">
         1) Uygulama adı yazın (ör. "Acente Paylaşım") ve e-postanızı onaylayıp <B>Next</B>.{'\n'}
         2) Kullanım alanlarında <B>Manage everything on your Page</B> ve <B>Manage messaging & content on Instagram</B> seçin, Next.{'\n'}
-        3) İşletme portföyü sorulursa kendi portföyünüzü seçin ya da bağlamadan geçin.{'\n'}
-        4) <B>Create app</B>'e basın. Uygulama oluşunca kimliği otomatik bulunur.
+        3) <B>Business</B> adımında işletme portföyü <B>bağlamadan geçin</B> (portföy bağlamamayı seçen seçeneği işaretleyin). Portföy seçerseniz Meta oturum doğrulaması isteyebilir.{'\n'}
+        4) Son sayfada <B>Create app</B>'e basın. Uygulama oluşunca kimliği otomatik bulunur ve Devam açılır.
       </AppText>
     ),
     izinler: (
@@ -259,7 +267,7 @@ export default function MetaSetupWizard() {
   const canNext: Record<StepId, boolean> = {
     hazirlik: true,
     giris: true,
-    uygulama: isAppId(appId),
+    uygulama: isAppId(appId) && !creating,
     izinler: true,
     gizli: !!secret,
     ayar: true,
@@ -320,6 +328,9 @@ export default function MetaSetupWizard() {
               {step === 'uygulama' && isAppId(appId) ? (
                 <Status ok text={`Uygulama bulundu: ${appId}`} />
               ) : null}
+              {step === 'uygulama' && appId && !creating ? (
+                <Button title="Yeni uygulama oluştur" variant="ghost" size="small" onPress={() => setUrl(META_APP_CREATE)} style={{ alignSelf: 'flex-start' }} />
+              ) : null}
               {step === 'ayar' ? (
                 <Button title="Adresi kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(OAUTH_REDIRECT)} style={{ alignSelf: 'flex-start' }} />
               ) : null}
@@ -327,6 +338,33 @@ export default function MetaSetupWizard() {
                 <Button title="İzin listesini kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(META_PERMISSIONS.join(','))} style={{ alignSelf: 'flex-start' }} />
               ) : null}
               {error ? <Status text={error} /> : null}
+              {verifySession ? (
+                <Card style={{ gap: t.spacing.sm, borderColor: t.colors.danger, borderWidth: 1 }}>
+                  <AppText variant="label">İşletme portföyü olmadan devam edin</AppText>
+                  <AppText variant="caption" color="textSecondary">
+                    Meta, işletme portföyünü bağlamak için ayrıca oturum doğrulaması istiyor. Buna gerek yok:{'\n'}
+                    1) Penceredeki <B>Close</B>'a basın.{'\n'}
+                    2) Alttaki <B>Previous</B> ile <B>Business</B> adımına dönün.{'\n'}
+                    3) Portföy bağlamamayı seçen seçeneği işaretleyin (işletmenizi seçmeyin), <B>Next</B>.{'\n'}
+                    4) Son sayfada <B>Create app</B>'e basın.{'\n'}
+                    Portföyü daha sonra Meta Business Suite'ten bağlayabilirsiniz; paylaşım için gerekmez.
+                  </AppText>
+                </Card>
+              ) : null}
+              {creating && step !== 'uygulama' && step !== 'giris' ? (
+                <Card style={{ gap: t.spacing.sm, borderColor: t.colors.danger, borderWidth: 1 }}>
+                  <AppText variant="label">Uygulama henüz oluşturulmadı</AppText>
+                  <AppText variant="caption" color="textSecondary">
+                    Aşağıdaki sayfa hâlâ uygulama oluşturma ekranı. Önce oluşturmayı bitirin.
+                  </AppText>
+                  <Button title="Uygulama adımına dön" size="small" onPress={() => go('uygulama')} />
+                </Card>
+              ) : null}
+              {step === 'uygulama' && creating ? (
+                <AppText variant="caption" color="textSecondary">
+                  Uygulama oluşturma sürüyor; <B>Create app</B>'e bastıktan sonra Devam açılır.
+                </AppText>
+              ) : null}
               {step === 'baglan' && domainError && !explorer ? (
                 <Card style={{ gap: t.spacing.sm, borderColor: t.colors.danger, borderWidth: 1 }}>
                   <AppText variant="label">Giriş ayarı eksik</AppText>

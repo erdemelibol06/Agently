@@ -35,6 +35,12 @@ export function isDomainErrorText(text: string): boolean {
   return /(App Domains|Uygulama Domainleri|domain of this URL|bağlantının domaini|Can.t load URL|URL Yüklenemedi)/i.test(text);
 }
 
+/** Meta'nın "Verify your session to continue" penceresi (işletme portföyü bağlanırken oturum doğrulaması istenir). */
+export const isVerifySessionText = (text: string) => /Verify your session/i.test(text);
+
+/** Uygulama oluşturma sihirbazı hâlâ açık mı (uygulama henüz oluşturulmadı)? */
+export const isAppCreationUrl = (url: string) => /developers\.facebook\.com\/apps\/creation/.test(url);
+
 /** Giriş sonrası yönlenilen adresten anahtarı ya da hatayı okur; başka bir adresse null. */
 export function parseOAuthRedirect(url: string): OAuthResult | null {
   if (!url.startsWith(OAUTH_REDIRECT)) return null;

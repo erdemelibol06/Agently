@@ -18,7 +18,8 @@ export interface MetaWebViewProps {
  * böylece acente bir kez giriş yapar ve geri kalan sayfalar doğrudan açılır.
  */
 // Sayfa yüklenince görünen yazının ilk 600 karakterini uygulamaya bildirir.
-const READ_TEXT = `setTimeout(function(){try{window.ReactNativeWebView.postMessage(String(document.body&&document.body.innerText||'').slice(0,600));}catch(e){}},600);true;`;
+// Sayfa içi pencereler (ör. oturum doğrulama) sonradan açıldığı için yazı değiştikçe yeniden bildirilir.
+const READ_TEXT = `(function(){var last='';function send(){try{var t=String(document.body&&document.body.innerText||'');var s=t.slice(0,600)+' '+(/Verify your session|Create an app/i.test(t)?(t.match(/Verify your session[^]{0,40}|Create an app/ig)||[]).join(' '):'');if(s!==last){last=s;window.ReactNativeWebView.postMessage(s);}}catch(e){}}setTimeout(send,600);setInterval(send,1500);})();true;`;
 
 export function MetaWebView({ url, onUrl, onLoadingChange, onPageText }: MetaWebViewProps) {
   return (
