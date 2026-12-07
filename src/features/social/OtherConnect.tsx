@@ -1,14 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, ListRow, TextField } from '@/components';
+import { AppText, Badge, Button, Card, ListRow, SwitchRow, TextField } from '@/components';
 import { daysLeft, expiryText, LINKEDIN_TOKEN_DAYS } from '@/lib/social/platforms';
 import { useTheme } from '@/theme';
-import { checkLinkedIn, checkX, connectLinkedIn, connectX, disconnectLinkedIn, disconnectX, getLinkedInConnection, getXConnection, type Connection } from './accountsService';
+import { resyncReminders } from '@/features/ready/postService';
+import { checkLinkedIn, connectLinkedIn, disconnectLinkedIn, getLinkedInConnection, setLinkedInAuto, type Connection } from './accountsService';
 import { GuideStep, GuideText } from './GuideStep';
 
-const X_PORTAL = 'https://developer.x.com/en/portal/dashboard';
 const LI_APPS = 'https://www.linkedin.com/developers/apps';
 const LI_TOKEN = 'https://www.linkedin.com/developers/tools/oauth/token-generator';
 const LI_REDIRECT = 'https://www.linkedin.com/developers/tools/oauth/redirect';
@@ -67,96 +67,36 @@ function confirmRemove(name: string, run: () => Promise<void>) {
 
 /* ---------- X ---------- */
 
-export function XConnect() {
-  const db = useSQLiteContext();
+/** X: API Şubat 2026'dan beri ücretli (istek başına); paylaşım tek dokunuşla iOS paylaşım sayfasından yapılır. */
+export function XGuide() {
   const t = useTheme();
-  const [conn, setConn] = useState<Connection | null | undefined>(undefined);
-  const [keys, setKeys] = useState({ consumerKey: '', consumerSecret: '', token: '', tokenSecret: '' });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => getXConnection(db).then(setConn), [db]);
-  useEffect(() => {
-    load();
-  }, [load]);
-  if (conn === undefined) return null;
-
-  if (conn) {
-    return (
-      <ConnectedCard
-        title="X hesabı"
-        conn={conn}
-        note="X anahtarları süresizdir. X'te parolanızı değiştirir ya da Developer Portal'da anahtarları yenilerseniz bağlantıyı kaldırıp yeni anahtarlarla bağlayın."
-        onCheck={() => checkX(db)}
-        onRemove={() => confirmRemove('X', async () => (await disconnectX(db), setConn(null)))}
-      />
-    );
-  }
-
-  const set = (k: keyof typeof keys) => (v: string) => {
-    setKeys({ ...keys, [k]: v.trim() });
-    setError(null);
-  };
-  const ready = Object.values(keys).every(Boolean);
   return (
     <View style={{ gap: t.spacing.lg }}>
       <Card style={{ gap: t.spacing.md }}>
         <AppText variant="callout">
-          X, kendi geliştirici uygulamanızın dört anahtarıyla bağlanır. Anahtarlar süresizdir; bir kez girersiniz.
+          X'in paylaşım API'si artık ücretsiz değil (her gönderi için ücret alınıyor). Bu yüzden X'te paylaşım, anahtar gerekmeden tek dokunuşla yapılır: paylaşım saatinde bildirim gelir, içeriği açıp "X'te paylaş"a basarsınız.
         </AppText>
         <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
-          <Badge label="Kendi geliştirici hesabınız" tone="info" />
-          <Badge label="Plana göre ücretli olabilir" tone="warning" />
+          <Badge label="Ücretsiz" tone="success" />
+          <Badge label="Tıklayarak paylaşım" tone="info" />
         </View>
       </Card>
       <Card style={{ gap: t.spacing.lg }}>
         <AppText variant="label" color="textSecondary">
-          Bir kerelik kurulum (bilgisayardan daha kolay)
+          Hazırlık ve paylaşım
         </AppText>
-        <GuideStep n={1} title="Geliştirici hesabı açın">
+        <GuideStep n={1} title="X uygulamasını kurun ve giriş yapın">
+          <GuideText>iPhone'da X uygulaması acentenin hesabıyla açık olmalı; paylaşım sayfasında X böylece görünür.</GuideText>
+        </GuideStep>
+        <GuideStep n={2} title="Kullanıcı adınızı yukarıya yazın">
+          <GuideText>Kullanıcı adınızı yazınca hazır içerik ekranında "X'te paylaş" düğmesi çıkar.</GuideText>
+        </GuideStep>
+        <GuideStep n={3} title="Paylaşırken">
           <GuideText>
-            X Developer Portal'a acentenin X hesabıyla giriş yapın ve geliştirici hesabı oluşturun. Kullanım amacına kısaca "Kendi işletme hesabımda kendi hazırladığım içerikleri paylaşmak" yazabilirsiniz. X'in API planları ve ücretleri zaman zaman değişir; paylaşım (yazma) izni veren planı portalda kontrol edin.
+            Bildirime dokunun ya da Havuz {'>'} Onaylandı'da içeriği açın, "X'te paylaş"a basın. Metin panoya kopyalanır ve paylaşım sayfası açılır; X'i seçin, görsel eklenmiş olarak gelir. Metin alanına dokunup Yapıştır deyin ve gönderin. X metni 280 karakterle sınırlar; uzun metinlerde kısaltmanız gerekebilir.
           </GuideText>
-          <Button title="Developer Portal'ı aç" variant="ghost" size="small" icon="external" onPress={ext(X_PORTAL)} style={{ alignSelf: 'flex-start' }} />
+          <Button title="X'i aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL('https://x.com/')} style={{ alignSelf: 'flex-start' }} />
         </GuideStep>
-        <GuideStep n={2} title="Proje ve uygulama oluşturun">
-          <GuideText>Projects & Apps bölümünde bir proje, içinde de bir uygulama oluşturun (ad örneği: "Acente Paylaşım").</GuideText>
-        </GuideStep>
-        <GuideStep n={3} title="Yazma iznini açın">
-          <GuideText>
-            Uygulamanın ayarlarında User authentication settings {'>'} Set up: App permissions için "Read and write", Type of App için "Web App, Automated App or Bot" seçin. Callback URI ve Website URL alanlarına acentenizin web adresini yazıp kaydedin (bu adres yalnızca form için istenir).
-          </GuideText>
-        </GuideStep>
-        <GuideStep n={4} title="Dört anahtarı alın">
-          <GuideText>
-            Keys and tokens sekmesinde: Consumer Keys {'>'} API Key and Secret için Regenerate (API Key ve API Key Secret). Authentication Tokens {'>'} Access Token and Secret için Generate (Access Token ve Access Token Secret). Access Token'ın altında "Read and Write" yazmalı; 3. adımdan önce oluşturduysanız Regenerate ile yenileyin. Anahtarlar yalnızca bir kez gösterilir.
-          </GuideText>
-        </GuideStep>
-        <GuideStep n={5} title="Anahtarları buraya yapıştırın" />
-        <TextField label="API Key" value={keys.consumerKey} onChangeText={set('consumerKey')} autoCapitalize="none" autoCorrect={false} />
-        <TextField label="API Key Secret" value={keys.consumerSecret} onChangeText={set('consumerSecret')} autoCapitalize="none" autoCorrect={false} secureTextEntry />
-        <TextField label="Access Token" value={keys.token} onChangeText={set('token')} autoCapitalize="none" autoCorrect={false} />
-        <TextField label="Access Token Secret" value={keys.tokenSecret} onChangeText={set('tokenSecret')} autoCapitalize="none" autoCorrect={false} secureTextEntry error={error} />
-        <Button
-          title="Bağlan"
-          icon="key"
-          loading={busy}
-          disabled={!ready}
-          onPress={async () => {
-            setBusy(true);
-            setError(null);
-            try {
-              setConn(await connectX(db, keys));
-              setKeys({ consumerKey: '', consumerSecret: '', token: '', tokenSecret: '' });
-            } catch (e) {
-              setError((e as Error).message);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        />
-        <AppText variant="caption" color="textTertiary">
-          Bağlan'a basınca anahtarlar X'e sorularak doğrulanır; hesabınızın adı görünürse bağlantı tamamdır.
-        </AppText>
       </Card>
     </View>
   );
@@ -180,12 +120,24 @@ export function LinkedInConnect() {
     const left = daysLeft(conn.connectedAt, LINKEDIN_TOKEN_DAYS, new Date());
     return (
       <View style={{ gap: t.spacing.md }}>
+        <Card padded={false}>
+          <SwitchRow
+            title="LinkedIn'de tek dokunuşla yayınla"
+            subtitle="Paylaşım saatinde bildirim gelir; dokununca görsel ve metin LinkedIn profilinizde yayınlanır. Videolar elle paylaşılır."
+            value={conn.auto !== false}
+            onValueChange={async (v) => {
+              setConn(await setLinkedInAuto(db, v));
+              await resyncReminders(db).catch(() => {});
+            }}
+            last
+          />
+        </Card>
         <ConnectedCard
           title="LinkedIn hesabı"
           conn={conn}
           note={`${expiryText(left)} LinkedIn anahtarları ${LINKEDIN_TOKEN_DAYS} gün geçerlidir; süre dolunca bağlantıyı kaldırıp Token Generator'dan aldığınız yeni anahtarla bağlayın.`}
           onCheck={() => checkLinkedIn(db)}
-          onRemove={() => confirmRemove('LinkedIn', async () => (await disconnectLinkedIn(db), setConn(null)))}
+          onRemove={() => confirmRemove('LinkedIn', async () => (await disconnectLinkedIn(db), setConn(null), await resyncReminders(db).catch(() => {})))}
         />
         {left < 7 ? <Button title="Token Generator'ı aç" variant="secondary" icon="external" onPress={ext(LI_TOKEN)} /> : null}
       </View>
@@ -195,10 +147,11 @@ export function LinkedInConnect() {
   return (
     <View style={{ gap: t.spacing.lg }}>
       <Card style={{ gap: t.spacing.md }}>
-        <AppText variant="callout">LinkedIn, ücretsiz bir LinkedIn geliştirici uygulamasından alınan anahtarla bağlanır. Anahtar 60 gün geçerlidir; süre dolmadan uygulama hatırlatır.</AppText>
+        <AppText variant="callout">LinkedIn, ücretsiz bir LinkedIn geliştirici uygulamasından alınan anahtarla bağlanır. Bağlandıktan sonra paylaşım saatinde bildirim gelir; dokununca içerik LinkedIn'de kendiliğinden yayınlanır (Instagram'daki gibi). Anahtar 60 gün geçerlidir; süre dolmadan uygulama hatırlatır.</AppText>
         <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
           <Badge label="Ücretsiz" tone="success" />
-          <Badge label="60 günde bir yenilenir" tone="info" />
+          <Badge label="Tek dokunuşla yayın" tone="info" />
+          <Badge label="60 günde bir yenilenir" tone="neutral" />
         </View>
       </Card>
       <Card style={{ gap: t.spacing.lg }}>
@@ -255,6 +208,7 @@ export function LinkedInConnect() {
             try {
               setConn(await connectLinkedIn(db, token));
               setToken('');
+              await resyncReminders(db).catch(() => {});
             } catch (e) {
               setError((e as Error).message);
             } finally {
@@ -278,10 +232,10 @@ export function TikTokGuide() {
     <View style={{ gap: t.spacing.lg }}>
       <Card style={{ gap: t.spacing.md }}>
         <AppText variant="callout">
-          TikTok'ta otomatik paylaşım, TikTok'un denetiminden geçmiş bir geliştirici uygulaması ve sunucu üzerinden giriş ister; denetimden geçmemiş uygulamalar yalnızca "Yalnızca ben" görünürlüğünde paylaşabilir. Agently sunucusuz çalıştığı için TikTok paylaşımı TikTok uygulamasıyla yapılır.
+          TikTok'ta otomatik paylaşım, TikTok'un denetiminden geçmiş bir geliştirici uygulaması ve sunucu üzerinden giriş ister; denetimden geçmemiş uygulamalar yalnızca "Yalnızca ben" görünürlüğünde paylaşabilir. Agently sunucusuz çalıştığı için TikTok'ta paylaşım tıklayarak, TikTok uygulamasıyla yapılır.
         </AppText>
         <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
-          <Badge label="TikTok uygulamasıyla" tone="info" />
+          <Badge label="Tıklayarak paylaşım" tone="info" />
           <Badge label="Anahtar gerekmez" tone="success" />
         </View>
       </Card>
@@ -293,11 +247,11 @@ export function TikTokGuide() {
           <GuideText>TikTok'ta Profil {'>'} sağ üstteki ☰ {'>'} Ayarlar ve gizlilik {'>'} Hesap {'>'} İşletme hesabına geç. İşletme hesabı istatistikleri ve ticari kullanıma uygun müzik kitaplığını açar.</GuideText>
         </GuideStep>
         <GuideStep n={2} title="Kullanıcı adınızı yukarıya yazın">
-          <GuideText>Kullanıcı adınız paylaşım hatırlatmalarında ve hazır içerik listesinde görünür.</GuideText>
+          <GuideText>Kullanıcı adınızı yazınca hazır içerik ekranında "TikTok'ta paylaş" düğmesi çıkar.</GuideText>
         </GuideStep>
         <GuideStep n={3} title="Paylaşırken">
           <GuideText>
-            Havuz {'>'} Onaylandı bölümünde içeriği açıp Paylaş'a basın: metin panoya kopyalanır ve paylaşım sayfası açılır. TikTok'u seçin, açıklamaya Yapıştır deyip paylaşın. TikTok listede yoksa paylaşım sayfasında Görüntüyü Kaydet'e basın, sonra TikTok'ta + {'>'} Yükle ile kaydedilen dosyayı seçin. Videolar TikTok'ta daha çok erişim alır; Video hazırla ile Reels/TikTok senaryosu hazırlayabilirsiniz.
+            Bildirime dokunun ya da Havuz {'>'} Onaylandı'da içeriği açın, "TikTok'ta paylaş"a basın: metin panoya kopyalanır ve paylaşım sayfası açılır. TikTok'u seçin, açıklamaya Yapıştır deyip paylaşın. TikTok listede yoksa paylaşım sayfasında Görüntüyü Kaydet'e basın, sonra TikTok'ta + {'>'} Yükle ile kaydedilen dosyayı seçin. Videolar TikTok'ta daha çok erişim alır; Video hazırla ile Reels/TikTok senaryosu hazırlayabilirsiniz.
           </GuideText>
           <Button title="TikTok'u aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL('https://www.tiktok.com/')} style={{ alignSelf: 'flex-start' }} />
         </GuideStep>

@@ -111,6 +111,10 @@ export interface Post {
   igStatus: SocialStatus | null;
   igError: string | null;
   igPermalink: string | null;
+  /** LinkedIn: tek dokunuşla yayın durumu, hata ve gönderi bağlantısı. */
+  liStatus: SocialStatus | null;
+  liError: string | null;
+  liUrl: string | null;
   /** Gönderide kullanılan şablon ve içerik türü (performans özeti için; eski içeriklerde yok). */
   template: string | null;
   category: string | null;
@@ -144,6 +148,9 @@ interface PostRow {
   ig_status?: string | null;
   ig_error?: string | null;
   ig_permalink?: string | null;
+  li_status?: string | null;
+  li_error?: string | null;
+  li_url?: string | null;
   template?: string | null;
   category?: string | null;
 }
@@ -186,6 +193,9 @@ const toPost = (r: PostRow): Post => ({
   igStatus: socialStatus(r.ig_status),
   igError: r.ig_error ?? null,
   igPermalink: r.ig_permalink ?? null,
+  liStatus: socialStatus(r.li_status),
+  liError: r.li_error ?? null,
+  liUrl: r.li_url ?? null,
   template: r.template ?? null,
   category: r.category ?? null,
 });
@@ -229,7 +239,7 @@ export async function addPost(
   return r.lastInsertRowId;
 }
 
-type SocialKeys = 'fbPostId' | 'fbStatus' | 'fbError' | 'fbSig' | 'igMediaId' | 'igStatus' | 'igError' | 'igPermalink';
+type SocialKeys = 'fbPostId' | 'fbStatus' | 'fbError' | 'fbSig' | 'igMediaId' | 'igStatus' | 'igError' | 'igPermalink' | 'liStatus' | 'liError' | 'liUrl';
 
 export async function updatePost(
   db: SQLiteDatabase,
@@ -253,6 +263,9 @@ export async function updatePost(
     igStatus: 'ig_status',
     igError: 'ig_error',
     igPermalink: 'ig_permalink',
+    liStatus: 'li_status',
+    liError: 'li_error',
+    liUrl: 'li_url',
   };
   const keys = Object.keys(patch) as (keyof typeof patch)[];
   if (keys.length === 0) return;

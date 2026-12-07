@@ -11,6 +11,10 @@ import { confirmShared } from '@/features/ready/confirmShared';
 import { copyCaption, markShared, removePost, reschedule, saveAgendaTags, saveText as savePostText, sharePost } from '@/features/ready/postService';
 import { getMetaConfig, IG_STEP_LABELS, publishInstagram, syncFacebook, type IgStep } from '@/features/social/metaService';
 import type { MetaConfig } from '@/lib/social/meta';
+import { getSocialAccounts } from '@/db/repositories';
+import { getLinkedInConnection, type Connection } from '@/features/social/accountsService';
+import { LI_STEP_LABELS, publishLinkedIn, type LiStep } from '@/features/social/linkedinService';
+import { parseOneTap, whereText, type OneTap } from '@/lib/social/reminder';
 import { suggestAgendaTags } from '@/features/ready/agenda';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { formatLong } from '@/lib/calendar/engine';
@@ -31,6 +35,13 @@ function fbBadge(p: Post, at: Date): { label: string; tone: 'success' | 'info' |
 function igBadge(p: Post): { label: string; tone: 'success' | 'info' | 'danger' | 'neutral' } {
   if (p.igStatus === 'published') return { label: 'Yayınlandı', tone: 'success' };
   if (p.igStatus === 'error') return { label: 'Hata', tone: 'danger' };
+  if (p.kind === 'video') return { label: 'Elle', tone: 'neutral' };
+  return { label: 'Tek dokunuş', tone: 'info' };
+}
+
+function liBadge(p: Post): { label: string; tone: 'success' | 'info' | 'danger' | 'neutral' } {
+  if (p.liStatus === 'published') return { label: 'Yayınlandı', tone: 'success' };
+  if (p.liStatus === 'error') return { label: 'Hata', tone: 'danger' };
   if (p.kind === 'video') return { label: 'Elle', tone: 'neutral' };
   return { label: 'Tek dokunuş', tone: 'info' };
 }
@@ -62,12 +73,18 @@ export default function PostScreen() {
   const [meta, setMeta] = useState<MetaConfig | null>(null);
   const [igStep, setIgStep] = useState<IgStep | null>(null);
   const [fbBusy, setFbBusy] = useState(false);
+  const [li, setLi] = useState<Connection | null>(null);
+  const [liStep, setLiStep] = useState<LiStep | null>(null);
+  const [handles, setHandles] = useState<{ x: string; tiktok: string }>({ x: '', tiktok: '' });
   const autoStarted = useRef(false);
 
   const load = useCallback(async () => {
-    const [p, m] = await Promise.all([getPost(db, Number(id)), getMetaConfig(db)]);
+    const [p, m, l, accounts] = await Promise.all([getPost(db, Number(id)), getMetaConfig(db), getLinkedInConnection(db), getSocialAccounts(db).catch(() => [])]);
     setPost(p);
     setMeta(m);
+    setLi(l);
+    const h = (k: string) => accounts.find((a) => a.platform === k)?.value ?? '';
+    setHandles({ x: h('x'), tiktok: h('tiktok') });
     if (p) {
       setBody(p.body);
       setTags(p.hashtags);
@@ -101,13 +118,34 @@ export default function PostScreen() {
     }
   }, [db, id, load, engine]);
 
-  // Bildirime dokununca (publish=ig) Instagram'da kendiliğinden yayınlanır; bir kez.
+  const publishLi = useCallback(async () => {
+    setLiStep('upload');
+    try {
+      const r = await publishLinkedIn(db, Number(id), setLiStep);
+      await load();
+      if (!r.ok) {
+        Alert.alert('LinkedIn paylaşımı yapılamadı', `${r.message}\n\nİsterseniz Paylaş düğmesiyle elle paylaşabilirsiniz.`);
+        return;
+      }
+      engine.touch();
+      Alert.alert("LinkedIn'de yayınlandı", 'Gönderi LinkedIn profilinizde yayında.', r.url ? [{ text: 'Tamam' }, { text: 'Gönderiyi aç', onPress: () => Linking.openURL(r.url!) }] : undefined);
+    } finally {
+      setLiStep(null);
+    }
+  }, [db, id, load, engine]);
+
+  // Bildirime dokununca (publish=ig,li) Instagram'da ve/veya LinkedIn'de kendiliğinden yayınlanır; bir kez, sırayla.
   useEffect(() => {
-    if (publish !== 'ig' || autoStarted.current || !post || !meta?.igId) return;
+    const wanted = parseOneTap(publish);
+    if (wanted.length === 0 || autoStarted.current || !post) return;
+    if (wanted.includes('ig') && !meta) return; // Meta ayarı yüklenmeden başlama.
     autoStarted.current = true;
-    if (post.igStatus === 'published' || post.kind === 'video') return;
-    publishIg();
-  }, [publish, post, meta, publishIg]);
+    if (post.kind === 'video') return;
+    (async () => {
+      if (wanted.includes('ig') && meta?.igId && post.igStatus !== 'published') await publishIg();
+      if (wanted.includes('li') && li?.sub && post.liStatus !== 'published') await publishLi();
+    })();
+  }, [publish, post, meta, li, publishIg, publishLi]);
 
   if (!post) return null;
   const at = fromLocalStamp(post.scheduledAt);
@@ -175,6 +213,13 @@ export default function PostScreen() {
     }
     confirmShared(db, post, load);
   };
+
+  /** X ve TikTok: ücretsiz paylaşım API'si olmadığı için tıklayarak (iOS paylaşım sayfası) paylaşılır. */
+  const shareTo = (title: string, pick: string, extra: string) =>
+    Alert.alert(title, `Metin panoya kopyalanır ve paylaşım sayfası açılır. ${pick} seçin, metin alanına dokunup Yapıştır deyin. ${extra}`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Devam', onPress: share },
+    ]);
 
   const remove = () => {
     Alert.alert('İçerik silinsin mi?', 'Görsel ve metin silinir, bildirimi kaldırılır. Gün yaklaşıyorsa yeni görseller yeniden üretilebilir.', [
@@ -244,18 +289,21 @@ export default function PostScreen() {
               }}
             />
             <AppText variant="caption" color="textSecondary">
-              {meta?.igId && meta.autoInstagram && post.kind !== 'video'
-                ? "Bu saatte bildirim gelir; dokununca Instagram'da yayınlanır."
-                : 'Bu saatte telefonunuza bildirim gelir; dokununca bu ekran açılır.'}
+              {(() => {
+                const list: OneTap[] = [];
+                if (meta?.igId && meta.autoInstagram) list.push('ig');
+                if (li?.sub && li.auto !== false) list.push('li');
+                return list.length > 0 && post.kind !== 'video' ? `Bu saatte bildirim gelir; dokununca ${whereText(list)} yayınlanır.` : 'Bu saatte telefonunuza bildirim gelir; dokununca bu ekran açılır.';
+              })()}
               {meta?.autoFacebook ? " Facebook'ta bu saatte kendiliğinden yayınlanır." : ''}
             </AppText>
           </Card>
         ) : null}
 
-        {meta && (meta.autoFacebook || (meta.igId && meta.autoInstagram)) ? (
+        {(meta && (meta.autoFacebook || (meta.igId && meta.autoInstagram))) || (li?.sub && li.auto !== false) ? (
           <Card style={{ gap: t.spacing.md }}>
             <AppText variant="label">Otomatik paylaşım</AppText>
-            {meta.autoFacebook ? (
+            {meta?.autoFacebook ? (
               <View style={{ gap: t.spacing.xs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md }}>
                   <AppText variant="callout" style={{ flex: 1 }}>
@@ -288,7 +336,7 @@ export default function PostScreen() {
                 ) : null}
               </View>
             ) : null}
-            {meta.igId && meta.autoInstagram ? (
+            {meta?.igId && meta.autoInstagram ? (
               <View style={{ gap: t.spacing.xs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md }}>
                   <AppText variant="callout" style={{ flex: 1 }}>
@@ -328,6 +376,56 @@ export default function PostScreen() {
                         { text: 'Yayınla', onPress: publishIg },
                       ]);
                     }} />
+                  </>
+                )}
+              </View>
+            ) : null}
+            {li?.sub && li.auto !== false ? (
+              <View style={{ gap: t.spacing.xs }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md }}>
+                  <AppText variant="callout" style={{ flex: 1 }}>
+                    LinkedIn · {li.name}
+                  </AppText>
+                  <Badge {...liBadge(post)} />
+                </View>
+                {liStep ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+                    <ActivityIndicator color={t.colors.primary} />
+                    <AppText variant="caption" color="textSecondary">
+                      {LI_STEP_LABELS[liStep]}…
+                    </AppText>
+                  </View>
+                ) : post.kind === 'video' ? (
+                  <AppText variant="caption" color="textSecondary">
+                    Videolar LinkedIn'de elle paylaşılır (Paylaş düğmesi).
+                  </AppText>
+                ) : post.liStatus === 'published' ? (
+                  post.liUrl ? (
+                    <Button title="Gönderiyi aç" variant="ghost" size="small" icon="external" style={{ alignSelf: 'flex-start' }} onPress={() => Linking.openURL(post.liUrl!)} />
+                  ) : null
+                ) : (
+                  <>
+                    {post.liStatus === 'error' && post.liError ? (
+                      <AppText variant="caption" color="danger">
+                        {post.liError}
+                      </AppText>
+                    ) : (
+                      <AppText variant="caption" color="textSecondary">
+                        Paylaşım saatinde gelen bildirime dokunduğunuzda yayınlanır.
+                      </AppText>
+                    )}
+                    <Button
+                      title="LinkedIn'de şimdi yayınla"
+                      size="small"
+                      icon="share"
+                      style={{ alignSelf: 'flex-start' }}
+                      onPress={() =>
+                        Alert.alert("LinkedIn'de şimdi yayınlansın mı?", 'Görsel ve metin hemen LinkedIn profilinizde paylaşılır.', [
+                          { text: 'Vazgeç', style: 'cancel' },
+                          { text: 'Yayınla', onPress: publishLi },
+                        ])
+                      }
+                    />
                   </>
                 )}
               </View>
@@ -385,6 +483,12 @@ export default function PostScreen() {
           />
           <Button title="Paylaş" icon="share" flex onPress={share} />
         </View>
+        {handles.x || handles.tiktok ? (
+          <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
+            {handles.x ? <Button title="X'te paylaş" variant="secondary" flex onPress={() => shareTo("X'te paylaş", "X'i", 'X metni 280 karakterle sınırlar; gerekirse kısaltın.')} /> : null}
+            {handles.tiktok ? <Button title="TikTok'ta paylaş" variant="secondary" flex onPress={() => shareTo("TikTok'ta paylaş", "TikTok'u", "TikTok listede yoksa Görüntüyü Kaydet'e basıp TikTok'ta + > Yükle ile seçin.")} /> : null}
+          </View>
+        ) : null}
         <AppText variant="caption" color="textSecondary">
           {post.kind === 'video'
             ? "Paylaş'a basınca metin ve etiketler panoya kopyalanır, paylaşım menüsü videoyla açılır. Instagram'ı (Reels) ya da Facebook'u seçin, açıklama kutusuna Yapıştır'ı seçin."

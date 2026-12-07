@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { reminderContent, type OneTap } from './social/reminder';
 
 /**
  * Yerel bildirimler (sunucu yok): paylaşım zamanı ve her ayın 1'i 12.00'de "Kaynakları güncelle".
@@ -38,20 +39,14 @@ export async function setMonthlySourceReminder(enabled: boolean): Promise<boolea
 const postId = (id: number) => `paylasim-${id}`;
 
 /** Paylaşım zamanı bildirimi. Zaman geçmişse kurulmaz. Bildirim kimliğini döndürür. */
-export async function schedulePostReminder(post: { id: number; name: string; at: Date; instagramOneTap?: boolean; facebookAuto?: boolean }): Promise<string | null> {
+export async function schedulePostReminder(post: { id: number; name: string; at: Date; oneTap: OneTap[]; facebookAuto?: boolean }): Promise<string | null> {
   await cancelPostReminder(post.id);
   if (post.at.getTime() <= Date.now() + 5_000) return null;
   if (!(await ensureNotificationPermission())) return null;
-  const fb = post.facebookAuto ? ' Facebook\'ta kendiliğinden yayınlanıyor.' : '';
+  const c = reminderContent(post);
   return Notifications.scheduleNotificationAsync({
     identifier: postId(post.id),
-    content: {
-      title: post.instagramOneTap ? "Instagram'da yayınla" : 'Paylaşım zamanı',
-      body: post.instagramOneTap
-        ? `${post.name} hazır. Dokunun, Instagram'da yayınlansın.${fb}`
-        : `${post.name} içeriği hazır. Dokunun, görsel ve metin açılsın.${fb}`,
-      data: { url: post.instagramOneTap ? `/hazir/${post.id}?publish=ig` : `/hazir/${post.id}` },
-    },
+    content: { title: c.title, body: c.body, data: { url: c.url } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: post.at },
   });
 }

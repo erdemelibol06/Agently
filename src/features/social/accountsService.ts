@@ -1,11 +1,10 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, getSocialAccounts, replaceSocialAccounts, setSetting, type SocialAccount } from '@/db/repositories';
-import { oauth1Header, type OAuth1Keys } from '@/lib/social/oauth1';
 import { normalizeHandle, platformLabel, type PlatformId } from '@/lib/social/platforms';
 import { getSecret, setSecret } from '@/lib/secrets';
 
 /**
- * Sosyal medya hesapları: her platformun hesap adresi (social_accounts tablosu) ve X ile LinkedIn bağlantıları.
+ * Sosyal medya hesapları: her platformun hesap adresi (social_accounts tablosu) ve LinkedIn bağlantısı.
  * Anahtarlar yalnızca iPhone'un güvenli deposunda (Keychain) tutulur; arada sunucu yoktur.
  */
 
@@ -33,9 +32,13 @@ export async function setHandle(db: SQLiteDatabase, id: PlatformId, raw: string)
 }
 
 export interface Connection {
-  /** Görünen ad (ör. @kullanici ya da kişi adı). */
+  /** Görünen ad (ör. kişi adı). */
   name: string;
   connectedAt: string;
+  /** LinkedIn üye kimliği (gönderinin sahibi: urn:li:person:<sub>). */
+  sub?: string;
+  /** Paylaşım saatindeki bildirime dokununca LinkedIn'de yayınlansın mı (varsayılan açık). */
+  auto?: boolean;
 }
 
 async function readConn(db: SQLiteDatabase, key: string): Promise<Connection | null> {
@@ -63,70 +66,20 @@ async function getJson(url: string, headers: Record<string, string>): Promise<{ 
   return { status: res.status, body };
 }
 
-/* ---------- X ---------- */
-
-const X_KEY = 'social_x';
-const X_FIELDS = ['consumerKey', 'consumerSecret', 'token', 'tokenSecret'] as const;
-const X_ME = 'https://api.x.com/2/users/me';
-
-export const getXConnection = (db: SQLiteDatabase) => readConn(db, X_KEY);
-
-async function xKeys(): Promise<OAuth1Keys | null> {
-  const vals = await Promise.all(X_FIELDS.map((f) => getSecret(`x_${f}`)));
-  return vals.every(Boolean) ? { consumerKey: vals[0]!, consumerSecret: vals[1]!, token: vals[2]!, tokenSecret: vals[3]! } : null;
-}
-
-function nonce(): string {
-  let s = '';
-  for (let i = 0; i < 32; i++) s += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)];
-  return s;
-}
-
-async function xWhoAmI(keys: OAuth1Keys): Promise<string> {
-  const auth = oauth1Header('GET', X_ME, {}, keys, nonce(), Math.floor(Date.now() / 1000));
-  const { status, body } = await getJson(X_ME, { Authorization: auth });
-  const data = body?.data as { username?: string } | undefined;
-  if (status === 200 && data?.username) return `@${data.username}`;
-  if (status === 401) throw new Error('Anahtarlar kabul edilmedi. Dört anahtarı da aynı uygulamadan, eksiksiz kopyaladığınızdan emin olun; Access Token\'ı izinleri değiştirdikten sonra yeniden oluşturun.');
-  if (status === 403) throw new Error('X bu isteğe izin vermedi. Geliştirici hesabınızın planı API erişimini kapsamıyor olabilir ya da uygulama bir projeye bağlı değil.');
-  if (status === 429) throw new Error('X istek sınırına ulaşıldı. Bir süre sonra yeniden deneyin.');
-  throw new Error(`X yanıt vermedi (kod ${status}).`);
-}
-
-export async function connectX(db: SQLiteDatabase, keys: OAuth1Keys): Promise<Connection> {
-  const clean: OAuth1Keys = { consumerKey: keys.consumerKey.trim(), consumerSecret: keys.consumerSecret.trim(), token: keys.token.trim(), tokenSecret: keys.tokenSecret.trim() };
-  const name = await xWhoAmI(clean);
-  for (const f of X_FIELDS) await setSecret(`x_${f}`, clean[f]);
-  const c = { name, connectedAt: new Date().toISOString() };
-  await writeConn(db, X_KEY, c);
-  if (!(await getHandle(db, 'x'))) await setHandle(db, 'x', name);
-  return c;
-}
-
-export async function checkX(db: SQLiteDatabase): Promise<string> {
-  const keys = await xKeys();
-  if (!keys) throw new Error('Kayıtlı anahtar yok; yeniden bağlayın.');
-  const name = await xWhoAmI(keys);
-  const prev = await getXConnection(db);
-  await writeConn(db, X_KEY, { name, connectedAt: prev?.connectedAt ?? new Date().toISOString() });
-  return name;
-}
-
-export async function disconnectX(db: SQLiteDatabase): Promise<void> {
-  for (const f of X_FIELDS) await setSecret(`x_${f}`, null);
-  await writeConn(db, X_KEY, null);
-}
-
 /* ---------- LinkedIn ---------- */
 
 const LI_KEY = 'social_linkedin';
 const LI_ME = 'https://api.linkedin.com/v2/userinfo';
+const LI_TOKEN = 'linkedin_token';
 
 export const getLinkedInConnection = (db: SQLiteDatabase) => readConn(db, LI_KEY);
 
-async function liWhoAmI(token: string): Promise<string> {
+async function liWhoAmI(token: string): Promise<{ name: string; sub: string }> {
   const { status, body } = await getJson(LI_ME, { Authorization: `Bearer ${token}` });
-  if (status === 200 && body) return String(body.name ?? [body.given_name, body.family_name].filter(Boolean).join(' ') ?? 'LinkedIn hesabı') || 'LinkedIn hesabı';
+  if (status === 200 && body && typeof body.sub === 'string') {
+    const name = String(body.name ?? [body.given_name, body.family_name].filter(Boolean).join(' ')) || 'LinkedIn hesabı';
+    return { name, sub: body.sub };
+  }
   if (status === 401) throw new Error('Anahtar geçersiz ya da süresi dolmuş. Token Generator\'dan yeni anahtar alın.');
   if (status === 403) throw new Error('Anahtarda gerekli izinler yok. Anahtarı oluştururken openid, profile ve w_member_social izinlerini seçin.');
   throw new Error(`LinkedIn yanıt vermedi (kod ${status}).`);
@@ -134,20 +87,33 @@ async function liWhoAmI(token: string): Promise<string> {
 
 export async function connectLinkedIn(db: SQLiteDatabase, token: string): Promise<Connection> {
   const t = token.trim();
-  const name = await liWhoAmI(t);
-  await setSecret('linkedin_token', t);
-  const c = { name, connectedAt: new Date().toISOString() };
+  const me = await liWhoAmI(t);
+  await setSecret(LI_TOKEN, t);
+  const c: Connection = { name: me.name, sub: me.sub, connectedAt: new Date().toISOString(), auto: true };
   await writeConn(db, LI_KEY, c);
   return c;
 }
 
 export async function checkLinkedIn(db: SQLiteDatabase): Promise<string> {
-  const t = await getSecret('linkedin_token');
+  const t = await getSecret(LI_TOKEN);
   if (!t) throw new Error('Kayıtlı anahtar yok; yeniden bağlayın.');
-  return liWhoAmI(t);
+  const me = await liWhoAmI(t);
+  const prev = await getLinkedInConnection(db);
+  if (prev) await writeConn(db, LI_KEY, { ...prev, name: me.name, sub: me.sub });
+  return me.name;
 }
 
+export async function setLinkedInAuto(db: SQLiteDatabase, auto: boolean): Promise<Connection | null> {
+  const prev = await getLinkedInConnection(db);
+  if (!prev) return null;
+  const next = { ...prev, auto };
+  await writeConn(db, LI_KEY, next);
+  return next;
+}
+
+export const linkedInToken = () => getSecret(LI_TOKEN);
+
 export async function disconnectLinkedIn(db: SQLiteDatabase): Promise<void> {
-  await setSecret('linkedin_token', null);
+  await setSecret(LI_TOKEN, null);
   await writeConn(db, LI_KEY, null);
 }

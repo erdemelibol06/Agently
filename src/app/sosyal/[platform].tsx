@@ -5,7 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, EmptyState, Screen, TextField } from '@/components';
 import { getHandle, setHandle } from '@/features/social/accountsService';
 import { MetaConnect } from '@/features/social/MetaConnect';
-import { LinkedInConnect, TikTokGuide, XConnect } from '@/features/social/OtherConnect';
+import { LinkedInConnect, TikTokGuide, XGuide } from '@/features/social/OtherConnect';
 import { isPlatformId, PLATFORMS, type PlatformId } from '@/lib/social/platforms';
 import { useTheme } from '@/theme';
 
@@ -69,7 +69,7 @@ export default function SocialPlatformScreen() {
             )}
           </Card>
 
-          {id === 'facebook' || id === 'instagram' ? <MetaConnect focus={id} /> : id === 'x' ? <XConnect /> : id === 'linkedin' ? <LinkedInConnect /> : <TikTokGuide />}
+          {id === 'facebook' || id === 'instagram' ? <MetaConnect focus={id} /> : id === 'x' ? <XGuide /> : id === 'linkedin' ? <LinkedInConnect /> : <TikTokGuide />}
         </View>
       </Screen>
     </>

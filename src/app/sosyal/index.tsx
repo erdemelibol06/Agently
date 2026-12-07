@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Card, ListRow, Screen } from '@/components';
 import { getSocialAccounts, type SocialAccount } from '@/db/repositories';
-import { getLinkedInConnection, getXConnection, type Connection } from '@/features/social/accountsService';
+import { getLinkedInConnection, type Connection } from '@/features/social/accountsService';
 import { getMetaConfig } from '@/features/social/metaService';
 import type { MetaConfig } from '@/lib/social/meta';
 import { daysLeft, LINKEDIN_TOKEN_DAYS, PLATFORMS, type PlatformId } from '@/lib/social/platforms';
@@ -17,15 +17,13 @@ export default function SocialAccountsScreen() {
   const router = useRouter();
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [meta, setMeta] = useState<MetaConfig | null>(null);
-  const [x, setX] = useState<Connection | null>(null);
   const [li, setLi] = useState<Connection | null>(null);
 
   useFocusEffect(
     useCallback(() => {
-      Promise.all([getSocialAccounts(db), getMetaConfig(db).catch(() => null), getXConnection(db), getLinkedInConnection(db)]).then(([a, m, xc, lc]) => {
+      Promise.all([getSocialAccounts(db), getMetaConfig(db).catch(() => null), getLinkedInConnection(db)]).then(([a, m, lc]) => {
         setAccounts(a);
         setMeta(m);
-        setX(xc);
         setLi(lc);
       });
     }, [db]),
@@ -39,14 +37,14 @@ export default function SocialAccountsScreen() {
       case 'instagram':
         return meta?.igId ? `@${meta.igUsername ?? ''} · bağlı${meta.autoInstagram ? ', tek dokunuşla yayın' : ''}` : meta ? 'Facebook bağlı; Instagram hesabı bulunamadı' : 'Bağlı değil';
       case 'x':
-        return x ? `${x.name} · bağlı` : 'Bağlı değil';
+        return 'Tıklayarak paylaşım';
       case 'linkedin': {
         if (!li) return 'Bağlı değil';
         const left = daysLeft(li.connectedAt, LINKEDIN_TOKEN_DAYS, new Date());
-        return left < 0 ? `${li.name} · anahtarın süresi doldu` : `${li.name} · bağlı (${left} gün)`;
+        return left < 0 ? `${li.name} · anahtarın süresi doldu` : `${li.name} · ${li.auto !== false ? 'tek dokunuşla yayın' : 'bağlı'} (${left} gün)`;
       }
       case 'tiktok':
-        return 'TikTok uygulamasıyla paylaşım';
+        return 'Tıklayarak paylaşım';
     }
   };
   const others = accounts.filter((a) => a.platform === 'youtube' || a.platform === 'other');

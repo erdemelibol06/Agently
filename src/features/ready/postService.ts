@@ -1,3 +1,5 @@
+import { linkedinOneTap } from '@/features/social/linkedinService';
+import type { OneTap } from '@/lib/social/reminder';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
@@ -38,9 +40,11 @@ export async function scheduleReminder(db: SQLiteDatabase, p: Post): Promise<voi
   }
   const at = fromLocalStamp(p.scheduledAt);
   const meta = await getMetaConfig(db).catch(() => null);
-  const instagramOneTap = !!meta?.igId && meta.autoInstagram && p.kind !== 'video' && p.igStatus !== 'published';
+  const oneTap: OneTap[] = [];
+  if (!!meta?.igId && meta.autoInstagram && p.kind !== 'video' && p.igStatus !== 'published') oneTap.push('ig');
+  if (p.liStatus !== 'published' && (await linkedinOneTap(db, p).catch(() => false))) oneTap.push('li');
   const facebookAuto = !!meta?.autoFacebook;
-  const id = await schedulePostReminder({ id: p.id, name: p.name, at, instagramOneTap, facebookAuto });
+  const id = await schedulePostReminder({ id: p.id, name: p.name, at, oneTap, facebookAuto });
   if (!p.agendaTags.trim()) await scheduleAgendaReminder({ id: p.id, name: p.name, at }).catch(() => {});
   await updatePost(db, p.id, { notificationId: id });
   // Facebook Sayfası bağlıysa gönderi Facebook'ta planlanır (arka planda; değişmediyse bir şey yapmaz).

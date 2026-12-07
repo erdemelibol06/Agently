@@ -334,6 +334,12 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE pool_days ADD COLUMN share_date TEXT;
   `,
+  // v25 — LinkedIn tek dokunuşla yayın: durum, hata ve gönderi bağlantısı.
+  `
+  ALTER TABLE posts ADD COLUMN li_status TEXT;
+  ALTER TABLE posts ADD COLUMN li_error TEXT;
+  ALTER TABLE posts ADD COLUMN li_url TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';
