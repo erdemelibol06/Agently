@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { addPost, deletePoolText, getPost, getPoolText, savePoolText, type PoolText } from '@/db/contentRepository';
 import { scheduleReminder } from '@/features/ready/postService';
 import { refreshWeeklySummary } from '@/features/notifications/weeklySummary';
-import { getShareTime, removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolRepository';
+import { getShareDate, getShareTime, removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolRepository';
 import { getBranches, getProfile, getSetting, setSetting } from '@/db/repositories';
 import { generateText } from '@/features/ai/aiService';
 import { dayContextOf } from '@/features/ai/samples';
@@ -262,7 +262,7 @@ export async function approve(
     fileName,
     body: text?.body ?? '',
     hashtags: text?.hashtags ?? (await hashtagsFor(db, o)),
-    scheduledAt: scheduleWithTime(o.start, await getShareTime(db, o.dayId, o.start)),
+    scheduledAt: scheduleWithTime((await getShareDate(db, o.dayId, o.start)) ?? o.start, await getShareTime(db, o.dayId, o.start)),
     storyFile,
     kind: isVideo ? 'video' : 'image',
     thumbFile: isVideo ? item.thumbFile : null,

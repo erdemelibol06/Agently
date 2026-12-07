@@ -330,6 +330,10 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (provider_id, model_id, month, kind)
   );
   `,
+  // v24 — paylaşım tarihi: özel gün ve sözlük içeriklerinde hatırlatmanın geleceği gün (boşsa günün kendisi).
+  `
+  ALTER TABLE pool_days ADD COLUMN share_date TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

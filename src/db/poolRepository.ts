@@ -40,6 +40,8 @@ export interface PoolDay {
   avoidProvider?: string | null;
   /** Havuz'da seçilen paylaşım saati ("HH:MM"). */
   shareTime?: string | null;
+  /** Paylaşım günü (YYYY-MM-DD); boşsa özel günün ilk günü. */
+  shareDate?: string | null;
   /** Görsel üretilemediyse sebebi: "no-match:N" (N görsel denetimde elendi), "no-brief", "failed". */
   imageNote?: string | null;
 }
@@ -171,6 +173,7 @@ export async function getPoolDays(db: SQLiteDatabase): Promise<PoolDay[]> {
     status: PoolDayStatus;
     avoid_provider: string | null;
     share_time: string | null;
+    share_date: string | null;
     image_note: string | null;
   }>('SELECT * FROM pool_days');
   return rows.map((r) => ({
@@ -180,6 +183,7 @@ export async function getPoolDays(db: SQLiteDatabase): Promise<PoolDay[]> {
     status: r.status,
     avoidProvider: r.avoid_provider,
     shareTime: r.share_time,
+    shareDate: r.share_date,
     imageNote: r.image_note,
   }));
 }
@@ -187,6 +191,23 @@ export async function getPoolDays(db: SQLiteDatabase): Promise<PoolDay[]> {
 export async function getShareTime(db: SQLiteDatabase, dayId: string, occStart: string): Promise<string | null> {
   const r = await db.getFirstAsync<{ share_time: string | null }>('SELECT share_time FROM pool_days WHERE day_id = ? AND occ_start = ?', dayId, occStart);
   return r?.share_time ?? null;
+}
+
+export async function getShareDate(db: SQLiteDatabase, dayId: string, occStart: string): Promise<string | null> {
+  const r = await db.getFirstAsync<{ share_date: string | null }>('SELECT share_date FROM pool_days WHERE day_id = ? AND occ_start = ?', dayId, occStart);
+  return r?.share_date ?? null;
+}
+
+/** Havuz'da seçilen paylaşım gününü kaydeder (null: özel günün kendisi). */
+export async function setShareDate(db: SQLiteDatabase, dayId: string, occStart: string, occEnd: string, date: string | null): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO pool_days (day_id, occ_start, occ_end, status, share_date) VALUES (?, ?, ?, 'pending', ?)
+     ON CONFLICT(day_id, occ_start) DO UPDATE SET share_date = excluded.share_date`,
+    dayId,
+    occStart,
+    occEnd,
+    date,
+  );
 }
 
 /** Havuz'da seçilen paylaşım saatini kaydeder (gün kaydı yoksa oluşturur). */

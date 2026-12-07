@@ -371,3 +371,6 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Yazma: görseller dosya dosya `File.bytes()` ile okunup `FileHandle.writeBytes` ile eklenir; her kaydın boyutu ve CRC'si başlıkta yazılır (veri tanımlayıcı kullanılmaz; böylece görselin içinde ZIP imzası geçse de okuma bozulmaz). Standart ZIP araçları da açar. 4 GB sınırı var.
 - Okuma: fflate `Unzip` ile 1 MB'lık parçalar; seçim aşamasında görseller atlanır, geri yüklemede tek tek yazılır. Eski `.json` yedekler (biçim 1) de açılır.
 - Ekranda ilerleme gösterilir ("Görseller ekleniyor · 120/274"). Önbellekteki eski yedek dosyaları yeni yedekten önce silinir.
+
+## Paylaşım tarihi (v24)
+- Gün ekranında (`havuz/[key].tsx`) tarih seçici artık her içerikte var. Ürün içeriğinde içerik takvimde yeni güne taşınır (eskisi gibi). Özel gün ve Sigorta Sözlüğü'nde gün takvimde yerinde kalır; yalnızca hatırlatmanın geleceği gün `pool_days.share_date`'e yazılır (boşsa günün ilk günü). Onay (`approve`, toplu hazırlama dâhil) bu günü kullanır. Seçilebilen aralık: bugün – 30 gün (özel gün daha ileriyse onun son günü). Takvimdeki günden farklıysa altında "Takvimdeki günden N gün önce/sonra paylaşılır." yazar.

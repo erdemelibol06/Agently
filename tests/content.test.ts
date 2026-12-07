@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { buildPostTextRequest, cleanPostText } from '../src/lib/ai/prompts';
-import { defaultScheduleFor, formatTime, fromLocalStamp, parseTime, scheduleWithTime, toLocalStamp } from '../src/lib/schedule';
+import { defaultScheduleFor, formatTime, fromLocalStamp, parseTime, scheduleWithTime, shareDateNote, toLocalStamp } from '../src/lib/schedule';
 
 describe('paylaşım zamanı', () => {
   it('gelecekteki gün için saat 10.00', () => {
@@ -47,5 +47,14 @@ describe('Havuz\'da seçilen paylaşım saati', () => {
     assert.deepEqual(parseTime('7:05'), { h: 7, m: 5 });
     assert.equal(parseTime('ab'), null);
     assert.equal(formatTime(7, 5), '07:05');
+  });
+});
+
+describe('paylaşım günü', () => {
+  it('özel günden farklı gün açıklaması', () => {
+    assert.equal(shareDateNote('2026-12-23', '2026-12-23', null), null);
+    assert.equal(shareDateNote('2026-12-23', '2026-12-23', '2026-12-21'), 'Takvimdeki günden 2 gün önce paylaşılır.');
+    assert.equal(shareDateNote('2026-12-23', '2026-12-25', '2026-12-24'), null);
+    assert.equal(shareDateNote('2026-12-23', '2026-12-25', '2026-12-26'), 'Takvimdeki günden 1 gün sonra paylaşılır.');
   });
 });

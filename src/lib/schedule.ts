@@ -44,6 +44,17 @@ export function scheduleWithTime(occStart: string, time: string | null | undefin
   return defaultScheduleFor(occStart, now);
 }
 
+/** Paylaşım günü özel günden farklıysa açıklama: "Özel günden 2 gün önce paylaşılır." */
+export function shareDateNote(occStart: string, occEnd: string, shareDate: string | null | undefined): string | null {
+  if (!shareDate || (shareDate >= occStart && shareDate <= occEnd)) return null;
+  const day = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return Date.UTC(y, m - 1, d) / 86_400_000;
+  };
+  const diff = shareDate < occStart ? day(occStart) - day(shareDate) : day(shareDate) - day(occEnd);
+  return `Takvimdeki günden ${diff} gün ${shareDate < occStart ? 'önce' : 'sonra'} paylaşılır.`;
+}
+
 export function defaultScheduleFor(occStart: string, now: Date = new Date(), hour = DEFAULT_POST_HOUR): string {
   const [y, mo, d] = occStart.split('-').map(Number);
   const planned = new Date(y, mo - 1, d, hour, 0);
