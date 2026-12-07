@@ -6,12 +6,12 @@ import { AppText, Button, Card, EmptyState, Icon, IconButton, Screen, SegmentedC
 import { getPosts } from '@/db/contentRepository';
 import { getUncheckedItems } from '@/db/poolRepository';
 import { getSetting, setSetting } from '@/db/repositories';
-import { DayRow } from '@/features/calendar/DayRow';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
 import { auditExistingImages } from '@/features/pool/audit';
 import { usePoolEngine, usePoolState } from '@/features/pool/PoolContext';
 import { ProductionCard } from '@/features/pool/ProductionCard';
-import { entryBadge, usePoolData, type PoolEntry } from '@/features/pool/usePoolData';
+import { PoolRow } from '@/features/pool/PoolRow';
+import { usePoolData, type PoolEntry } from '@/features/pool/usePoolData';
 import { ReadyList } from '@/features/ready/ReadyList';
 import { bulkApprove, toBulkRow } from '@/features/pool/bulkService';
 import { useExporter } from '@/features/templates/ExportProvider';
@@ -139,28 +139,19 @@ export default function PoolScreen() {
   const open = (e: PoolEntry) => router.push({ pathname: '/havuz/[key]', params: { key: e.key } });
 
   const dayList = (list: PoolEntry[], swipe = false) => (
-    <View style={{ gap: t.spacing.sm + 2 }}>
-      {list.map((e) => {
-        const row = (
-          <DayRow
-            key={e.key}
-            occurrence={e.occurrence}
-            today={today}
-            status={entryBadge(e, es)}
-            note={e.items.length > 0 && !e.selected ? `${e.items.length} alternatif` : undefined}
-            onPress={() => open(e)}
-          />
-        );
+    <Card padded={false} style={{ overflow: 'hidden' }}>
+      {list.map((e, i) => {
+        const row = <PoolRow key={e.key} entry={e} today={today} engine={es} onPress={() => open(e)} last={i === list.length - 1} />;
         if (!swipe) return row;
         const status = bulkStatus(toBulkRow(e));
         const can = SELECTABLE.includes(status) && !quick;
         return (
-          <SwipeRow key={e.key} actionLabel={e.selected ? 'Seçili görselle onayla' : 'İlk görselle onayla'} onAction={() => quickApprove(e)} disabled={!can}>
+          <SwipeRow key={e.key} radius={0} actionLabel={e.selected ? 'Seçili görselle onayla' : 'İlk görselle onayla'} onAction={() => quickApprove(e)} disabled={!can}>
             {row}
           </SwipeRow>
         );
       })}
-    </View>
+    </Card>
   );
 
   const subtitle =

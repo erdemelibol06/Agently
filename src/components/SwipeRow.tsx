@@ -16,12 +16,15 @@ export function SwipeRow({
   actionIcon = 'check',
   onAction,
   disabled,
+  radius,
 }: {
   children: React.ReactNode;
   actionLabel: string;
   actionIcon?: IconName;
   onAction: () => void;
   disabled?: boolean;
+  /** Köşe yuvarlaklığı; kart içindeki satırlarda 0. */
+  radius?: number;
 }) {
   const t = useTheme();
   const x = useRef(new Animated.Value(0)).current;
@@ -53,7 +56,7 @@ export function SwipeRow({
     <View
       accessibilityActions={disabled ? undefined : [{ name: 'quick', label: actionLabel }]}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'quick' && onAction()}
-      style={{ borderRadius: t.radius.lg, overflow: 'hidden' }}
+      style={{ borderRadius: radius ?? t.radius.lg, overflow: 'hidden' }}
     >
       {!disabled ? (
         <Pressable
