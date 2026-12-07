@@ -11,7 +11,7 @@ import { confirmShared } from '@/features/ready/confirmShared';
 import { copyCaption, markShared, removePost, reschedule, saveAgendaTags, saveText as savePostText, sharePost } from '@/features/ready/postService';
 import { getMetaConfig, IG_STEP_LABELS, publishInstagram, syncFacebook, type IgStep } from '@/features/social/metaService';
 import type { MetaConfig } from '@/lib/social/meta';
-import { getSocialAccounts } from '@/db/repositories';
+import { getSetting, getSocialAccounts, setSetting } from '@/db/repositories';
 import { getLinkedInConnection, type Connection } from '@/features/social/accountsService';
 import { LI_STEP_LABELS, publishLinkedIn, type LiStep } from '@/features/social/linkedinService';
 import { parseOneTap, whereText, type OneTap } from '@/lib/social/reminder';
@@ -38,6 +38,8 @@ function igBadge(p: Post): { label: string; tone: 'success' | 'info' | 'danger' 
   if (p.kind === 'video') return { label: 'Elle', tone: 'neutral' };
   return { label: 'Tek dokunuş', tone: 'info' };
 }
+
+const IG_HINT_KEY = 'ig_account_hint_off';
 
 function liBadge(p: Post): { label: string; tone: 'success' | 'info' | 'danger' | 'neutral' } {
   if (p.liStatus === 'published') return { label: 'Yayınlandı', tone: 'success' };
@@ -75,7 +77,8 @@ export default function PostScreen() {
   const [fbBusy, setFbBusy] = useState(false);
   const [li, setLi] = useState<Connection | null>(null);
   const [liStep, setLiStep] = useState<LiStep | null>(null);
-  const [handles, setHandles] = useState<{ x: string; tiktok: string }>({ x: '', tiktok: '' });
+  const [handles, setHandles] = useState<{ x: string; tiktok: string; instagram: string }>({ x: '', tiktok: '', instagram: '' });
+  const [igHintOff, setIgHintOff] = useState(false);
   const autoStarted = useRef(false);
 
   const load = useCallback(async () => {
@@ -84,7 +87,8 @@ export default function PostScreen() {
     setMeta(m);
     setLi(l);
     const h = (k: string) => accounts.find((a) => a.platform === k)?.value ?? '';
-    setHandles({ x: h('x'), tiktok: h('tiktok') });
+    setHandles({ x: h('x'), tiktok: h('tiktok'), instagram: h('instagram') });
+    setIgHintOff((await getSetting(db, IG_HINT_KEY).catch(() => null)) === '1');
     if (p) {
       setBody(p.body);
       setTags(p.hashtags);
@@ -212,6 +216,25 @@ export default function PostScreen() {
       return;
     }
     confirmShared(db, post, load);
+  };
+
+  /**
+   * Paylaş: Instagram'ın paylaşım ekranı her zaman telefonda o an açık olan hesabı getirir; uygulamalar hesabı
+   * seçemez. Ayarlarda Instagram kullanıcı adı varsa doğru hesabın nasıl seçileceği önce hatırlatılır.
+   */
+  const sharePrimary = () => {
+    if (!handles.instagram || igHintOff) {
+      share();
+      return;
+    }
+    Alert.alert(
+      `Instagram'da ${handles.instagram} seçili olsun`,
+      `Instagram, telefonda o an açık olan hesapla paylaşır. Açılan Instagram ekranının üstünde "${handles.instagram.replace(/^@/, '')} olarak paylaşılıyor" yazdığını kontrol edin; başka bir hesap yazıyorsa sağ üstteki dişliye dokunup ${handles.instagram} hesabını seçin.`,
+      [
+        { text: 'Bir daha gösterme', onPress: async () => (setIgHintOff(true), await setSetting(db, IG_HINT_KEY, '1').catch(() => {}), share()) },
+        { text: 'Paylaş', style: 'default', onPress: share },
+      ],
+    );
   };
 
   /** X ve TikTok: ücretsiz paylaşım API'si olmadığı için tıklayarak (iOS paylaşım sayfası) paylaşılır. */
@@ -481,7 +504,7 @@ export default function PostScreen() {
               setTimeout(() => setCopied(false), 2000);
             }}
           />
-          <Button title="Paylaş" icon="share" flex onPress={share} />
+          <Button title="Paylaş" icon="share" flex onPress={sharePrimary} />
         </View>
         {handles.x || handles.tiktok ? (
           <View style={{ flexDirection: 'row', gap: t.spacing.md }}>

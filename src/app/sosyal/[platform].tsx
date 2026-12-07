@@ -69,6 +69,18 @@ export default function SocialPlatformScreen() {
             )}
           </Card>
 
+          {id === 'instagram' ? (
+            <Card style={{ gap: t.spacing.xs }}>
+              <AppText variant="label">Telefonda birden fazla Instagram hesabı varsa</AppText>
+              <AppText variant="caption" color="textSecondary">
+                Paylaş düğmesiyle açılan Instagram ekranı, Instagram'da o an açık olan hesapla paylaşır; bunu uygulamalar seçemez. Ekranın üstünde "… olarak paylaşılıyor" yazar; farklı bir hesap görünüyorsa sağ üstteki dişliye dokunup acentenin hesabını seçin. Paylaş'a bastığınızda Agently yukarıdaki kullanıcı adını hatırlatır.
+              </AppText>
+              <AppText variant="caption" color="textSecondary">
+                Kesin çözüm: aşağıdaki bağlantıyı kurun. Tek dokunuşla yayın doğrudan bağlanan işletme hesabına gider; telefonda hangi hesabın açık olduğu önemli olmaz.
+              </AppText>
+            </Card>
+          ) : null}
+
           {id === 'facebook' || id === 'instagram' ? <MetaConnect focus={id} /> : id === 'x' ? <XGuide /> : id === 'linkedin' ? <LinkedInConnect /> : <TikTokGuide />}
         </View>
       </Screen>

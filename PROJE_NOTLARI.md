@@ -410,3 +410,8 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 
 ## Fotoğraf albümleri Ayarlar'dan çıktı
 - Ayarlar'dan ve kurulum sihirbazından kaldırıldı (`wizard: false`, sihirbaz `WIZARD_SECTIONS` kullanır). Özellik ve fotoğraflar silinmedi: Atatürk ve milli günlerde (özel günlerde `album: "ataturk"`) ilk alternatif bu albümden geldiği için İçerik > Görsel ve video > Fotoğraf albümleri (`/icerik/albumler`) altına taşındı.
+
+## Birden fazla Instagram hesabı
+- iOS'ta Instagram'ın paylaşım ekranı her zaman Instagram uygulamasında o an açık olan hesabı getirir; başka uygulamalar hesabı seçemez (resmî yol yok).
+- Elle paylaşımda: içerik ekranındaki Paylaş, ayarlarda Instagram kullanıcı adı varsa önce "Instagram'da @hesap seçili olsun" uyarısını gösterir (üstte "… olarak paylaşılıyor" yazısını kontrol, gerekirse sağ üstteki dişliden hesap değiştirme). "Bir daha gösterme" → ayar `ig_account_hint_off`.
+- Kesin çözüm Meta bağlantısıdır: tek dokunuşla yayın API ile doğrudan bağlanan işletme hesabına gider. Meta bağlanınca Instagram kullanıcı adı boşsa bağlanan hesapla doldurulur. Instagram ekranında bu durum anlatılır.

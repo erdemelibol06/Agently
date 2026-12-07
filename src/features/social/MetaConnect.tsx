@@ -5,6 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, ListRow, SwitchRow, TextField } from '@/components';
 import { resyncReminders } from '@/features/ready/postService';
+import { getHandle, setHandle } from './accountsService';
 import { checkConnection, connectPage, disconnectMeta, fetchPages, getMetaConfig, saveMetaConfig } from '@/features/social/metaService';
 import { META_PERMISSIONS, type MetaConfig, type MetaPage } from '@/lib/social/meta';
 import { useTheme } from '@/theme';
@@ -49,6 +50,8 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
     setError(null);
     try {
       const next = await connectPage(db, page);
+      // Instagram kullanıcı adı boşsa bağlanan işletme hesabıyla doldurulur (elle paylaşım hatırlatması için).
+      if (next.igUsername && !(await getHandle(db, 'instagram'))) await setHandle(db, 'instagram', next.igUsername);
       setPages(null);
       setToken('');
       await afterChange(next);
