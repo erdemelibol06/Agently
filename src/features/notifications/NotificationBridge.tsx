@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { resyncReminders } from '@/features/ready/postService';
 import { refreshWeeklySummary } from './weeklySummary';
+import { publishDueReposts } from '@/features/social/historyService';
 import { getReminderEnabled } from '@/features/sources/sourceService';
 import { Notifications, setMonthlySourceReminder } from '@/lib/notifications';
 
@@ -18,7 +20,14 @@ export function NotificationBridge() {
       .then((on) => setMonthlySourceReminder(on))
       .then(() => resyncReminders(db))
       .then(() => refreshWeeklySummary(db))
+      .catch(() => {})
+      .then(() => publishDueReposts(db))
       .catch(() => {});
+    // Saati gelen yeniden paylaşımlar (Instagram, LinkedIn) uygulama öne gelince de gönderilir.
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') publishDueReposts(db).catch(() => {});
+    });
+    return () => sub.remove();
   }, [db]);
 
   useEffect(() => {

@@ -86,13 +86,13 @@ export default function RepostScreen() {
     }
     setBusy(mode);
     try {
-      const postId = await repostPast(db, past, { at: when, body, hashtags: parseTagList(tags).join(' ') });
+      const postId = await repostPast(db, past, { at: when, body, hashtags: parseTagList(tags).join(' '), now: mode === 'now' });
       engine.touch();
       if (mode === 'now') {
         router.replace({ pathname: '/hazir/[id]', params: { id: String(postId), paylas: '1' } });
       } else {
         const label = when.toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-        Alert.alert('Planlandı', `${label} için paylaşıma hazırlandı. O saatte bildirim gelir; Facebook bağlıysa Facebook'ta kendiliğinden yayınlanır.`);
+        Alert.alert('Planlandı', `${label} için bağlı tüm hesaplarda yayınlanmak üzere planlandı. Facebook saatinde kendiliğinden yayınlar; Instagram ve LinkedIn için o saatte gelen bildirime dokunun ya da uygulamayı açın.`);
         router.replace({ pathname: '/hazir/[id]', params: { id: String(postId) } });
       }
     } catch (e) {
@@ -125,7 +125,7 @@ export default function RepostScreen() {
             onChange={(_, d) => d && setAt(d)}
           />
           <AppText variant="caption" color="textSecondary">
-            Planla'ya basınca bu saatte bildirim gelir; Facebook bağlıysa gönderi Facebook'ta kendiliğinden yayınlanır.
+            Bağlı tüm hesaplarda (Facebook, Instagram, LinkedIn) yayınlanır. Facebook seçtiğiniz saatte kendiliğinden yayınlar; Instagram ve LinkedIn o saatte gelen bildirime dokununca ya da uygulamayı açtığınızda yayınlanır (bu ikisi uygulama kapalıyken paylaşıma izin vermiyor).
           </AppText>
         </Card>
 

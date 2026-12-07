@@ -13,7 +13,7 @@ import { getMetaConfig, IG_STEP_LABELS, publishFacebookNow, publishInstagram, ty
 import type { MetaConfig } from '@/lib/social/meta';
 import { getSetting, getSocialAccounts, setSetting } from '@/db/repositories';
 import { getLinkedInConnection, type Connection } from '@/features/social/accountsService';
-import { LI_STEP_LABELS, publishLinkedIn, type LiStep } from '@/features/social/linkedinService';
+import { LI_STEP_LABELS, publishLinkedIn, type LiResult, type LiStep } from '@/features/social/linkedinService';
 import { parseOneTap, whereText, type OneTap } from '@/lib/social/reminder';
 import { suggestAgendaTags } from '@/features/ready/agenda';
 import { findBannedPhrases } from '@/lib/ai/prompts';
@@ -49,10 +49,11 @@ function liBadge(p: Post): { label: string; tone: 'success' | 'info' | 'danger' 
 }
 
 type Outcome = { state: 'running' } | { state: 'ok'; url: string | null; note?: string } | { state: 'error'; message: string };
-type ShareResults = { fb?: Outcome; ig?: Outcome };
-type Target = 'fb' | 'ig';
+type ShareResults = { fb?: Outcome; ig?: Outcome; li?: Outcome };
+type Target = 'fb' | 'ig' | 'li';
 
 const fromFb = (r: FbResult): Outcome => (r.ok ? { state: 'ok', url: r.url, note: r.already ? 'Daha önce paylaşılmıştı.' : undefined } : { state: 'error', message: r.message });
+const fromLi = (r: LiResult): Outcome => (r.ok ? { state: 'ok', url: r.url } : { state: 'error', message: r.message });
 const fromIg = (r: IgResult): Outcome =>
   r.ok ? { state: 'ok', url: r.permalink, note: r.storyError ? `Hikâye paylaşılamadı: ${r.storyError}` : undefined } : { state: 'error', message: r.message };
 
@@ -112,7 +113,7 @@ export default function PostScreen() {
     }, [load]),
   );
 
-  /** Facebook ve/veya Instagram'da hemen yayınlar; sonuç Paylaş düğmesinin altında gösterilir. */
+  /** Bağlı hesaplarda (Facebook, Instagram, LinkedIn) hemen yayınlar; sonuç Paylaş düğmesinin altında gösterilir. */
   const runShare = useCallback(
     async (targets: Target[]) => {
       if (!post) return;
@@ -135,9 +136,20 @@ export default function PostScreen() {
           );
         }
       }
+      if (targets.includes('li')) {
+        if (post.kind === 'video') set('li', { state: 'error', message: "Videolar LinkedIn'e otomatik gönderilemiyor. \"Elle paylaş\" ile paylaşın." });
+        else {
+          setLiStep('upload');
+          jobs.push(
+            publishLinkedIn(db, post.id, setLiStep)
+              .then((r) => set('li', fromLi(r)))
+              .finally(() => setLiStep(null)),
+          );
+        }
+      }
       await Promise.all(jobs);
       const fresh = await getPost(db, post.id);
-      if (fresh && fresh.status !== 'shared' && (fresh.fbStatus === 'published' || fresh.igStatus === 'published')) await markShared(db, post.id, true);
+      if (fresh && fresh.status !== 'shared' && (fresh.fbStatus === 'published' || fresh.igStatus === 'published' || fresh.liStatus === 'published')) await markShared(db, post.id, true);
       engine.touch();
       await load();
     },
@@ -291,17 +303,28 @@ export default function PostScreen() {
   const autoTargets: Target[] = [];
   if (meta?.pageId) autoTargets.push('fb');
   if (meta?.igId) autoTargets.push('ig');
+  if (li?.sub) autoTargets.push('li');
   const sharing = !!results && Object.values(results).some((o) => o?.state === 'running');
 
   const outcomeOf = (k: Target): Outcome | null => {
     if (results?.[k]) return results[k]!;
     // Daha önce uygulamadan paylaşıldıysa sonuç kalıcı gösterilir; paylaşılmadan hiçbir durum gösterilmez.
-    if (k === 'fb' && post.fbStatus === 'published') return { state: 'ok', url: post.fbPostId ? `https://www.facebook.com/${post.fbPostId}` : null };
+    const due = at.getTime() <= Date.now();
+    // Facebook'ta planlanan gönderi saati gelince Facebook tarafından yayınlanmıştır (yeniden gönderilmez).
+    if (k === 'fb' && (post.fbStatus === 'published' || (post.fbStatus === 'scheduled' && due))) return { state: 'ok', url: post.fbPostId ? `https://www.facebook.com/${post.fbPostId}` : null };
     if (k === 'ig' && post.igStatus === 'published') return { state: 'ok', url: post.igPermalink };
+    if (k === 'li' && post.liStatus === 'published') return { state: 'ok', url: post.liUrl };
+    // Paylaşım saati geçtiyse (otomatik deneme yapıldıysa) hata da gösterilir.
+    if (due) {
+      if (k === 'fb' && post.fbStatus === 'error' && post.fbError) return { state: 'error', message: post.fbError };
+      if (k === 'ig' && post.igStatus === 'error' && post.igError) return { state: 'error', message: post.igError };
+      if (k === 'li' && post.liStatus === 'error' && post.liError) return { state: 'error', message: post.liError };
+    }
     return null;
   };
+  const labelOf = (k: Target) => (k === 'fb' ? `Facebook · ${meta?.pageName ?? ''}` : k === 'ig' ? `Instagram · @${meta?.igUsername ?? ''}` : `LinkedIn · ${li?.name ?? ''}`);
   const shown = autoTargets
-    .map((key) => ({ key, label: key === 'fb' ? `Facebook · ${meta?.pageName ?? ''}` : `Instagram · @${meta?.igUsername ?? ''}`, o: outcomeOf(key) }))
+    .map((key) => ({ key, label: labelOf(key), o: outcomeOf(key) }))
     .filter((x): x is { key: Target; label: string; o: Outcome } => x.o !== null);
 
   const autoShare = () => {
@@ -310,8 +333,9 @@ export default function PostScreen() {
       Alert.alert('Zaten paylaşıldı', 'Bu içerik bağlı hesaplarınızda yayında. Başka bir yerde paylaşmak için "Elle paylaş"ı kullanın.');
       return;
     }
-    const where = todo.map((k) => (k === 'fb' ? `Facebook (${meta?.pageName ?? 'Sayfa'})` : `Instagram (@${meta?.igUsername ?? ''})`)).join(' ve ');
-    Alert.alert('Şimdi paylaşılsın mı?', `Görsel ve metin hemen ${where} hesabında yayınlanır.`, [
+    const names = todo.map((k) => (k === 'fb' ? `Facebook (${meta?.pageName ?? 'Sayfa'})` : k === 'ig' ? `Instagram (@${meta?.igUsername ?? ''})` : `LinkedIn (${li?.name ?? ''})`));
+    const where = names.length > 1 ? `${names.slice(0, -1).join(', ')} ve ${names[names.length - 1]}` : names[0];
+    Alert.alert('Şimdi paylaşılsın mı?', `Görsel ve metin hemen ${where} hesaplarında yayınlanır.`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Paylaş',
@@ -550,7 +574,7 @@ export default function PostScreen() {
         ) : null}
         <AppText variant="caption" color="textSecondary">
           {autoTargets.length > 0
-            ? `Paylaş'a basınca ${autoTargets.map((k) => (k === 'fb' ? 'Facebook Sayfanızda' : 'Instagram hesabınızda')).join(' ve ')} hemen yayınlanır; sonuç düğmenin altında görünür.${post.kind === 'video' ? " Videolar Instagram'a otomatik gönderilemez; Instagram için Elle paylaş'ı kullanın." : ''}`
+            ? `Paylaş'a basınca bağlı tüm hesaplarınızda (${autoTargets.map((k) => (k === 'fb' ? 'Facebook' : k === 'ig' ? 'Instagram' : 'LinkedIn')).join(', ')}) hemen yayınlanır; sonuç düğmenin altında görünür.${post.kind === 'video' ? ' Videolar yalnızca Facebook\'a otomatik gider; diğerleri için Elle paylaş\'ı kullanın.' : ''} X ve TikTok'un ücretsiz paylaşım bağlantısı olmadığı için onlarda Elle paylaş kullanılır.`
             : post.kind === 'video'
             ? "Paylaş'a basınca metin ve etiketler panoya kopyalanır, paylaşım menüsü videoyla açılır. Instagram'ı (Reels) ya da Facebook'u seçin, açıklama kutusuna Yapıştır'ı seçin."
             : isCarousel && format === 'post'

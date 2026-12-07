@@ -182,3 +182,21 @@ export function buildRepostTextRequest(oldText: string, agencyName: string, tone
     maxTokens: 600,
   };
 }
+
+/**
+ * Instagram yalnızca 4:5 (dikey) ile 1,91:1 (yatay) arasındaki oranları kabul eder. Görsel bu aralığın dışındaysa
+ * ortadan kırpma alanı döner; içindeyse null.
+ */
+export function instagramCrop(w: number, h: number): { originX: number; originY: number; width: number; height: number } | null {
+  if (!(w > 0 && h > 0)) return null;
+  const r = w / h;
+  if (r < 0.8) {
+    const nh = Math.round(w / 0.8);
+    return { originX: 0, originY: Math.round((h - nh) / 2), width: w, height: nh };
+  }
+  if (r > 1.91) {
+    const nw = Math.round(h * 1.91);
+    return { originX: Math.round((w - nw) / 2), originY: 0, width: nw, height: h };
+  }
+  return null;
+}

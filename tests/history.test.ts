@@ -73,3 +73,13 @@ describe('geçmişte bugün', () => {
     assert.equal(yearsAgo('2024-12-08T09:00:00+0000', '2026-12-08'), '2 yıl önce');
   });
 });
+
+import { instagramCrop } from '../src/lib/social/history';
+describe('Instagram oranı', () => {
+  it('aralıktaysa kırpılmaz, dışındaysa ortadan kırpılır', () => {
+    assert.equal(instagramCrop(1080, 1350), null);
+    assert.equal(instagramCrop(1320, 1305), null);
+    assert.deepEqual(instagramCrop(1080, 1920), { originX: 0, originY: 285, width: 1080, height: 1350 });
+    assert.deepEqual(instagramCrop(2000, 500), { originX: 523, originY: 0, width: 955, height: 500 });
+  });
+});

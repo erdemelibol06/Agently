@@ -1,14 +1,16 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { addPost, getPost } from '@/db/contentRepository';
+import { addPost, getPost, getPosts } from '@/db/contentRepository';
 import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { generateText } from '@/features/ai/aiService';
 import { loadTextTone } from '@/features/content/contentService';
-import { scheduleReminder } from '@/features/ready/postService';
+import { markShared, scheduleReminder } from '@/features/ready/postService';
 import { cleanPostText, findBannedPhrases } from '@/lib/ai/prompts';
 import { deleteMedia, downloadImage, importFile, mediaUri } from '@/lib/media';
-import { toLocalStamp } from '@/lib/schedule';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { fromLocalStamp, toLocalStamp } from '@/lib/schedule';
 import {
   buildRepostTextRequest,
+  instagramCrop,
   FB_POST_FIELDS,
   IG_MEDIA_FIELDS,
   parseFacebookPosts,
@@ -18,7 +20,9 @@ import {
   type PastPage,
   type RemotePast,
 } from '@/lib/social/history';
-import { getMetaConfig, graphRead } from './metaService';
+import { getMetaConfig, graphRead, publishFacebookNow, publishInstagram } from './metaService';
+import { publishLinkedIn } from './linkedinService';
+import { getLinkedInConnection } from './accountsService';
 
 /**
  * Geçmiş paylaşımlar: Meta'dan acentenin kendi Facebook ve Instagram gönderileri alınır, görselleri telefona
@@ -226,16 +230,32 @@ export async function rewritePastText(db: SQLiteDatabase, oldText: string): Prom
  * Geçmiş paylaşımı yeniden paylaşım olarak "Paylaşıma hazır"a ekler: görseller kopyalanır (asıl kayıt etkilenmez),
  * seçilen tarih ve saate bildirim kurulur, Facebook bağlıysa planlanır. Yeni gönderinin kimliğini döndürür.
  */
-export async function repostPast(db: SQLiteDatabase, past: PastPost, opts: { at: Date; body: string; hashtags: string }): Promise<number> {
+/**
+ * Yeniden paylaşılacak görseli her hesaba uygun hâle getirir: JPEG'e çevrilir; Instagram'ın kabul ettiği oran
+ * aralığının (4:5 dikey – 1,91:1 yatay) dışındaysa ortadan kırpılır. Okunamazsa özgün dosya kopyalanır.
+ */
+async function prepareForAllAccounts(file: string): Promise<string> {
+  try {
+    const ctx = ImageManipulator.manipulate(mediaUri(file));
+    const probe = await ctx.renderAsync();
+    const { width: w, height: h } = probe;
+    const crop = instagramCrop(w, h);
+    const out = crop ? await ImageManipulator.manipulate(mediaUri(file)).crop(crop).renderAsync() : probe;
+    const saved = await out.saveAsync({ format: SaveFormat.JPEG, compress: 0.92 });
+    return await importFile(saved.uri, 'yeniden', 'jpg');
+  } catch {
+    const ext = /\.([a-z0-9]{2,5})$/i.exec(file)?.[1]?.toLowerCase() ?? 'jpg';
+    return importFile(mediaUri(file), 'yeniden', ext);
+  }
+}
+
+export async function repostPast(db: SQLiteDatabase, past: PastPost, opts: { at: Date; body: string; hashtags: string; now?: boolean }): Promise<number> {
   if (past.isVideo) throw new Error("Videolar yeniden paylaşılamaz (yalnızca kapak görseli alındı). Videoyu Instagram'dan kaydedip Galeri'den ekleyin.");
   if (past.files.length === 0) throw new Error('Bu paylaşımın görseli yok; yeniden paylaşmak için görsel gerekli.');
   const banned = findBannedPhrases(`${opts.body} ${opts.hashtags}`);
   if (banned.length > 0) throw new Error(`Metinde kullanılmaması gereken ifade var: ${banned.join(', ')}. Metni düzeltin.`);
   const copies: string[] = [];
-  for (const f of past.files) {
-    const ext = /\.([a-z0-9]{2,5})$/i.exec(f)?.[1]?.toLowerCase() ?? 'jpg';
-    copies.push(await importFile(mediaUri(f), 'yeniden', ext));
-  }
+  for (const f of past.files) copies.push(await prepareForAllAccounts(f));
   const stamp = toLocalStamp(opts.at);
   const day = stamp.slice(0, 10);
   const first = opts.body.split('\n').find((l) => l.trim()) ?? '';
@@ -253,7 +273,47 @@ export async function repostPast(db: SQLiteDatabase, past: PastPost, opts: { at:
     storyFile: null,
     category: 'gecmis',
   });
-  const created = await getPost(db, postId);
-  if (created) await scheduleReminder(db, created).catch(() => {});
+  // "Şimdi paylaş"ta bildirim/Facebook planı kurulmaz: Hazır ekranındaki Paylaş onayıyla tüm hesaplarda birlikte yayınlanır
+  // (önceden Facebook arka planda tek başına gidiyordu).
+  if (!opts.now) {
+    const created = await getPost(db, postId);
+    if (created) await scheduleReminder(db, created).catch(() => {});
+  }
   return postId;
+}
+
+/** Saati gelmiş yeniden paylaşımlar en fazla bu kadar geriye dönük otomatik gönderilir. */
+const DUE_WINDOW_MS = 48 * 3_600_000;
+let dueRunning = false;
+
+/**
+ * Saati gelmiş (planlanmış) yeniden paylaşımları bağlı TÜM hesaplarda yayınlar. Uygulama açılınca ve öne gelince çalışır.
+ * Facebook'ta planlanmış gönderi Facebook tarafından zaten yayınlanmıştır, yeniden gönderilmez; Instagram ve LinkedIn'in
+ * sunucu tarafı planlaması olmadığı için onlar burada gönderilir. Daha önce denenip hata alan hesap yeniden denenmez
+ * (hata Hazır ekranında görünür).
+ */
+export async function publishDueReposts(db: SQLiteDatabase, now: Date = new Date()): Promise<void> {
+  if (dueRunning) return;
+  dueRunning = true;
+  try {
+    const meta = await getMetaConfig(db);
+    const li = await getLinkedInConnection(db);
+    const posts = (await getPosts(db)).filter((p) => {
+      if (p.category !== 'gecmis' || p.status === 'shared' || p.kind === 'video') return false;
+      const at = fromLocalStamp(p.scheduledAt).getTime();
+      return at <= now.getTime() && now.getTime() - at <= DUE_WINDOW_MS;
+    });
+    for (const p of posts) {
+      const jobs: Promise<unknown>[] = [];
+      if (meta?.pageId && p.fbStatus !== 'published' && p.fbStatus !== 'scheduled' && p.fbStatus !== 'error') jobs.push(publishFacebookNow(db, p.id));
+      if (meta?.igId && p.igStatus == null) jobs.push(publishInstagram(db, p.id));
+      if (li?.sub && li.auto !== false && p.liStatus == null) jobs.push(publishLinkedIn(db, p.id));
+      await Promise.allSettled(jobs);
+      const fresh = await getPost(db, p.id);
+      if (fresh && fresh.status !== 'shared' && (fresh.fbStatus === 'published' || fresh.fbStatus === 'scheduled' || fresh.igStatus === 'published' || fresh.liStatus === 'published'))
+        await markShared(db, p.id, true);
+    }
+  } finally {
+    dueRunning = false;
+  }
 }
