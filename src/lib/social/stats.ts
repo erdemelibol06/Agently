@@ -137,3 +137,13 @@ export function isStale(stat: PostStat | null, scheduledAt: string, now: Date): 
   const postAge = now.getTime() - Date.parse(scheduledAt);
   return age > (postAge < 7 * 86_400_000 ? 6 * 3_600_000 : 3 * 86_400_000);
 }
+
+export const STATS_AUTO_KEY = 'stats_auto_at';
+export const STATS_AUTO_DAYS = 7;
+
+/** Performans sayılarının kendiliğinden yenilenme zamanı geldi mi (son yenilemeden bu yana 7 gün)? */
+export function autoRefreshDue(lastIso: string | null, now: Date, days = STATS_AUTO_DAYS): boolean {
+  if (!lastIso) return true;
+  const t = Date.parse(lastIso);
+  return Number.isNaN(t) || now.getTime() - t >= days * 86_400_000;
+}

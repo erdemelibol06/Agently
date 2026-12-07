@@ -84,9 +84,9 @@ import { nextReadyPost, parsePanels } from '../src/lib/dashboard';
 
 describe('ana sayfa panosu', () => {
   it('panel durumları', () => {
-    assert.deepEqual(parsePanels(null), { durum: true, performans: true, harcama: false });
-    assert.deepEqual(parsePanels('{"harcama":true,"durum":false,"x":1}'), { durum: false, performans: true, harcama: true });
-    assert.deepEqual(parsePanels('bozuk'), { durum: true, performans: true, harcama: false });
+    assert.deepEqual(parsePanels(null), { hafta: true, durum: true, performans: true, harcama: false });
+    assert.deepEqual(parsePanels('{"harcama":true,"durum":false,"x":1}'), { hafta: true, durum: false, performans: true, harcama: true });
+    assert.deepEqual(parsePanels('bozuk'), { hafta: true, durum: true, performans: true, harcama: false });
   });
   it('sıradaki paylaşım', () => {
     const posts = [
@@ -97,5 +97,35 @@ describe('ana sayfa panosu', () => {
     assert.deepEqual(nextReadyPost(posts, '2026-12-07T12:00'), { post: posts[2], due: true });
     assert.equal(nextReadyPost(posts, '2026-12-06T12:00')!.due, false);
     assert.equal(nextReadyPost([posts[0]], '2026-12-06T12:00'), null);
+  });
+});
+
+import { weekStrip } from '../src/lib/dashboard';
+import { limitState, parseLimit } from '../src/lib/ai/spend';
+import { autoRefreshDue } from '../src/lib/social/stats';
+
+describe('öneriler', () => {
+  it('bu hafta şeridi', () => {
+    const e = (key: string, start: string, postId: number | null, postStatus: string | null, itemCount: number) => ({ key, start, name: key, postId, postStatus, itemCount });
+    const w = weekStrip([e('c', '2026-12-09', null, null, 0), e('a', '2026-12-07', 1, 'shared', 0), e('b', '2026-12-08', 2, 'ready', 0), e('d', '2026-12-13', null, null, 2), e('x', '2026-12-14', null, null, 2), e('p', '2026-12-06', null, null, 2)], '2026-12-07');
+    assert.deepEqual(w.map((i) => `${i.key}:${i.state}`), ['a:shared', 'b:ready', 'c:todo', 'd:waiting']);
+  });
+  it('harcama sınırı', () => {
+    assert.equal(parseLimit(null), null);
+    assert.equal(parseLimit('0'), null);
+    assert.equal(parseLimit('abc'), null);
+    assert.equal(parseLimit('1.500'), 1500);
+    assert.equal(parseLimit('250,5'), 250.5);
+    assert.equal(limitState(1, null, 40), null);
+    assert.deepEqual(limitState(5, 400, 40), { limitTry: 400, usedTry: 200, ratio: 0.5, blocked: false, reason: 'ok' });
+    assert.equal(limitState(10, 400, 40)!.blocked, true);
+    assert.equal(limitState(10, 400, null)!.reason, 'no-rate');
+    assert.equal(limitState(0, 400, null)!.blocked, false);
+  });
+  it('performans kendiliğinden yenileme', () => {
+    const now = new Date('2026-12-07T10:00:00Z');
+    assert.equal(autoRefreshDue(null, now), true);
+    assert.equal(autoRefreshDue('2026-12-01T10:00:00Z', now), false);
+    assert.equal(autoRefreshDue('2026-11-30T10:00:00Z', now), true);
   });
 });

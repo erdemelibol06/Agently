@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, Icon, IconButton, Screen, SegmentedControl } from '@/components';
+import { AppText, Button, Card, EmptyState, Icon, IconButton, Screen, SegmentedControl, SwipeRow } from '@/components';
 import { getPosts } from '@/db/contentRepository';
 import { getUncheckedItems } from '@/db/poolRepository';
+import { getSetting, setSetting } from '@/db/repositories';
 import { DayRow } from '@/features/calendar/DayRow';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
 import { auditExistingImages } from '@/features/pool/audit';
@@ -12,7 +13,8 @@ import { usePoolEngine, usePoolState } from '@/features/pool/PoolContext';
 import { ProductionCard } from '@/features/pool/ProductionCard';
 import { entryBadge, usePoolData, type PoolEntry } from '@/features/pool/usePoolData';
 import { ReadyList } from '@/features/ready/ReadyList';
-import { toBulkRow } from '@/features/pool/bulkService';
+import { bulkApprove, toBulkRow } from '@/features/pool/bulkService';
+import { useExporter } from '@/features/templates/ExportProvider';
 import { bulkStatus, bulkWindow, SELECTABLE } from '@/lib/pool/bulk';
 import { todayIso } from '@/lib/calendar/engine';
 import { initialSection, parseSection, POOL_SECTIONS, SECTION_LABELS, sectionOf, type PoolSection } from '@/lib/pool/sections';
@@ -38,6 +40,36 @@ export default function PoolScreen() {
   const [unchecked, setUnchecked] = useState(0);
   const [audit, setAudit] = useState<string | null>(null);
   const today = todayIso();
+  const exporter = useExporter();
+  const [quick, setQuick] = useState<{ key: string; text: string } | null>(null);
+  const [hint, setHint] = useState<'pending' | 'show' | 'hidden'>('hidden');
+
+  // İpucu bir kez gösterilir: ilk görüldüğü oturumda ekranda kalır, sonra bir daha çıkmaz.
+  useEffect(() => {
+    getSetting(db, 'swipe_hint_seen').then((v) => v !== '1' && setHint('pending'));
+  }, [db]);
+
+  /** Sola kaydırıp "onayla": seçili (yoksa ilk) görsel şablonla kaydedilir, metni yoksa yazılır. */
+  const quickApprove = async (e: PoolEntry) => {
+    if (quick) return;
+    setQuick({ key: e.key, text: `${e.occurrence.name} onaylanıyor…` });
+    setHint('hidden');
+    try {
+      const [out] = await bulkApprove(db, exporter, [toBulkRow(e)], () => {}, () => false);
+      engine.touch();
+      await loadReady();
+      if (out && !out.ok) {
+        setQuick(null);
+        Alert.alert('Onaylanamadı', `${out.name}: ${out.reason}`);
+        return;
+      }
+      setQuick({ key: e.key, text: `${e.occurrence.name} onaylandı ve Onaylanan bölümüne geçti.` });
+      setTimeout(() => setQuick((q) => (q?.key === e.key ? null : q)), 3000);
+    } catch (err) {
+      setQuick(null);
+      Alert.alert('Onaylanamadı', err instanceof Error ? err.message : String(err));
+    }
+  };
 
   // Ana sayfadaki kutucuklardan gelince ilgili bölüm açılır.
   useEffect(() => {
@@ -71,6 +103,13 @@ export default function PoolScreen() {
   // Toplu hazırlamaya uygun gün sayısı (ana sayfadaki düğmeyle aynı hesap).
   const bulkReady = useMemo(() => bulkWindow((entries ?? []).map(toBulkRow), today).filter((r) => SELECTABLE.includes(bulkStatus(r))).length, [entries, today]);
 
+  useEffect(() => {
+    if (hint === 'pending' && groups.secim.length > 0) {
+      setHint('show');
+      setSetting(db, 'swipe_hint_seen', '1').catch(() => {});
+    }
+  }, [hint, groups.secim.length, db]);
+
   const counts = { secim: groups.secim.length, onayli: readyCount ?? 0, hazirlanacak: groups.hazirlanacak.length };
   // Bölüm seçilmemişse: seçim bekleyen varsa o, yoksa onaylanan, o da yoksa hazırlanacak.
   const current: PoolSection = section ?? (entries && readyCount !== null ? initialSection({ waiting: counts.secim, ready: counts.onayli, todo: counts.hazirlanacak }) : 'secim');
@@ -99,18 +138,28 @@ export default function PoolScreen() {
 
   const open = (e: PoolEntry) => router.push({ pathname: '/havuz/[key]', params: { key: e.key } });
 
-  const dayList = (list: PoolEntry[]) => (
+  const dayList = (list: PoolEntry[], swipe = false) => (
     <View style={{ gap: t.spacing.sm + 2 }}>
-      {list.map((e) => (
-        <DayRow
-          key={e.key}
-          occurrence={e.occurrence}
-          today={today}
-          status={entryBadge(e, es)}
-          note={e.items.length > 0 && !e.selected ? `${e.items.length} alternatif` : undefined}
-          onPress={() => open(e)}
-        />
-      ))}
+      {list.map((e) => {
+        const row = (
+          <DayRow
+            key={e.key}
+            occurrence={e.occurrence}
+            today={today}
+            status={entryBadge(e, es)}
+            note={e.items.length > 0 && !e.selected ? `${e.items.length} alternatif` : undefined}
+            onPress={() => open(e)}
+          />
+        );
+        if (!swipe) return row;
+        const status = bulkStatus(toBulkRow(e));
+        const can = SELECTABLE.includes(status) && !quick;
+        return (
+          <SwipeRow key={e.key} actionLabel={e.selected ? 'Seçili görselle onayla' : 'İlk görselle onayla'} onAction={() => quickApprove(e)} disabled={!can}>
+            {row}
+          </SwipeRow>
+        );
+      })}
     </View>
   );
 
@@ -154,6 +203,18 @@ export default function PoolScreen() {
             {bulkReady >= 2 ? (
               <Button title={`Toplu hazırla · ${bulkReady} gün hazır`} icon="check" variant="secondary" onPress={() => router.push('/toplu-hazirla')} />
             ) : null}
+            {quick ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.successSoft }}>
+                {quick.text.endsWith('…') ? <ActivityIndicator size="small" color={t.colors.success} /> : <Icon name="check" size={18} color={t.colors.success} strokeWidth={2.4} />}
+                <AppText variant="caption" style={{ flex: 1 }}>
+                  {quick.text}
+                </AppText>
+              </View>
+            ) : hint === 'show' && groups.secim.length > 0 ? (
+              <AppText variant="caption" color="textSecondary">
+                İpucu: bir günü sola kaydırarak açmadan onaylayabilirsiniz. Yasaklı ifade ya da kaynak sorunu olan günler açılıp düzeltilmeli.
+              </AppText>
+            ) : null}
             {groups.secim.length === 0 ? (
               <EmptyState
                 icon="grid"
@@ -166,7 +227,7 @@ export default function PoolScreen() {
                 action={groups.hazirlanacak.length > 0 ? <Button title="Hazırlanacakları gör" variant="secondary" onPress={() => setSection('hazirlanacak')} /> : undefined}
               />
             ) : (
-              dayList(groups.secim)
+              dayList(groups.secim, true)
             )}
           </View>
         ) : (

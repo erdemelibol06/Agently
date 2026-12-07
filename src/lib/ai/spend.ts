@@ -79,3 +79,33 @@ export function summarizeSpend(rows: SpendRow[], month: string | null): SpendSum
     since: months[0] ?? null,
   };
 }
+
+/* ---------- Aylık harcama sınırı ---------- */
+
+export const SPEND_LIMIT_KEY = 'spend_limit_try';
+
+/** Kayıtlı sınır (TL); boş, sıfır ya da bozuksa sınır yok. */
+export function parseLimit(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const n = Number(String(raw).replace(/\./g, '').replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+}
+
+export interface LimitState {
+  limitTry: number;
+  /** Bu ayki tahmini harcama (TL); kur bilinmiyorsa null. */
+  usedTry: number | null;
+  /** 0–1+; kur bilinmiyorsa null. */
+  ratio: number | null;
+  /** Ücretli modeller durduruldu mu? Kur bilinmiyorsa (tutar hesaplanamadığı için) güvenli tarafta kalınır. */
+  blocked: boolean;
+  reason: 'ok' | 'reached' | 'no-rate';
+}
+
+export function limitState(monthCostUsd: number, limitTry: number | null, rate: number | null): LimitState | null {
+  if (limitTry === null) return null;
+  if (!rate || rate <= 0) return { limitTry, usedTry: null, ratio: null, blocked: monthCostUsd > 0, reason: monthCostUsd > 0 ? 'no-rate' : 'ok' };
+  const usedTry = Math.round(monthCostUsd * rate * 100) / 100;
+  const ratio = usedTry / limitTry;
+  return { limitTry, usedTry, ratio, blocked: ratio >= 1, reason: ratio >= 1 ? 'reached' : 'ok' };
+}

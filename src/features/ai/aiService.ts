@@ -7,6 +7,7 @@ import * as adapters from '@/lib/ai/adapters';
 import { mergeOrder, runChain, type Attempt, type Candidate, type ChainResult } from '@/lib/ai/chain';
 import { availability, normalizeUsage, recordQuotaError, recordSuccess, type Availability } from '@/lib/ai/quota';
 import { callCost, monthOf } from '@/lib/ai/spend';
+import { spendLimitStatus } from './spendLimit';
 import type { ModelConfig, ModelKind, ProviderConfig } from '@/lib/ai/types';
 import { downloadImage, saveBase64Image } from '@/lib/media';
 import { getKeys, isConfiguredWith } from '@/lib/secrets';
@@ -159,6 +160,11 @@ async function buildCandidates(db: SQLiteDatabase, kind: ModelKind, opts: RunOpt
   let ids = opts.only ? [opts.only] : prefs.order[kind].filter((id) => prefs.enabled[id]);
   if (!opts.only && kind === 'image' && opts.topicGroup && (await getSmartImageOrder(db))) {
     ids = smartOrder(ids, await getImageStats(db), opts.topicGroup);
+  }
+  // Aylık harcama sınırına ulaşıldıysa ücretli modeller atlanır (yalnızca kullanıcının elle denediği tek model hariç).
+  if (!opts.only && ids.some((id) => findProvider(id)?.paid)) {
+    const limit = await spendLimitStatus(db).catch(() => null);
+    if (limit?.blocked) ids = ids.filter((id) => !findProvider(id)?.paid);
   }
   if (opts.prefer?.length) ids = [...ids.filter((id) => opts.prefer!.includes(id)), ...ids.filter((id) => !opts.prefer!.includes(id))];
   if (opts.demote && ids.length > 1) ids = [...ids.filter((id) => id !== opts.demote), ...ids.filter((id) => id === opts.demote)];

@@ -1,12 +1,12 @@
 /** Ana sayfa panosu: açılıp kapanabilen paneller (saf mantık). */
 
-export type PanelId = 'durum' | 'performans' | 'harcama';
+export type PanelId = 'hafta' | 'durum' | 'performans' | 'harcama';
 
 export const PANELS_KEY = 'home_panels';
 
 export type PanelState = Record<PanelId, boolean>;
 
-export const DEFAULT_PANELS: PanelState = { durum: true, performans: true, harcama: false };
+export const DEFAULT_PANELS: PanelState = { hafta: true, durum: true, performans: true, harcama: false };
 
 export function parsePanels(raw: string | null): PanelState {
   if (!raw) return { ...DEFAULT_PANELS };
@@ -25,4 +25,34 @@ export function nextReadyPost<T extends { status: string; scheduledAt: string }>
   const ready = posts.filter((p) => p.status === 'ready').sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
   if (ready.length === 0) return null;
   return { post: ready[0], due: ready[0].scheduledAt <= nowStamp };
+}
+
+export type WeekState = 'shared' | 'ready' | 'waiting' | 'todo';
+
+export interface WeekInput {
+  key: string;
+  start: string;
+  name: string;
+  postId: number | null;
+  postStatus: string | null;
+  itemCount: number;
+}
+
+export interface WeekItem extends WeekInput {
+  state: WeekState;
+}
+
+export const WEEK_STATE_LABELS: Record<WeekState, string> = { shared: 'Paylaşıldı', ready: 'Hazır', waiting: 'Seçim bekliyor', todo: 'Hazırlanacak' };
+
+/** "Bu hafta" şeridi: bugünden itibaren 7 günün içerikleri, tarih sırasıyla. */
+export function weekStrip(entries: WeekInput[], today: string, days = 7): WeekItem[] {
+  const [y, m, d] = today.split('-').map(Number);
+  const end = new Date(Date.UTC(y, m - 1, d + days - 1)).toISOString().slice(0, 10);
+  return entries
+    .filter((e) => e.start >= today && e.start <= end)
+    .sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name, 'tr'))
+    .map((e) => ({
+      ...e,
+      state: e.postId !== null ? (e.postStatus === 'shared' ? 'shared' : 'ready') : e.itemCount > 0 ? 'waiting' : 'todo',
+    }));
 }

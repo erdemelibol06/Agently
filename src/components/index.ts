@@ -11,3 +11,4 @@ export * from './TextField';
 export * from './Badge';
 export * from './SegmentedControl';
 export * from './SwitchRow';
+export * from './SwipeRow';

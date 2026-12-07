@@ -10,6 +10,8 @@ import { QuotaPill } from '@/features/ai/QuotaPill';
 import { Panel, Tile } from '@/features/dashboard/Panel';
 import { PerformancePanel } from '@/features/dashboard/PerformancePanel';
 import { SpendPanel } from '@/features/dashboard/SpendPanel';
+import { WeekStrip } from '@/features/dashboard/WeekStrip';
+import { spendLimitStatus } from '@/features/ai/spendLimit';
 import { MediaThumb } from '@/features/media/MediaThumb';
 import { StartCard } from '@/features/onboarding/StartCard';
 import { toBulkRow } from '@/features/pool/bulkService';
@@ -18,7 +20,7 @@ import { ProductionCard } from '@/features/pool/ProductionCard';
 import { usePoolData } from '@/features/pool/usePoolData';
 import { getMetaConfig } from '@/features/social/metaService';
 import { loadStatRows } from '@/features/social/statsService';
-import type { SpendRow } from '@/lib/ai/spend';
+import type { LimitState, SpendRow } from '@/lib/ai/spend';
 import { formatLong, todayIso } from '@/lib/calendar/engine';
 import { nextReadyPost, PANELS_KEY, parsePanels, type PanelId, type PanelState } from '@/lib/dashboard';
 import { bulkStatus, bulkWindow, SELECTABLE } from '@/lib/pool/bulk';
@@ -39,16 +41,19 @@ export default function HomeScreen() {
   const [connected, setConnected] = useState(false);
   const [spend, setSpend] = useState<SpendRow[]>([]);
   const [panels, setPanels] = useState<PanelState | null>(null);
+  const [limit, setLimit] = useState<LimitState | null>(null);
   const today = todayIso();
 
   const load = useCallback(async () => {
-    const [p, s, cfg, sp, raw] = await Promise.all([
+    const [p, s, cfg, sp, raw, lim] = await Promise.all([
       getPosts(db),
       loadStatRows(db).catch(() => []),
       getMetaConfig(db).catch(() => null),
       getSpendRows(db).catch(() => []),
       getSetting(db, PANELS_KEY),
+      spendLimitStatus(db).catch(() => null),
     ]);
+    setLimit(lim);
     setPosts(p);
     setStats(s);
     setConnected(!!cfg);
@@ -102,6 +107,7 @@ export default function HomeScreen() {
 
         {loading ? null : (
           <>
+            <WeekStrip entries={entries} today={today} open={panels.hafta} onToggle={() => toggle('hafta')} />
             <Panel
               icon="grid"
               title="İçerik durumu"
@@ -150,7 +156,7 @@ export default function HomeScreen() {
             </Panel>
 
             <PerformancePanel rows={stats} connected={connected} open={panels.performans} onToggle={() => toggle('performans')} />
-            <SpendPanel rows={spend} open={panels.harcama} onToggle={() => toggle('harcama')} />
+            <SpendPanel rows={spend} limit={limit} onLimitChange={load} open={panels.harcama} onToggle={() => toggle('harcama')} />
           </>
         )}
       </View>

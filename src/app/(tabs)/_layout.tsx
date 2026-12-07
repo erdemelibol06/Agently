@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Icon, type IconName } from '@/components';
+import { usePoolData } from '@/features/pool/usePoolData';
 import { useTheme } from '@/theme';
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
@@ -13,6 +14,9 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabsLayout() {
   const t = useTheme();
+  // Havuz simgesinde seçim bekleyen içerik sayısı.
+  const { entries } = usePoolData();
+  const waiting = (entries ?? []).filter((e) => !e.post && e.items.length > 0).length;
   return (
     <Tabs
       screenOptions={{
@@ -34,6 +38,9 @@ export default function TabsLayout() {
           name={tab.name}
           options={{
             title: tab.title,
+            tabBarBadge: tab.name === 'havuz' && waiting > 0 ? (waiting > 99 ? '99+' : waiting) : undefined,
+            tabBarBadgeStyle: { backgroundColor: t.colors.warning, color: '#FFFFFF', fontFamily: t.fonts.semibold, fontSize: 11 },
+            tabBarAccessibilityLabel: tab.name === 'havuz' && waiting > 0 ? `Havuz, ${waiting} seçim bekliyor` : tab.title,
             tabBarIcon: ({ color }) => <Icon name={tab.icon} color={String(color)} size={24} />,
           }}
         />
