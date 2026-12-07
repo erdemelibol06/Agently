@@ -415,3 +415,7 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - iOS'ta Instagram'ın paylaşım ekranı her zaman Instagram uygulamasında o an açık olan hesabı getirir; başka uygulamalar hesabı seçemez (resmî yol yok).
 - Elle paylaşımda: içerik ekranındaki Paylaş, ayarlarda Instagram kullanıcı adı varsa önce "Instagram'da @hesap seçili olsun" uyarısını gösterir (üstte "… olarak paylaşılıyor" yazısını kontrol, gerekirse sağ üstteki dişliden hesap değiştirme). "Bir daha gösterme" → ayar `ig_account_hint_off`.
 - Kesin çözüm Meta bağlantısıdır: tek dokunuşla yayın API ile doğrudan bağlanan işletme hesabına gider. Meta bağlanınca Instagram kullanıcı adı boşsa bağlanan hesapla doldurulur. Instagram ekranında bu durum anlatılır.
+
+## Meta kurulum adımları düzeltildi
+- "Meta for Developers'ı aç" düğmesi `developers.facebook.com/apps/` yerine ana sayfayı açar: giriş yapılmamışken `/apps/` Meta'da "link broken" hatası veriyordu.
+- Adımlar 7'ye çıktı: Instagram işletme hesabı → geliştirici hesabı (giriş, kayıt, telefon doğrulama) → uygulama oluşturma ("Manage everything on your Page" + "Manage messaging & content on Instagram") → izinleri Use cases > Customize'da ekleme → Graph API Gezgini → uzun süreli anahtar → yapıştır. Telefonda Safari'de açma notu ve "Adresi kopyala" düğmesi var.

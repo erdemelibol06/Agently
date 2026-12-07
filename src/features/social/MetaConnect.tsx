@@ -12,7 +12,7 @@ import { useTheme } from '@/theme';
 
 const EXPLORER_URL = 'https://developers.facebook.com/tools/explorer/';
 const DEBUGGER_URL = 'https://developers.facebook.com/tools/debug/accesstoken/';
-const APPS_URL = 'https://developers.facebook.com/apps/';
+const HOME_URL = 'https://developers.facebook.com/';
 
 /**
  * Facebook ve Instagram bağlantısı (tek Meta bağlantısı): Facebook Sayfası planlı ve kendiliğinden,
@@ -226,33 +226,49 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
               <AppText variant="label" color="textSecondary">
                 Bir kerelik kurulum (bilgisayardan daha kolay)
               </AppText>
+              <AppText variant="caption" color="textSecondary">
+                Telefondan yapıyorsanız bağlantıları Safari'de açın ve Facebook'a Safari'de giriş yapın; Facebook uygulamasının içinde açılırsa sağ üstteki menüden "Tarayıcıda aç"ı seçin. Bilgisayarda "Adresi kopyala" ile aldığınız adresi açabilirsiniz.
+              </AppText>
               <Step n={1} title="Instagram'ı işletme hesabı yapıp Sayfaya bağlayın">
                 <AppText variant="caption" color="textSecondary">
                   Instagram: Ayarlar {'>'} Hesap türü ve araçlar {'>'} Profesyonel hesaba geç (İşletme). Ardından Facebook Sayfanızın ayarlarından Bağlı hesaplar {'>'} Instagram ile bağlayın.
                 </AppText>
               </Step>
-              <Step n={2} title="Ücretsiz bir Meta uygulaması oluşturun">
+              <Step n={2} title="Meta geliştirici hesabı açın (ücretsiz)">
                 <AppText variant="caption" color="textSecondary">
-                  Meta for Developers'ta Facebook hesabınızla giriş yapın, Uygulama oluştur'a basın. Kullanım alanı olarak Sayfa yönetimini ve Instagram içerik yayınlamayı seçin (seçenek yoksa Diğer {'>'} İşletme). Uygulama geliştirme modunda kalabilir; kendi hesaplarınız için onay gerekmez.
+                  Meta for Developers ana sayfasında sağ üstteki Log in (Giriş) ile Sayfanızı yöneten Facebook hesabıyla giriş yapın. İlk kez giriyorsanız Get Started (Başlayın) ile geliştirici kaydını tamamlayın: koşulları kabul edin, telefon numaranızı doğrulayın, rol olarak "Developer" seçin. Giriş yapmadan uygulama sayfalarını açarsanız Meta "link broken" hatası gösterir.
                 </AppText>
-                <Button title="Meta for Developers'ı aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(APPS_URL)} style={{ alignSelf: 'flex-start' }} />
+                <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
+                  <Button title="Meta for Developers'ı aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(HOME_URL)} />
+                  <Button title="Adresi kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(HOME_URL)} />
+                </View>
               </Step>
-              <Step n={3} title="Graph API Gezgini'nde anahtar alın">
+              <Step n={3} title="Uygulama oluşturun">
                 <AppText variant="caption" color="textSecondary">
-                  Sağda uygulamanızı seçin, Kullanıcı Erişim Anahtarı'nı seçin ve şu izinleri ekleyin: {META_PERMISSIONS.join(', ')}. Generate Access Token'a basın; açılan pencerede Sayfanızı ve Instagram hesabınızı seçip onaylayın.
+                  Giriş yaptıktan sonra My Apps (Uygulamalarım) {'>'} Create App (Uygulama oluştur). Uygulama adı (ör. "Acente Paylaşım") ve e-postanızı yazıp Next. Kullanım alanlarında Content management başlığı altından "Manage everything on your Page" ve "Manage messaging & content on Instagram" seçeneklerini işaretleyin. İşletme portföyü sorulursa portföyünüzü seçin ya da "şimdilik bağlama" seçeneğiyle geçin; Create app'e basın. Uygulama geliştirme modunda kalabilir: kendi Sayfanız ve hesabınız için Meta onayı gerekmez.
+                </AppText>
+              </Step>
+              <Step n={4} title="İzinleri uygulamaya ekleyin">
+                <AppText variant="caption" color="textSecondary">
+                  Uygulama panelinde Use cases (Kullanım alanları) bölümünde her iki kullanım alanında Customize'a basın ve şu izinlerin yanındaki Add'e dokunun: {META_PERMISSIONS.join(', ')}. Eklenmeyen izinler bir sonraki adımdaki listede çıkmaz.
+                </AppText>
+              </Step>
+              <Step n={5} title="Graph API Gezgini'nde anahtar alın">
+                <AppText variant="caption" color="textSecondary">
+                  Gezginde sağdaki Meta App listesinden uygulamanızı, User or Page listesinden User Token'ı seçin. Permissions bölümüne yukarıdaki izinleri ekleyin ve Generate Access Token'a basın; açılan pencerede Sayfanızı ve Instagram hesabınızı seçip onaylayın. Oluşan anahtarı kopyalayın.
                 </AppText>
                 <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
                   <Button title="Gezgini aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(EXPLORER_URL)} />
                   <Button title="İzinleri kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(META_PERMISSIONS.join(','))} />
                 </View>
               </Step>
-              <Step n={4} title="Anahtarı uzun süreli yapın">
+              <Step n={6} title="Anahtarı uzun süreli yapın">
                 <AppText variant="caption" color="textSecondary">
-                  Anahtarı kopyalayıp Erişim Anahtarı Hata Ayıklayıcısı'na yapıştırın, Debug'a basın; en altta Extend Access Token'a basıp yeni anahtarı kopyalayın. Bu anahtardan alınan Sayfa anahtarı süresizdir.
+                  Anahtarı Erişim Anahtarı Hata Ayıklayıcısı'na yapıştırıp Debug'a basın; en altta Extend Access Token'a basın ve çıkan yeni anahtarı kopyalayın. Bu anahtardan alınan Sayfa anahtarı süresizdir.
                 </AppText>
                 <Button title="Hata ayıklayıcıyı aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(DEBUGGER_URL)} style={{ alignSelf: 'flex-start' }} />
               </Step>
-              <Step n={5} title="Anahtarı buraya yapıştırın" />
+              <Step n={7} title="Anahtarı buraya yapıştırın" />
               <TextField
                 label="Uzun süreli kullanıcı anahtarı"
                 value={token}
