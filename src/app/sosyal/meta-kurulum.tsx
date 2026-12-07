@@ -17,6 +17,7 @@ import {
   appLoginSettingsUrl,
   isDomainErrorText,
   isVerifySessionText,
+  isFacebookBrokenText,
   isAppCreationUrl,
   OAUTH_REDIRECT,
   appIdFromUrl,
@@ -82,6 +83,7 @@ export default function MetaSetupWizard() {
     handled.current = false;
     setVerifySession(false);
     setCreating(false);
+    setBroken(false);
     if (next === 'giris') setUrl(META_DEV_HOME);
     if (next === 'uygulama') setUrl(appId ? `https://developers.facebook.com/apps/${appId}/dashboard/` : META_APP_CREATE);
     if (next === 'izinler') setUrl(appUseCasesUrl(appId));
@@ -157,9 +159,11 @@ export default function MetaSetupWizard() {
   const [domainError, setDomainError] = useState(false);
   /** Facebook'un "alan adı uygulamada yok" sayfası: Giriş ayarı yapılmamış. */
   const [verifySession, setVerifySession] = useState(false);
+  const [broken, setBroken] = useState(false);
   const [creating, setCreating] = useState(false);
   const onPageText = (text: string) => {
     if (step === 'baglan' && !explorer && isDomainErrorText(text)) setDomainError(true);
+    if (step === 'baglan' && !explorer && isFacebookBrokenText(text)) setBroken(true);
     setVerifySession(isVerifySessionText(text));
   };
 
@@ -169,6 +173,7 @@ export default function MetaSetupWizard() {
     setPages(null);
     setError(null);
     setDomainError(false);
+    setBroken(false);
     setExplorer(false);
     handled.current = false;
     setUrl(oauthDialogUrl(appId, META_PERMISSIONS, true) + '&r=' + Date.now());
@@ -338,6 +343,15 @@ export default function MetaSetupWizard() {
                 <Button title="İzin listesini kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(META_PERMISSIONS.join(','))} style={{ alignSelf: 'flex-start' }} />
               ) : null}
               {error ? <Status text={error} /> : null}
+              {step === 'baglan' && broken && !explorer ? (
+                <Card style={{ gap: t.spacing.sm, borderColor: t.colors.danger, borderWidth: 1 }}>
+                  <AppText variant="label">Facebook giriş penceresini açamadı</AppText>
+                  <AppText variant="caption" color="textSecondary">
+                    Yeni Meta uygulamalarında bu pencere bazen açılmıyor. Kurulumunuz hazır; anahtarı Graph API Gezgini'nden alarak bağlantıyı şimdi tamamlayabilirsiniz (gizli kod hâlâ hafızada).
+                  </AppText>
+                  <Button title="Gezgin ile devam et" size="small" onPress={() => { setBroken(false); setExplorer(true); setError(null); }} />
+                </Card>
+              ) : null}
               {verifySession ? (
                 <Card style={{ gap: t.spacing.sm, borderColor: t.colors.danger, borderWidth: 1 }}>
                   <AppText variant="label">İşletme portföyü olmadan devam edin</AppText>

@@ -35,6 +35,9 @@ export function isDomainErrorText(text: string): boolean {
   return /(App Domains|Uygulama Domainleri|domain of this URL|bağlantının domaini|Can.t load URL|URL Yüklenemedi)/i.test(text);
 }
 
+/** Facebook'un genel "Sorry, something went wrong" sayfası (giriş penceresi bu uygulama türünde açılamadı). */
+export const isFacebookBrokenText = (text: string) => /Sorry, something went wrong|Üzgünüz, bir şeyler ters gitti/i.test(text);
+
 /** Meta'nın "Verify your session to continue" penceresi (işletme portföyü bağlanırken oturum doğrulaması istenir). */
 export const isVerifySessionText = (text: string) => /Verify your session/i.test(text);
 

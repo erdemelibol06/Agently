@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isVerifySessionText, isAppCreationUrl, appIdFromUrl, appLoginSettingsUrl, isDomainErrorText, extractSecret, isAppSecret, oauthDialogUrl, parseOAuthRedirect } from '../src/lib/social/metaSetup';
+import { isFacebookBrokenText, isVerifySessionText, isAppCreationUrl, appIdFromUrl, appLoginSettingsUrl, isDomainErrorText, extractSecret, isAppSecret, oauthDialogUrl, parseOAuthRedirect } from '../src/lib/social/metaSetup';
 
 describe('kolay Meta kurulumu', () => {
   it('giriş adresi', () => {
@@ -57,6 +57,7 @@ it('Facebook alan adı hata sayfası tanınır', () => {
   assert.ok(isDomainErrorText("Can't load URL: The domain of this URL isn't included in the app's domains. Add all domains to App Domains."));
   assert.ok(!isDomainErrorText('Facebook ile devam et'));
   assert.equal(appLoginSettingsUrl('123'), 'https://developers.facebook.com/apps/123/business-login/settings/');
+});
 
 it('oturum doğrulama penceresi ve oluşturma ekranı tanınır', () => {
   assert.ok(isVerifySessionText('Verify your session to continue Before you can connect this business portfolio'));
@@ -64,4 +65,8 @@ it('oturum doğrulama penceresi ve oluşturma ekranı tanınır', () => {
   assert.ok(isAppCreationUrl('https://developers.facebook.com/apps/creation/'));
   assert.ok(!isAppCreationUrl('https://developers.facebook.com/apps/1234567890/settings/basic/'));
 });
+
+it('Facebook genel hata sayfası tanınır', () => {
+  assert.ok(isFacebookBrokenText("Sorry, something went wrong. We are working on it and we'll get it fixed as soon as we can."));
+  assert.ok(!isFacebookBrokenText('Continue as Ali'));
 });
