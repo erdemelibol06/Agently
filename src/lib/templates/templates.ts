@@ -228,7 +228,7 @@ export interface CardExtras {
 
 export type CardIcon =
   | 'car' | 'home' | 'store' | 'heart' | 'shield' | 'briefcase' | 'plane' | 'leaf' | 'book' | 'star'
-  | 'users' | 'clock' | 'handshake' | 'calendar' | 'umbrella' | 'paw' | 'boat' | 'truck' | 'piggy' | 'phone';
+  | 'users' | 'clock' | 'handshake' | 'calendar' | 'umbrella' | 'paw' | 'boat' | 'truck' | 'piggy' | 'phone' | 'check';
 
 /**
  * Telefonu okunaklı yazar: "03122701111" → "0312 270 11 11", "+90 532 123 45 67" → "0532 123 45 67",

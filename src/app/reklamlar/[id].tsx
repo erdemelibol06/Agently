@@ -21,7 +21,7 @@ import { CardGlyph } from '@/features/templates/glyphs';
 import { useExporter } from '@/features/templates/ExportProvider';
 import type { Brand } from '@/features/templates/PostCanvas';
 import { loadBrand } from '@/features/templates/useBrand';
-import { AD_ICONS, adProblems, cardFromProduct, FEATURE_SUGGESTIONS, LIMITS, MAX_CARDS, MAX_FEATURES, type AdCard, type AdDesign } from '@/lib/ads/ads';
+import { AD_ICONS, AD_LAYOUTS, adProblems, layoutInfo, cardFromProduct, FEATURE_SUGGESTIONS, LIMITS, MAX_CARDS, MAX_FEATURES, type AdCard, type AdDesign } from '@/lib/ads/ads';
 import { mediaUri, pickExternalImage } from '@/lib/media';
 import type { CardIcon } from '@/lib/templates/templates';
 import { useTheme } from '@/theme';
@@ -133,7 +133,7 @@ export default function AdEditorScreen() {
   };
 
   const generateAll = async () => {
-    const slots: Slot[] = ['bg', ...design.cards.map((_, i) => i)];
+    const slots: Slot[] = ['bg', ...(layout.cardImages ? design.cards.map((_, i) => i) : [])];
     setBusy('all');
     setNotice(null);
     try {
@@ -181,6 +181,7 @@ export default function AdEditorScreen() {
   };
 
   const problems = adProblems(design);
+  const layout = layoutInfo(design.layout);
   const previewW = width - t.spacing.lg * 2;
 
   const share = async () => {
@@ -236,6 +237,38 @@ export default function AdEditorScreen() {
             <AdCanvas width={previewW - 2} design={design} brand={brand} />
           </View>
 
+          {/* Şablon */}
+          <View style={{ gap: t.spacing.sm }}>
+            <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+              Şablon
+            </AppText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.md, paddingVertical: 2 }}>
+              {AD_LAYOUTS.map((l) => {
+                const on = l.id === design.layout;
+                return (
+                  <Pressable
+                    key={l.id}
+                    onPress={() => update((d) => ({ ...d, layout: l.id }))}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Şablon: ${l.name}. ${l.description}`}
+                    accessibilityState={{ selected: on }}
+                    style={{ width: 120, gap: t.spacing.xs }}
+                  >
+                    <View style={{ borderRadius: t.radius.md, overflow: 'hidden', borderWidth: on ? 3 : 1, borderColor: on ? t.colors.primary : t.colors.border }}>
+                      <AdCanvas width={on ? 114 : 118} design={{ ...design, layout: l.id }} brand={brand} />
+                    </View>
+                    <AppText variant="label" align="center" style={{ color: on ? t.colors.primary : t.colors.text }}>
+                      {l.name}
+                    </AppText>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            <AppText variant="caption" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+              {layout.description}.{!layout.cardImages ? ' Bu şablonda kart görselleri kullanılmaz.' : ''}{!layout.features ? ' Öne çıkanlar gösterilmez.' : ''}
+            </AppText>
+          </View>
+
           {problems.length ? (
             <Card style={{ gap: t.spacing.xs, borderColor: t.colors.danger, borderWidth: 1 }}>
               {problems.map((p) => (
@@ -260,9 +293,9 @@ export default function AdEditorScreen() {
               </AppText>
             ) : null}
             <ImageRow slot="bg" />
-            {design.cards.map((_, i) => (
-              <ImageRow key={i} slot={i} />
-            ))}
+            {layout.cardImages
+              ? design.cards.map((_, i) => <ImageRow key={i} slot={i} />)
+              : null}
           </Section>
 
           {/* Başlık */}
@@ -298,6 +331,7 @@ export default function AdEditorScreen() {
           </Section>
 
           {/* Öne çıkanlar */}
+          {layout.features ? (
           <Section title={`Öne çıkanlar (${design.features.length}/${MAX_FEATURES})`} note="Kartların altındaki simgeli kısa satırlar.">
             {design.features.map((f, i) => (
               <View key={i} style={{ gap: t.spacing.sm }}>
@@ -317,6 +351,7 @@ export default function AdEditorScreen() {
             ))}
             {design.features.length < MAX_FEATURES ? <Button title="Satır ekle" variant="secondary" icon="plus" onPress={addFeature} /> : null}
           </Section>
+          ) : null}
 
           {/* Çağrı */}
           <Section title="Çağrı düğmesi">

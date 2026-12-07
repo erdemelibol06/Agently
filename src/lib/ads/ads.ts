@@ -42,7 +42,32 @@ export interface AdDesign {
   backgroundImage: string | null;
   /** Telefon ve web adresi çağrının altında gösterilsin mi? */
   showContact: boolean;
+  /** Şablon (düzen). */
+  layout: AdLayout;
 }
+
+export type AdLayout = 'vitrin' | 'manset' | 'liste' | 'koyu' | 'sade';
+
+export interface AdLayoutInfo {
+  id: AdLayout;
+  name: string;
+  description: string;
+  /** Kart görselleri bu şablonda kullanılıyor mu? */
+  cardImages: boolean;
+  /** Öne çıkanlar bu şablonda gösteriliyor mu? */
+  features: boolean;
+}
+
+export const AD_LAYOUTS: AdLayoutInfo[] = [
+  { id: 'vitrin', name: 'Vitrin', description: 'Manzara üstünde görselli ürün kartları', cardImages: true, features: true },
+  { id: 'manset', name: 'Manşet', description: 'Tam sayfa fotoğraf, büyük başlık, ürün etiketleri', cardImages: false, features: true },
+  { id: 'liste', name: 'Liste', description: 'Üstte fotoğraf, altta ürün satırları', cardImages: true, features: false },
+  { id: 'koyu', name: 'Premium koyu', description: 'Koyu zemin, altın vurgular, yuvarlak görseller', cardImages: true, features: true },
+  { id: 'sade', name: 'Sade', description: 'Açık zemin, büyük başlık, simgeli ürün kutuları', cardImages: false, features: false },
+];
+
+export const layoutInfo = (id: AdLayout): AdLayoutInfo => AD_LAYOUTS.find((l) => l.id === id) ?? AD_LAYOUTS[0];
+const isLayout = (v: unknown): v is AdLayout => AD_LAYOUTS.some((l) => l.id === v);
 
 export interface AdProductInfo {
   id: string;
@@ -143,6 +168,7 @@ export function defaultAd(products: AdProductInfo[], customScenes: Record<string
     background: BACKGROUND_PRESETS[0].tr,
     backgroundImage: null,
     showContact: true,
+    layout: 'vitrin',
   };
 }
 
@@ -170,6 +196,7 @@ export function parseAd(json: string | null | undefined): AdDesign | null {
       background: str(j.background),
       backgroundImage: typeof j.backgroundImage === 'string' ? j.backgroundImage : null,
       showContact: j.showContact !== false,
+      layout: isLayout(j.layout) ? j.layout : 'vitrin',
     };
   } catch {
     return null;

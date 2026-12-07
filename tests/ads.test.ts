@@ -115,3 +115,16 @@ describe('kart başlığı', () => {
     assert.deepEqual(fitTitle('KASKO', 258, 42), { size: 42, lines: 2 });
   });
 });
+
+describe('reklam şablonları', () => {
+  it('eski kayıtlar Vitrin şablonuyla açılır; şablon kaydedilir', async () => {
+    const { parseAd, defaultAd: def, AD_LAYOUTS, layoutInfo } = await import('../src/lib/ads/ads');
+    const d = def(infos);
+    const { layout: _l, ...old } = d;
+    assert.equal(parseAd(JSON.stringify(old))!.layout, 'vitrin');
+    assert.equal(parseAd(JSON.stringify({ ...d, layout: 'koyu' }))!.layout, 'koyu');
+    assert.equal(parseAd(JSON.stringify({ ...d, layout: 'yok' }))!.layout, 'vitrin');
+    assert.equal(AD_LAYOUTS.length, 5);
+    assert.equal(layoutInfo('manset').cardImages, false);
+  });
+});

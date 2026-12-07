@@ -438,3 +438,13 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Paylaşıma ekle: görsel ExportProvider'da (`kind: 'ad'`, tüm görseller yüklenince) 1080×1350 kaydedilir, paylaşım metni yapay zekâyla (yasaklı ifade çıkarsa yeniden; olmazsa görseldeki yazılardan) ve hashtagler ürünlerden üretilir, seçilen saatle "Paylaşıma hazır"a eklenir (`dayId` `reklam:<id>`, kategori `reklam`; Facebook planı ve bildirim olağan şekilde). Silinen reklam paylaşımı Havuz'a gün açmaz.
 - Veri: v26 `ads` tablosu (tasarım JSON). Müşteri verisi yok. Yedeğe kendiliğinden girer.
 - Doğrulama: web'de liste, düzenleyici, yasaklı ifade uyarısı, istem düzenleme ve tuval (örnek görsellerle) denendi; gerçek görsel üretimi ve iPhone'da dışa aktarma bu ortamda denenemedi.
+
+## Reklam şablonları
+- Reklam düzenleyicide önizlemenin altında **Şablon** seçici: her şablon reklamın kendi yazı ve görselleriyle küçük canlı önizleme olarak gösterilir. Tasarımda `layout` alanı (eski kayıtlar Vitrin açılır).
+  - **Vitrin**: manzara üstünde görselli ürün kartları (örnek afiş düzeni).
+  - **Manşet**: tam sayfa fotoğraf, beyaz zeminli logo, altta büyük iki satırlı başlık, ürün etiketleri (simge + ad), öne çıkanlar onay işaretli satırlar, beyaz çağrı düğmesi. Kart görselleri kullanılmaz.
+  - **Liste**: üstte fotoğraf, yuvarlak köşeli beyaz panelde başlık ve ürün satırları (kart görseli yuvarlak küçük resim, yoksa simge), altta tam genişlikte çağrı şeridi (iletişim şeridin içinde). Öne çıkanlar gösterilmez.
+  - **Premium koyu**: koyu zemin (arka plan görseli %30 saydam), altın vurgu (acentenin ikinci rengi farklıysa o), yuvarlak altın çerçeveli kart görselleri, altın çağrı düğmesi.
+  - **Sade**: krem zemin, sola yaslı büyük başlık, yuvarlak köşeli fotoğraf bloğu, simgeli beyaz ürün kutuları, koyu çağrı düğmesi. Kart görselleri ve öne çıkanlar kullanılmaz.
+- Şablonun kullanmadığı kısımlar düzenleyicide gizlenir (kart görseli satırları, Öne çıkanlar bölümü); "Görselleri oluştur" yalnızca kullanılan görselleri çizer; dışa aktarma yalnızca çizilen görsellerin yüklenmesini bekler (`adImageCount`).
+- Düzeltme: reklam renkleri `shade` ile yanlış yönde (açılarak) hesaplanıyordu; artık koyulaştırılıyor (Vitrin kartları örnekteki gibi lacivert).
