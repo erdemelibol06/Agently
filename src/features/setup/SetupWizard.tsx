@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { AppText, StepProgress } from '@/components';
-import { SECTIONS, WIZARD_GROUPS } from '@/features/profile/sections';
+import { WIZARD_GROUPS, WIZARD_SECTIONS as SECTIONS } from '@/features/profile/sections';
 import { useTheme } from '@/theme';
 import { useSetup } from './SetupContext';
 

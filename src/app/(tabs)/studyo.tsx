@@ -40,6 +40,7 @@ export default function ContentScreen() {
             <ListRow icon="image" title="Görsel istemleri" subtitle="Hangi sigorta ürünü için hangi sahneler çiziliyor: ekleyin, silin" onPress={() => router.push('/istemler')} />
             <ListRow icon="studio" title="Şablonlar" subtitle="Kullanacaklarınızı açın, gerisini kapatın" onPress={() => open('sablonlar')} />
             <ListRow icon="folder" title="Galeri" subtitle="Yüklediğiniz ve oluşturulan görseller, videolar" onPress={() => router.push('/galeri')} />
+            <ListRow icon="folder" title="Fotoğraf albümleri" subtitle="Kendi fotoğraflarınız; Atatürk ve milli günlerde bu albümden seçilir" onPress={() => open('albumler')} />
             <ListRow icon="play" title="Video hazırla" subtitle="Konuya göre Reels senaryosu" onPress={() => router.push('/video')} last />
           </>,
         )}

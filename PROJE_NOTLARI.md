@@ -209,7 +209,7 @@ Kontroller: `npm run typecheck`, `npm test`
 
 ## Açılış ekranı
 
-- Sistem açılış ekranında (app.json, `splash-icon.png`) Agently simgesi var. Hemen ardından `LaunchOverlay` (`src/features/launch/`) geliyor: ortada acente logosu (oranı korunur) ve altında acente adı, altta küçük Agently simgesi ve yazısı. Yaklaşık 1,9 saniye sonra solarak kayboluyor.
+- Sistem açılış ekranında (app.json, `splash-icon.png`) Agently simgesi var. Hemen ardından `LaunchOverlay` (`src/features/launch/`) animasyonu (yaklaşık 2 sn): marka renginde (profildeki ana renk, yoksa tema rengi) iki ince halka merkezden yayılır, acente logosu yaylanarak gelir, altında acente adı ve ince vurgu çizgisi sırayla belirir, altta küçük Agently imzası; sonunda içerik hafifçe büyüyerek solar. iPhone'da "Hareketi azalt" açıksa yalnızca sade solma.
 - Logo yoksa acente adı, ad da yoksa (kurulum öncesi) büyük Agently simgesi gösteriliyor. Sistem açılış ekranı, bu ekran çizilmeye hazır olunca kapanıyor (`_layout.tsx`).
 
 ## Görsel denetimi (v17): alakasız görsel yerine görselsiz
@@ -407,3 +407,6 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - **LinkedIn: tek dokunuşla yayın** (ücretsiz "Share on LinkedIn", `w_member_social`). LinkedIn planlı paylaşım sunmadığı için Instagram gibi: paylaşım saatinde bildirim, dokununca `features/social/linkedinService.ts` görseli yükler (`/rest/images?action=initializeUpload` + PUT) ve `/rest/posts` ile kişisel profilde yayınlar (çok sayfalıda multiImage, en fazla 20). Videolar elle. Metin LinkedIn "little text" biçimine çevrilir (ayrılmış karakterler kaçırılır, #etiketler hashtag olur; `src/lib/social/linkedin.ts`). `LinkedIn-Version` başlığı bir önceki ay (kabul edilmezse en fazla 4 ay geriye) olarak hesaplanır. Gönderi durumu `posts.li_status / li_error / li_url` (v25). LinkedIn ekranında "LinkedIn'de tek dokunuşla yayınla" anahtarı; içerik ekranında LinkedIn satırı, "LinkedIn'de şimdi yayınla".
 - **Bildirim** (`src/lib/social/reminder.ts`): tek dokunuş platformlarına göre başlık ("Instagram'da / LinkedIn'de / Instagram ve LinkedIn'de yayınla") ve bağlantı `/hazir/<id>?publish=ig,li`; içerik ekranı sırayla Instagram, sonra LinkedIn'de yayınlar.
 - **X ve TikTok: tıklayarak.** Hesap adresi yazılınca içerik ekranında "X'te paylaş" / "TikTok'ta paylaş" düğmeleri: kısa açıklama, sonra metin panoya kopyalanır ve iOS paylaşım sayfası görselle açılır.
+
+## Fotoğraf albümleri Ayarlar'dan çıktı
+- Ayarlar'dan ve kurulum sihirbazından kaldırıldı (`wizard: false`, sihirbaz `WIZARD_SECTIONS` kullanır). Özellik ve fotoğraflar silinmedi: Atatürk ve milli günlerde (özel günlerde `album: "ataturk"`) ilk alternatif bu albümden geldiği için İçerik > Görsel ve video > Fotoğraf albümleri (`/icerik/albumler`) altına taşındı.
