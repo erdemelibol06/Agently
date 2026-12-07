@@ -20,12 +20,9 @@ import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
 import { checkRelevance, visionCheckers } from '@/features/ai/vision';
 import { loadOccurrences } from '@/features/calendar/occurrences';
 import { stockAvoidTerms } from '@/lib/ai/prompts';
-import { getAlbumPhotos, getAlbums } from '@/db/repositories';
-import { deleteMedia, importFile, mediaUri } from '@/lib/media';
+import { deleteMedia } from '@/lib/media';
 
 const STOCK_PROVIDERS = ['pexels', 'pixabay'];
-const foldName = (s: string) =>
-  s.replace(/İ/g, 'i').toLocaleLowerCase('tr-TR').replace(/[çğıöşü]/g, (c) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' })[c] ?? c);
 import { todayIso, type Occurrence } from '@/lib/calendar/engine';
 import { ALTERNATIVES, keyOf, planJobs, PRODUCTION_DAYS } from '@/lib/pool/plan';
 
@@ -197,11 +194,7 @@ export class PoolEngine {
           if (!this.state.auto) break;
           const [items, rejected] = await Promise.all([getAllPoolItems(this.db), getRejectedUrls(this.db)]);
           const used = items.map((i) => i.sourceUrl).filter((u): u is string => !!u);
-          // Atatürk ve milli günlerde ilk alternatif, varsa acentenin kendi albümünden gerçek fotoğraftır.
-          if (style === job.styles[0] && ctx.visual?.album && (await this.addAlbumPhoto(o, ctx.visual.album, [...used, ...rejected]))) {
-            this.set({ version: this.state.version + 1 });
-            continue;
-          }
+          // Fotoğraf albümleri kullanıcı isteğiyle kaldırıldı (Aralık 2026): albümden fotoğraf artık seçilmez.
 
           // Her alternatif için en fazla TRIES_PER_ALTERNATIVE deneme; her denemede farklı sahne ve elenen sağlayıcı sona.
           for (let attempt = 0; attempt < TRIES_PER_ALTERNATIVE && checks < MAX_CHECKS_PER_DAY; attempt++) {
@@ -312,29 +305,6 @@ export class PoolEngine {
     } finally {
       this.running = false;
     }
-  }
-
-  /** Adı albüm anahtarını içeren albümden (ör. "Atatürk ve Milli Günler") henüz kullanılmamış bir fotoğraf ekler. */
-  private async addAlbumPhoto(o: Occurrence, key: string, exclude: string[]): Promise<boolean> {
-    const album = (await getAlbums(this.db)).find((a) => foldName(a.name).includes(key));
-    if (!album) return false;
-    const photos = (await getAlbumPhotos(this.db, album.id)).filter((p) => !exclude.includes(`album:${p.id}`));
-    if (photos.length === 0) return false;
-    const p = photos[Math.floor(Math.random() * photos.length)];
-    const ext = p.fileName.includes('.') ? p.fileName.slice(p.fileName.lastIndexOf('.') + 1) : 'jpg';
-    const fileName = await importFile(mediaUri(p.fileName), 'alb', ext);
-    await addPoolItem(this.db, {
-      dayId: o.dayId,
-      occStart: o.start,
-      fileName,
-      source: 'album',
-      providerId: null,
-      providerName: album.name,
-      style: null,
-      author: null,
-      sourceUrl: `album:${p.id}`,
-    });
-    return true;
   }
 
   /** Metin hizmeti yoksa ya da hata verirse görsel üretimi durmaz. */

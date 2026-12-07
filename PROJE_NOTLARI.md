@@ -411,6 +411,7 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - **X ve TikTok: tıklayarak.** Hesap adresi yazılınca içerik ekranında "X'te paylaş" / "TikTok'ta paylaş" düğmeleri: kısa açıklama, sonra metin panoya kopyalanır ve iOS paylaşım sayfası görselle açılır.
 
 ## Fotoğraf albümleri Ayarlar'dan çıktı
+- **Aralık 2026: tamamen kaldırıldı** (Erdem'in isteği). İçerik menüsündeki satır, `albumler` bölümü, `AlbumsSection`/`AlbumDetail` ve `/album/[id]` ekranı silindi; Havuz motoru artık albümden fotoğraf seçmez (`addAlbumPhoto` silindi). Veri kaybı olmasın diye `albums`/`album_photos` tabloları, depo fonksiyonları ve yedekleme desteği duruyor; daha önce Havuz'a eklenmiş albüm fotoğrafları (`source: 'album'`) yerinde kalır. Aşağıdaki eski notlar tarihçedir.
 - Ayarlar'dan ve kurulum sihirbazından kaldırıldı (`wizard: false`, sihirbaz `WIZARD_SECTIONS` kullanır). Özellik ve fotoğraflar silinmedi: Atatürk ve milli günlerde (özel günlerde `album: "ataturk"`) ilk alternatif bu albümden geldiği için İçerik > Görsel ve video > Fotoğraf albümleri (`/icerik/albumler`) altına taşındı.
 
 ## Birden fazla Instagram hesabı

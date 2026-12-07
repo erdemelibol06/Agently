@@ -79,7 +79,6 @@ function RootNavigator() {
           <Stack.Screen name="istemler/index" options={{ title: '' }} />
           <Stack.Screen name="istemler/[id]" options={{ title: '' }} />
         </Stack.Protected>
-        <Stack.Screen name="album/[id]" options={{ title: 'Albüm' }} />
         <Stack.Screen name="ai/[provider]" options={{ title: '' }} />
         <Stack.Screen name="ai/deneme" options={{ title: '' }} />
         <Stack.Screen name="sozluk/index" options={{ title: '' }} />
