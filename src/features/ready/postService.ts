@@ -88,7 +88,8 @@ export async function removePost(db: SQLiteDatabase, id: number): Promise<void> 
   deleteMedia(p.storyFile);
   deleteMedia(p.thumbFile);
   deleteMedia(p.slides);
-  await setPoolDayStatus(db, { dayId: p.dayId, occStart: p.occStart, occEnd: p.occEnd, status: 'pending' });
+  // Reklamlar takvim gününe bağlı değildir; Havuz'a geri açılacak gün yoktur.
+  if (!p.dayId.startsWith('reklam:')) await setPoolDayStatus(db, { dayId: p.dayId, occStart: p.occStart, occEnd: p.occEnd, status: 'pending' });
 }
 
 /** Gündem etiketlerini kaydeder; eklendiyse "bir gün önce" hatırlatması kaldırılır. */

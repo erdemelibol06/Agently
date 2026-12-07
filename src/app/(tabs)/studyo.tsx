@@ -23,7 +23,7 @@ export default function ContentScreen() {
   );
 
   return (
-    <Screen title="İçerik" subtitle="Konular, görseller, şablonlar ve istemler" hasTabBar>
+    <Screen title="İçerik" subtitle="Konular, görseller, reklamlar ve istemler" hasTabBar>
       <View style={{ gap: t.spacing.xxl }}>
         {group(
           'Konular',
@@ -42,6 +42,13 @@ export default function ContentScreen() {
             <ListRow icon="folder" title="Galeri" subtitle="Yüklediğiniz ve oluşturulan görseller, videolar" onPress={() => router.push('/galeri')} />
             <ListRow icon="folder" title="Fotoğraf albümleri" subtitle="Kendi fotoğraflarınız; Atatürk ve milli günlerde bu albümden seçilir" onPress={() => open('albumler')} />
             <ListRow icon="play" title="Video hazırla" subtitle="Konuya göre Reels senaryosu" onPress={() => router.push('/video')} last />
+          </>,
+        )}
+        {group(
+          'Reklam',
+          <>
+            <ListRow icon="sparkle" title="Reklamlar" subtitle="Logolu, ürün kartlı tanıtım afişleri hazırlayın" onPress={() => router.push('/reklamlar')} />
+            <ListRow icon="image" title="Reklam görsel istemleri" subtitle="Ürün kartları ve arka planlar: Türkçe istemler" onPress={() => router.push('/reklamlar/istemler')} last />
           </>,
         )}
         {group(

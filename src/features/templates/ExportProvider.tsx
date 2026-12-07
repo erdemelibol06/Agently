@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { StyleSheet, View, type HostInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { importFile } from '@/lib/media';
+import { AdCanvas, adImageCount } from '@/features/ads/AdCanvas';
+import type { AdDesign } from '@/lib/ads/ads';
 import { PostCanvas, type Brand } from './PostCanvas';
 import { StoryCanvas } from './StoryCanvas';
 import type { Headline, TemplateId, TemplatePrefs } from '@/lib/templates/templates';
@@ -21,7 +23,15 @@ export interface ExportJob {
   format?: 'post' | 'story';
 }
 
-type AnyJob = ExportJob;
+/** Reklam (tanıtım görseli): 1080×1350. */
+export interface AdJob {
+  kind: 'ad';
+  design: AdDesign;
+  brand: Brand;
+}
+
+type AnyJob = ExportJob | AdJob;
+const isAd = (j: AnyJob): j is AdJob => 'kind' in j && j.kind === 'ad';
 export type Exporter = (job: AnyJob) => Promise<string>;
 
 const Ctx = createContext<Exporter | null>(null);
@@ -61,7 +71,7 @@ export function ExportProvider({ children }: { children: React.ReactNode }) {
       if (done) return;
       done = true;
       try {
-        const story = running.job.format === 'story';
+        const story = !isAd(running.job) && running.job.format === 'story';
         const uri = await captureRef(ref, { format: 'jpg', quality: 0.92, width: 1080, height: story ? 1920 : 1350, result: 'tmpfile' });
         running.resolve(await importFile(uri, story ? 'story' : 'post'));
       } catch (e) {
@@ -71,7 +81,8 @@ export function ExportProvider({ children }: { children: React.ReactNode }) {
       }
     };
     // Görsel yüklenince (logonun da yüklenmesi için kısa bir bekleme ile) yakala; en geç 8 sn.
-    const ready = loaded || !running.job.imageUri;
+    const job = running.job;
+    const ready = loaded || (isAd(job) ? adImageCount(job.design, job.brand) === 0 : !job.imageUri);
     const timer = setTimeout(capture, ready ? 350 : 8000);
     return () => clearTimeout(timer);
   }, [running, loaded, next]);
@@ -81,7 +92,9 @@ export function ExportProvider({ children }: { children: React.ReactNode }) {
       <View style={styles.flex}>
         {running ? (
           <View ref={ref} collapsable={false} pointerEvents="none" style={styles.hidden}>
-            {running.job.format === 'story' ? (
+            {isAd(running.job) ? (
+              <AdCanvas width={CANVAS_W} design={running.job.design} brand={running.job.brand} onImagesLoaded={() => setLoaded(true)} />
+            ) : running.job.format === 'story' ? (
               <StoryCanvas width={CANVAS_W} {...running.job} onImageLoad={() => setLoaded(true)} />
             ) : (
               <PostCanvas width={CANVAS_W} {...running.job} onImageLoad={() => setLoaded(true)} />

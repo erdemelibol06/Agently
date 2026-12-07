@@ -1,0 +1,117 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  adFiles,
+  adImagePrompt,
+  adProblems,
+  buildAdCaptionRequest,
+  builtinEnglish,
+  cardFromProduct,
+  defaultAd,
+  fallbackAdCaption,
+  parseAd,
+  parseSceneTranslation,
+  sceneKey,
+  stockQueryOf,
+} from '../src/lib/ads/ads';
+import { BACKGROUND_PRESETS, PRODUCT_AD_COPY, PRODUCT_AD_SCENES } from '../src/lib/ads/scenes';
+import { findBannedPhrases } from '../src/lib/ai/prompts';
+import config from '../src/config/sigortaUrunleri.json';
+
+const infos = (config.products as { id: string; short: string; group: string; tagline: string }[]).map((p) => ({ id: p.id, short: p.short, group: p.group, tagline: p.tagline }));
+
+describe('reklamlar', () => {
+  it('varsayılan reklam örnekteki gibi üç kart ve dört öne çıkan içerir, yasaklı ifade yok', () => {
+    const d = defaultAd(infos);
+    assert.deepEqual(d.cards.map((c) => c.productId), ['trafik', 'kasko', 'tss']);
+    assert.equal(d.features.length, 4);
+    assert.deepEqual(adProblems(d), []);
+  });
+
+  it('her ürünün kart metni ve istemi var; hazır metinlerde yasaklı ifade yok', () => {
+    for (const p of infos) {
+      assert.ok(PRODUCT_AD_SCENES[p.id], `${p.id} sahnesi yok`);
+      assert.ok(PRODUCT_AD_COPY[p.id], `${p.id} metni yok`);
+      assert.deepEqual(findBannedPhrases(PRODUCT_AD_COPY[p.id]), [], p.id);
+    }
+  });
+
+  it('yasaklı ifade ve eksikler yakalanır', () => {
+    const d = defaultAd(infos);
+    d.ctaText = 'En ucuz kasko garantisi!';
+    d.headline = '';
+    const probs = adProblems(d).join(' ');
+    assert.match(probs, /en ucuz/);
+    assert.match(probs, /garanti/);
+    assert.match(probs, /Ana başlığı/);
+  });
+
+  it('kayıt ve okuma; bozuk veri güvenle okunur', () => {
+    const d = defaultAd(infos);
+    d.cards[0].image = 'ai-x.jpg';
+    d.backgroundImage = 'bg.jpg';
+    const back = parseAd(JSON.stringify(d))!;
+    assert.deepEqual(back, d);
+    assert.deepEqual(adFiles(back), ['bg.jpg', 'ai-x.jpg']);
+    assert.equal(parseAd('{bozuk'), null);
+    assert.equal(parseAd(JSON.stringify({ cards: [{ icon: 'yok' }] }))!.cards[0].icon, 'shield');
+  });
+
+  it('Türkçe istemin hazır İngilizcesi bulunur; düzenlenmişse çeviri gerekir', () => {
+    assert.equal(builtinEnglish(`  ${BACKGROUND_PRESETS[0].tr} `), BACKGROUND_PRESETS[0].en);
+    assert.equal(builtinEnglish(PRODUCT_AD_SCENES.kasko.tr), PRODUCT_AD_SCENES.kasko.en);
+    assert.equal(builtinEnglish('Kendi yazdığım bir sahne'), null);
+    assert.equal(sceneKey('Bir  Sahne'), sceneKey('bir sahne'));
+  });
+
+  it('görsel istemi yazısız ve doğru oranlı', () => {
+    const bg = adImagePrompt('A city at sunset.', 'background');
+    assert.match(bg, /^A city at sunset\. /);
+    assert.match(bg, /no text/);
+    assert.match(bg, /4:5/);
+    assert.match(adImagePrompt('A car', 'card'), /3:4/);
+    assert.equal(stockQueryOf('A sleek dark navy modern sedan driving on a road'), 'sleek dark navy sedan');
+  });
+
+  it('çeviri yanıtı ayrıştırılır', () => {
+    assert.equal(parseSceneTranslation('```json\n{"prompt":"A white boat in a calm bay"}\n```'), 'A white boat in a calm bay');
+    assert.equal(parseSceneTranslation('{"prompt":""}'), null);
+    assert.equal(parseSceneTranslation('yok'), null);
+  });
+
+  it('paylaşım metni isteği ve yedek metin', () => {
+    const d = defaultAd(infos);
+    const req = buildAdCaptionRequest(d, 'Örnek Sigorta');
+    assert.match(req.user, /Kasko/);
+    assert.match(req.system, /garanti/);
+    const text = fallbackAdCaption(d, 'Örnek Sigorta');
+    assert.match(text, /Trafik sigortası/);
+    assert.deepEqual(findBannedPhrases(text), []);
+  });
+
+  it('kullanıcının düzenlediği ürün istemi kullanılır', () => {
+    const kasko = infos.find((p) => p.id === 'kasko')!;
+    assert.equal(cardFromProduct(kasko, { kasko: 'Kırmızı bir araba' }).scene, 'Kırmızı bir araba');
+    assert.equal(cardFromProduct(kasko).icon, 'shield');
+  });
+});
+
+describe('reklam yazı boyutu', () => {
+  it('uzun başlık küçülür, kısa başlık taban boyutta kalır', async () => {
+    const { fitSize, fitWordSize } = await import('../src/lib/ads/ads');
+    assert.equal(fitSize('KISA', 940, 92), 92);
+    assert.ok(fitSize('GÜVENCENİZ BİZİMLE', 940, 92, 0.7) < 80);
+    assert.ok(fitWordSize('TAMAMLAYICI SAĞLIK SİGORTASI', 258, 42) < 42);
+    assert.equal(fitWordSize('KASKO', 258, 42), 42);
+  });
+});
+
+describe('kart başlığı', () => {
+  it('uzun başlık bölünmeden sığar', async () => {
+    const { fitTitle, estimateLines } = await import('../src/lib/ads/ads');
+    const r = fitTitle('TAMAMLAYICI SAĞLIK SİGORTASI', 258, 42);
+    assert.ok(estimateLines('TAMAMLAYICI SAĞLIK SİGORTASI', 258, r.size) <= r.lines);
+    assert.ok(r.size >= 42 * 0.55);
+    assert.deepEqual(fitTitle('KASKO', 258, 42), { size: 42, lines: 2 });
+  });
+});

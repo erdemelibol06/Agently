@@ -340,6 +340,16 @@ const MIGRATIONS: string[] = [
   ALTER TABLE posts ADD COLUMN li_error TEXT;
   ALTER TABLE posts ADD COLUMN li_url TEXT;
   `,
+  // v26 — Reklamlar (tanıtım görselleri): tasarım JSON olarak saklanır; müşteri verisi içermez.
+  `
+  CREATE TABLE IF NOT EXISTS ads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    data TEXT NOT NULL,
+    preview_file TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';
