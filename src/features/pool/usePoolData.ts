@@ -80,6 +80,7 @@ export function entryBadge(e: PoolEntry | undefined, engine: EngineState): { lab
   if (e.selected) return { label: 'Seçildi', tone: 'success' };
   if (engine.currentKey === e.key) return { label: 'Üretiliyor', tone: 'info' };
   if (e.items.length > 0) return { label: 'Seçim bekliyor', tone: 'warning' };
+  if (e.done && e.imageNote) return { label: 'Görsel bulunamadı', tone: 'danger' };
   if (engine.auto && !e.done) return { label: 'Sırada', tone: 'neutral' };
   return null;
 }

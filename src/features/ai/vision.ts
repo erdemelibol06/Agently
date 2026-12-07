@@ -6,6 +6,8 @@ import { buildRelevanceRequest, isAccepted, parseVerdict, type RelevanceTopic, t
 import { AiError } from '@/lib/ai/types';
 import { mediaUri } from '@/lib/media';
 import { getKeys, isConfiguredWith } from '@/lib/secrets';
+import { recordSpend } from '@/db/aiRepository';
+import { monthOf } from '@/lib/ai/spend';
 import { findProvider, loadPrefs, modelFor } from './aiService';
 
 /**
@@ -109,12 +111,16 @@ export async function checkRelevance(db: SQLiteDatabase, fileName: string, topic
       try {
         const text = await adapters.analyzeImage(c.providerId, model, c.keys, { ...req, imageBase64: image.base64, mimeType: image.mimeType });
         const verdict = parseVerdict(text);
+        recordSpend(db, { providerId: c.providerId, modelId: model, month: monthOf(new Date()), kind: 'vision', ok: !!verdict, cost: 0 }).catch(() => {});
         if (!verdict) {
           lastError = `${c.providerName}: yanıt okunamadı`;
           continue;
         }
         return { status: isAccepted(verdict) ? 'accepted' : 'rejected', verdict, checker: c.providerName };
       } catch (e) {
+        if (!(e instanceof AiError) || e.type !== 'network') {
+          recordSpend(db, { providerId: c.providerId, modelId: model, month: monthOf(new Date()), kind: 'vision', ok: false, cost: 0 }).catch(() => {});
+        }
         if (e instanceof AiError) {
           if (e.type === 'quota') busyUntil.set(id, Date.now() + (e.retryAfterSec ? e.retryAfterSec * 1000 : 30 * 60_000));
           else if (e.type === 'bad-request') deadModels.add(id);

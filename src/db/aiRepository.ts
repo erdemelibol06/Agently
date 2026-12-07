@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { ImageStat, TopicGroup } from '@/lib/ai/smartOrder';
 import type { UsageRecord } from '@/lib/ai/quota';
+import type { SpendKind, SpendRow } from '@/lib/ai/spend';
 import { getSetting, setSetting } from './repositories';
 
 export interface StoredUsage extends UsageRecord {
@@ -115,4 +116,31 @@ export async function recordImageVerdict(db: SQLiteDatabase, providerId: string,
 
 export async function resetImageStats(db: SQLiteDatabase): Promise<void> {
   await db.runAsync('DELETE FROM image_stats');
+}
+
+/* ---------- Harcama (model başına ay ay istek sayısı ve tahmini maliyet) ---------- */
+
+export async function recordSpend(db: SQLiteDatabase, r: { providerId: string; modelId: string; month: string; kind: SpendKind; ok: boolean; cost: number }): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO ai_spend (provider_id, model_id, month, kind, ok, failed, cost) VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (provider_id, model_id, month, kind) DO UPDATE SET ok = ok + excluded.ok, failed = failed + excluded.failed, cost = cost + excluded.cost`,
+    r.providerId,
+    r.modelId,
+    r.month,
+    r.kind,
+    r.ok ? 1 : 0,
+    r.ok ? 0 : 1,
+    r.ok ? r.cost : 0,
+  );
+}
+
+export async function getSpendRows(db: SQLiteDatabase): Promise<SpendRow[]> {
+  const rows = await db.getAllAsync<{ provider_id: string; model_id: string; month: string; kind: SpendKind; ok: number; failed: number; cost: number }>(
+    'SELECT * FROM ai_spend',
+  );
+  return rows.map((r) => ({ providerId: r.provider_id, modelId: r.model_id, month: r.month, kind: r.kind, ok: r.ok, failed: r.failed, cost: r.cost }));
+}
+
+export async function resetSpend(db: SQLiteDatabase): Promise<void> {
+  await db.runAsync('DELETE FROM ai_spend');
 }

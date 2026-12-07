@@ -5,9 +5,8 @@ import { Icon, type IconName } from '@/components';
 import { useTheme } from '@/theme';
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: 'index', title: 'Takvim', icon: 'calendar' },
+  { name: 'index', title: 'Anasayfa', icon: 'home' },
   { name: 'havuz', title: 'Havuz', icon: 'grid' },
-  { name: 'hazir', title: 'Hazır', icon: 'check' },
   { name: 'studyo', title: 'Stüdyo', icon: 'studio' },
   { name: 'ayarlar', title: 'Ayarlar', icon: 'settings' },
 ];

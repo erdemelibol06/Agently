@@ -1,11 +1,12 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import config from '@/config/aiModels.json';
-import { getAiPrefs, getAllUsage, getImageStats, lookupUsage, saveAiPrefs, saveUsage, type AiPrefs, type StoredUsage } from '@/db/aiRepository';
+import { getAiPrefs, getAllUsage, getImageStats, lookupUsage, recordSpend, saveAiPrefs, saveUsage, type AiPrefs, type StoredUsage } from '@/db/aiRepository';
 import { getSetting, setSetting } from '@/db/repositories';
 import { smartOrder, type TopicGroup } from '@/lib/ai/smartOrder';
 import * as adapters from '@/lib/ai/adapters';
 import { mergeOrder, runChain, type Attempt, type Candidate, type ChainResult } from '@/lib/ai/chain';
 import { availability, normalizeUsage, recordQuotaError, recordSuccess, type Availability } from '@/lib/ai/quota';
+import { callCost, monthOf } from '@/lib/ai/spend';
 import type { ModelConfig, ModelKind, ProviderConfig } from '@/lib/ai/types';
 import { downloadImage, saveBase64Image } from '@/lib/media';
 import { getKeys, isConfiguredWith } from '@/lib/secrets';
@@ -193,6 +194,7 @@ async function runWithBookkeeping<T>(
     onSuccess: async (c) => {
       const u = recordSuccess(modelOf(c), lookupUsage(usageMap, c.providerId, c.modelId), new Date());
       await saveUsage(db, c.providerId, c.modelId, u, { used: true, lastError: null });
+      await recordSpend(db, { providerId: c.providerId, modelId: c.modelId, month: monthOf(new Date()), kind, ok: true, cost: callCost(findProvider(c.providerId), kind) }).catch(() => {});
       usageMap = await getAllUsage(db);
     },
     onError: async (c, err) => {
@@ -207,6 +209,10 @@ async function runWithBookkeeping<T>(
             ? normalizeUsage(m, prev, now)
             : recordSuccess(m, prev, now);
       await saveUsage(db, c.providerId, c.modelId, u, { lastError: `${err.type}: ${err.message}`.slice(0, 240) });
+      // Anahtarı girilmemiş ya da bağlantı kurulamamış denemeler harcama sayılmaz.
+      if (err.type !== 'not-configured' && err.type !== 'network') {
+        await recordSpend(db, { providerId: c.providerId, modelId: c.modelId, month: monthOf(new Date()), kind, ok: false, cost: 0 }).catch(() => {});
+      }
       usageMap = await getAllUsage(db);
     },
   });

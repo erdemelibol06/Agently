@@ -317,6 +317,19 @@ const MIGRATIONS: string[] = [
     fetched_at TEXT NOT NULL
   );
   `,
+  // v23 — yapay zekâ harcaması: model başına ay ay istek sayısı ve tahmini maliyet (USD).
+  `
+  CREATE TABLE IF NOT EXISTS ai_spend (
+    provider_id TEXT NOT NULL,
+    model_id TEXT NOT NULL,
+    month TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    ok INTEGER NOT NULL DEFAULT 0,
+    failed INTEGER NOT NULL DEFAULT 0,
+    cost REAL NOT NULL DEFAULT 0,
+    PRIMARY KEY (provider_id, model_id, month, kind)
+  );
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

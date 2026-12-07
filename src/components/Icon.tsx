@@ -25,7 +25,10 @@ export type IconName =
   | 'info'
   | 'refresh'
   | 'play'
-  | 'download';
+  | 'download'
+  | 'home'
+  | 'chart'
+  | 'wallet';
 
 interface IconProps {
   name: IconName;
@@ -48,6 +51,17 @@ function renderIcon(name: IconName, p: Record<string, unknown>) {
   switch (name) {
     case 'play':
       return <Path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.4-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5Z" {...p} />;
+    case 'home':
+      return <Path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6h-6v6H5.5A1.5 1.5 0 0 1 4 19v-8.5Z" {...p} />;
+    case 'chart':
+      return <Path d="M4 20h16M7 16.5v-5M12 16.5V7M17 16.5v-8" {...p} />;
+    case 'wallet':
+      return (
+        <>
+          <Rect x={3.5} y={6} width={17} height={13.5} rx={3} {...p} />
+          <Path d="M3.5 10h17M15.5 14.5h1.5M6 6l9.5-2.5a1.5 1.5 0 0 1 1.9 1.2L17.5 6" {...p} />
+        </>
+      );
     case 'download':
       return <Path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" {...p} />;
     case 'calendar':

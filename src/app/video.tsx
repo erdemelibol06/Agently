@@ -99,7 +99,7 @@ export default function VideoScreen() {
       if (res.status !== 'ok') return;
       const key = await addVideoToDay(db, occ, res.fileName, await makeVideoThumb(res.fileName), occ.category === 'ozel' && mode === 'konu');
       engine.touch();
-      router.navigate({ pathname: '/havuz', params: { key } });
+      router.push({ pathname: '/havuz/[key]', params: { key } });
     } finally {
       setAdding(false);
     }

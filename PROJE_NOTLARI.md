@@ -24,7 +24,7 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 
 ## Klasör yapısı
 
-- `src/app/` – Ekranlar (Expo Router). `(tabs)/` alt menüdeki 5 sekme: Takvim, Havuz, Hazır, Stüdyo, Ayarlar.
+- `src/app/` – Ekranlar (Expo Router). `(tabs)/` alt menüdeki 4 sekme: Anasayfa, Havuz, Stüdyo, Ayarlar (Hazır sekmesi Havuz'un Onaylanan bölümüne taşındı).
   `setup.tsx` kurulum sihirbazı, `ayarlar/[section].tsx` profil bölümlerinin Ayarlar'daki hâli, `album/[id].tsx` albüm detayı.
 - `src/theme/tokens.ts` – **Tek tema dosyası**: renk (açık/koyu), yazı, boşluk, köşe. Ekranlarda sabit renk/boyut yazılmaz.
 - `src/components/` – Ortak bileşenler (AppText, Button, Card, TextField, Screen, ListRow, EmptyState, Icon …).
@@ -350,3 +350,13 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 
 ## Ana ekran widget'ı (yapılmadı)
 - iOS widget'ı ve ana ekran kısayolları yerel (native) kod ister; uygulama Expo Go ile çalıştığı için şu an eklenemez. Geliştirme derlemesine (development build / TestFlight) geçilirse eklenebilir. Bu arada haftalık özet bildirimi ve paylaşım bildirimleri aynı işi görür.
+
+## Anasayfa panosu ve üç bölümlü Havuz (v23)
+- Alt menü: Anasayfa · Havuz · Stüdyo · Ayarlar. Hazır sekmesi kaldırıldı; içerik detayı (`hazir/[id]`) ve bildirim bağlantıları aynı kaldı.
+- Anasayfa (`(tabs)/index.tsx`): Başlangıç kartı, Görselleri hazırla, Toplu hazırla ve açılıp kapanan üç panel. Panel durumları `app_settings` → `home_panels` (varsayılan: durum ve performans açık, harcama kapalı); mantık `src/lib/dashboard.ts`.
+  - İçerik durumu: sıradaki paylaşım (zamanı geldiyse uyarı rengi) ve Paylaşılan / Hazır / Seçim bekleyen / Çalışılacak kutucukları; kutucuk Havuz'da ilgili bölümü açar (`/havuz?bolum=secim|onayli|hazirlanacak`).
+  - Paylaşım performansı: ölçülen paylaşım, ortalama etkileşim, erişim, en iyi 3 paylaşım, en iyi içerik türü ve şablon; "Tüm analiz" Performans ekranını açar. Sayılar Performans ekranında yenilenir (Anasayfa ağ isteği yapmaz).
+  - Yapay zekâ kullanımı: bu ay / tüm zamanlar; model başına başarılı ve başarısız istek, ücretlide tahmini tutar (TL ve $), ücretsizde "Ücretsiz", kendi adresli hizmette "Fiyat bilinmiyor".
+- Harcama kaydı: `ai_spend` tablosu (v23; sağlayıcı, model, ay, tür: metin/görsel/görsel denetimi; ok, failed, cost USD). `aiService.runWithBookkeeping` ve `vision.checkRelevance` her istekte yazar; ağ hatası ve anahtarsız denemeler sayılmaz. Maliyet = ücretli görsel hizmetinde görsel başına liste fiyatı (`src/lib/ai/spend.ts`). Kayıt bu sürümden itibaren tutulur.
+- Havuz (`(tabs)/havuz.tsx`): üstte Galeri'deki gibi seçim kontrolü (sayılarıyla): Seçim bekliyor · Onaylanan · Hazırlanacak (`src/lib/pool/sections.ts`). Yatay kayan gün şeridi kaldırıldı; günler liste olarak görünür. Onaylanan bölümü eski Hazır ekranıdır (`features/ready/ReadyList.tsx`). Hazırlanacak bölümünde üretim kartı, Tüm günler ve Özel gün ekle.
+- Gün ekranı (`havuz/[key].tsx`): alternatifler, şablon, metin, paylaşım zamanı, onay; ayrıca Gün/Ürün bilgilerini düzenle, Günü kapat. Onaydan sonra "Sıradaki: …" ile bir sonraki seçim bekleyen güne geçilir.

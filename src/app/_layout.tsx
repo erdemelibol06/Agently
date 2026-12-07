@@ -50,6 +50,7 @@ function RootNavigator() {
           <Stack.Screen name="disaridan-gorsel" options={{ title: '' }} />
           <Stack.Screen name="metin-duzenle" options={{ title: '', presentation: 'modal' }} />
           <Stack.Screen name="hazir/[id]" options={{ title: '' }} />
+          <Stack.Screen name="havuz/[key]" options={{ title: '' }} />
           <Stack.Screen name="video" options={{ title: '' }} />
           <Stack.Screen name="gundem" options={{ title: '' }} />
           <Stack.Screen name="urunler/index" options={{ title: '' }} />

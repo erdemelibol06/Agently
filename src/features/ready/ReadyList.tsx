@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, Icon, Screen } from '@/components';
+import { AppText, Button, Card, EmptyState, Icon } from '@/components';
 import { getPosts, type Post } from '@/db/contentRepository';
 import { getSocialAccounts } from '@/db/repositories';
 import { confirmShared } from '@/features/ready/confirmShared';
@@ -31,7 +31,8 @@ function socialNote(p: Post): string {
   return '';
 }
 
-export default function ReadyScreen() {
+/** Havuz > Onaylanan: paylaşım sırası gelen içerik, sonrakiler ve paylaşılanlar. */
+export function ReadyList({ onChange }: { onChange?: () => void }) {
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
@@ -48,6 +49,8 @@ export default function ReadyScreen() {
       .map((x) => (x === 'instagram' ? 'Instagram' : 'Facebook'));
     setPlatforms(names.join(', '));
     setNotifOff(!perm.granted && p.some((x) => x.status === 'ready'));
+    onChange?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [db]);
 
   useFocusEffect(
@@ -65,7 +68,7 @@ export default function ReadyScreen() {
   const share = async (p: Post) => {
     const r = await sharePost(p);
     if (r === 'unavailable') {
-      Alert.alert('Paylaşım açılamadı', 'Metin panoya kopyalandı. Görseli Hazır detayından kaydedip paylaşabilirsiniz.');
+      Alert.alert('Paylaşım açılamadı', 'Metin panoya kopyalandı. Görseli içeriğin detayından kaydedip paylaşabilirsiniz.');
       return;
     }
     confirmShared(db, p, load);
@@ -108,16 +111,12 @@ export default function ReadyScreen() {
   );
 
   return (
-    <Screen
-      title="Paylaşıma Hazır"
-      subtitle={posts === null ? 'Yükleniyor…' : `${ready.length} içerik onaylandı · telefonda kayıtlı`}
-      hasTabBar
-    >
+    <>
       {posts !== null && ready.length === 0 && shared.length === 0 ? (
         <EmptyState
           icon="check"
           title="Onaylanmış içerik yok"
-          message="Havuzdan onayladığınız içerikler tarihi gelene kadar burada bekler; zamanı gelince bildirim alırsınız."
+          message="Seçim bekleyen günlerden onayladığınız içerikler tarihi gelene kadar burada bekler; zamanı gelince bildirim alırsınız."
         />
       ) : (
         <View style={{ gap: t.spacing.lg }}>
@@ -187,6 +186,6 @@ export default function ReadyScreen() {
           ) : null}
         </View>
       )}
-    </Screen>
+    </>
   );
 }

@@ -99,7 +99,7 @@ export default function ProductScreen() {
     engine.touch();
     await engine.start(key);
     setTopic(null);
-    router.navigate({ pathname: '/havuz', params: { key } });
+    router.push({ pathname: '/havuz/[key]', params: { key } });
   };
 
   return (

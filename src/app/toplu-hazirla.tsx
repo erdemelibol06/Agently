@@ -21,7 +21,7 @@ const TONES: Record<BulkStatus, BadgeTone> = {
   'no-image': 'neutral',
 };
 
-/** Toplu hazırlama: önümüzdeki 2 haftanın içerikleri tek dokunuşla onaylanıp Hazır'a geçer. */
+/** Toplu hazırlama: önümüzdeki 2 haftanın içerikleri tek dokunuşla onaylanıp Onaylanan bölümüne geçer. */
 export default function BulkPrepareScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
@@ -106,19 +106,19 @@ export default function BulkPrepareScreen() {
             </AppText>
             <AppText color="textSecondary">
               Önümüzdeki {BULK_DAYS} günün içerikleri tek seferde hazırlanır: her gün için seçtiğiniz (seçmediyseniz ilk) görsel şablonla kaydedilir, metni yoksa yazılır ve
-              içerik Hazır bölümüne geçer. Sonra Hazır'da tek tek bakıp düzeltebilirsiniz.
+              içerik Havuz'daki Onaylanan bölümüne geçer. Sonra orada tek tek bakıp düzeltebilirsiniz.
             </AppText>
           </View>
 
           {results ? (
             <Card style={{ gap: t.spacing.sm }}>
-              <AppText variant="heading">{okCount > 0 ? `${okCount} içerik Hazır'a eklendi` : 'Hiçbir içerik eklenemedi'}</AppText>
+              <AppText variant="heading">{okCount > 0 ? `${okCount} içerik onaylandı` : 'Hiçbir içerik eklenemedi'}</AppText>
               {failed.map((f) => (
                 <AppText key={f.key} variant="caption" color="textSecondary">
                   • {f.name}: {f.reason}
                 </AppText>
               ))}
-              {okCount > 0 ? <Button title="Hazır'a git" variant="secondary" onPress={() => router.navigate('/hazir')} /> : null}
+              {okCount > 0 ? <Button title="Onaylananları gör" variant="secondary" onPress={() => router.navigate({ pathname: '/havuz', params: { bolum: 'onayli', t: String(Date.now()) } })} /> : null}
             </Card>
           ) : null}
 
@@ -142,7 +142,7 @@ export default function BulkPrepareScreen() {
 
           {entries && rows.length === 0 ? (
             <Card>
-              <AppText color="textSecondary">Önümüzdeki {BULK_DAYS} günde hazırlanacak içerik yok; hepsi zaten Hazır bölümünde.</AppText>
+              <AppText color="textSecondary">Önümüzdeki {BULK_DAYS} günde hazırlanacak içerik yok; hepsi zaten onaylandı.</AppText>
             </Card>
           ) : null}
 

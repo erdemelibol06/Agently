@@ -7,6 +7,8 @@ import { AppText } from './AppText';
 interface Option<T extends string | number> {
   value: T;
   label: string;
+  /** Etiketin altında küçük sayı (ör. bölümdeki içerik sayısı). */
+  count?: number;
 }
 
 interface Props<T extends string | number> {
@@ -37,7 +39,7 @@ export function SegmentedControl<T extends string | number>({ options, value, on
             key={String(o.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            accessibilityLabel={o.label}
+            accessibilityLabel={o.count !== undefined ? `${o.label}, ${o.count}` : o.label}
             onPress={() => {
               if (selected) return;
               Haptics.selectionAsync().catch(() => {});
@@ -55,9 +57,14 @@ export function SegmentedControl<T extends string | number>({ options, value, on
               },
             ]}
           >
-            <AppText variant="label" color={selected ? 'text' : 'textSecondary'}>
+            <AppText variant="label" color={selected ? 'text' : 'textSecondary'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
               {o.label}
             </AppText>
+            {o.count !== undefined ? (
+              <AppText variant="caption" color={selected ? 'primary' : 'textTertiary'} style={{ fontFamily: t.fonts.semibold }}>
+                {o.count}
+              </AppText>
+            ) : null}
           </Pressable>
         );
       })}
@@ -66,5 +73,5 @@ export function SegmentedControl<T extends string | number>({ options, value, on
 }
 
 const styles = StyleSheet.create({
-  item: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  item: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 4 },
 });

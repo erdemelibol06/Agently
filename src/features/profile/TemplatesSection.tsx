@@ -208,7 +208,7 @@ export function TemplatesSection({ chrome }: SectionProps) {
             })}
             </View>
             <AppText variant="caption" color="textSecondary">
-              Onaylanan her içeriğin bir de hikâye sürümü hazırlanır; Hazır bölümünden hikâye olarak paylaşabilirsiniz.
+              Onaylanan her içeriğin bir de hikâye sürümü hazırlanır; Havuz'daki Onaylanan bölümünden hikâye olarak paylaşabilirsiniz.
             </AppText>
           </View>
         </View>

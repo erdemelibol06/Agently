@@ -65,7 +65,7 @@ export default function TrendsScreen() {
     await engine.start(key);
     setOpen(null);
     load();
-    router.navigate({ pathname: '/havuz', params: { key } });
+    router.push({ pathname: '/havuz/[key]', params: { key } });
   };
 
   const copyToken = async () => {

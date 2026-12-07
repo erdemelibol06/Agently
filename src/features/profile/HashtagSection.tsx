@@ -99,7 +99,7 @@ export function HashtagSection({ chrome }: SectionProps) {
           {preview.join(' ')}
         </AppText>
         <AppText variant="caption" color="textSecondary">
-          Toplam 10–15 etiket hedeflenir. Anma, milli ve dini günlerde sigorta ürünü etiketleri (Kasko, DASK…) kullanılmaz. Gündem etiketleri (hava, mevsim, tatil…) paylaşımdan bir gün önce Hazır bölümünde eklenir.
+          Toplam 10–15 etiket hedeflenir. Anma, milli ve dini günlerde sigorta ürünü etiketleri (Kasko, DASK…) kullanılmaz. Gündem etiketleri (hava, mevsim, tatil…) paylaşımdan bir gün önce onaylanan içeriğe eklenir.
         </AppText>
       </Card>
     </SectionScaffold>
