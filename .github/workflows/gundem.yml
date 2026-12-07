@@ -1,7 +1,7 @@
 name: Gündem bildirimi
 
-# Saatte bir Google'ın Türkiye gündem listesini kontrol eder ve yeni öne çıkan
-# konuları Agently uygulamasına bildirim olarak gönderir. Ücretsizdir.
+# Saatte bir Google'ın Türkiye gündem listesini ve Google Haberler'i (şehir, şehit,
+# okul/kar tatili, hava) kontrol eder ve yeni önemli Agently uygulamasına bildirim olarak gönderir. Ücretsizdir.
 on:
   schedule:
     - cron: '17 * * * *'
@@ -37,6 +37,8 @@ jobs:
       - name: Gündemi kontrol et
         env:
           EXPO_PUSH_TOKENS: ${{ secrets.EXPO_PUSH_TOKENS }}
+          GUNDEM_SEHIR: ${{ vars.GUNDEM_SEHIR }}
+          GUNDEM_KONULAR: ${{ vars.GUNDEM_KONULAR }}
         run: node scripts/gundem-bildirim.mjs
       - name: Durumu kaydet
         if: always()

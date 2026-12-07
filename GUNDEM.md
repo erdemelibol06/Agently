@@ -1,11 +1,13 @@
 # Gündem bildirimi kurulumu
 
-Agently, Türkiye'de öne çıkan konuları (ör. "Fenerbahçe Şampiyonlar Ligi'nde kazandı", "bugün milli maç var") **Stüdyo > Gündem** ekranında gösterir. Bir konuya **İçerik hazırla** deyince bugün için 3 görsel ve paylaşım metni hazırlanıp Havuz'a eklenir, sonra her zamanki gibi onaylayıp paylaşırsınız.
+Agently, sizi ilgilendiren konuları **İçerik > Gündem** ekranında derler: ülke genelinde öne çıkanlar (Google gündem listesi ve Google Haberler), şehrinizle ilgili haberler, şehit haberleri, şehrinizde okul/kar tatili ve hava/afet uyarıları, spor. En önemlisi üstte gösterilir (şehirde tatil > şehit > şehirde hava/afet > şehir > ülke geneli). Ekrandaki **Konularım** ile şehri (varsayılan Ankara) ve konuları seçersiniz; üstteki düğmelerle süzersiniz. Bir konuya **İçerik hazırla** deyince bugün için 3 görsel ve paylaşım metni hazırlanıp Havuz'a eklenir, sonra her zamanki gibi onaylayıp paylaşırsınız.
 
 Uygulama kapalıyken de bildirim gelmesi için GitHub üzerinde **ücretsiz** bir zamanlanmış görev kullanılır (`.github/workflows/gundem.yml`). Görev saatte bir Google'ın Türkiye gündem listesini kontrol eder ve yeni öne çıkan bir konu varsa telefonlara bildirim gönderir.
 
-- Gece 23.00–08.00 arası bildirim gönderilmez.
-- Siyaset, ölüm, suç ve bahis içeren konular bildirilmez. Uygulamada "hassas" olarak işaretlenir ve gizli tutulur.
+- Bildirim gelen konular: şehrinizde okul/kar tatili, şehit haberi, şehrinizde hava/afet uyarısı (her biri günde en fazla bir kez) ve ülke genelinde çok aranan yeni konular.
+- Gece 23.00–08.00 arası bildirim gönderilmez; okul/kar tatili sabah 06.00'dan itibaren bildirilir.
+- Şehir ve konular GitHub'da **Settings > Secrets and variables > Actions > Variables** altında ayarlanır: `GUNDEM_SEHIR` (varsayılan Ankara), `GUNDEM_KONULAR` (ör. `ulke,sehir,sehit,tatil,hava,spor`; boşsa hepsi). Uygulamadaki Konularım ayarı yalnızca ekrandaki listeyi etkiler.
+- Siyaset, ölüm, suç ve bahis içeren konular bildirilmez (şehit haberleri hariç: anma/başsağlığı için gösterilir ve bildirilir). Uygulamada "hassas" olarak işaretlenir ve gizli tutulur.
 - Bir kontrolde en fazla 3 bildirim gönderilir. Aynı konu 3 gün boyunca tekrar bildirilmez.
 - Müşteri verisi kullanılmaz. Sunucuya yalnızca telefonların bildirim kimliği verilir.
 

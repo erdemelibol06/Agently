@@ -1,23 +1,48 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, EmptyState, IconButton, Screen, SegmentedControl, TextField } from '@/components';
+import { AppText, Badge, Button, Card, EmptyState, IconButton, Screen, SwitchRow, TextField, type BadgeTone } from '@/components';
 import { usePoolEngine } from '@/features/pool/PoolContext';
-import { getPushToken, getTrends, prepareFromTrend, refreshTrends, setTrendStatus, type StoredTrend } from '@/features/trends/trendService';
+import { getPushToken, getTrendPrefs, getTrends, prepareFromTrend, refreshTrends, saveTrendPrefs, setTrendStatus, type StoredTrend } from '@/features/trends/trendService';
 import { keyOf } from '@/lib/pool/plan';
-import { defaultTone, trafficLabel, type TrendTone } from '@/lib/trends';
+import { DEFAULT_TREND_PREFS, defaultTone, TOPIC_LABELS, trafficLabel, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
 import { useTheme } from '@/theme';
 
-const KIND_LABEL = { spor: 'Spor', afet: 'Afet / hava', genel: 'Genel' } as const;
 const TONES: { value: TrendTone; label: string }[] = [
   { value: 'kutlama', label: 'Tebrik' },
   { value: 'bilgi', label: 'Bilgi' },
+  { value: 'duyuru', label: 'Duyuru' },
   { value: 'gecmis', label: 'Geçmiş olsun' },
+  { value: 'taziye', label: 'Başsağlığı' },
 ];
+const TOPIC_ORDER: TrendTopic[] = ['sehir', 'tatil', 'sehit', 'hava', 'ulke', 'spor'];
 
-/** Gündemdeki (viral) konular: tek dokunuşla görsel ve metin hazırlanıp Havuz'a eklenir. */
+/** Kartın rozeti: en önemli ilgi alanı. */
+function badgeOf(tr: StoredTrend, city: string): { label: string; tone: BadgeTone } {
+  if (tr.kind === 'tatil') return { label: tr.local ? `${city} · Tatil` : 'Okul tatili', tone: 'warning' };
+  if (tr.kind === 'sehit') return { label: 'Şehit', tone: 'danger' };
+  if (tr.kind === 'afet') return { label: tr.local ? `${city} · Hava/afet` : 'Hava / afet', tone: 'warning' };
+  if (tr.local) return { label: city, tone: 'success' };
+  if (tr.kind === 'spor') return { label: 'Spor', tone: 'info' };
+  return { label: 'Ülke geneli', tone: 'neutral' };
+}
+
+/** "2 saat önce" */
+function ago(iso: string | undefined): string {
+  if (!iso) return '';
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!Number.isFinite(min) || min < 0) return '';
+  if (min < 60) return `${Math.max(1, min)} dk önce`;
+  if (min < 24 * 60) return `${Math.round(min / 60)} saat önce`;
+  return `${Math.round(min / 1440)} gün önce`;
+}
+
+/**
+ * Kişisel gündem: ülke geneli, acentenin şehri, şehit haberleri, okul/kar tatili, hava/afet ve spor; önem sırasına göre.
+ * Tek dokunuşla görsel ve metin hazırlanıp Havuz'a eklenir.
+ */
 export default function TrendsScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
@@ -31,17 +56,49 @@ export default function TrendsScreen() {
   const [tone, setTone] = useState<TrendTone>('bilgi');
   const [showHidden, setShowHidden] = useState(false);
   const [tokenMsg, setTokenMsg] = useState<string | null>(null);
+  const [prefs, setPrefs] = useState<TrendPrefs>(DEFAULT_TREND_PREFS);
+  const [cityDraft, setCityDraft] = useState(DEFAULT_TREND_PREFS.city);
+  const [editPrefs, setEditPrefs] = useState(false);
+  const [filter, setFilter] = useState<TrendTopic | 'all'>('all');
 
-  const load = useCallback(async () => setList(await getTrends(db)), [db]);
+  const load = useCallback(async () => {
+    const p = await getTrendPrefs(db);
+    setPrefs(p);
+    setList(await getTrends(db, p));
+  }, [db]);
 
   const refresh = useCallback(async () => {
     setBusy(true);
     setError(null);
     const r = await refreshTrends(db);
     if (!r.ok) setError(r.message);
+    else if (r.warning) setError(r.warning);
     await load();
     setBusy(false);
   }, [db, load]);
+
+  useEffect(() => {
+    getTrendPrefs(db).then((p) => setCityDraft(p.city));
+  }, [db]);
+
+  const savePrefs = async (next: TrendPrefs, refetch = false) => {
+    setPrefs(next);
+    await saveTrendPrefs(db, next);
+    if (filter !== 'all' && !next.topics.includes(filter)) setFilter('all');
+    if (refetch) await refresh();
+    else await load();
+  };
+
+  const toggleTopic = (k: TrendTopic, on: boolean) => {
+    const topics = on ? [...prefs.topics, k] : prefs.topics.filter((x) => x !== k);
+    savePrefs({ ...prefs, topics }, on);
+  };
+
+  const saveCity = () => {
+    const city = cityDraft.trim();
+    if (!city || city === prefs.city) return;
+    savePrefs({ ...prefs, city }, true);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -78,16 +135,22 @@ export default function TrendsScreen() {
     setTokenMsg('Kimlik kopyalandı. GitHub\'da EXPO_PUSH_TOKENS gizli değerine yapıştırın (GUNDEM.md, 3. adım).');
   };
 
-  const visible = (list ?? []).filter((x) => !x.sensitive && x.status !== 'dismissed');
+  const matches = (x: StoredTrend) => filter === 'all' || x.topics.includes(filter);
+  const visible = (list ?? []).filter((x) => !x.sensitive && x.status !== 'dismissed' && matches(x));
+  const countOf = (k: TrendTopic) => (list ?? []).filter((x) => !x.sensitive && x.status !== 'dismissed' && x.topics.includes(k)).length;
+  const topicLabel = (k: TrendTopic) => (k === 'sehir' ? prefs.city : TOPIC_LABELS[k]);
+  const chips: (TrendTopic | 'all')[] = ['all', ...TOPIC_ORDER.filter((k) => prefs.topics.includes(k))];
   const hidden = (list ?? []).filter((x) => x.sensitive || x.status === 'dismissed');
 
-  const renderTrend = (tr: StoredTrend) => (
+  const renderTrend = (tr: StoredTrend) => {
+    const badge = badgeOf(tr, prefs.city);
+    return (
     <Card key={tr.id} style={{ gap: t.spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
         <AppText variant="heading" style={{ flex: 1 }} numberOfLines={2}>
           {tr.title}
         </AppText>
-        {tr.status === 'used' ? <Badge label="Hazırlandı" tone="success" /> : <Badge label={KIND_LABEL[tr.kind]} tone={tr.kind === 'afet' ? 'warning' : 'info'} />}
+        {tr.status === 'used' ? <Badge label="Hazırlandı" tone="success" /> : <Badge label={badge.label} tone={badge.tone} />}
       </View>
       {tr.newsTitle ? (
         <AppText variant="callout" color="textSecondary">
@@ -96,15 +159,42 @@ export default function TrendsScreen() {
         </AppText>
       ) : null}
       <AppText variant="caption" color="textTertiary">
-        {[trafficLabel(tr.traffic), tr.sensitive ? 'Hassas konu (siyaset, ölüm, suç…)' : ''].filter(Boolean).join(' · ')}
+        {[tr.traffic > 0 ? trafficLabel(tr.traffic) : '', !tr.newsTitle && tr.newsSource ? tr.newsSource : '', ago(tr.publishedAt), tr.sensitive ? 'Hassas konu (siyaset, ölüm, suç…)' : '']
+          .filter(Boolean)
+          .join(' · ')}
       </AppText>
+      {tr.link ? (
+        <Pressable onPress={() => Linking.openURL(tr.link!).catch(() => {})} accessibilityRole="link" hitSlop={8}>
+          <AppText variant="caption" color="primary">
+            Haberi aç
+          </AppText>
+        </Pressable>
+      ) : null}
 
       {open === tr.id ? (
         <View style={{ gap: t.spacing.md, marginTop: t.spacing.xs }}>
           <TextField label="Görsel başlığı" value={headline} onChangeText={setHeadline} placeholder="ör. Tebrikler Fenerbahçe" />
-          <SegmentedControl options={TONES} value={tone} onChange={setTone} accessibilityLabel="Paylaşımın tonu" />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.sm }}>
+            {TONES.map((o) => {
+              const on = tone === o.value;
+              return (
+                <Pressable
+                  key={o.value}
+                  onPress={() => setTone(o.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  style={{ paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, borderWidth: 1, borderColor: on ? t.colors.primary : t.colors.border, backgroundColor: on ? t.colors.infoSoft : 'transparent' }}
+                >
+                  <AppText variant="callout" color={on ? 'primary' : 'text'}>
+                    {o.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
           <AppText variant="caption" color="textSecondary">
             Bugün için bir içerik oluşturulur; 3 görsel ve paylaşım metni Havuz'da hazırlanır. Kulüp arması, logo ve gerçek kişi kullanılmaz.
+            {tone === 'taziye' ? ' Başsağlığı paylaşımı ağırbaşlı olur; satış dili, ürün adı ve emoji içermez, şehidin adı yazılmaz.' : ''}
           </AppText>
           <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
             <Button title="Vazgeç" variant="secondary" onPress={() => setOpen(null)} />
@@ -135,11 +225,72 @@ export default function TrendsScreen() {
         </View>
       )}
     </Card>
-  );
+    );
+  };
 
   return (
-    <Screen title="Gündem" subtitle="Türkiye'de şu an öne çıkan konular" hasNativeHeader headerRight={<IconButton icon="refresh" label="Yenile" onPress={refresh} />}>
+    <Screen title="Gündem" subtitle={`Size özel: ülke geneli, ${prefs.city}, şehit haberleri, okul/kar tatili`} hasNativeHeader headerRight={<IconButton icon="refresh" label="Yenile" onPress={refresh} />}>
       <View style={{ gap: t.spacing.lg }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.sm }}>
+          {chips.map((k) => {
+            const on = filter === k;
+            const n = k === 'all' ? null : countOf(k);
+            return (
+              <Pressable
+                key={k}
+                onPress={() => setFilter(k)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                style={{ paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, borderWidth: 1, borderColor: on ? t.colors.primary : t.colors.border, backgroundColor: on ? t.colors.primary : t.colors.surface }}
+              >
+                <AppText variant="callout" style={{ color: on ? t.colors.onPrimary : t.colors.text }}>
+                  {k === 'all' ? 'Tümü' : `${topicLabel(k)}${n ? ` (${n})` : ''}`}
+                </AppText>
+              </Pressable>
+            );
+          })}
+          <Pressable
+            onPress={() => setEditPrefs((v) => !v)}
+            accessibilityRole="button"
+            style={{ paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, borderWidth: 1, borderColor: t.colors.border }}
+          >
+            <AppText variant="callout" color="primary">
+              {editPrefs ? 'Kapat' : 'Konularım'}
+            </AppText>
+          </Pressable>
+        </ScrollView>
+
+        {editPrefs ? (
+          <Card padded={false}>
+            <View style={{ padding: t.spacing.lg, gap: t.spacing.sm }}>
+              <AppText variant="heading">Beni ilgilendiren konular</AppText>
+              <AppText variant="caption" color="textSecondary">
+                Açtığınız konular Google gündem listesi ve Google Haberler'den derlenir, en önemlisi üstte gösterilir: şehrinizdeki okul/kar tatili, şehit haberleri, şehrinizdeki hava ve afet uyarıları, şehrinizle ilgili haberler, sonra ülke geneli.
+              </AppText>
+              <TextField label="Şehriniz" value={cityDraft} onChangeText={setCityDraft} onBlur={saveCity} onSubmitEditing={saveCity} returnKeyType="done" placeholder="ör. Ankara" />
+            </View>
+            {TOPIC_ORDER.map((k, i) => (
+              <SwitchRow
+                key={k}
+                title={topicLabel(k)}
+                subtitle={
+                  {
+                    sehir: `${prefs.city} ile ilgili haberler`,
+                    tatil: `${prefs.city}'da okulların tatil edilmesi (kar tatili vb.)`,
+                    sehit: 'Anma ve başsağlığı paylaşımı için',
+                    hava: `${prefs.city}'da kar, fırtına, sel, deprem uyarıları`,
+                    ulke: 'Türkiye genelinde öne çıkan konular',
+                    spor: 'Maç galibiyetleri, milli maçlar',
+                  }[k]
+                }
+                value={prefs.topics.includes(k)}
+                onValueChange={(v) => toggleTopic(k, v)}
+                last={i === TOPIC_ORDER.length - 1}
+              />
+            ))}
+          </Card>
+        ) : null}
+
         {error ? (
           <AppText variant="callout" color="danger">
             {error}
@@ -148,7 +299,11 @@ export default function TrendsScreen() {
         {list === null || (busy && list.length === 0) ? (
           <ActivityIndicator color={t.colors.textSecondary} style={{ marginTop: t.spacing.huge }} />
         ) : visible.length === 0 ? (
-          <EmptyState icon="sparkle" title="Şu an öne çıkan konu yok" message="Biraz sonra yenileyin. Kaynak: Google Türkiye günlük gündem listesi." />
+          <EmptyState
+            icon="sparkle"
+            title={filter === 'all' ? 'Şu an öne çıkan konu yok' : `${topicLabel(filter)}: şu an haber yok`}
+            message="Biraz sonra yenileyin. Kaynak: Google Türkiye gündem listesi ve Google Haberler."
+          />
         ) : (
           visible.map(renderTrend)
         )}
@@ -165,7 +320,7 @@ export default function TrendsScreen() {
         <Card style={{ gap: t.spacing.sm }}>
           <AppText variant="heading">Otomatik bildirim</AppText>
           <AppText variant="caption" color="textSecondary">
-            GitHub üzerindeki ücretsiz görev gündemi saatte bir kontrol eder; yeni bir konu öne çıkınca (ör. maç galibiyeti, milli maç) telefonunuza bildirim gelir. Gece 23.00–08.00 arası bildirim gönderilmez. Siyaset, ölüm ve suç haberleri bildirilmez.
+            GitHub üzerindeki ücretsiz görev saatte bir kontrol eder ve telefonunuza bildirim gönderir: şehrinizde okul/kar tatili (sabah 06.00'dan itibaren), şehit haberi, şehrinizde hava/afet uyarısı (her biri günde en fazla bir kez) ve ülke genelinde çok aranan yeni konular. Gece 23.00–08.00 arası bildirim gönderilmez. Siyaset, ölüm ve suç haberleri bildirilmez. Görev Ankara'ya göre ayarlıdır; başka şehir için GitHub'da GUNDEM_SEHIR değişkenini değiştirin (GUNDEM.md).
           </AppText>
           <Button title="Bildirim kimliğini kopyala" variant="secondary" icon="key" onPress={copyToken} />
           {tokenMsg ? (

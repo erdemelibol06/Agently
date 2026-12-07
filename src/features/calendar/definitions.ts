@@ -20,6 +20,8 @@ export function customDayToDefinition(c: CustomDay): DayDefinition {
     name: c.name,
     category: 'ozel',
     description: c.note || undefined,
+    // Gündemden şehit haberiyle açılan içerik (başsağlığı tonu) anma günü gibi ağırbaşlı hazırlanır.
+    ...(/şehitlerimizi anma|başsağlığı/i.test(c.note ?? '') ? { tone: 'solemn' as const } : {}),
     rule: c.yearly ? { type: 'fixed', month, day } : { type: 'table', dates: [{ start: c.date }] },
   };
 }

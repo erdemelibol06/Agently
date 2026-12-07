@@ -365,6 +365,11 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS idx_past_posts_created ON past_posts(created_at DESC);
   `,
+  // v28 — Kişisel gündem: Google Haberler kaynaklı konuların bağlantısı ve zamanı.
+  `
+  ALTER TABLE trends ADD COLUMN link TEXT;
+  ALTER TABLE trends ADD COLUMN published_at TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';
