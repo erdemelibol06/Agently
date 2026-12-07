@@ -126,7 +126,7 @@ export default function BackupScreen() {
             subtitle={
               preview
                 ? preview.mediaCount > 0
-                  ? `${preview.mediaCount} dosya · yaklaşık ${formatBytes(preview.mediaBytes)}`
+                  ? `${preview.mediaCount} dosya · telefonda ${formatBytes(preview.mediaBytes)}; görseller yedekte sıkıştırılır, dosya çok daha küçük olur`
                   : 'Eklenecek görsel yok'
                 : 'Hesaplanıyor…'
             }

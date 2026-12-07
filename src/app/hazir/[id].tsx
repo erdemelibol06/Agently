@@ -9,7 +9,7 @@ import { getPost, type Post } from '@/db/contentRepository';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { confirmShared } from '@/features/ready/confirmShared';
 import { copyCaption, markShared, removePost, reschedule, saveAgendaTags, saveText as savePostText, sharePost } from '@/features/ready/postService';
-import { getMetaConfig, IG_STEP_LABELS, publishInstagram, syncFacebook, type IgStep } from '@/features/social/metaService';
+import { getMetaConfig, IG_STEP_LABELS, publishFacebookNow, publishInstagram, type FbResult, type IgResult, type IgStep } from '@/features/social/metaService';
 import type { MetaConfig } from '@/lib/social/meta';
 import { getSetting, getSocialAccounts, setSetting } from '@/db/repositories';
 import { getLinkedInConnection, type Connection } from '@/features/social/accountsService';
@@ -48,6 +48,14 @@ function liBadge(p: Post): { label: string; tone: 'success' | 'info' | 'danger' 
   return { label: 'Tek dokunuş', tone: 'info' };
 }
 
+type Outcome = { state: 'running' } | { state: 'ok'; url: string | null; note?: string } | { state: 'error'; message: string };
+type ShareResults = { fb?: Outcome; ig?: Outcome };
+type Target = 'fb' | 'ig';
+
+const fromFb = (r: FbResult): Outcome => (r.ok ? { state: 'ok', url: r.url, note: r.already ? 'Daha önce paylaşılmıştı.' : undefined } : { state: 'error', message: r.message });
+const fromIg = (r: IgResult): Outcome =>
+  r.ok ? { state: 'ok', url: r.permalink, note: r.storyError ? `Hikâye paylaşılamadı: ${r.storyError}` : undefined } : { state: 'error', message: r.message };
+
 function PostVideo({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
@@ -74,7 +82,7 @@ export default function PostScreen() {
   const [agendaBusy, setAgendaBusy] = useState(false);
   const [meta, setMeta] = useState<MetaConfig | null>(null);
   const [igStep, setIgStep] = useState<IgStep | null>(null);
-  const [fbBusy, setFbBusy] = useState(false);
+  const [results, setResults] = useState<ShareResults | null>(null);
   const [li, setLi] = useState<Connection | null>(null);
   const [liStep, setLiStep] = useState<LiStep | null>(null);
   const [handles, setHandles] = useState<{ x: string; tiktok: string; instagram: string }>({ x: '', tiktok: '', instagram: '' });
@@ -102,25 +110,37 @@ export default function PostScreen() {
     }, [load]),
   );
 
-  const publishIg = useCallback(async () => {
-    setIgStep('upload');
-    try {
-      const r = await publishInstagram(db, Number(id), setIgStep);
-      await load();
-      if (!r.ok) {
-        Alert.alert('Instagram paylaşımı yapılamadı', `${r.message}\n\nİsterseniz Paylaş düğmesiyle elle paylaşabilirsiniz.`);
-        return;
+  /** Facebook ve/veya Instagram'da hemen yayınlar; sonuç Paylaş düğmesinin altında gösterilir. */
+  const runShare = useCallback(
+    async (targets: Target[]) => {
+      if (!post) return;
+      setResults((r) => {
+        const next: ShareResults = { ...(r ?? {}) };
+        for (const k of targets) next[k] = { state: 'running' };
+        return next;
+      });
+      const set = (k: Target, o: Outcome) => setResults((r) => ({ ...(r ?? {}), [k]: o }));
+      const jobs: Promise<void>[] = [];
+      if (targets.includes('fb')) jobs.push(publishFacebookNow(db, post.id).then((r) => set('fb', fromFb(r))));
+      if (targets.includes('ig')) {
+        if (post.kind === 'video') set('ig', { state: 'error', message: "Videolar Instagram'a otomatik gönderilemiyor. Aşağıdaki \"Elle paylaş\" ile Instagram'ı seçin." });
+        else {
+          setIgStep('upload');
+          jobs.push(
+            publishInstagram(db, post.id, setIgStep)
+              .then((r) => set('ig', fromIg(r)))
+              .finally(() => setIgStep(null)),
+          );
+        }
       }
+      await Promise.all(jobs);
+      const fresh = await getPost(db, post.id);
+      if (fresh && fresh.status !== 'shared' && (fresh.fbStatus === 'published' || fresh.igStatus === 'published')) await markShared(db, post.id, true);
       engine.touch();
-      Alert.alert(
-        "Instagram'da yayınlandı",
-        r.storyError ? `Gönderi yayınlandı; hikâye paylaşılamadı: ${r.storyError}` : 'Gönderi Instagram hesabınızda yayında.',
-        r.permalink ? [{ text: 'Tamam' }, { text: 'Gönderiyi aç', onPress: () => Linking.openURL(r.permalink!) }] : undefined,
-      );
-    } finally {
-      setIgStep(null);
-    }
-  }, [db, id, load, engine]);
+      await load();
+    },
+    [db, post, load, engine],
+  );
 
   const publishLi = useCallback(async () => {
     setLiStep('upload');
@@ -146,10 +166,10 @@ export default function PostScreen() {
     autoStarted.current = true;
     if (post.kind === 'video') return;
     (async () => {
-      if (wanted.includes('ig') && meta?.igId && post.igStatus !== 'published') await publishIg();
+      if (wanted.includes('ig') && meta?.igId && post.igStatus !== 'published') await runShare(['ig']);
       if (wanted.includes('li') && li?.sub && post.liStatus !== 'published') await publishLi();
     })();
-  }, [publish, post, meta, li, publishIg, publishLi]);
+  }, [publish, post, meta, li, runShare, publishLi]);
 
   if (!post) return null;
   const at = fromLocalStamp(post.scheduledAt);
@@ -259,6 +279,41 @@ export default function PostScreen() {
     ]);
   };
 
+  const autoTargets: Target[] = [];
+  if (meta?.pageId) autoTargets.push('fb');
+  if (meta?.igId) autoTargets.push('ig');
+  const sharing = !!results && Object.values(results).some((o) => o?.state === 'running');
+
+  const outcomeOf = (k: Target): Outcome | null => {
+    if (results?.[k]) return results[k]!;
+    // Daha önce uygulamadan paylaşıldıysa sonuç kalıcı gösterilir; paylaşılmadan hiçbir durum gösterilmez.
+    if (k === 'fb' && post.fbStatus === 'published') return { state: 'ok', url: post.fbPostId ? `https://www.facebook.com/${post.fbPostId}` : null };
+    if (k === 'ig' && post.igStatus === 'published') return { state: 'ok', url: post.igPermalink };
+    return null;
+  };
+  const shown = autoTargets
+    .map((key) => ({ key, label: key === 'fb' ? `Facebook · ${meta?.pageName ?? ''}` : `Instagram · @${meta?.igUsername ?? ''}`, o: outcomeOf(key) }))
+    .filter((x): x is { key: Target; label: string; o: Outcome } => x.o !== null);
+
+  const autoShare = () => {
+    const todo = autoTargets.filter((k) => outcomeOf(k)?.state !== 'ok');
+    if (todo.length === 0) {
+      Alert.alert('Zaten paylaşıldı', 'Bu içerik bağlı hesaplarınızda yayında. Başka bir yerde paylaşmak için "Elle paylaş"ı kullanın.');
+      return;
+    }
+    const where = todo.map((k) => (k === 'fb' ? `Facebook (${meta?.pageName ?? 'Sayfa'})` : `Instagram (@${meta?.igUsername ?? ''})`)).join(' ve ');
+    Alert.alert('Şimdi paylaşılsın mı?', `Görsel ve metin hemen ${where} hesabında yayınlanır.`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Paylaş',
+        onPress: async () => {
+          if (agendaDirty) await saveAgenda();
+          await runShare(todo);
+        },
+      },
+    ]);
+  };
+
   return (
     <Screen title={post.name} subtitle={formatLong(post.occStart)} hasNativeHeader headerRight={isShared ? <Badge label="Paylaşıldı" tone="success" /> : undefined}>
       <View style={{ gap: t.spacing.lg }}>
@@ -323,87 +378,10 @@ export default function PostScreen() {
           </Card>
         ) : null}
 
-        {(meta && (meta.autoFacebook || (meta.igId && meta.autoInstagram))) || (li?.sub && li.auto !== false) ? (
+        {li?.sub && li.auto !== false ? (
           <Card style={{ gap: t.spacing.md }}>
             <AppText variant="label">Otomatik paylaşım</AppText>
-            {meta?.autoFacebook ? (
-              <View style={{ gap: t.spacing.xs }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md }}>
-                  <AppText variant="callout" style={{ flex: 1 }}>
-                    Facebook · {meta.pageName}
-                  </AppText>
-                  <Badge {...fbBadge(post, at)} />
-                </View>
-                {post.fbStatus === 'error' && post.fbError ? (
-                  <AppText variant="caption" color="danger">
-                    {post.fbError}
-                  </AppText>
-                ) : null}
-                {post.fbStatus !== 'published' && post.fbStatus !== 'scheduled' && !isShared && at.getTime() > Date.now() ? (
-                  <Button
-                    title={post.fbStatus === 'error' ? 'Yeniden dene' : "Facebook'ta planla"}
-                    variant="secondary"
-                    size="small"
-                    loading={fbBusy}
-                    style={{ alignSelf: 'flex-start' }}
-                    onPress={async () => {
-                      setFbBusy(true);
-                      try {
-                        await syncFacebook(db, post.id);
-                        await load();
-                      } finally {
-                        setFbBusy(false);
-                      }
-                    }}
-                  />
-                ) : null}
-              </View>
-            ) : null}
-            {meta?.igId && meta.autoInstagram ? (
-              <View style={{ gap: t.spacing.xs }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md }}>
-                  <AppText variant="callout" style={{ flex: 1 }}>
-                    Instagram · @{meta.igUsername ?? ''}
-                  </AppText>
-                  <Badge {...igBadge(post)} />
-                </View>
-                {igStep ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
-                    <ActivityIndicator color={t.colors.primary} />
-                    <AppText variant="caption" color="textSecondary">
-                      {IG_STEP_LABELS[igStep]}…
-                    </AppText>
-                  </View>
-                ) : post.kind === 'video' ? (
-                  <AppText variant="caption" color="textSecondary">
-                    Videolar Instagram'da elle paylaşılır (Paylaş düğmesi).
-                  </AppText>
-                ) : post.igStatus === 'published' ? (
-                  post.igPermalink ? (
-                    <Button title="Gönderiyi aç" variant="ghost" size="small" icon="external" style={{ alignSelf: 'flex-start' }} onPress={() => Linking.openURL(post.igPermalink!)} />
-                  ) : null
-                ) : (
-                  <>
-                    {post.igStatus === 'error' && post.igError ? (
-                      <AppText variant="caption" color="danger">
-                        {post.igError}
-                      </AppText>
-                    ) : (
-                      <AppText variant="caption" color="textSecondary">
-                        Paylaşım saatinde gelen bildirime dokunduğunuzda yayınlanır.
-                      </AppText>
-                    )}
-                    <Button title="Instagram'da şimdi yayınla" size="small" icon="share" style={{ alignSelf: 'flex-start' }} onPress={() => {
-                      Alert.alert("Instagram'da şimdi yayınlansın mı?", 'Görsel ve metin hemen hesabınızda paylaşılır.', [
-                        { text: 'Vazgeç', style: 'cancel' },
-                        { text: 'Yayınla', onPress: publishIg },
-                      ]);
-                    }} />
-                  </>
-                )}
-              </View>
-            ) : null}
-            {li?.sub && li.auto !== false ? (
+            {li?.sub ? (
               <View style={{ gap: t.spacing.xs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md }}>
                   <AppText variant="callout" style={{ flex: 1 }}>
@@ -504,8 +482,55 @@ export default function PostScreen() {
               setTimeout(() => setCopied(false), 2000);
             }}
           />
-          <Button title="Paylaş" icon="share" flex onPress={sharePrimary} />
+          <Button title="Paylaş" icon="share" flex loading={sharing} disabled={sharing} onPress={autoTargets.length > 0 ? autoShare : sharePrimary} />
         </View>
+        {shown.length > 0 ? (
+          <Card style={{ gap: t.spacing.md }}>
+            <AppText variant="label">Paylaşım sonucu</AppText>
+            {shown.map(({ key, label, o }) => (
+              <View key={key} style={{ gap: t.spacing.xs }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md }}>
+                  <AppText variant="callout" style={{ flex: 1 }}>
+                    {label}
+                  </AppText>
+                  <Badge
+                    label={o.state === 'ok' ? 'Paylaşıldı' : o.state === 'error' ? 'Hata verdi' : 'Paylaşılıyor'}
+                    tone={o.state === 'ok' ? 'success' : o.state === 'error' ? 'danger' : 'info'}
+                  />
+                </View>
+                {o.state === 'running' ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+                    <ActivityIndicator color={t.colors.primary} />
+                    <AppText variant="caption" color="textSecondary">
+                      {key === 'ig' && igStep ? `${IG_STEP_LABELS[igStep]}…` : 'Gönderiliyor…'}
+                    </AppText>
+                  </View>
+                ) : o.state === 'error' ? (
+                  <>
+                    <AppText variant="caption" color="danger">
+                      {o.message}
+                    </AppText>
+                    {!(key === 'ig' && post.kind === 'video') ? (
+                      <Button title="Yeniden dene" variant="secondary" size="small" icon="refresh" style={{ alignSelf: 'flex-start' }} disabled={sharing} onPress={() => runShare([key])} />
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    {o.note ? (
+                      <AppText variant="caption" color="textSecondary">
+                        {o.note}
+                      </AppText>
+                    ) : null}
+                    {o.url ? (
+                      <Button title="Gönderiyi aç" variant="ghost" size="small" icon="external" style={{ alignSelf: 'flex-start' }} onPress={() => Linking.openURL(o.url!)} />
+                    ) : null}
+                  </>
+                )}
+              </View>
+            ))}
+          </Card>
+        ) : null}
+        {autoTargets.length > 0 ? <Button title="Elle paylaş (paylaşım menüsü)" variant="ghost" icon="share" onPress={sharePrimary} /> : null}
         {handles.x || handles.tiktok ? (
           <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
             {handles.x ? <Button title="X'te paylaş" variant="secondary" flex onPress={() => shareTo("X'te paylaş", "X'i", 'X metni 280 karakterle sınırlar; gerekirse kısaltın.')} /> : null}
@@ -513,7 +538,9 @@ export default function PostScreen() {
           </View>
         ) : null}
         <AppText variant="caption" color="textSecondary">
-          {post.kind === 'video'
+          {autoTargets.length > 0
+            ? `Paylaş'a basınca ${autoTargets.map((k) => (k === 'fb' ? 'Facebook Sayfanızda' : 'Instagram hesabınızda')).join(' ve ')} hemen yayınlanır; sonuç düğmenin altında görünür.${post.kind === 'video' ? " Videolar Instagram'a otomatik gönderilemez; Instagram için Elle paylaş'ı kullanın." : ''}`
+            : post.kind === 'video'
             ? "Paylaş'a basınca metin ve etiketler panoya kopyalanır, paylaşım menüsü videoyla açılır. Instagram'ı (Reels) ya da Facebook'u seçin, açıklama kutusuna Yapıştır'ı seçin."
             : isCarousel && format === 'post'
               ? "Paylaş'a basınca metin panoya kopyalanır ve karuselin tüm sayfaları sırayla Fotoğraflar'a kaydedilir. Instagram'da çoklu seçimle paylaşın."

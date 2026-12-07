@@ -2,7 +2,8 @@ import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '@/db/repositories';
 import { getSecret } from '@/lib/secrets';
-import { BACKUP_APP, BACKUP_FORMAT, backupFileName, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { BACKUP_APP, BACKUP_FORMAT, BACKUP_IMAGE_MAX, BACKUP_IMAGE_QUALITY, backupFileName, isCompressibleImage, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
 import { isZip, readBackupZip, writeBackupZip } from '@/lib/backupZip';
 
 const MEDIA_DIR = 'media';
@@ -63,6 +64,33 @@ function clearOldBackups() {
   }
 }
 
+/**
+ * Yedeğe yazılacak dosya içeriği. Görseller JPEG olarak küçültülür (en uzun kenar 2048 px, kalite %75);
+ * küçültülen hâli daha büyük çıkarsa ya da okunamazsa özgün dosya yazılır. Telefondaki dosyalara dokunulmaz.
+ */
+async function backupBytes(name: string, compress: boolean): Promise<Uint8Array> {
+  const original = new File(Paths.document, MEDIA_DIR, name);
+  if (!compress || !isCompressibleImage(name)) return original.bytes();
+  let tmp: File | null = null;
+  try {
+    const ctx = ImageManipulator.manipulate(original.uri, { maxWidth: BACKUP_IMAGE_MAX, maxHeight: BACKUP_IMAGE_MAX });
+    const ref = await ctx.renderAsync();
+    const res = await ref.saveAsync({ format: SaveFormat.JPEG, compress: BACKUP_IMAGE_QUALITY });
+    tmp = new File(res.uri);
+    const size = original.size ?? 0;
+    if (size > 0 && (tmp.size ?? size) >= size) return original.bytes();
+    return await tmp.bytes();
+  } catch {
+    return original.bytes();
+  } finally {
+    try {
+      if (tmp?.exists) tmp.delete();
+    } catch {
+      // Geçici dosya önbellekte kalabilir.
+    }
+  }
+}
+
 export type BackupResult = { status: 'saved'; folder: string; fileName: string } | { status: 'cancelled' };
 
 const isCancel = (e: unknown) => /cancel/i.test(e instanceof Error ? e.message : String(e));
@@ -82,7 +110,7 @@ function freeTarget(dir: Directory, name: string, now: Date): File {
  */
 export async function createBackup(
   db: SQLiteDatabase,
-  opts: { includeMedia: boolean; onProgress?: (done: number, total: number) => void; onFolder?: () => void },
+  opts: { includeMedia: boolean; compress?: boolean; onProgress?: (done: number, total: number) => void; onFolder?: () => void },
 ): Promise<BackupResult> {
   let dir: Directory;
   try {
@@ -104,7 +132,7 @@ export async function createBackup(
   try {
     await writeBackupZip(
       json,
-      names.map((name) => ({ name, read: () => new File(Paths.document, MEDIA_DIR, name).bytes() })),
+      names.map((name) => ({ name, read: () => backupBytes(name, opts.compress !== false) })),
       (chunk) => handle.writeBytes(chunk),
       opts.onProgress,
     );

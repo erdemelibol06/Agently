@@ -1,3 +1,4 @@
+import { File } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getPost, updatePost, type Post } from '@/db/contentRepository';
 import { getSetting, setSetting } from '@/db/repositories';
@@ -100,8 +101,11 @@ function upload(url: string, file: string, fields: Record<string, string | undef
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) if (v !== undefined) form.append(k, v);
   form.append('access_token', token);
-  // React Native FormData dosyayı { uri, name, type } nesnesiyle alır.
-  form.append('source', { uri: mediaUri(file), name: mime === 'video/mp4' ? 'video.mp4' : 'gorsel.jpg', type: mime } as unknown as Blob);
+  // Expo'nun fetch'i (SDK 58'de varsayılan) { uri } biçimindeki dosyayı desteklemez ve istek telefonda düşer
+  // ("Meta'ya bağlanılamadı"). Dosya içeriği bytes() ile verilir; ad ve tür Facebook'un beklediği gibi yazılır.
+  const source = new File(mediaUri(file));
+  if (!source.exists) throw new MetaError('Paylaşılacak görsel dosyası bulunamadı. İçeriği yeniden hazırlayın.');
+  form.append('source', { name: mime === 'video/mp4' ? 'video.mp4' : 'gorsel.jpg', type: mime, bytes: () => source.bytes() } as unknown as Blob);
   return request(url, { method: 'POST', body: form }, mime === 'video/mp4' ? 300_000 : 90_000);
 }
 
@@ -249,27 +253,79 @@ async function doSyncFacebook(db: SQLiteDatabase, postId: number): Promise<void>
   const now = w === 'now';
   const timing: Record<string, string> = now ? { published: 'true' } : { published: 'false', scheduled_publish_time: String(unixSeconds(at)) };
   try {
-    let id: string;
-    if (p.kind === 'video') {
-      const r = await upload(`${GRAPH_VIDEO_URL}/${cfg.pageId}/videos`, p.fileName, { description: caption, ...timing }, token, 'video/mp4');
-      id = String(r.id);
-    } else if (isCarousel(p)) {
-      const media: string[] = [];
-      for (const s of p.slides) {
-        const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, s, { published: 'false', temporary: now ? undefined : 'true' }, token, 'image/jpeg');
-        media.push(String(r.id));
-      }
-      const params: Record<string, string> = { message: caption, ...timing };
-      media.forEach((m, i) => (params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: m })));
-      const r = await post(`${cfg.pageId}/feed`, params, token);
-      id = String(r.id);
-    } else {
-      const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, p.fileName, { message: caption, ...timing }, token, 'image/jpeg');
-      id = String(r.post_id ?? r.id);
-    }
+    const id = await createFacebookPost(cfg, token, p, caption, timing, now);
     await updatePost(db, p.id, { fbPostId: id, fbStatus: now ? 'published' : 'scheduled', fbError: null, fbSig: sig });
   } catch (e) {
     await updatePost(db, p.id, { fbStatus: 'error', fbError: (e as Error).message, fbSig: null });
+  }
+}
+
+/** Facebook Sayfasında gönderiyi oluşturur (hemen ya da planlı); gönderi kimliğini döndürür. */
+async function createFacebookPost(cfg: MetaConfig, token: string, p: Post, caption: string, timing: Record<string, string>, now: boolean): Promise<string> {
+  if (p.kind === 'video') {
+    const r = await upload(`${GRAPH_VIDEO_URL}/${cfg.pageId}/videos`, p.fileName, { description: caption, ...timing }, token, 'video/mp4');
+    return String(r.id);
+  }
+  if (isCarousel(p)) {
+    const media: string[] = [];
+    for (const s of p.slides) {
+      const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, s, { published: 'false', temporary: now ? undefined : 'true' }, token, 'image/jpeg');
+      media.push(String(r.id));
+    }
+    const params: Record<string, string> = { message: caption, ...timing };
+    media.forEach((m, i) => (params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: m })));
+    const r = await post(`${cfg.pageId}/feed`, params, token);
+    return String(r.id);
+  }
+  const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, p.fileName, { message: caption, ...timing }, token, 'image/jpeg');
+  return String(r.post_id ?? r.id);
+}
+
+export type FbResult = { ok: true; url: string | null; already?: boolean } | { ok: false; message: string };
+
+/** Facebook gönderisinin bağlantısı (kimlik "sayfa_gönderi" biçimindedir). */
+const fbPostUrl = (id: string | null) => (id ? `https://www.facebook.com/${id}` : null);
+
+/**
+ * Paylaş düğmesi: Facebook Sayfasında HEMEN yayınlar. Planlanmış bir gönderi varsa önce o kaldırılır
+ * (aynı içerik iki kez çıkmasın). Zaten yayınlandıysa yeniden yayınlamaz.
+ */
+export async function publishFacebookNow(db: SQLiteDatabase, postId: number): Promise<FbResult> {
+  // Arka planda süren planlama bitsin; aynı anda iki istek olmasın.
+  await fbInFlight.get(postId)?.catch(() => {});
+  const p = await getPost(db, postId);
+  if (!p) return { ok: false, message: 'İçerik bulunamadı.' };
+  if (p.fbStatus === 'published') return { ok: true, url: fbPostUrl(p.fbPostId), already: true };
+  const cfg = await getMetaConfig(db);
+  const token = await pageToken();
+  if (!cfg?.pageId || !token) return { ok: false, message: 'Facebook Sayfası bağlı değil. Ayarlar > Sosyal medya hesapları bölümünden bağlayın.' };
+  let caption: string;
+  try {
+    caption = checkedCaption(p);
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+  const run = (async (): Promise<FbResult> => {
+    try {
+      if (p.fbPostId && p.fbStatus === 'scheduled') {
+        await del(p.fbPostId, token).catch(() => {});
+        await updatePost(db, p.id, { fbPostId: null, fbStatus: null, fbSig: null });
+      }
+      const id = await createFacebookPost(cfg, token, p, caption, { published: 'true' }, true);
+      const sig = postSignature({ scheduledAt: p.scheduledAt, caption, files: filesOf(p) });
+      await updatePost(db, p.id, { fbPostId: id, fbStatus: 'published', fbError: null, fbSig: sig });
+      return { ok: true, url: fbPostUrl(id) };
+    } catch (e) {
+      const message = (e as Error).message || 'Facebook paylaşımı başarısız.';
+      await updatePost(db, p.id, { fbStatus: 'error', fbError: message, fbSig: null }).catch(() => {});
+      return { ok: false, message };
+    }
+  })();
+  fbInFlight.set(postId, run.then(() => {}));
+  try {
+    return await run;
+  } finally {
+    fbInFlight.delete(postId);
   }
 }
 

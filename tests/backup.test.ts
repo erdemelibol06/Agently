@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { BACKUP_APP, backupFileName, checkBackup, daysSince, formatBytes, mediaRefs, rowsForTable, summarize } from '../src/lib/backup';
+import { BACKUP_APP, backupFileName, isCompressibleImage, checkBackup, daysSince, formatBytes, mediaRefs, rowsForTable, summarize } from '../src/lib/backup';
 
 const good = { app: BACKUP_APP, format: 1, schema: 21, createdAt: '2026-12-01T10:00:00.000Z', tables: { posts: [{ id: 1 }], albums: [] }, media: { 'logo-abc-def.png': 'AAAA' } };
 
@@ -45,4 +45,12 @@ describe('yedekleme', () => {
     assert.equal(daysSince(null, new Date()), null);
     assert.equal(daysSince('2026-12-01T10:00:00Z', new Date('2026-12-06T11:00:00Z')), 5);
   });
+});
+
+it('yedekte sıkıştırılacak görseller: logo ve video hariç', () => {
+  assert.ok(isCompressibleImage('ai-gemini-abc.png'));
+  assert.ok(isCompressibleImage('post-x1.jpg'));
+  assert.ok(isCompressibleImage('album-1.HEIC'));
+  assert.ok(!isCompressibleImage('logo-abc.png'));
+  assert.ok(!isCompressibleImage('video-1.mp4'));
 });

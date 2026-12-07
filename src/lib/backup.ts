@@ -35,6 +35,18 @@ export function mediaRefs(tables: Record<string, Row[]>, available: string[]): s
   return available.filter((name) => name.length > 3 && blob.includes(name)).sort();
 }
 
+/**
+ * Yedekte sıkıştırılabilecek görsel mi? Fotoğraf ve üretilen görseller JPEG olarak küçültülür.
+ * Logo (saydam arka planı bozulmasın diye) ve videolar olduğu gibi kalır.
+ */
+export function isCompressibleImage(name: string): boolean {
+  return /\.(jpe?g|png|webp|heic)$/i.test(name) && !/^logo-/i.test(name);
+}
+
+/** Yedekteki görsellerin en uzun kenarı (paylaşım için 1080 px yeterli; albüm fotoğrafları için pay bırakıldı). */
+export const BACKUP_IMAGE_MAX = 2048;
+export const BACKUP_IMAGE_QUALITY = 0.75;
+
 export function backupFileName(date: Date, ext: 'zip' | 'json' = 'zip'): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `agently-yedek-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}.${ext}`;
