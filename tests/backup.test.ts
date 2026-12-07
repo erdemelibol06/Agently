@@ -38,7 +38,8 @@ describe('yedekleme', () => {
 
   it('özet, dosya adı, boyut ve gün hesabı', () => {
     assert.deepEqual(summarize(good as never), { posts: 1, products: 0, albums: 0, photos: 0, media: 1 });
-    assert.equal(backupFileName(new Date(2026, 0, 5)), 'agently-yedek-2026-01-05.json');
+    assert.equal(backupFileName(new Date(2026, 0, 5)), 'agently-yedek-2026-01-05.zip');
+    assert.equal(backupFileName(new Date(2026, 0, 5), 'json'), 'agently-yedek-2026-01-05.json');
     assert.equal(formatBytes(2048), '2 KB');
     assert.equal(formatBytes(5.5 * 1024 * 1024), '5,5 MB');
     assert.equal(daysSince(null, new Date()), null);

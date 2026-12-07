@@ -4,8 +4,8 @@ import { reloadAppAsync } from 'expo';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, Icon, Screen, SwitchRow } from '@/components';
-import { createBackup, lastBackupAt, pickBackup, previewBackup, restoreBackup, type BackupPreview } from '@/features/backup/backupService';
-import { daysSince, formatBytes, type BackupFile, type BackupSummary } from '@/lib/backup';
+import { createBackup, lastBackupAt, pickBackup, previewBackup, restoreBackup, type BackupPreview, type PickedBackup } from '@/features/backup/backupService';
+import { daysSince, formatBytes } from '@/lib/backup';
 import { useTheme } from '@/theme';
 
 function lastText(iso: string | null): string {
@@ -24,7 +24,8 @@ export default function BackupScreen() {
   const [includeMedia, setIncludeMedia] = useState(true);
   const [busy, setBusy] = useState<'backup' | 'pick' | 'restore' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<{ backup: BackupFile; summary: BackupSummary } | null>(null);
+  const [picked, setPicked] = useState<Extract<PickedBackup, { status: 'ok' }> | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLast(await lastBackupAt(db));
@@ -41,13 +42,14 @@ export default function BackupScreen() {
     setError(null);
     setBusy('backup');
     try {
-      const r = await createBackup(db, { includeMedia });
+      const r = await createBackup(db, { includeMedia, onProgress: (d, total) => setProgress(`Görseller ekleniyor · ${d + 1}/${total}`) });
       if (r === 'unavailable') setError('Bu cihazda paylaşım menüsü açılamadı.');
       await load();
     } catch (e) {
       setError(`Yedek hazırlanamadı: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(null);
+      setProgress(null);
     }
   };
 
@@ -58,7 +60,7 @@ export default function BackupScreen() {
     try {
       const r = await pickBackup(db);
       if (r.status === 'error') setError(r.error);
-      if (r.status === 'ok') setPicked({ backup: r.backup, summary: r.summary });
+      if (r.status === 'ok') setPicked(r);
     } catch (e) {
       setError(`Dosya açılamadı: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
@@ -70,16 +72,17 @@ export default function BackupScreen() {
     if (!picked) return;
     setBusy('restore');
     try {
-      await restoreBackup(db, picked.backup);
+      await restoreBackup(db, picked, (n) => setProgress(`Görseller yükleniyor · ${n}/${picked.summary.media}`));
       // Tüm ekranlar ve bildirimler yedekteki verilerle yeniden kurulsun.
       await reloadAppAsync('Yedek geri yüklendi').catch(() => {
         setPicked(null);
         Alert.alert('Yedek geri yüklendi', 'Değişikliklerin tamamen görünmesi için uygulamayı kapatıp yeniden açın.');
       });
     } catch (e) {
-      setError(`Geri yükleme yapılamadı, verileriniz değiştirilmedi: ${e instanceof Error ? e.message : String(e)}`);
+      setError(`Geri yükleme tamamlanamadı: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(null);
+      setProgress(null);
     }
   };
 
@@ -112,14 +115,14 @@ export default function BackupScreen() {
             {lastText(last)}
           </AppText>
           <AppText variant="caption" color="textSecondary">
-            Acente bilgileri, ürünler, şablon ayarları, özel günler, sahneler ve hazır paylaşımlar tek dosyaya yazılır. Açılan menüden "Dosyalar'a Kaydet" → iCloud Drive'ı seçin.
+            Acente bilgileri, ürünler, şablon ayarları, özel günler, sahneler ve hazır paylaşımlar tek bir ZIP dosyasına yazılır. Açılan menüden "Dosyalar'a Kaydet" → iCloud Drive'ı seçin.
           </AppText>
           <SwitchRow
             title="Görselleri ve fotoğrafları da ekle"
             subtitle={
               preview
                 ? preview.mediaCount > 0
-                  ? `${preview.mediaCount} dosya · yaklaşık ${formatBytes(preview.mediaBytes * 1.34)}`
+                  ? `${preview.mediaCount} dosya · yaklaşık ${formatBytes(preview.mediaBytes)}`
                   : 'Eklenecek görsel yok'
                 : 'Hesaplanıyor…'
             }
@@ -136,7 +139,7 @@ export default function BackupScreen() {
             <AppText variant="heading">Yedekten geri yükle</AppText>
           </View>
           <AppText variant="caption" color="textSecondary">
-            Yeni telefonda uygulamayı kurduktan sonra yedek dosyasını (agently-yedek-….json) seçin.
+            Yeni telefonda uygulamayı kurduktan sonra yedek dosyasını (agently-yedek-….zip) seçin. Önceki sürümlerle alınmış .json yedekler de açılır.
           </AppText>
           {picked ? (
             <View style={{ gap: t.spacing.sm, padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceMuted }}>
@@ -157,6 +160,11 @@ export default function BackupScreen() {
           )}
         </Card>
 
+        {progress ? (
+          <AppText variant="caption" color="textSecondary">
+            {progress}
+          </AppText>
+        ) : null}
         {error ? (
           <AppText variant="caption" color="danger">
             {error}

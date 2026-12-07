@@ -8,7 +8,8 @@
  */
 
 export const BACKUP_APP = 'agently-yedek';
-export const BACKUP_FORMAT = 1;
+/** 1: tek JSON dosyası (görseller base64), 2: ZIP (agently-yedek.json + media/ klasörü). İkisi de geri yüklenebilir. */
+export const BACKUP_FORMAT = 2;
 
 export type Row = Record<string, string | number | null>;
 
@@ -34,9 +35,14 @@ export function mediaRefs(tables: Record<string, Row[]>, available: string[]): s
   return available.filter((name) => name.length > 3 && blob.includes(name)).sort();
 }
 
-export function backupFileName(date: Date): string {
+export function backupFileName(date: Date, ext: 'zip' | 'json' = 'zip'): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `agently-yedek-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}.json`;
+  return `agently-yedek-${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}.${ext}`;
+}
+
+/** Yedekten geri yüklenebilecek güvenli medya dosya adı. */
+export function isSafeMediaName(name: string): boolean {
+  return /^[\w.-]+$/.test(name) && !name.startsWith('.');
 }
 
 export type BackupCheck = { ok: true; backup: BackupFile } | { ok: false; error: string };
@@ -53,7 +59,7 @@ export function checkBackup(parsed: unknown, currentSchema: number): BackupCheck
   }
   const media = b.media && typeof b.media === 'object' ? b.media : {};
   for (const name of Object.keys(media)) {
-    if (!/^[\w.-]+$/.test(name) || name.startsWith('.')) return { ok: false, error: 'Yedek dosyası bozuk: geçersiz dosya adı.' };
+    if (!isSafeMediaName(name)) return { ok: false, error: 'Yedek dosyası bozuk: geçersiz dosya adı.' };
   }
   return { ok: true, backup: { ...(b as BackupFile), media } };
 }
@@ -76,9 +82,10 @@ export interface BackupSummary {
   media: number;
 }
 
-export function summarize(b: BackupFile): BackupSummary {
+/** `mediaCount`: ZIP yedeklerde görseller ayrı dosyalardadır, sayısı dışarıdan verilir. */
+export function summarize(b: BackupFile, mediaCount?: number): BackupSummary {
   const n = (t: string) => b.tables[t]?.length ?? 0;
-  return { posts: n('posts'), products: n('user_products'), albums: n('albums'), photos: n('album_photos'), media: Object.keys(b.media).length };
+  return { posts: n('posts'), products: n('user_products'), albums: n('albums'), photos: n('album_photos'), media: mediaCount ?? Object.keys(b.media).length };
 }
 
 export function formatBytes(bytes: number): string {

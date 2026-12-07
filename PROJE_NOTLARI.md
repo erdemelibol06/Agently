@@ -365,3 +365,9 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Anasayfa "Bu hafta" paneli: önümüzdeki 7 günün içerikleri küçük görsellerle ve durumlarıyla (`weekStrip`).
 - Aylık harcama sınırı (Yapay zekâ kullanımı paneli): `app_settings` → `spend_limit_try` (TL). Bu ayki tahmini tutar sınıra ulaşınca `buildCandidates` ücretli modelleri atlar (ücretsizlerle devam). Kur alınamazsa ve bu ay ücretli harcama varsa güvenli tarafta kalınıp ücretli modeller durdurulur. Elle tek model denemesi (`only`) sınırdan etkilenmez.
 - Performans sayıları haftada bir kendiliğinden yenilenir (`StatsAutoRefresh`): Expo Go arka planda çalışamadığı için uygulama açıldığında ya da öne geldiğinde son yenilemeden 7 gün geçtiyse sessizce yapılır (`stats_auto_at`).
+
+## Yedek biçimi 2 (ZIP)
+- Büyük yedeklerde (yüzlerce görsel) tek JSON'a base64 yazmak iPhone'da "String length exceeds limit" hatası veriyordu. Yedek artık `agently-yedek-YYYY-MM-DD.zip`: `agently-yedek.json` (veri tabanı, sıkıştırılmış) + `media/<ad>` (görseller, sıkıştırmasız). Mantık `src/lib/backupZip.ts`.
+- Yazma: görseller dosya dosya `File.bytes()` ile okunup `FileHandle.writeBytes` ile eklenir; her kaydın boyutu ve CRC'si başlıkta yazılır (veri tanımlayıcı kullanılmaz; böylece görselin içinde ZIP imzası geçse de okuma bozulmaz). Standart ZIP araçları da açar. 4 GB sınırı var.
+- Okuma: fflate `Unzip` ile 1 MB'lık parçalar; seçim aşamasında görseller atlanır, geri yüklemede tek tek yazılır. Eski `.json` yedekler (biçim 1) de açılır.
+- Ekranda ilerleme gösterilir ("Görseller ekleniyor · 120/274"). Önbellekteki eski yedek dosyaları yeni yedekten önce silinir.

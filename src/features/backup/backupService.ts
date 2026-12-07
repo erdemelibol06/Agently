@@ -1,9 +1,10 @@
-import { Directory, File, Paths } from 'expo-file-system';
+import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '@/db/repositories';
 import { getSecret } from '@/lib/secrets';
-import { BACKUP_APP, BACKUP_FORMAT, backupFileName, checkBackup, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
+import { BACKUP_APP, BACKUP_FORMAT, backupFileName, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
+import { isZip, readBackupZip, writeBackupZip } from '@/lib/backupZip';
 
 const MEDIA_DIR = 'media';
 const LAST_KEY = 'backup_last';
@@ -54,27 +55,46 @@ export async function previewBackup(db: SQLiteDatabase): Promise<BackupPreview> 
   return { mediaCount: names.length, mediaBytes: bytes };
 }
 
-/** Yedek dosyasını hazırlar ve paylaşım menüsünü açar ("Dosyalar'a Kaydet" ile iCloud Drive'a kaydedilir). */
-export async function createBackup(db: SQLiteDatabase, opts: { includeMedia: boolean }): Promise<'shared' | 'unavailable'> {
-  const tables = await dumpTables(db);
-  const media: Record<string, string> = {};
-  if (opts.includeMedia) {
-    for (const name of mediaRefs(tables, mediaFiles())) {
-      try {
-        media[name] = await new File(Paths.document, MEDIA_DIR, name).base64();
-      } catch {
-        // Okunamayan dosya atlanır.
-      }
-    }
+/** Önbellekte kalan eski yedek dosyaları silinir (her biri yüzlerce MB olabilir). */
+function clearOldBackups() {
+  try {
+    for (const x of new Directory(Paths.cache).list()) if (x instanceof File && x.name.startsWith('agently-yedek-')) x.delete();
+  } catch {
+    // Silinemeyen dosya sorun değil.
   }
+}
+
+/**
+ * Yedek dosyasını (ZIP) hazırlar ve paylaşım menüsünü açar ("Dosyalar'a Kaydet" ile iCloud Drive'a kaydedilir).
+ * Görseller dosya dosya, parça parça yazılır; büyük yedeklerde de bellek ve metin sınırına takılmaz.
+ */
+export async function createBackup(
+  db: SQLiteDatabase,
+  opts: { includeMedia: boolean; onProgress?: (done: number, total: number) => void },
+): Promise<'shared' | 'unavailable'> {
+  const tables = await dumpTables(db);
   const now = new Date();
-  const backup: BackupFile = { ...(await snapshot(db, tables, now)), media };
+  const json = JSON.stringify(await snapshot(db, tables, now));
+  const names = opts.includeMedia ? mediaRefs(tables, mediaFiles()) : [];
+  clearOldBackups();
   const file = new File(Paths.cache, backupFileName(now));
-  if (file.exists) file.delete();
   file.create();
-  file.write(JSON.stringify(backup));
+  const handle = file.open(FileMode.WriteOnly);
+  try {
+    await writeBackupZip(
+      json,
+      names.map((name) => ({ name, read: () => new File(Paths.document, MEDIA_DIR, name).bytes() })),
+      (chunk) => handle.writeBytes(chunk),
+      opts.onProgress,
+    );
+  } catch (e) {
+    handle.close();
+    file.delete();
+    throw e;
+  }
+  handle.close();
   if (!(await Sharing.isAvailableAsync())) return 'unavailable';
-  await Sharing.shareAsync(file.uri, { mimeType: 'application/json', UTI: 'public.json', dialogTitle: 'Agently yedeği' });
+  await Sharing.shareAsync(file.uri, { mimeType: 'application/zip', UTI: 'public.zip-archive', dialogTitle: 'Agently yedeği' });
   await setSetting(db, LAST_KEY, now.toISOString());
   return 'shared';
 }
@@ -83,25 +103,51 @@ export async function lastBackupAt(db: SQLiteDatabase): Promise<string | null> {
   return getSetting(db, LAST_KEY).catch(() => null);
 }
 
-export type PickedBackup = { status: 'ok'; backup: BackupFile; summary: BackupSummary } | { status: 'cancelled' } | { status: 'error'; error: string };
+export type PickedBackup =
+  | { status: 'ok'; backup: BackupFile; summary: BackupSummary; source: File; zip: boolean }
+  | { status: 'cancelled' }
+  | { status: 'error'; error: string };
 
-/** Dosyalar'dan yedek seçtirir ve denetler (henüz hiçbir şey değiştirilmez). */
+const NOT_BACKUP = 'Dosya okunamadı. Agently yedek dosyasını (agently-yedek-….zip ya da .json) seçin.';
+
+/** Dosyalar'dan yedek seçtirir ve denetler (henüz hiçbir şey değiştirilmez; ZIP'teki görseller bu aşamada okunmaz). */
 export async function pickBackup(db: SQLiteDatabase): Promise<PickedBackup> {
-  const res = await File.pickFileAsync({ mimeTypes: ['application/json', 'public.json', 'public.data', '*/*'] });
+  const res = await File.pickFileAsync({ mimeTypes: ['application/zip', 'public.zip-archive', 'application/json', 'public.json', 'public.data', '*/*'] });
   if (res.canceled || !res.result) return { status: 'cancelled' };
+  const source = res.result;
   let parsed: unknown;
+  let zip = false;
+  let mediaCount: number | undefined;
   try {
-    parsed = JSON.parse(await res.result.text());
+    const handle = source.open(FileMode.ReadOnly);
+    try {
+      zip = isZip(handle.readBytesSync(4));
+      if (zip) {
+        handle.offset = 0;
+        const r = await readBackupZip((n) => handle.readBytes(n), { wantMedia: false });
+        if (!r.json) return { status: 'error', error: NOT_BACKUP };
+        parsed = JSON.parse(r.json);
+        mediaCount = r.mediaNames.filter(isSafeMediaName).length;
+      }
+    } finally {
+      handle.close();
+    }
+    if (!zip) parsed = JSON.parse(await source.text());
   } catch {
-    return { status: 'error', error: 'Dosya okunamadı. Agently yedek dosyasını (agently-yedek-….json) seçin.' };
+    return { status: 'error', error: NOT_BACKUP };
   }
   const check = checkBackup(parsed, await schemaVersion(db));
   if (!check.ok) return { status: 'error', error: check.error };
-  return { status: 'ok', backup: check.backup, summary: summarize(check.backup) };
+  return { status: 'ok', backup: check.backup, summary: summarize(check.backup, mediaCount), source, zip };
 }
 
 /** Yedeği geri yükler: bu telefondaki uygulama verisi yedektekiyle değiştirilir. */
-export async function restoreBackup(db: SQLiteDatabase, backup: BackupFile): Promise<void> {
+export async function restoreBackup(
+  db: SQLiteDatabase,
+  picked: { backup: BackupFile; source?: File; zip?: boolean },
+  onProgress?: (done: number) => void,
+): Promise<void> {
+  const { backup } = picked;
   const tables = await tableNames(db);
   const plan: { table: string; cols: string[]; values: (string | number | null)[][] }[] = [];
   for (const t of tables) {
@@ -121,15 +167,27 @@ export async function restoreBackup(db: SQLiteDatabase, backup: BackupFile): Pro
     }
   });
 
-  if (Object.keys(backup.media).length > 0) {
-    const dir = new Directory(Paths.document, MEDIA_DIR);
-    if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-    for (const [name, data] of Object.entries(backup.media)) {
-      const f = new File(dir, name);
-      if (f.exists) continue;
-      f.create();
-      f.write(data, { encoding: 'base64' });
+  const dir = new Directory(Paths.document, MEDIA_DIR);
+  if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
+  let written = 0;
+  const put = async (name: string, data: Uint8Array | string) => {
+    if (!isSafeMediaName(name)) return;
+    const f = new File(dir, name);
+    if (f.exists) return;
+    f.create();
+    if (typeof data === 'string') await f.write(data, { encoding: 'base64' });
+    else await f.write(data);
+    onProgress?.(++written);
+  };
+  if (picked.zip && picked.source) {
+    const handle = picked.source.open(FileMode.ReadOnly);
+    try {
+      await readBackupZip((n) => handle.readBytes(n), { wantMedia: true, onMedia: put });
+    } finally {
+      handle.close();
     }
+  } else {
+    for (const [name, data] of Object.entries(backup.media)) await put(name, data);
   }
   if (keepMeta) await setSetting(db, 'social_meta', keepMeta);
   await setSetting(db, LAST_KEY, backup.createdAt);
