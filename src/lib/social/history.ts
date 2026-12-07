@@ -52,7 +52,10 @@ export function parseFacebookPosts(json: Record<string, unknown>): PastPage {
     const att = arr(obj(p.attachments).data)[0] ?? {};
     const subs = arr(obj(att.subattachments).data);
     const imgOf = (a: Record<string, unknown>) => str(obj(obj(a.media).image).src);
-    const images = uniq(subs.length > 0 ? subs.map(imgOf) : [imgOf(att), str(p.full_picture)]).slice(0, MAX_PAST_IMAGES);
+    // Tek görselde ek görseli ile full_picture AYNI fotoğrafın farklı boyutlu adresleridir; yalnızca biri alınır
+    // (ikisini birden almak her görseli çift gösteriyordu).
+    const single = imgOf(att) ?? str(p.full_picture);
+    const images = uniq(subs.length > 0 ? subs.map(imgOf) : [single]).slice(0, MAX_PAST_IMAGES);
     const caption = str(p.message) ?? '';
     if (!caption && images.length === 0) continue; // Paylaşılan bağlantı, profil fotoğrafı değişikliği vb.
     const type = String(att.media_type ?? att.type ?? '');

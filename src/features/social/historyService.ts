@@ -128,6 +128,43 @@ async function store(db: SQLiteDatabase, item: RemotePast): Promise<boolean> {
   return true;
 }
 
+const FB_DEDUPE_KEY = 'history_fb_dedupe_v1';
+
+/**
+ * Onarım (bir kez): eski sürüm tek görselli Facebook gönderilerinde aynı fotoğrafı iki kez indirmişti. Facebook'taki
+ * gönderiler yeniden okunur; kayıtlı görsel sayısı gerçek sayıdan fazlaysa fazlası silinir. Bağlantı yoksa sonra yeniden denenir.
+ */
+export async function repairFacebookDuplicates(db: SQLiteDatabase): Promise<number> {
+  if ((await getSetting(db, FB_DEDUPE_KEY)) === '1') return 0;
+  const cfg = await getMetaConfig(db);
+  if (!cfg?.pageId) return 0;
+  const stored = new Map((await listPastPosts(db, 'facebook')).map((p) => [p.id, p]));
+  let fixed = 0;
+  if (stored.size > 0) {
+    let after: string | null = null;
+    let seen = 0;
+    for (let pageNo = 0; pageNo < 30 && seen < stored.size; pageNo++) {
+      const page = await fetchPage('facebook', cfg.pageId, after, 100);
+      if (!page) return fixed; // Anahtar yok: bayrak konmaz, sonra yeniden denenir.
+      for (const it of page.items) {
+        const p = stored.get(it.id);
+        if (!p) continue;
+        seen++;
+        const keep = Math.max(1, it.images.length);
+        if (p.files.length > keep) {
+          await db.runAsync('UPDATE past_posts SET files = ? WHERE id = ?', JSON.stringify(p.files.slice(0, keep)), p.id);
+          deleteMedia(p.files.slice(keep));
+          fixed++;
+        }
+      }
+      after = page.after;
+      if (!after) break;
+    }
+  }
+  await setSetting(db, FB_DEDUPE_KEY, '1');
+  return fixed;
+}
+
 export interface SyncResult {
   added: number;
   errors: string[];
@@ -147,6 +184,7 @@ export async function syncPastPosts(
 ): Promise<SyncResult> {
   const cfg = await getMetaConfig(db);
   if (!cfg?.pageId) return { added: 0, errors: ['Facebook Sayfası bağlı değil. Ayarlar > Sosyal medya hesapları bölümünden bağlayın.'], reachedEnd: true };
+  await repairFacebookDuplicates(db).catch(() => {});
   const accounts: [HistoryPlatform, string][] = [['facebook', cfg.pageId]];
   if (cfg.igId) accounts.push(['instagram', cfg.igId]);
 

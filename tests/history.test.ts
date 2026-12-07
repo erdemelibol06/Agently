@@ -15,7 +15,7 @@ describe('geçmiş paylaşımlar', () => {
     const r = parseFacebookPosts({
       data: [
         { id: '1_2', message: 'Merhaba', created_time: '2026-11-01T10:00:00+0000', permalink_url: 'https://fb/1', attachments: { data: [{ media_type: 'album', subattachments: { data: [{ media: { image: { src: 'a.jpg' } } }, { media: { image: { src: 'b.jpg' } } }] } }] } },
-        { id: '1_3', message: 'Tek', full_picture: 'c.jpg', attachments: { data: [{ media_type: 'photo', media: { image: { src: 'c.jpg' } } }] } },
+        { id: '1_3', message: 'Tek', full_picture: 'c_full.jpg?x=1', attachments: { data: [{ media_type: 'photo', media: { image: { src: 'c.jpg?s=720' } } }] } },
         { id: '1_4' },
         { id: '1_5', message: 'Video', attachments: { data: [{ media_type: 'video', media: { image: { src: 'v.jpg' } } }] } },
       ],
@@ -24,7 +24,8 @@ describe('geçmiş paylaşımlar', () => {
     assert.equal(r.items.length, 3);
     assert.deepEqual(r.items[0].images, ['a.jpg', 'b.jpg']);
     assert.equal(r.items[0].id, 'facebook:1_2');
-    assert.deepEqual(r.items[1].images, ['c.jpg']);
+    assert.deepEqual(r.items[1].images, ['c.jpg?s=720']);
+    assert.deepEqual(parseFacebookPosts({ data: [{ id: '1_6', full_picture: 'only.jpg' }] }).items[0].images, ['only.jpg']);
     assert.equal(r.items[2].isVideo, true);
     assert.equal(r.after, 'XYZ');
     assert.equal(parseFacebookPosts({ data: [], paging: { cursors: { after: 'A' } } }).after, null);

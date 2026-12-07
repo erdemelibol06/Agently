@@ -1,10 +1,10 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, EmptyState, Icon, Screen, SegmentedControl } from '@/components';
-import { historyState, listPastPosts, syncPastPosts, type PastPost } from '@/features/social/historyService';
+import { historyState, listPastPosts, repairFacebookDuplicates, syncPastPosts, type PastPost } from '@/features/social/historyService';
 import { getMetaConfig } from '@/features/social/metaService';
 import { OnThisDayCard } from '@/features/social/OnThisDayCard';
 import { mediaUri } from '@/lib/media';
@@ -34,6 +34,13 @@ export default function PastPostsScreen() {
     setMeta(m);
     setCanOlder(st.canLoadOlder);
   }, [db]);
+
+  // Eski sürümün çift indirdiği Facebook görsellerini bir kez temizler (bağlantı varsa).
+  useEffect(() => {
+    repairFacebookDuplicates(db)
+      .then((n) => (n > 0 ? load() : undefined))
+      .catch(() => {});
+  }, [db, load]);
 
   useFocusEffect(
     useCallback(() => {
