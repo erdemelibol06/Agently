@@ -5,6 +5,7 @@ import { getSetting, setSetting } from '@/db/repositories';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { captionOf } from '@/lib/caption';
 import { mediaUri } from '@/lib/media';
+import { dedupeFiles } from '@/features/media/dedupeImages';
 import { fromLocalStamp } from '@/lib/schedule';
 import { getSecret, setSecret } from '@/lib/secrets';
 import { findOnInstagram, matchFacebookPost, serializeMirrorConfig, type FbPagePost } from '@/lib/social/igMirror';
@@ -321,9 +322,11 @@ async function createFacebookPost(cfg: MetaConfig, token: string, p: Post, capti
     const r = await upload(`${GRAPH_VIDEO_URL}/${cfg.pageId}/videos`, p.fileName, { description: caption, ...timing }, token, 'video/mp4');
     return String(r.id);
   }
-  if (isCarousel(p)) {
+  // Aynı görsel karuselde iki kez varsa bir kez yüklenir (tek görsel kalırsa normal fotoğraf gönderisi olur).
+  const slides = isCarousel(p) ? (await dedupeFiles(p.slides)).keep : [p.fileName];
+  if (slides.length > 1) {
     const media: string[] = [];
-    for (const s of p.slides) {
+    for (const s of slides) {
       const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, s, { published: 'false', temporary: now ? undefined : 'true' }, token, 'image/jpeg');
       media.push(String(r.id));
     }
@@ -332,7 +335,7 @@ async function createFacebookPost(cfg: MetaConfig, token: string, p: Post, capti
     const r = await post(`${cfg.pageId}/feed`, params, token);
     return String(r.id);
   }
-  const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, p.fileName, { message: caption, ...timing }, token, 'image/jpeg');
+  const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, slides[0] ?? p.fileName, { message: caption, ...timing }, token, 'image/jpeg');
   return String(r.post_id ?? r.id);
 }
 
@@ -501,7 +504,7 @@ export async function publishInstagram(db: SQLiteDatabase, postId: number, onSte
     await updatePost(db, p.id, { igStatus: 'publishing', igError: null });
 
     onStep?.('upload');
-    const files = filesOf(p).slice(0, IG_MAX_CAROUSEL);
+    const files = (await dedupeFiles(filesOf(p))).keep.slice(0, IG_MAX_CAROUSEL);
     const urls: string[] = [];
     for (const f of files) {
       const h = await hostImage(cfg, token, f);

@@ -7,6 +7,7 @@ import { markShared, scheduleReminder } from '@/features/ready/postService';
 import { cleanPostText, findBannedPhrases } from '@/lib/ai/prompts';
 import { deleteMedia, downloadImage, importFile, mediaUri } from '@/lib/media';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { dedupeFiles } from '@/features/media/dedupeImages';
 import { fromLocalStamp, toLocalStamp } from '@/lib/schedule';
 import {
   buildRepostTextRequest,
@@ -108,14 +109,17 @@ async function fetchPage(platform: HistoryPlatform, accountId: string, after: st
 async function store(db: SQLiteDatabase, item: RemotePast): Promise<boolean> {
   const exists = await db.getFirstAsync<{ id: string }>('SELECT id FROM past_posts WHERE id = ?', item.id);
   if (exists) return false;
-  const files: string[] = [];
+  const downloaded: string[] = [];
   for (const url of item.images) {
     try {
-      files.push(await downloadImage(url, 'gecmis'));
+      downloaded.push(await downloadImage(url, 'gecmis'));
     } catch {
       // İndirilemeyen görsel atlanır; metin yine kaydedilir.
     }
   }
+  // Aynı fotoğrafın farklı adresli kopyaları tek görsel olarak tutulur.
+  const { keep: files, dropped } = await dedupeFiles(downloaded);
+  deleteMedia(dropped);
   const { body, hashtags } = splitCaption(item.caption);
   await db.runAsync(
     'INSERT OR IGNORE INTO past_posts (id, platform, created_at, body, hashtags, permalink, is_video, files, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -365,7 +369,7 @@ export async function repostPast(db: SQLiteDatabase, past: PastPost, opts: { at:
   const banned = findBannedPhrases(`${opts.body} ${opts.hashtags}`);
   if (banned.length > 0) throw new Error(`Metinde kullanılmaması gereken ifade var: ${banned.join(', ')}. Metni düzeltin.`);
   const copies: string[] = [];
-  for (const f of past.files) copies.push(await prepareForAllAccounts(f));
+  for (const f of (await dedupeFiles(past.files)).keep) copies.push(await prepareForAllAccounts(f));
   const stamp = toLocalStamp(opts.at);
   const day = stamp.slice(0, 10);
   const first = opts.body.split('\n').find((l) => l.trim()) ?? '';

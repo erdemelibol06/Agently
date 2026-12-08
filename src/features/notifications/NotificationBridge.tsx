@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { resyncReminders } from '@/features/ready/postService';
 import { refreshWeeklySummary } from './weeklySummary';
 import { publishDueReposts } from '@/features/social/historyService';
+import { dedupeReportText, repairDuplicateImages } from '@/features/media/repairDuplicates';
 import { getReminderEnabled } from '@/features/sources/sourceService';
 import { Notifications, setMonthlySourceReminder } from '@/lib/notifications';
 
@@ -16,7 +17,14 @@ export function NotificationBridge() {
   const handled = useRef<string | null>(null);
 
   useEffect(() => {
-    getReminderEnabled(db)
+    // Bir kez: karusellerde aynı görselin iki kez bulunduğu kayıtlar düzeltilir (paylaşımdan önce).
+    repairDuplicateImages(db)
+      .then((r) => {
+        const text = r ? dedupeReportText(r) : null;
+        if (text) Alert.alert('Tekrar eden görseller', text);
+      })
+      .catch(() => null)
+      .then(() => getReminderEnabled(db))
       .then((on) => setMonthlySourceReminder(on))
       .then(() => resyncReminders(db))
       .then(() => refreshWeeklySummary(db))

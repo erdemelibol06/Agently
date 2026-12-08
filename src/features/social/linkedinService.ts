@@ -4,6 +4,7 @@ import { getPost, updatePost } from '@/db/contentRepository';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { captionOf } from '@/lib/caption';
 import { mediaUri } from '@/lib/media';
+import { dedupeFiles } from '@/features/media/dedupeImages';
 import { linkedinCommentary, linkedinErrorText, linkedinPostUrl, linkedinVersion } from '@/lib/social/linkedin';
 import { getLinkedInConnection, linkedInToken } from './accountsService';
 
@@ -95,7 +96,7 @@ export async function publishLinkedIn(db: SQLiteDatabase, postId: number, onStep
     await updatePost(db, p.id, { liStatus: 'publishing', liError: null });
     const owner = `urn:li:person:${conn.sub}`;
     onStep?.('upload');
-    const files = (p.slides.length > 1 ? p.slides : [p.fileName]).slice(0, MAX_IMAGES);
+    const files = (await dedupeFiles(p.slides.length > 1 ? p.slides : [p.fileName])).keep.slice(0, MAX_IMAGES);
     const images: string[] = [];
     for (const f of files) images.push(await uploadImage(token, owner, f));
 
