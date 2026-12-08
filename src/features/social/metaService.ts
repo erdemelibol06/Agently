@@ -7,7 +7,7 @@ import { captionOf } from '@/lib/caption';
 import { mediaUri } from '@/lib/media';
 import { fromLocalStamp } from '@/lib/schedule';
 import { getSecret, setSecret } from '@/lib/secrets';
-import { findOnInstagram, serializeMirrorConfig } from '@/lib/social/igMirror';
+import { findOnInstagram, matchFacebookPost, serializeMirrorConfig, type FbPagePost } from '@/lib/social/igMirror';
 import {
   containerState,
   explainGraphError,
@@ -357,6 +357,8 @@ export async function publishFacebookNow(db: SQLiteDatabase, postId: number): Pr
     if (c === 'published') return { ok: true, url: fbPostUrl(p.fbPostId), already: true };
     // Doğrulanamadıysa (bağlantı yok) yayında olabilecek gönderi silinmez; çift paylaşım olmasın.
     if (c === 'unknown') return { ok: false, message: "Facebook'taki planlı gönderinin durumu doğrulanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin." };
+    // Saati yeni geçtiyse Facebook birkaç dakika geç yayınlayabilir; silip yeniden göndermek çift paylaşım yapar.
+    if (Date.now() - fromLocalStamp(p.scheduledAt).getTime() < 15 * 60_000) return { ok: false, message: 'Facebook planlı gönderiyi birazdan yayınlayacak. Birkaç dakika sonra bu ekranı yeniden açın.' };
   }
   const cfg = await getMetaConfig(db);
   const token = await pageToken();
@@ -391,30 +393,38 @@ export async function publishFacebookNow(db: SQLiteDatabase, postId: number): Pr
   }
 }
 
+const fbTime = (ts: unknown): string | null => {
+  if (typeof ts !== 'string') return null;
+  const d = new Date(ts.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+};
+
 /**
- * Planlı Facebook gönderisinin saati geçtiyse Facebook'a sorar: yayınlandıysa durum "published" ve yayın zamanı
- * kaydedilir (uygulama kapalıyken Facebook'un kendisinin yayınladığı gönderiler için). Bağlantı yoksa 'unknown'.
+ * Facebook'ta yayınlandı mı? Saati geçmiş planlı gönderi (uygulama kapalıyken Facebook'un yayınladığı) ya da kaydı
+ * kaybolmuş gönderi için Sayfanın son yayınlarına bakılır: kimlik (gönderi ya da fotoğraf kimliği) veya aynı metin,
+ * planlanan saatten en fazla 1 gün önce/2 gün sonra yayınlanmışsa eşleşir. Bulunursa durum "published", yayın zamanı
+ * ve gerçek gönderi kimliği kaydedilir. Hata olursa hiçbir kayıt silinmez ('unknown').
  */
-export async function confirmScheduledFacebook(db: SQLiteDatabase, postId: number): Promise<'published' | 'pending' | 'missing' | 'unknown'> {
+export async function confirmScheduledFacebook(db: SQLiteDatabase, postId: number): Promise<'published' | 'pending' | 'unknown'> {
   const p = await getPost(db, postId);
-  if (!p || p.fbStatus !== 'scheduled' || !p.fbPostId) return p?.fbStatus === 'published' ? 'published' : 'unknown';
-  if (fromLocalStamp(p.scheduledAt).getTime() > Date.now()) return 'pending';
+  if (!p) return 'unknown';
+  if (p.fbStatus === 'published') return 'published';
+  if (p.fbStatus === 'publishing') return 'pending';
+  const at = fromLocalStamp(p.scheduledAt);
+  if (at.getTime() > Date.now()) return 'pending';
+  // Hiç Facebook'a gönderilmemiş, eski içeriklerde Sayfa taranmaz (yalnızca planlanmış ya da durumu kaybolmuş olanlar).
+  if (p.fbStatus !== 'scheduled' && !(p.fbStatus === null && Date.now() - at.getTime() < 14 * 24 * 3600_000)) return 'unknown';
+  const cfg = await getMetaConfig(db);
   const token = await pageToken();
-  if (!token) return 'unknown';
+  if (!cfg?.pageId || !token) return 'unknown';
   try {
-    const j = await get(p.fbPostId, { fields: p.kind === 'video' ? 'published,created_time' : 'is_published,created_time' }, token);
-    const published = j.is_published === true || j.published === true;
-    if (!published) return 'pending';
-    const created = typeof j.created_time === 'string' ? new Date(j.created_time.replace(/([+-]\d{2})(\d{2})$/, '$1:$2')) : null;
-    const at = created && !Number.isNaN(created.getTime()) ? created.toISOString() : fromLocalStamp(p.scheduledAt).toISOString();
-    await updatePost(db, p.id, { fbStatus: 'published', fbError: null, fbAt: at });
+    const j = await get(`${cfg.pageId}/published_posts`, { fields: 'id,message,created_time,attachments{target{id}}', limit: '30' }, token);
+    const list = (Array.isArray(j.data) ? j.data : []) as FbPagePost[];
+    const hit = matchFacebookPost(list, { fbPostId: p.fbPostId, caption: captionOf(p), at });
+    if (!hit) return 'pending';
+    await updatePost(db, p.id, { fbPostId: hit.id, fbStatus: 'published', fbError: null, fbAt: fbTime(hit.created_time) ?? at.toISOString() });
     return 'published';
-  } catch (e) {
-    // Gönderi Facebook'ta silinmişse (ör. Sayfadan elle kaldırıldı) tekrar paylaşılabilsin.
-    if (/does not exist|cannot be loaded|Unsupported get request|\(#100\)/i.test((e as Error).message)) {
-      await updatePost(db, p.id, { fbStatus: null, fbPostId: null, fbSig: null, fbAt: null });
-      return 'missing';
-    }
+  } catch {
     return 'unknown';
   }
 }

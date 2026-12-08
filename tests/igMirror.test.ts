@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { captionKey, findOnInstagram, imagesOf, parseMirrorConfig, pickMirrorCandidates, serializeMirrorConfig, type FbPagePost } from '../src/lib/social/igMirror';
+import { captionKey, findOnInstagram, imagesOf, matchFacebookPost, parseMirrorConfig, pickMirrorCandidates, serializeMirrorConfig, type FbPagePost } from '../src/lib/social/igMirror';
 
 const now = new Date('2026-12-08T12:00:00Z');
 const at = (min: number) => new Date(now.getTime() - min * 60000).toISOString().replace('Z', '+0000');
@@ -40,4 +40,17 @@ describe('Instagram aktarımı', () => {
     assert.equal(findOnInstagram('Kış lastiği zamanı geldi #sigorta #ankara', media, now)?.id, '1');
     assert.equal(findOnInstagram('Eski paylaşım metni burada', media, now), null);
   });
+});
+
+describe('Facebook yayın eşleşmesi', () => {
+  const list: FbPagePost[] = [
+    { id: 'PAGE_111', message: 'Trafik sigortası nedir? Zorunlu trafik sigortası... #TrafikSigortasi', created_time: '2026-12-08T07:00:05+0000', attachments: { data: [{ target: { id: '999' } }] } },
+    { id: 'PAGE_222', message: 'Kış lastiği zamanı geldi', created_time: '2021-12-08T07:00:00+0000' },
+  ];
+  const at = new Date('2026-12-08T07:00:00Z');
+  it('fotoğraf kimliğiyle eşleşir', () => assert.equal(matchFacebookPost(list, { fbPostId: '999', caption: 'farklı', at })?.id, 'PAGE_111'));
+  it('gönderi kimliğiyle eşleşir', () => assert.equal(matchFacebookPost(list, { fbPostId: '111', caption: 'farklı', at })?.id, 'PAGE_111'));
+  it('kimlik yoksa metin ve zamanla eşleşir', () =>
+    assert.equal(matchFacebookPost(list, { fbPostId: null, caption: 'Trafik sigortası nedir? Zorunlu trafik sigortası... #Sigorta', at })?.id, 'PAGE_111'));
+  it('eski aynı metinli gönderi eşleşmez', () => assert.equal(matchFacebookPost(list, { fbPostId: null, caption: 'Kış lastiği zamanı geldi', at }), null));
 });

@@ -122,3 +122,24 @@ export function pickMirrorCandidates(posts: FbPagePost[], opts: { appId: string 
     })
     .sort((a, b) => ((a.created_time ?? '') < (b.created_time ?? '') ? -1 : 1));
 }
+
+/**
+ * Uygulamadaki içeriğin Sayfada yayınlanmış hâli: kimlik (gönderi ya da fotoğraf kimliği) eşleşirse ya da aynı metin
+ * planlanan saatten en fazla 1 gün önce / 2 gün sonra yayınlandıysa. (Geçmişten yeniden paylaşımda eski gönderi eşleşmez.)
+ */
+export function matchFacebookPost(list: FbPagePost[], want: { fbPostId: string | null; caption: string; at: Date }): FbPagePost | null {
+  const key = captionKey(want.caption);
+  const lo = want.at.getTime() - 24 * 3600_000;
+  const hi = want.at.getTime() + 2 * 24 * 3600_000;
+  const short = (id: string) => id.split('_').pop() ?? id;
+  return (
+    list.find((x) => {
+      if (want.fbPostId) {
+        const ids = [x.id, ...(x.attachments?.data ?? []).map((a) => a.target?.id ?? '')].filter(Boolean).map(short);
+        if (ids.includes(short(want.fbPostId))) return true;
+      }
+      const t = Date.parse((x.created_time ?? '').replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
+      return key.length >= 12 && captionKey(x.message) === key && t >= lo && t <= hi;
+    }) ?? null
+  );
+}
