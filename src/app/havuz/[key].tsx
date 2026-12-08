@@ -154,6 +154,13 @@ export default function PoolDayScreen() {
     }
   };
 
+  /** Bu konu için Video hazırla ekranı: senaryo ve video modeli seçimi; sonuç alternatiflere eklenir. */
+  const makeVideo = () => {
+    if (!active) return;
+    const o = active.occurrence;
+    router.push({ pathname: '/video', params: { id: o.dayId, start: o.start } });
+  };
+
   const remove = () => {
     if (!item) return;
     Alert.alert('Görsel kaldırılsın mı?', 'Bu görsel silinir ve bir daha gösterilmez. Yerine mümkünse başka bir modelle yeni bir görsel üretilir.', [
@@ -496,6 +503,7 @@ export default function PoolDayScreen() {
               <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap', justifyContent: 'center' }}>
                 <Button title="Yeniden dene" icon="refresh" size="small" onPress={retryImages} />
                 <Button title="Kendi görselimi ekle" icon="image" variant="secondary" size="small" onPress={addExternal} />
+                <Button title="Video üret" icon="play" variant="secondary" size="small" onPress={makeVideo} />
               </View>
             </Card>
           ) : active.items.length === 0 ? (
@@ -614,16 +622,26 @@ export default function PoolDayScreen() {
                 </AppText>
               ) : null}
               {templateChips()}
-              {item && item.kind !== 'video' ? (
-                <View style={{ gap: 4, alignItems: 'center' }}>
-                  <Button title={animating ? 'Animasyon hazırlanıyor…' : 'Animasyon yap (Reels)'} icon="play" variant="secondary" size="small" loading={animating} disabled={!isVideoRenderAvailable()} onPress={animate} />
-                  <AppText variant="caption" color="textTertiary" align="center">
-                    {isVideoRenderAvailable()
-                      ? 'Ücretsiz: bu görselden yaklaşık 7 saniyelik hareketli video yapılır (yakınlaşma, yükselen başlık, marka rengi, logo). Alternatiflere eklenir; seçip onaylarsanız görselin yerine Reels olarak paylaşılır.'
-                      : 'Animasyon uygulamanın TestFlight sürümünde çalışır (Expo Go ve web\'de yok).'}
-                  </AppText>
+              <Card style={{ gap: t.spacing.sm }}>
+                <AppText variant="label">Üret</AppText>
+                <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
+                  <Button title="Görsel üret" icon="refresh" variant="secondary" size="small" disabled={!!generatingHere} onPress={regenerate} />
+                  <Button
+                    title={animating ? 'Hazırlanıyor…' : 'Animasyon üret'}
+                    icon="play"
+                    variant="secondary"
+                    size="small"
+                    loading={animating}
+                    disabled={!isVideoRenderAvailable() || !item || item.kind === 'video'}
+                    onPress={animate}
+                  />
+                  <Button title="Video üret" icon="play" variant="secondary" size="small" onPress={makeVideo} />
                 </View>
-              ) : null}
+                <AppText variant="caption" color="textTertiary">
+                  Görsel: mevcut alternatiflerin yerine 3 yeni görsel. Animasyon: seçili görselden ücretsiz, yaklaşık 7 saniyelik hareketli Reels
+                  {isVideoRenderAvailable() ? '' : " (uygulamanın yüklü sürümünde çalışır; Expo Go'da ve Android'de yok)"}. Video: bu konu için Reels senaryosu ve yapay zekâ videosu; ücretli modellerde önce tahmini ücret sorulur. Animasyon ve video alternatiflere eklenir.
+                </AppText>
+              </Card>
             </View>
           )}
 
