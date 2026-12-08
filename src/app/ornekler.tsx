@@ -4,7 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Screen } from '@/components';
 import { getAllPoolItems } from '@/db/poolRepository';
-import { getAlbumPhotos, getAlbums, getProfile } from '@/db/repositories';
+import { getProfile } from '@/db/repositories';
 import { CATEGORY_LABELS } from '@/features/calendar/definitions';
 import { findTerm, isGlossaryDay, loadOccurrences, loadTerms } from '@/features/calendar/occurrences';
 import { cardSourceOf } from '@/features/content/contentService';
@@ -39,20 +39,18 @@ export default function SamplesScreen() {
   useEffect(() => {
     (async () => {
       await loadTerms(db);
-      const [occ, items, albums, profile] = await Promise.all([loadOccurrences(db, todayIso(), 45), getAllPoolItems(db), getAlbums(db).catch(() => []), getProfile(db).catch(() => null)]);
-      const photos = albums.length > 0 ? await getAlbumPhotos(db, albums[0].id).catch(() => []) : [];
+      const [occ, items, profile] = await Promise.all([loadOccurrences(db, todayIso(), 45), getAllPoolItems(db), getProfile(db).catch(() => null)]);
       const agency = profile?.title || undefined;
       setSamples(
-        pickSamples(occ, isGlossaryDay).map((o, i) => {
+        pickSamples(occ, isGlossaryDay).map((o) => {
           const item = items.find((x) => x.dayId === o.dayId && x.occStart === o.start && x.kind === 'image');
           const prod = productOf(o.dayId);
           const term = isGlossaryDay(o.dayId) ? findTerm(o.dayId.slice(GLOSSARY_PREFIX.length)) : undefined;
           const text = term ? glossaryPostText(term, agency) : prod ? fallbackProductText(PRODUCT_CONFIG, prod.product, prod.topic, agency) : null;
-          const photo = photos.length > 0 ? photos[i % photos.length].fileName : null;
           return {
             o,
             headline: { ...defaultHeadline(o), card: fallbackExtras(cardSourceOf(o)) },
-            imageUri: item ? mediaUri(item.fileName) : photo ? mediaUri(photo) : null,
+            imageUri: item ? mediaUri(item.fileName) : null,
             text,
           };
         }),

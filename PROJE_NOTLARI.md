@@ -25,7 +25,7 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 ## Klasör yapısı
 
 - `src/app/` – Ekranlar (Expo Router). `(tabs)/` alt menüdeki 4 sekme: Anasayfa, Havuz, İçerik (rota adı `studyo`), Ayarlar (Hazır sekmesi Havuz'un Onaylandı bölümüne taşındı).
-  `setup.tsx` kurulum sihirbazı, `ayarlar/[section].tsx` profil bölümlerinin Ayarlar'daki hâli, `album/[id].tsx` albüm detayı.
+  `setup.tsx` kurulum sihirbazı, `ayarlar/[section].tsx` profil bölümlerinin Ayarlar'daki hâli.
 - `src/theme/tokens.ts` – **Tek tema dosyası**: renk (açık/koyu), yazı, boşluk, köşe. Ekranlarda sabit renk/boyut yazılmaz.
 - `src/components/` – Ortak bileşenler (AppText, Button, Card, TextField, Screen, ListRow, EmptyState, Icon …).
 - `src/features/profile/` – Profil bölümleri. Her bölüm hem sihirbazda hem Ayarlar'da aynı formla açılır (`sections.tsx`).
@@ -130,7 +130,7 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 
 - Veri tabanı v10: `pool_days.avoid_provider` (kaldırılan görselin yerine başka sağlayıcı: `RunOptions.demote`), `posts.story_file` (hikâye 1080×1920, `StoryCanvas`), `posts.agenda_tags` (gündem etiketleri; `scheduleAgendaReminder` 24 saat önce, `src/features/ready/agenda.ts` öneri).
 - Hashtag: `suggestLocalTags` (adresten konum), `MIN_TAGS=10`, `MAX_TOTAL_TAGS=15`, `mergeTags`; paylaşım metni `src/lib/caption.ts`. Testler `tests/hashtags.test.ts`.
-- Dışarıdan görsel ekranında albümden seçme (fotoğraf kopyalanır).
+- Dışarıdan görsel ekranında albümden seçme kaldırıldı (albümler kaldırıldığı için); örnek içerikler de albüm fotoğrafı kullanmaz.
 - Web üzerinde Playwright ile duman testi yapıldı (geçici kopyada; `expo-secure-store` ve `expo-notifications` web'de taklit edildi, `withExclusiveTransactionAsync` web'de desteklenmediği için yalnızca o kopyada değiştirildi). Projede web desteği yoktur, yalnızca iPhone hedeflenir.
 
 ## Premium şablonlar
@@ -244,7 +244,7 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Galeri her dosyanın **kendi kopyasını** tutar (`gal-…`); Havuz'daki dosya paylaşım/yenileme/tarih geçince silinse de galeri etkilenmez. Galeriden bir güne eklerken de yeni kopya açılır (pool source `'gallery'`, `checked=1`).
 - Otomatik kayıt:
   - Motor: denetimden geçen her AI/stok görseli (`generated`, ref `pool:<id>`); denetimde elenen görseller de ücret boşa gitmesin diye `note` (elenme gerekçesi) ile kaydedilir. Galeride "Uymadı" etiketiyle görünür, toplu silinebilir.
-  - Dışarıdan görsel/video (disaridan-gorsel) ve Video hazırla: `uploaded`. Albüm fotoğrafları galeriye kopyalanmaz (zaten albümde).
+  - Dışarıdan görsel/video (disaridan-gorsel) ve Video hazırla: `uploaded`.
   - Hizmet "Test et" ve Deneme ekranındaki görseller: `generated`.
   - Galeri öncesindeki Havuz görselleri bir kez aktarılır (`backfillGallery`, ayar `gallery_backfill_v1`; motor çalışınca ve Galeri açılınca).
 - Ekranlar: `galeri/index` (Tümü / Yüklenen / Oluşturulan, Fotoğraflar'dan çoklu görsel+video ekleme; `id`/`start` parametresiyle seçim modu), `galeri/[id]` (önizleme, "Bir güne ekle" — önümüzdeki 30 gün, Fotoğraflar'a kaydet, Sil). Dışarıdan görsel ekranında "Galeriden seçin" şeridi.
