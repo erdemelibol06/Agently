@@ -18,7 +18,7 @@ import { topicGroupOf } from '@/lib/ai/smartOrder';
 import { backfillGallery, saveToGallery } from '@/features/gallery/galleryService';
 import { dayContextOf, prepareImageBrief } from '@/features/ai/samples';
 import { checkRelevance, visionCheckers } from '@/features/ai/vision';
-import { loadOccurrences } from '@/features/calendar/occurrences';
+import { loadPoolOccurrences } from '@/features/calendar/occurrences';
 import { stockAvoidTerms } from '@/lib/ai/prompts';
 import { deleteMedia } from '@/lib/media';
 
@@ -143,7 +143,7 @@ export class PoolEngine {
   }
 
   private async occurrences(): Promise<Occurrence[]> {
-    return loadOccurrences(this.db, todayIso(), PRODUCTION_DAYS);
+    return loadPoolOccurrences(this.db, todayIso(), PRODUCTION_DAYS);
   }
 
   private async jobs() {

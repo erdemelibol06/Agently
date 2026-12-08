@@ -225,6 +225,30 @@ export async function loadOccurrences(db: SQLiteDatabase, from: IsoDate, days: n
   return [...base, ...gloss, ...products].sort((a, b) => (a.start === b.start ? a.name.localeCompare(b.name, 'tr') : a.start < b.start ? -1 : 1));
 }
 
+/**
+ * Havuz'un günleri: önümüzdeki `days` gün + erken üretim istenen daha uzak günler
+ * (Havuz'da kaydı ya da görseli olan, pencere dışındaki günler; kapatılan günler hariç).
+ */
+export async function loadPoolOccurrences(db: SQLiteDatabase, from: IsoDate, days: number): Promise<Occurrence[]> {
+  const base = await loadOccurrences(db, from, days);
+  const end = addDays(from, days);
+  const rows = await db.getAllAsync<{ day_id: string; occ_start: string }>(
+    'SELECT day_id, occ_start FROM pool_days WHERE occ_start > ? UNION SELECT day_id, occ_start FROM pool_items WHERE occ_start > ?',
+    end,
+    end,
+  );
+  if (rows.length === 0) return base;
+  const have = new Set(base.map((o) => `${o.dayId}@${o.start}`));
+  const disabled = await loadDisabled(db);
+  const extra: Occurrence[] = [];
+  for (const r of rows) {
+    if (have.has(`${r.day_id}@${r.occ_start}`) || disabled.has(r.day_id)) continue;
+    const o = await findOccurrence(db, r.day_id, r.occ_start);
+    if (o) extra.push(o);
+  }
+  return [...base, ...extra].sort((a, b) => (a.start === b.start ? a.name.localeCompare(b.name, 'tr') : a.start < b.start ? -1 : 1));
+}
+
 /** Belirli bir günün (kimlik + başlangıç) bilgisi; ekranlar arası geçişte kullanılır. */
 export async function findOccurrence(db: SQLiteDatabase, dayId: string, start: IsoDate): Promise<Occurrence | null> {
   if (isProductDay(dayId)) {

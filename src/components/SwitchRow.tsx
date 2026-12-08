@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
 
@@ -9,10 +9,12 @@ interface Props {
   value: boolean;
   onValueChange: (v: boolean) => void;
   last?: boolean;
+  /** Verilirse yazı alanı dokunulabilir olur (ör. ayrıntı ekranı). */
+  onPress?: () => void;
 }
 
 /** Card içinde kullanılan açma/kapama satırı. */
-export function SwitchRow({ title, subtitle, value, onValueChange, last }: Props) {
+export function SwitchRow({ title, subtitle, value, onValueChange, last, onPress }: Props) {
   const t = useTheme();
   return (
     <View
@@ -27,7 +29,13 @@ export function SwitchRow({ title, subtitle, value, onValueChange, last }: Props
         borderBottomColor: t.colors.border,
       }}
     >
-      <View style={{ flex: 1, gap: 2 }}>
+      <Pressable
+        onPress={onPress}
+        disabled={!onPress}
+        accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityHint={onPress ? 'Ayrıntıları açar' : undefined}
+        style={({ pressed }) => ({ flex: 1, gap: 2, opacity: pressed ? 0.6 : 1 })}
+      >
         <AppText variant="bodyStrong" color={value ? 'text' : 'textSecondary'}>
           {title}
         </AppText>
@@ -36,7 +44,7 @@ export function SwitchRow({ title, subtitle, value, onValueChange, last }: Props
             {subtitle}
           </AppText>
         ) : null}
-      </View>
+      </Pressable>
       <Switch
         value={value}
         onValueChange={onValueChange}

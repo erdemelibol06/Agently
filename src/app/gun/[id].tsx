@@ -4,6 +4,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Icon, IconButton, Screen, SwitchRow, TextField, NotFound } from '@/components';
 import { deleteCustomDay, setDayEnabled } from '@/db/calendarRepository';
+import { findOccurrence } from '@/features/calendar/occurrences';
+import { ProduceCard } from '@/features/pool/ProduceCard';
 import { BUILTIN_DAYS, CATEGORY_LABELS, customIdNumber, saveDayScenes } from '@/features/calendar/definitions';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
 import { MAX_DAY_SCENES, sameScenes, sceneProblems, scenesOf } from '@/lib/calendar/dayScenes';
@@ -190,6 +192,25 @@ export default function DayDetailScreen() {
             {dirty ? <Button title="Sahneleri kaydet" onPress={saveScenes} loading={savingScenes} /> : null}
             {builtin && hasOwnScenes ? <Button title="Hazır sahnelere dön" variant="secondary" size="small" onPress={resetScenes} /> : null}
           </Card>
+
+          {enabled && hasDate ? (
+            <ProduceCard
+              resolve={async () => {
+                if (dirty) {
+                  Alert.alert('Sahneler kaydedilmedi', 'Görseller kayıtlı sahnelerle çizilir. Önce "Sahneleri kaydet"e dokunun.');
+                  return null;
+                }
+                const o = await findOccurrence(db, def.id, start!);
+                if (!o) Alert.alert('Gün bulunamadı', 'Bu günün tarihi değişmiş olabilir. Önemli günler listesinden yeniden açın.');
+                return o;
+              }}
+              note={estimated ? 'Bu tarih tahminidir; paylaşımdan önce kontrol edin.' : undefined}
+            />
+          ) : (
+            <AppText variant="caption" color="textSecondary">
+              {!enabled ? 'Görsel, animasyon ya da video üretmek için önce "Bu gün için paylaşım hazırla"yı açın.' : 'Bu günün tarihi henüz belli değil; tarih belli olunca buradan üretebilirsiniz.'}
+            </AppText>
+          )}
 
           {customId !== null ? <Button title="Bu özel günü sil" variant="danger" icon="trash" onPress={remove} /> : null}
         </View>

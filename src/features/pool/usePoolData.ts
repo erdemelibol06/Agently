@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { getAllPoolTexts, getPosts, type PoolText, type Post } from '@/db/contentRepository';
 import { getAllPoolItems, getPoolDays, type PoolItem } from '@/db/poolRepository';
-import { loadOccurrences } from '@/features/calendar/occurrences';
+import { loadPoolOccurrences } from '@/features/calendar/occurrences';
 import type { BadgeTone } from '@/components';
 import { todayIso, type Occurrence } from '@/lib/calendar/engine';
 import { keyOf, PRODUCTION_DAYS } from '@/lib/pool/plan';
@@ -35,7 +35,7 @@ export function usePoolData(): { entries: PoolEntry[] | null; reload: () => Prom
 
   const reload = useCallback(async () => {
     const [occ, items, days, texts, posts] = await Promise.all([
-      loadOccurrences(db, todayIso(), PRODUCTION_DAYS),
+      loadPoolOccurrences(db, todayIso(), PRODUCTION_DAYS),
       getAllPoolItems(db),
       getPoolDays(db),
       getAllPoolTexts(db),

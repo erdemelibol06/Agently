@@ -5,11 +5,9 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, Screen, NotFound } from '@/components';
 import { deleteUserTerm, findTermEntry, getGlossaryAssignments, glossaryOccurrence, loadTerms, moveTermTo, planTermForward, setTermHidden } from '@/features/calendar/occurrences';
 import { usePoolEngine } from '@/features/pool/PoolContext';
-import { getAllPoolItems, setPoolDayStatus } from '@/db/poolRepository';
-import { animateImage, isVideoRenderAvailable } from '@/features/video/videoService';
-import { addDays, formatLong, todayIso, type IsoDate } from '@/lib/calendar/engine';
-import { GLOSSARY_PREFIX } from '@/lib/glossary';
-import { keyOf, PRODUCTION_DAYS } from '@/lib/pool/plan';
+import { ProduceCard } from '@/features/pool/ProduceCard';
+import { formatLong, todayIso, type IsoDate } from '@/lib/calendar/engine';
+import { PRODUCTION_DAYS } from '@/lib/pool/plan';
 import type { TermEntry } from '@/lib/glossary';
 import { useTheme } from '@/theme';
 
@@ -24,7 +22,6 @@ export default function GlossaryTermScreen() {
   const [loaded, setLoaded] = useState(false);
   /** Terimin bugünden sonraki seri tarihi (varsa). */
   const [date, setDate] = useState<IsoDate | null>(start || null);
-  const [busy, setBusy] = useState<'gorsel' | 'animasyon' | 'video' | null>(null);
   const load = useCallback(async () => {
     await loadTerms(db);
     setEntry(findTermEntry(id ?? ''));
@@ -72,7 +69,7 @@ export default function GlossaryTermScreen() {
 
   /** Üretim için terimin yakın bir tarihi olmalı (Havuz önümüzdeki günleri üretir); yoksa onayla öne alınır. */
   const ensureDate = async (): Promise<IsoDate | null> => {
-    if (date && date <= addDays(todayIso(), PRODUCTION_DAYS)) return date;
+    if (date) return date;
     const plan = await planTermForward(db, term.id, PRODUCTION_DAYS);
     if (!plan) {
       Alert.alert('Tarih bulunamadı', 'Sigorta Sözlüğü serisi kapalı ya da önümüzdeki günlerdeki tüm sözlük tarihlerinin görseli hazır. Serinin gününü İçerik > Sigorta Sözlüğü ekranından değiştirebilirsiniz.');
@@ -97,38 +94,6 @@ export default function GlossaryTermScreen() {
     return plan.date;
   };
 
-  const produce = async (what: 'gorsel' | 'animasyon' | 'video') => {
-    if (busy) return;
-    setBusy(what);
-    try {
-      const d = await ensureDate();
-      if (!d) return;
-      const dayId = `${GLOSSARY_PREFIX}${term.id}`;
-      const key = keyOf(dayId, d);
-      if (what === 'video') {
-        router.push({ pathname: '/video', params: { id: dayId, start: d } });
-        return;
-      }
-      const items = (await getAllPoolItems(db)).filter((i) => i.dayId === dayId && i.occStart === d);
-      const image = items.find((i) => i.kind !== 'video');
-      if (what === 'animasyon' && image) {
-        await animateImage(db, glossaryOccurrence(term, d), image.fileName, { title: `${term.term} nedir?`, subtitle: 'Sigorta Sözlüğü' });
-        engine.touch();
-      } else if (items.length === 0) {
-        // Görsel yoksa bu gün sıranın başına alınır; animasyon görselden yapıldığı için önce görsel gelir.
-        await setPoolDayStatus(db, { dayId, occStart: d, occEnd: d, status: 'pending' });
-        engine.touch();
-        engine.start(key);
-        if (what === 'animasyon') Alert.alert('Önce görsel üretiliyor', 'Animasyon görselden yapılır. Görsel hazır olunca açılan ekrandaki "Animasyon üret" düğmesine dokunun.');
-      }
-      router.push({ pathname: '/havuz/[key]', params: { key } });
-    } catch (e) {
-      Alert.alert('Üretilemedi', (e as Error).message);
-    } finally {
-      setBusy(null);
-    }
-  };
-
   return (
     <Screen eyebrow="Sigorta Sözlüğü" title={`${term.term} nedir?`} subtitle={subtitle} hasNativeHeader>
       <View style={{ gap: t.spacing.lg }}>
@@ -144,27 +109,13 @@ export default function GlossaryTermScreen() {
           <Button title={entry.hidden ? 'Seriye geri al' : 'Seriden çıkar'} icon={entry.hidden ? 'plus' : 'close'} variant="secondary" flex onPress={toggle} />
         </View>
         {!entry.hidden ? (
-          <Card style={{ gap: t.spacing.sm }}>
-            <AppText variant="label">Üret</AppText>
-            <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
-              <Button title="Görsel üret" icon="image" variant="secondary" size="small" loading={busy === 'gorsel'} onPress={() => produce('gorsel')} />
-              <Button
-                title="Animasyon üret"
-                icon="play"
-                variant="secondary"
-                size="small"
-                loading={busy === 'animasyon'}
-                disabled={!isVideoRenderAvailable()}
-                onPress={() => produce('animasyon')}
-              />
-              <Button title="Video üret" icon="play" variant="secondary" size="small" loading={busy === 'video'} onPress={() => produce('video')} />
-            </View>
-            <AppText variant="caption" color="textTertiary">
-              Görsel: Havuz'da bu terim için görseller üretilir (varsa açılır). Animasyon: görselden ücretsiz, yaklaşık 7 saniyelik hareketli Reels
-              {isVideoRenderAvailable() ? '' : " (uygulamanın yüklü iPhone sürümünde çalışır; Expo Go'da ve Android'de yok)"}. Video: bu terim için Reels senaryosu ve yapay zekâ videosu; ücretli modellerde önce tahmini ücret sorulur.
-              {date && date <= addDays(todayIso(), PRODUCTION_DAYS) ? '' : ' Terimin yakın bir tarihi yoksa önce serideki ilk uygun tarihe alınır (size sorulur).'}
-            </AppText>
-          </Card>
+          <ProduceCard
+            resolve={async () => {
+              const d = await ensureDate();
+              return d ? glossaryOccurrence(term, d) : null;
+            }}
+            note={date ? undefined : 'Terimin henüz tarihi yoksa önce serideki ilk uygun tarihe alınır (size sorulur).'}
+          />
         ) : null}
         {entry.origin !== 'builtin' ? (
           <Button title={entry.origin === 'custom' ? 'Terimi sil' : 'Hazır hâline döndür'} icon={entry.origin === 'custom' ? 'trash' : 'refresh'} variant="ghost" onPress={remove} />

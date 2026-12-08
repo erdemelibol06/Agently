@@ -51,7 +51,7 @@ export default function AllDaysScreen() {
       <Screen hasNativeHeader>
         <View style={{ gap: t.spacing.xxl }}>
           <AppText color="textSecondary">
-            Kapattığınız günler listede görünmez ve onlar için içerik üretilmez. İstediğiniz zaman yeniden açabilirsiniz.
+            Kapattığınız günler listede görünmez ve onlar için içerik üretilmez. İstediğiniz zaman yeniden açabilirsiniz. Bir güne dokunarak görsel sahnelerini görebilir, görsel, animasyon ya da video üretebilirsiniz.
           </AppText>
           <Button title="Özel gün ekle" icon="plus" variant="secondary" onPress={() => router.push('/gun/yeni')} />
           {groups.map((g) => (
@@ -70,6 +70,12 @@ export default function AllDaysScreen() {
                       subtitle={when}
                       value={!data.disabled.has(d.id)}
                       onValueChange={(v) => toggle(d.id, v)}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/gun/[id]',
+                          params: next ? { id: d.id, start: next.start, end: next.end, estimated: next.estimated ? '1' : '0' } : { id: d.id },
+                        })
+                      }
                       last={i === g.days.length - 1}
                     />
                   );
