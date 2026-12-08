@@ -42,7 +42,7 @@ const light: Palette = {
   borderStrong: '#D5DAE1',
   text: '#13233F',
   textSecondary: '#5B6678',
-  textTertiary: '#8A94A6',
+  textTertiary: '#636D80',
   primary: '#2B59C3',
   primaryPressed: '#1E428F',
   onPrimary: '#FFFFFF',
