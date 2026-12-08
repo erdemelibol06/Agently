@@ -7,6 +7,7 @@
 
 import type { TextRequest } from '../ai/adapters';
 import { lengthInstruction, toneInstruction, type TextTone } from '../ai/tone';
+import { CLICHE_RULE, HOOK_RULE } from '../ai/prompts';
 import { captionKey } from './igMirror';
 
 export type HistoryPlatform = 'facebook' | 'instagram';
@@ -313,6 +314,8 @@ export function buildRepostTextRequest(oldText: string, agencyName: string, tone
       '- "en ucuz", "en uygun fiyat", "kesin ödeme", "garanti", "%100", "bedava", "risksiz" ve benzeri vaatler kesinlikle yok.',
       '- Eski metinde geçen tarih, yıl, fiyat ya da kampanya bilgisini bugüne taşıma; emin olmadığın rakam yazma. Müşteri adı ya da kişisel bilgi yok.',
       '- Emoji en fazla 2 tane. Hashtag yazma.',
+      `- ${HOOK_RULE}`,
+      `- ${CLICHE_RULE}`,
       '- Yalnızca paylaşım metnini yaz; başlık, tırnak ya da açıklama ekleme.',
     ]
       .filter(Boolean)

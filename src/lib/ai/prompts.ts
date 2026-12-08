@@ -1,5 +1,6 @@
 import type { TextRequest } from './adapters';
 import { lengthInstruction, toneInstruction, type TextTone } from './tone';
+import { humanizeText } from './humanize';
 
 /**
  * Komut (prompt) hazırlama ve mevzuat kontrolü.
@@ -34,6 +35,19 @@ export interface DayContext {
   visual?: { scene: string; stock: string; photo?: string[]; album?: string; places?: string[]; scenes?: { scene: string; stock: string }[]; ordered?: boolean };
   /** Metin üslubu (İçerik → Metin tonu). */
   textTone?: TextTone;
+  /** Arama kelimeleri için acentenin bölgesi (ör. "Çankaya, Ankara"). */
+  place?: string;
+}
+
+/** Instagram akışında "… devamı"ndan önce görünen ilk cümle. */
+export const HOOK_RULE =
+  'İlk cümle akışta "… devamı"ndan önce görünen kısımdır (yaklaşık 125 karakter): kısa, dikkat çekici ve tek başına anlamlı olsun. "Merhaba", "Değerli takipçilerimiz" gibi selamlamayla başlama.';
+/** Yapay zekâ kalıpları yerine doğal dil. */
+export const CLICHE_RULE = '"Unutmayın ki", "Günümüz dünyasında", "Hepimizin bildiği gibi", "Sonuç olarak" gibi kalıp ifadeler ve uzun tire (—) kullanma; doğal, konuşur gibi yaz.';
+/** Instagram aramasında bulunmak için metne doğal biçimde yerleşen anahtar ifadeler (hashtag değil). */
+export function searchRule(place?: string): string {
+  const ex = place ? `konu + bölge, ör. "${place.split(',')[0].trim()} kasko", "DASK yenileme"` : 'ör. "kasko yenileme", "DASK"';
+  return `İnsanların Instagram aramasına yazacağı 1-2 anahtar ifadeyi (${ex}) metne doğal biçimde yerleştir; hashtag olarak yazma, kelime yığını yapma.`;
 }
 
 const RULES = [
@@ -43,6 +57,8 @@ const RULES = [
   'Fiyat, oran, indirim ya da kampanya belirtme. Teminat kapsamı hakkında kesin hüküm verme; ayrıntı için poliçeye ve acenteye yönlendir.',
   'Hashtag yazma (ayrıca eklenecek). En fazla bir uygun emoji kullanabilirsin; anma ve dini günlerde emoji kullanma.',
   'Tarih ve gün bilgisini doğru kullan; uydurma istatistik ya da kaynak verme.',
+  HOOK_RULE,
+  CLICHE_RULE,
 ].join('\n- ');
 
 export function buildPostTextRequest(day: DayContext, previous?: string): TextRequest {
@@ -61,6 +77,8 @@ export function buildPostTextRequest(day: DayContext, previous?: string): TextRe
       day.agencyName ? `Acente: ${day.agencyName} (metnin sonunda acente adıyla kısa bir dilek ya da imza olabilir).` : '',
       tone,
       toneInstruction(day.textTone, { solemn: day.solemn, religious: day.category === 'dini' }),
+      // Arama kelimeleri yalnızca sigorta konusu işlenebilen günlerde (anma, dini, milli günlerde değil).
+      day.solemn || day.category === 'dini' || day.category === 'milli' ? '' : searchRule(day.place),
       previous ? `Önceki metin şuydu, bundan farklı bir metin yaz:\n"${previous.slice(0, 600)}"` : '',
       `Instagram ve Facebook için ${lengthInstruction(day.textTone)} bir paylaşım metni yaz. Yalnızca metni yaz; başlık, tırnak ya da açıklama ekleme.`,
     ]
@@ -72,7 +90,7 @@ export function buildPostTextRequest(day: DayContext, previous?: string): TextRe
 
 /** Modelin yanıtını temizler: tırnak, "Metin:" gibi önekler ve modelin eklediği hashtagler atılır. */
 export function cleanPostText(text: string): string {
-  return text
+  return humanizeText(text)
     .replace(/^\s*(paylaşım metni|metin)\s*:\s*/i, '')
     .replace(/(^|\s)#[^\s#]+/g, '$1')
     .replace(/^["“”']+|["“”']+$/g, '')

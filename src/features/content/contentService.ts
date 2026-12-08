@@ -33,7 +33,14 @@ export async function saveHashtagPrefs(db: SQLiteDatabase, prefs: HashtagPrefs):
 
 async function contextFor(db: SQLiteDatabase, o: Occurrence): Promise<DayContext> {
   const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
-  return { ...dayContextOf(o, agencyName), textTone: await loadTextTone(db) };
+  return { ...dayContextOf(o, agencyName), textTone: await loadTextTone(db), place: await placeFor(db) };
+}
+
+/** Arama kelimeleri için bölge: Hashtag ayarlarındaki konum, yoksa adresten (ilçe, il). */
+async function placeFor(db: SQLiteDatabase): Promise<string | undefined> {
+  const [prefs, profile] = await Promise.all([loadHashtagPrefs(db), getProfile(db).catch(() => null)]);
+  const list = prefs.local.length > 0 ? prefs.local : suggestLocalTags([profile?.address ?? '']).slice(-2).reverse();
+  return list.length > 0 ? list.slice(0, 2).join(', ') : undefined;
 }
 
 export async function loadTextTone(db: SQLiteDatabase): Promise<TextTone> {
@@ -104,9 +111,10 @@ export async function writePostText(db: SQLiteDatabase, o: Occurrence, previous?
 async function writeProductText(db: SQLiteDatabase, product: Product, topic: ProductTopic, previous?: string, period?: string, oneOffTone?: TextTone): Promise<TextResult> {
   const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
   const tone = oneOffTone ?? (await loadTextTone(db));
+  const place = await placeFor(db);
   let best: { body: string; providerName: string; banned: string[]; issues: number } | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const r = await generateText(db, buildProductTextRequest(PRODUCT_CONFIG, product, topic, agencyName, attempt === 0 ? previous : best?.body, tone, period));
+    const r = await generateText(db, buildProductTextRequest(PRODUCT_CONFIG, product, topic, agencyName, attempt === 0 ? previous : best?.body, tone, period, place));
     if (!r.ok) break;
     const body = stripSource(cleanPostText(r.value.text));
     const cand = { body, providerName: r.used.providerName, banned: findBannedPhrases(body), issues: checkProductText(body, product).length };

@@ -544,3 +544,9 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Instagram'ın gönderi başına hashtag sınırı Aralık 2025'te 30'dan 5'e indirildi (haberlere göre; Instagram yardım sayfasında doğrulanamadı). `MetaConfig.igMaxTags` (varsayılan `IG_DEFAULT_MAX_TAGS` = 5; Sosyal medya hesapları > Instagram > "Hashtag sınırı": 5/10/30). Facebook ve LinkedIn'de sabit sınır yok.
 - Sayım `countHashtags` (metin + hashtagler + gündem etiketleri, farklı etiketler). İçerik ekranında (`hazir/[id]`) sınır aşılırsa uyarı kartı ("Hashtagleri düzenle", "İlk N kalsın" = `trimTagsToLimit`, gündem etiketleri hashtag alanına katılır), hashtag satırının altında "N hashtag · Instagram sınırı 5", Paylaş / Elle paylaş öncesi uyarı (Düzenle / İlk N kalsın / Böyle paylaş / Vazgeç). Havuz listesinde " · N hashtag (Instagram en fazla 5)".
 - Düzenlenmezse fazlası (sondakiler) yalnızca Instagram metninden çıkarılır (`limitCaption(caption, igMaxTags)`); GitHub aktarımı anahtardaki `maxTags` ile (eski anahtarda 5).
+
+## Metin kalitesi: ilk cümle, arama kelimeleri, doğallaştırma
+- `src/lib/ai/humanize.ts` (saf, testli): `humanizeText` (görünmez karakter, uzun tire → virgül, kıvrık tırnak → düz, "!!" → "!", baştaki selamlama ve cümle başı kalıp ifadeler atılır) — `cleanPostText` içinde, tüm üretilen metinlere uygulanır. `feedPreview` (akışta "… devamı"ndan önce görünen ~125 karakter / ilk satır), `feedHints` (selamlama, hashtag ile başlama, uzun ilk cümle).
+- İstemler: `HOOK_RULE` (ilk cümle kısa, dikkat çekici, selamlamasız), `CLICHE_RULE`, `searchRule(place)` (1-2 arama ifadesi, ör. "Ankara kasko"; anma/dini/milli günlerde yok). Özel gün metni, ürün metni, yeniden paylaşım metninde. Bölge `placeFor`: Hashtag ayarlarındaki konum, yoksa adresten il, ilçe.
+- İçerik ekranında "Akışta görünen kısım" kutusu ve ipuçları.
+- Fikir kaynağı: github.com/Jakeschincariol/instagram-agent-skill (MIT; yalnızca fikirler Türkçeye uyarlandı, kod alınmadı).

@@ -6,6 +6,7 @@
 
 import type { IsoDate, Occurrence } from './calendar/engine';
 import { toneInstruction, type TextTone } from './ai/tone';
+import { CLICHE_RULE, HOOK_RULE, searchRule } from './ai/prompts';
 
 export type ProductTopic = 'nedir' | 'kapsam' | 'kimler' | 'hasar' | 'ipucu';
 export const TOPIC_ORDER: ProductTopic[] = ['nedir', 'kapsam', 'kimler', 'hasar', 'ipucu'];
@@ -181,9 +182,11 @@ const RULES = [
   '"en ucuz", "en uygun", "kesin ödeme", "garanti", "%100", "bedava", "risksiz", "her şeyi karşılar", "tüm hasarlar" gibi ifadeleri ASLA kullanma.',
   'Kesin vaatte bulunma; ayrıntıların poliçe şartlarına göre değiştiğini hatırlat.',
   'Kaynak, genel şart ya da kanun adı yazma. Emoji kullanma. Hashtag yazma. 3-5 kısa cümle yaz. Sonuna kısa bir iletişim çağrısı ekle.',
+  HOOK_RULE,
+  CLICHE_RULE,
 ];
 
-export function buildProductTextRequest(cfg: Pick<ProductConfig, 'topics'>, p: Product, topic: ProductTopic, agencyName?: string, previous?: string, tone?: TextTone, period?: string) {
+export function buildProductTextRequest(cfg: Pick<ProductConfig, 'topics'>, p: Product, topic: ProductTopic, agencyName?: string, previous?: string, tone?: TextTone, period?: string, place?: string) {
   return {
     system: `Bir sigorta acentesinin sosyal medya hesabı için bilgilendirici paylaşım metni yazıyorsun.\n${RULES.map((r) => `- ${r}`).join('\n')}`,
     user: [
@@ -193,6 +196,7 @@ export function buildProductTextRequest(cfg: Pick<ProductConfig, 'topics'>, p: P
       agencyName ? `Acente adı: ${agencyName}` : '',
       period ? `Dönem: ${period} Bu dönem bilgisini yalnızca giriş için kullan; ürünle ilgili bilgiler yukarıdaki listeden gelmeli, yeni bilgi ekleme.` : '',
       toneInstruction(tone),
+      searchRule(place),
       tone === 'kisa' ? 'En fazla üç kısa cümle yaz; yalnızca en önemli bilgiyi ver.' : '',
       previous ? `Önceki metinden farklı yaz:\n${previous}` : '',
       'Yalnızca paylaşım metnini yaz.',

@@ -22,6 +22,7 @@ import { MAX_AGENDA_TAGS, parseTagList, trimTagsToLimit } from '@/lib/hashtags';
 import { mediaUri, saveToPhotos } from '@/lib/media';
 import { fromLocalStamp } from '@/lib/schedule';
 import { captionOf, contactLines, type CaptionContact } from '@/lib/caption';
+import { feedHints, feedPreview } from '@/lib/ai/humanize';
 import { getCaptionContact } from '@/features/content/captionContact';
 import { useTheme } from '@/theme';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -552,6 +553,22 @@ export default function PostScreen() {
                   {`${tagCount} hashtag${igMax !== null ? ` · Instagram sınırı ${igMax}` : ''}`}
                 </AppText>
               ) : null}
+              {post.body.trim() ? (
+                <View style={{ gap: 4, backgroundColor: t.colors.surfaceMuted, borderRadius: t.radius.md, padding: t.spacing.md }}>
+                  <AppText variant="overline" color="textSecondary">
+                    Akışta görünen kısım
+                  </AppText>
+                  <AppText variant="caption">
+                    {feedPreview(post.body).text}
+                    {feedPreview(post.body).cut ? <AppText variant="caption" color="textTertiary">{' … devamı'}</AppText> : null}
+                  </AppText>
+                  {feedHints(post.body).map((h) => (
+                    <AppText key={h} variant="caption" color="warning">
+                      {h}
+                    </AppText>
+                  ))}
+                </View>
+              ) : null}
               <Button title="Metni düzenle" variant="secondary" size="small" onPress={() => setEditing(true)} style={{ alignSelf: 'flex-start' }} />
             </>
           )}
@@ -561,7 +578,7 @@ export default function PostScreen() {
           <Card style={{ gap: t.spacing.sm }}>
             <AppText variant="label">Gündem etiketleri</AppText>
             <AppText variant="caption" color="textSecondary">
-              Paylaşımdan bir gün önce o günün gündemine göre {MAX_AGENDA_TAGS} etikete kadar ekleyin (hava, maç, tatil…). Öneriler yapay zekâdandır; güncel olup olmadığını kontrol edin.
+              Paylaşımdan bir gün önce o günün gündemine göre {MAX_AGENDA_TAGS > 1 ? `${MAX_AGENDA_TAGS} etikete kadar` : 'bir etiket'} ekleyin (hava, maç, tatil…). Öneriler yapay zekâdandır; güncel olup olmadığını kontrol edin.
             </AppText>
             <TextField label="Etiketler" value={agenda} onChangeText={setAgenda} autoCapitalize="none" autoCorrect={false} placeholder="ör. KarYağışı MilliMaç" />
             <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
