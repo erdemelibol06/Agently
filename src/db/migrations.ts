@@ -370,6 +370,12 @@ const MIGRATIONS: string[] = [
   ALTER TABLE trends ADD COLUMN link TEXT;
   ALTER TABLE trends ADD COLUMN published_at TEXT;
   `,
+  // v29 — Paylaşım sonucu: her hesapta yayınlanma zamanı (ISO).
+  `
+  ALTER TABLE posts ADD COLUMN fb_at TEXT;
+  ALTER TABLE posts ADD COLUMN ig_at TEXT;
+  ALTER TABLE posts ADD COLUMN li_at TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

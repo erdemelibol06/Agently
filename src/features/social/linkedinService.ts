@@ -112,7 +112,7 @@ export async function publishLinkedIn(db: SQLiteDatabase, postId: number, onStep
     });
     const urn = res.headers.get('x-restli-id');
     const url = urn ? linkedinPostUrl(urn) : null;
-    await updatePost(db, p.id, { liStatus: 'published', liError: null, liUrl: url, status: 'shared', sharedAt: p.sharedAt ?? new Date().toISOString() });
+    await updatePost(db, p.id, { liStatus: 'published', liError: null, liUrl: url, status: 'shared', sharedAt: p.sharedAt ?? new Date().toISOString(), liAt: new Date().toISOString() });
     return { ok: true, url };
   } catch (e) {
     const message = (e as Error).message || 'LinkedIn paylaşımı başarısız.';

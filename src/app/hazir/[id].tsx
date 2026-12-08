@@ -9,7 +9,7 @@ import { getPost, type Post } from '@/db/contentRepository';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { confirmShared } from '@/features/ready/confirmShared';
 import { copyCaption, markShared, removePost, reschedule, saveAgendaTags, saveText as savePostText, sharePost } from '@/features/ready/postService';
-import { getMetaConfig, IG_STEP_LABELS, publishFacebookNow, publishInstagram, type FbResult, type IgResult, type IgStep } from '@/features/social/metaService';
+import { confirmScheduledFacebook, getMetaConfig, IG_STEP_LABELS, publishFacebookNow, publishInstagram, type FbResult, type IgResult, type IgStep } from '@/features/social/metaService';
 import type { MetaConfig } from '@/lib/social/meta';
 import { getSetting, getSocialAccounts, setSetting } from '@/db/repositories';
 import { getLinkedInConnection, type Connection } from '@/features/social/accountsService';
@@ -93,6 +93,8 @@ export default function PostScreen() {
   const autoShareRef = useRef<(() => void) | null>(null);
 
   const load = useCallback(async () => {
+    // Planlı Facebook gönderisi uygulama kapalıyken yayınlandıysa durumu ve saati Facebook'tan alınır.
+    await confirmScheduledFacebook(db, Number(id)).catch(() => null);
     const [p, m, l, accounts] = await Promise.all([getPost(db, Number(id)), getMetaConfig(db), getLinkedInConnection(db), getSocialAccounts(db).catch(() => [])]);
     setPost(p);
     setMeta(m);
@@ -321,6 +323,13 @@ export default function PostScreen() {
       if (k === 'li' && post.liStatus === 'error' && post.liError) return { state: 'error', message: post.liError };
     }
     return null;
+  };
+  // Her hesapta yayınlanma zamanı; eski kayıtlarda planlanan saat / paylaşım zamanı kullanılır.
+  const atOf = (k: Target): string | null => {
+    const iso = k === 'fb' ? post.fbAt ?? (post.fbStatus === 'scheduled' || post.fbStatus === 'published' ? at.toISOString() : null) : k === 'ig' ? post.igAt ?? post.sharedAt : post.liAt ?? post.sharedAt;
+    if (!iso) return null;
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? null : d.toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
   const labelOf = (k: Target) => (k === 'fb' ? `Facebook · ${meta?.pageName ?? ''}` : k === 'ig' ? `Instagram · @${meta?.igUsername ?? ''}` : `LinkedIn · ${li?.name ?? ''}`);
   const shown = autoTargets
@@ -551,6 +560,11 @@ export default function PostScreen() {
                   </>
                 ) : (
                   <>
+                    {atOf(key) ? (
+                      <AppText variant="caption" color="textSecondary">
+                        {atOf(key)}
+                      </AppText>
+                    ) : null}
                     {o.note ? (
                       <AppText variant="caption" color="textSecondary">
                         {o.note}

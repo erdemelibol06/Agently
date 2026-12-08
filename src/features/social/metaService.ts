@@ -254,7 +254,7 @@ async function doSyncFacebook(db: SQLiteDatabase, postId: number): Promise<void>
   const timing: Record<string, string> = now ? { published: 'true' } : { published: 'false', scheduled_publish_time: String(unixSeconds(at)) };
   try {
     const id = await createFacebookPost(cfg, token, p, caption, timing, now);
-    await updatePost(db, p.id, { fbPostId: id, fbStatus: now ? 'published' : 'scheduled', fbError: null, fbSig: sig });
+    await updatePost(db, p.id, { fbPostId: id, fbStatus: now ? 'published' : 'scheduled', fbError: null, fbSig: sig, fbAt: now ? new Date().toISOString() : null });
   } catch (e) {
     await updatePost(db, p.id, { fbStatus: 'error', fbError: (e as Error).message, fbSig: null });
   }
@@ -296,6 +296,13 @@ export async function publishFacebookNow(db: SQLiteDatabase, postId: number): Pr
   const p = await getPost(db, postId);
   if (!p) return { ok: false, message: 'İçerik bulunamadı.' };
   if (p.fbStatus === 'published') return { ok: true, url: fbPostUrl(p.fbPostId), already: true };
+  // Planlı gönderinin saati geçtiyse Facebook onu zaten yayınlamıştır: silip yeniden göndermek yerine doğrulanır.
+  if (p.fbStatus === 'scheduled' && p.fbPostId && fromLocalStamp(p.scheduledAt).getTime() <= Date.now()) {
+    const c = await confirmScheduledFacebook(db, postId);
+    if (c === 'published') return { ok: true, url: fbPostUrl(p.fbPostId), already: true };
+    // Doğrulanamadıysa (bağlantı yok) yayında olabilecek gönderi silinmez; çift paylaşım olmasın.
+    if (c === 'unknown') return { ok: false, message: "Facebook'taki planlı gönderinin durumu doğrulanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin." };
+  }
   const cfg = await getMetaConfig(db);
   const token = await pageToken();
   if (!cfg?.pageId || !token) return { ok: false, message: 'Facebook Sayfası bağlı değil. Ayarlar > Sosyal medya hesapları bölümünden bağlayın.' };
@@ -313,7 +320,7 @@ export async function publishFacebookNow(db: SQLiteDatabase, postId: number): Pr
       }
       const id = await createFacebookPost(cfg, token, p, caption, { published: 'true' }, true);
       const sig = postSignature({ scheduledAt: p.scheduledAt, caption, files: filesOf(p) });
-      await updatePost(db, p.id, { fbPostId: id, fbStatus: 'published', fbError: null, fbSig: sig });
+      await updatePost(db, p.id, { fbPostId: id, fbStatus: 'published', fbError: null, fbSig: sig, fbAt: new Date().toISOString() });
       return { ok: true, url: fbPostUrl(id) };
     } catch (e) {
       const message = (e as Error).message || 'Facebook paylaşımı başarısız.';
@@ -326,6 +333,34 @@ export async function publishFacebookNow(db: SQLiteDatabase, postId: number): Pr
     return await run;
   } finally {
     fbInFlight.delete(postId);
+  }
+}
+
+/**
+ * Planlı Facebook gönderisinin saati geçtiyse Facebook'a sorar: yayınlandıysa durum "published" ve yayın zamanı
+ * kaydedilir (uygulama kapalıyken Facebook'un kendisinin yayınladığı gönderiler için). Bağlantı yoksa 'unknown'.
+ */
+export async function confirmScheduledFacebook(db: SQLiteDatabase, postId: number): Promise<'published' | 'pending' | 'missing' | 'unknown'> {
+  const p = await getPost(db, postId);
+  if (!p || p.fbStatus !== 'scheduled' || !p.fbPostId) return p?.fbStatus === 'published' ? 'published' : 'unknown';
+  if (fromLocalStamp(p.scheduledAt).getTime() > Date.now()) return 'pending';
+  const token = await pageToken();
+  if (!token) return 'unknown';
+  try {
+    const j = await get(p.fbPostId, { fields: p.kind === 'video' ? 'published,created_time' : 'is_published,created_time' }, token);
+    const published = j.is_published === true || j.published === true;
+    if (!published) return 'pending';
+    const created = typeof j.created_time === 'string' ? new Date(j.created_time.replace(/([+-]\d{2})(\d{2})$/, '$1:$2')) : null;
+    const at = created && !Number.isNaN(created.getTime()) ? created.toISOString() : fromLocalStamp(p.scheduledAt).toISOString();
+    await updatePost(db, p.id, { fbStatus: 'published', fbError: null, fbAt: at });
+    return 'published';
+  } catch (e) {
+    // Gönderi Facebook'ta silinmişse (ör. Sayfadan elle kaldırıldı) tekrar paylaşılabilsin.
+    if (/does not exist|cannot be loaded|Unsupported get request|\(#100\)/i.test((e as Error).message)) {
+      await updatePost(db, p.id, { fbStatus: null, fbPostId: null, fbSig: null, fbAt: null });
+      return 'missing';
+    }
+    return 'unknown';
   }
 }
 
@@ -424,7 +459,7 @@ export async function publishInstagram(db: SQLiteDatabase, postId: number, onSte
     } catch {
       // Bağlantı alınamasa da gönderi yayınlandı.
     }
-    await updatePost(db, p.id, { igMediaId: media, igStatus: 'published', igError: null, igPermalink: permalink, status: 'shared', sharedAt: new Date().toISOString() });
+    await updatePost(db, p.id, { igMediaId: media, igStatus: 'published', igError: null, igPermalink: permalink, status: 'shared', sharedAt: new Date().toISOString(), igAt: new Date().toISOString() });
 
     let storyError: string | undefined;
     if (cfg.igStory && p.storyFile) {

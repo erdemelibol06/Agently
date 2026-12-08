@@ -115,6 +115,10 @@ export interface Post {
   liStatus: SocialStatus | null;
   liError: string | null;
   liUrl: string | null;
+  /** Her hesapta yayınlanma zamanı (ISO; eski içeriklerde yok). */
+  fbAt: string | null;
+  igAt: string | null;
+  liAt: string | null;
   /** Gönderide kullanılan şablon ve içerik türü (performans özeti için; eski içeriklerde yok). */
   template: string | null;
   category: string | null;
@@ -151,6 +155,9 @@ interface PostRow {
   li_status?: string | null;
   li_error?: string | null;
   li_url?: string | null;
+  fb_at?: string | null;
+  ig_at?: string | null;
+  li_at?: string | null;
   template?: string | null;
   category?: string | null;
 }
@@ -196,6 +203,9 @@ const toPost = (r: PostRow): Post => ({
   liStatus: socialStatus(r.li_status),
   liError: r.li_error ?? null,
   liUrl: r.li_url ?? null,
+  fbAt: r.fb_at ?? null,
+  igAt: r.ig_at ?? null,
+  liAt: r.li_at ?? null,
   template: r.template ?? null,
   category: r.category ?? null,
 });
@@ -239,7 +249,7 @@ export async function addPost(
   return r.lastInsertRowId;
 }
 
-type SocialKeys = 'fbPostId' | 'fbStatus' | 'fbError' | 'fbSig' | 'igMediaId' | 'igStatus' | 'igError' | 'igPermalink' | 'liStatus' | 'liError' | 'liUrl';
+type SocialKeys = 'fbPostId' | 'fbStatus' | 'fbError' | 'fbSig' | 'igMediaId' | 'igStatus' | 'igError' | 'igPermalink' | 'liStatus' | 'liError' | 'liUrl' | 'fbAt' | 'igAt' | 'liAt';
 
 export async function updatePost(
   db: SQLiteDatabase,
@@ -266,6 +276,9 @@ export async function updatePost(
     liStatus: 'li_status',
     liError: 'li_error',
     liUrl: 'li_url',
+    fbAt: 'fb_at',
+    igAt: 'ig_at',
+    liAt: 'li_at',
   };
   const keys = Object.keys(patch) as (keyof typeof patch)[];
   if (keys.length === 0) return;
