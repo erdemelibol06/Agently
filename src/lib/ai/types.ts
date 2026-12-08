@@ -31,6 +31,8 @@ export interface ProviderConfig {
   paid?: boolean;
   /** Ücretli hizmetlerde görsel başına maliyet (uygulamanın gönderdiği ayarlarla). */
   pricing?: ProviderPricing;
+  /** Sağlayıcının ücretsiz hakkı (bilindiği kadarıyla; sık değişir). recurring: her gün/ay yenilenir. */
+  freeTier?: { text: string; recurring: boolean; url?: string; checkedAt: string };
   /** Kullanıcının adresini kendisinin girdiği genel OpenAI uyumlu hizmet. */
   custom?: boolean;
   signupUrl: string;

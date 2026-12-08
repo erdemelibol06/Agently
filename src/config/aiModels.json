@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updatedAt": "2026-12-05",
+  "updatedAt": "2026-12-08",
   "note": "Yapay zekâ ve stok görsel sağlayıcıları. Kotalar sık değişir; 'dailyLimit' tahminidir ve uygulama gerçek kullanımı ayrıca sayar. null = bilinmiyor. Sıra, kullanıcı Ayarlar'dan değiştirmedikçe bu dosyadaki sıradır. Ücretli sağlayıcılar ('paid': true) varsayılan olarak kapalıdır; yalnızca kullanıcı açarsa ve kendi anahtarını girerse kullanılır. Beklenmedik fatura çıkmasın diye günlük sınırları uygulama içinde 20 görseldir.",
   "defaultOrder": {
     "text": [
@@ -56,7 +56,13 @@
           "dailyLimit": 1000,
           "reset": "utc"
         }
-      ]
+      ],
+      "freeTier": {
+        "text": "Ücretsiz katman: model başına günlük istek sınırıyla kart gerekmeden kullanılır.",
+        "recurring": true,
+        "url": "https://console.groq.com/docs/rate-limits",
+        "checkedAt": "2026-12"
+      }
     },
     {
       "id": "gemini",
@@ -90,7 +96,13 @@
           "dailyLimit": null,
           "reset": "pacific"
         }
-      ]
+      ],
+      "freeTier": {
+        "text": "Metin (Gemini Flash) ücretsiz katmanda günlük sınırla ücretsiz. Görsel üretiminde API ücretsiz kotası 2026 başından beri yok gibi görünüyor; \"Test et\" ile deneyin.",
+        "recurring": true,
+        "url": "https://ai.google.dev/gemini-api/docs/rate-limits",
+        "checkedAt": "2026-12"
+      }
     },
     {
       "id": "openrouter",
@@ -118,7 +130,13 @@
           "dailyLimit": 50,
           "reset": "utc"
         }
-      ]
+      ],
+      "freeTier": {
+        "text": "\":free\" modellerde günde yaklaşık 50 istek ücretsiz (hesaba 10 $ yüklenirse 1000).",
+        "recurring": true,
+        "url": "https://openrouter.ai/docs/api-reference/limits",
+        "checkedAt": "2026-12"
+      }
     },
     {
       "id": "mistral",
@@ -177,7 +195,13 @@
           "dailyLimit": null,
           "reset": "utc"
         }
-      ]
+      ],
+      "freeTier": {
+        "text": "Cloudflare Workers AI günlük 10.000 neuron ücretsiz hakkından düşer (diğer Cloudflare modelleriyle ortak).",
+        "recurring": true,
+        "url": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+        "checkedAt": "2026-12"
+      }
     },
     {
       "id": "cloudflare-flux2",
@@ -209,7 +233,13 @@
           "dailyLimit": null,
           "reset": "utc"
         }
-      ]
+      ],
+      "freeTier": {
+        "text": "Cloudflare Workers AI günlük 10.000 neuron ücretsiz hakkından düşer (diğer Cloudflare modelleriyle ortak).",
+        "recurring": true,
+        "url": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+        "checkedAt": "2026-12"
+      }
     },
     {
       "id": "cloudflare",
@@ -241,7 +271,13 @@
           "dailyLimit": null,
           "reset": "utc"
         }
-      ]
+      ],
+      "freeTier": {
+        "text": "Workers AI her gün 10.000 \"neuron\" ücretsiz verir (yaklaşık birkaç yüz görsel); aynı hesap Lucid Origin ve FLUX.2 ile ortaktır.",
+        "recurring": true,
+        "url": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+        "checkedAt": "2026-12"
+      }
     },
     {
       "id": "openai-image",
@@ -494,6 +530,12 @@
         "setting": "Stable Image Ultra (8 kredi)",
         "url": "https://platform.stability.ai/pricing",
         "note": "Yalnızca başarılı görsel ücretlendirilir."
+      },
+      "freeTier": {
+        "text": "Hesap açılışında tek seferlik yaklaşık 25 kredi (birkaç görsel); sonrası ücretli.",
+        "recurring": false,
+        "url": "https://platform.stability.ai/pricing",
+        "checkedAt": "2026-12"
       }
     },
     {
@@ -609,7 +651,13 @@
           "dailyLimit": null,
           "reset": "utc"
         }
-      ]
+      ],
+      "freeTier": {
+        "text": "CogView-3-Flash (görsel) ve CogVideoX-Flash (video) ücretsiz modellerdir; aynı anahtar video için de kullanılır.",
+        "recurring": true,
+        "url": "https://docs.bigmodel.cn",
+        "checkedAt": "2026-12"
+      }
     },
     {
       "id": "pollinations",

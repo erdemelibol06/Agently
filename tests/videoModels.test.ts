@@ -1,11 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { falBody, findVideoModel, heygenBody, multiShotPrompt, narrationOf, parseHeygenVoices, parseVideoPrefs, parseVideoUrl, pickDuration, planVideo, turkishVoices, VIDEO_MODELS, DEFAULT_VIDEO_PREFS } from '../src/lib/videoModels';
+import { falBody, findVideoModel, heygenBody, multiShotPrompt, narrationOf, parseHeygenVoices, parseVideoPrefs, parseVideoUrl, pickDuration, planVideo, turkishVoices, VIDEO_MODELS, DEFAULT_VIDEO_PREFS, parseVideoUsage, videoLimitReached } from '../src/lib/videoModels';
 
 describe('video modelleri', () => {
-  it('10 model, kimlikler tekil, fal modellerinde uç nokta var', () => {
-    assert.equal(VIDEO_MODELS.length, 10);
-    assert.equal(new Set(VIDEO_MODELS.map((m) => m.id)).size, 10);
+  it('1 ücretsiz + 10 ücretli model, kimlikler tekil, fal modellerinde uç nokta var', () => {
+    assert.equal(VIDEO_MODELS.length, 11);
+    assert.equal(VIDEO_MODELS.filter((m) => m.pricePerSec === 0).length, 1);
+    assert.equal(new Set(VIDEO_MODELS.map((m) => m.id)).size, 11);
     for (const m of VIDEO_MODELS) if (m.vendor === 'fal') assert.ok(m.endpoint);
   });
 
@@ -50,8 +51,25 @@ describe('video modelleri', () => {
 
   it('ayarlar', () => {
     assert.deepEqual(parseVideoPrefs(null), DEFAULT_VIDEO_PREFS);
+    // Eski kayıt: ücretsiz model eklenir, aylık sınır varsayılan.
     const p = parseVideoPrefs('{"enabled":["sora-2","yok"],"selected":"yok"}');
-    assert.deepEqual(p.enabled, ['sora-2']);
-    assert.equal(p.selected, 'sora-2');
+    assert.deepEqual(p.enabled, ['cogvideox-flash', 'sora-2']);
+    assert.equal(p.selected, 'cogvideox-flash');
+    assert.equal(p.monthlyMax, 10);
+    // Yeni kayıt: kullanıcının kapattığı ücretsiz model kapalı kalır; sınırsız seçilebilir.
+    const q = parseVideoPrefs('{"enabled":["sora-2"],"selected":"sora-2","known":true,"monthlyMax":null}');
+    assert.deepEqual(q.enabled, ['sora-2']);
+    assert.equal(q.monthlyMax, null);
+  });
+
+  it('aylık ücretli video sınırı', () => {
+    const u = parseVideoUsage('{"month":"2026-12","count":3,"cost":1.5}', '2026-12');
+    assert.deepEqual(u, { month: '2026-12', count: 3, cost: 1.5 });
+    assert.equal(parseVideoUsage('{"month":"2026-11","count":3}', '2026-12').count, 0);
+    const paid = findVideoModel('wan-2.7')!;
+    const free = findVideoModel('cogvideox-flash')!;
+    assert.ok(videoLimitReached(paid, { monthlyMax: 3 }, u));
+    assert.ok(!videoLimitReached(free, { monthlyMax: 3 }, u));
+    assert.ok(!videoLimitReached(paid, { monthlyMax: null }, u));
   });
 });

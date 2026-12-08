@@ -1,12 +1,13 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import config from '@/config/aiModels.json';
-import { getAiPrefs, getAllUsage, getImageStats, lookupUsage, recordSpend, saveAiPrefs, saveUsage, type AiPrefs, type StoredUsage } from '@/db/aiRepository';
+import { getAiPrefs, getAllUsage, getImageStats, getSpendRows, lookupUsage, recordSpend, saveAiPrefs, saveUsage, type AiPrefs, type StoredUsage } from '@/db/aiRepository';
 import { getSetting, setSetting } from '@/db/repositories';
 import { smartOrder, type TopicGroup } from '@/lib/ai/smartOrder';
 import * as adapters from '@/lib/ai/adapters';
 import { mergeOrder, runChain, type Attempt, type Candidate, type ChainResult } from '@/lib/ai/chain';
 import { availability, normalizeUsage, recordQuotaError, recordSuccess, type Availability } from '@/lib/ai/quota';
-import { callCost, monthOf } from '@/lib/ai/spend';
+import { callCost, monthOf, type SpendRow } from '@/lib/ai/spend';
+import { effectiveModel, LIMITS_KEY, monthlyExhausted, nextMonthStart, parseLimits, type UsageLimit, type UsageLimits } from '@/lib/ai/limits';
 import { spendLimitStatus } from './spendLimit';
 import type { ModelConfig, ModelKind, ProviderConfig } from '@/lib/ai/types';
 import { downloadImage, saveBase64Image } from '@/lib/media';
@@ -100,8 +101,30 @@ export interface AiState {
   providers: Record<string, ProviderStatus>;
 }
 
+/* ---------- Kullanım sınırları (kullanıcının koyduğu günlük/aylık adet) ---------- */
+
+export async function getUsageLimits(db: SQLiteDatabase): Promise<UsageLimits> {
+  return parseLimits(await getSetting(db, LIMITS_KEY).catch(() => null));
+}
+
+export async function setUsageLimit(db: SQLiteDatabase, providerId: string, lim: UsageLimit): Promise<void> {
+  const all = await getUsageLimits(db);
+  if (lim.daily === null && lim.monthly === null) delete all[providerId];
+  else all[providerId] = lim;
+  await setSetting(db, LIMITS_KEY, JSON.stringify(all));
+}
+
+/** Günlük sınır + aylık sınır uygulanmış kullanılabilirlik. */
+function limitedAvailability(m: ModelConfig, u: StoredUsage | null | undefined, lim: UsageLimit | undefined, spend: SpendRow[], providerId: string, now: Date): Availability {
+  const a = availability(effectiveModel(m, lim), u, now);
+  if (a.status === 'ok' && monthlyExhausted(spend, providerId, monthOf(now), lim)) {
+    return { status: 'exhausted', remaining: 0, used: a.used, limit: a.limit, until: nextMonthStart(now) };
+  }
+  return a;
+}
+
 export async function loadAiState(db: SQLiteDatabase, now = new Date()): Promise<AiState> {
-  const [prefs, usage] = await Promise.all([loadPrefs(db), getAllUsage(db)]);
+  const [prefs, usage, limits, spend] = await Promise.all([loadPrefs(db), getAllUsage(db), getUsageLimits(db), getSpendRows(db).catch(() => [] as SpendRow[])]);
   const providers: Record<string, ProviderStatus> = {};
   for (const p of PROVIDERS) {
     const keys = await getKeys(p);
@@ -111,7 +134,7 @@ export async function loadAiState(db: SQLiteDatabase, now = new Date()): Promise
       configured: isConfiguredWith(p, keys),
       models: p.models.map((m) => {
         const u = lookupUsage(usage, p.id, m.id);
-        return { model: m, availability: availability(m, u, now), lastError: u?.lastError ?? null };
+        return { model: effectiveModel(m, limits[p.id]), availability: limitedAvailability(m, u, limits[p.id], spend, p.id, now), lastError: u?.lastError ?? null };
       }),
     };
   }
@@ -186,7 +209,10 @@ async function runWithBookkeeping<T>(
   const candidates = await buildCandidates(db, kind, opts);
   const keyCache = new Map<string, Record<string, string>>();
   let usageMap: Map<string, StoredUsage> = await getAllUsage(db);
-  const modelOf = (c: Candidate) => modelFor(findProvider(c.providerId)!, kind)!;
+  const limits = await getUsageLimits(db);
+  let spend = await getSpendRows(db).catch(() => [] as SpendRow[]);
+  // Kullanıcının günlük sınırı varsa sayaçlar ve "kota doldu" o sınırla hesaplanır.
+  const modelOf = (c: Candidate) => effectiveModel(modelFor(findProvider(c.providerId)!, kind)!, limits[c.providerId]);
 
   return runChain(candidates, {
     isConfigured: async (c) => {
@@ -195,13 +221,15 @@ async function runWithBookkeeping<T>(
       keyCache.set(c.providerId, keys);
       return isConfiguredWith(p, keys);
     },
-    isAvailable: (c) => availability(modelOf(c), lookupUsage(usageMap, c.providerId, c.modelId), new Date()).status === 'ok',
+    isAvailable: (c) =>
+      limitedAvailability(modelFor(findProvider(c.providerId)!, kind)!, lookupUsage(usageMap, c.providerId, c.modelId), limits[c.providerId], spend, c.providerId, new Date()).status === 'ok',
     call: (c) => call(c, keyCache.get(c.providerId) ?? {}),
     onSuccess: async (c) => {
       const u = recordSuccess(modelOf(c), lookupUsage(usageMap, c.providerId, c.modelId), new Date());
       await saveUsage(db, c.providerId, c.modelId, u, { used: true, lastError: null });
       await recordSpend(db, { providerId: c.providerId, modelId: c.modelId, month: monthOf(new Date()), kind, ok: true, cost: callCost(findProvider(c.providerId), kind) }).catch(() => {});
       usageMap = await getAllUsage(db);
+      spend = await getSpendRows(db).catch(() => spend);
     },
     onError: async (c, err) => {
       const prev = lookupUsage(usageMap, c.providerId, c.modelId);

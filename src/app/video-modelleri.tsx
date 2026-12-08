@@ -3,12 +3,15 @@ import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Screen, SwitchRow, TextField } from '@/components';
-import { getVideoKey, getVideoPrefs, loadHeygenChoices, saveVideoPrefs, setVideoKey, testVideoKey } from '@/features/video/videoGenService';
+import { getVideoPrefs, getVideoUsage, hasOwnVideoKey, loadHeygenChoices, saveVideoPrefs, setVideoKey, testVideoKey, vendorReady } from '@/features/video/videoGenService';
+import { parseLimitInput } from '@/lib/ai/limits';
 import { isVideoRenderAvailable } from '../../modules/agently-video';
-import { DEFAULT_VIDEO_PREFS, turkishVoices, VIDEO_MODELS, type HeygenAvatar, type HeygenVoice, type VideoModelPrefs, type VideoVendor } from '@/lib/videoModels';
+import { costLabel, DEFAULT_VIDEO_PREFS, turkishVoices, VENDOR_NAMES, VIDEO_MODELS, type HeygenAvatar, type HeygenVoice, type VideoModelPrefs, type VideoUsage, type VideoVendor } from '@/lib/videoModels';
+
+type KeyVendor = 'fal' | 'heygen';
 import { useTheme } from '@/theme';
 
-const VENDORS: { id: VideoVendor; name: string; url: string; help: string }[] = [
+const VENDORS: { id: KeyVendor; name: string; url: string; help: string }[] = [
   {
     id: 'fal',
     name: 'fal.ai',
@@ -28,10 +31,15 @@ export default function VideoModelsScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
   const [prefs, setPrefs] = useState<VideoModelPrefs>(DEFAULT_VIDEO_PREFS);
-  const [keys, setKeys] = useState<Record<VideoVendor, string>>({ fal: '', heygen: '' });
-  const [saved, setSaved] = useState<Record<VideoVendor, boolean>>({ fal: false, heygen: false });
-  const [msg, setMsg] = useState<Partial<Record<VideoVendor, { text: string; ok: boolean }>>>({});
-  const [busy, setBusy] = useState<VideoVendor | 'list' | null>(null);
+  const [keys, setKeys] = useState<Record<KeyVendor, string>>({ fal: '', heygen: '' });
+  /** Bu ekranda girilmiş anahtar. */
+  const [saved, setSaved] = useState<Record<KeyVendor, boolean>>({ fal: false, heygen: false });
+  /** Kullanılabilir anahtar (görselden gelen ortak anahtar dâhil). */
+  const [ready, setReady] = useState<Record<VideoVendor, boolean>>({ fal: false, heygen: false, zhipu: false });
+  const [msg, setMsg] = useState<Partial<Record<KeyVendor, { text: string; ok: boolean }>>>({});
+  const [busy, setBusy] = useState<KeyVendor | 'list' | null>(null);
+  const [usage, setUsage] = useState<VideoUsage | null>(null);
+  const [maxDraft, setMaxDraft] = useState('');
   const [avatars, setAvatars] = useState<HeygenAvatar[]>([]);
   const [voices, setVoices] = useState<HeygenVoice[]>([]);
   const [listErr, setListErr] = useState<string | null>(null);
@@ -39,9 +47,13 @@ export default function VideoModelsScreen() {
   useFocusEffect(
     useCallback(() => {
       (async () => {
-        setPrefs(await getVideoPrefs(db));
-        const [f, h] = await Promise.all([getVideoKey('fal'), getVideoKey('heygen')]);
-        setSaved({ fal: !!f, heygen: !!h });
+        const p = await getVideoPrefs(db);
+        setPrefs(p);
+        setMaxDraft(p.monthlyMax === null ? '' : String(p.monthlyMax));
+        const [f, h, r, u] = await Promise.all([hasOwnVideoKey('fal'), hasOwnVideoKey('heygen'), vendorReady(), getVideoUsage(db)]);
+        setSaved({ fal: f, heygen: h });
+        setReady(r);
+        setUsage(u);
       })().catch(() => {});
     }, [db]),
   );
@@ -51,7 +63,7 @@ export default function VideoModelsScreen() {
     await saveVideoPrefs(db, next);
   };
 
-  const saveKey = async (v: VideoVendor) => {
+  const saveKey = async (v: KeyVendor) => {
     const value = keys[v].trim();
     if (!value) return;
     setBusy(v);
@@ -59,15 +71,17 @@ export default function VideoModelsScreen() {
     if (r.ok) {
       await setVideoKey(v, value);
       setSaved((s) => ({ ...s, [v]: true }));
+      setReady((s) => ({ ...s, [v]: true }));
       setKeys((k) => ({ ...k, [v]: '' }));
       setMsg((m) => ({ ...m, [v]: { text: 'Anahtar kaydedildi.', ok: true } }));
     } else setMsg((m) => ({ ...m, [v]: { text: r.message, ok: false } }));
     setBusy(null);
   };
 
-  const removeKey = async (v: VideoVendor) => {
+  const removeKey = async (v: KeyVendor) => {
     await setVideoKey(v, '');
     setSaved((s) => ({ ...s, [v]: false }));
+    setReady(await vendorReady());
     setMsg((m) => ({ ...m, [v]: { text: 'Anahtar silindi.', ok: true } }));
   };
 
@@ -120,14 +134,35 @@ export default function VideoModelsScreen() {
           </AppText>
         </Card>
 
+        <Card style={{ gap: t.spacing.sm }}>
+          <AppText variant="heading">Kullanım sınırı</AppText>
+          <AppText variant="caption" color="textSecondary">
+            {usage ? `Bu ay ${usage.count} ücretli video · ${costLabel(usage.cost)} (tahmini).` : ''} Sınıra ulaşınca ücretli modeller o ay video üretmez; ücretsiz seçenekler (görsellerden video, CogVideoX-Flash) sayılmaz ve çalışmaya devam eder.
+          </AppText>
+          <TextField
+            label="Ayda en fazla ücretli video (boş = sınır yok)"
+            value={maxDraft}
+            onChangeText={setMaxDraft}
+            keyboardType="number-pad"
+            onBlur={() => update({ ...prefs, monthlyMax: parseLimitInput(maxDraft) })}
+            onSubmitEditing={() => update({ ...prefs, monthlyMax: parseLimitInput(maxDraft) })}
+            returnKeyType="done"
+          />
+        </Card>
+
         {VENDORS.map((v) => (
           <Card key={v.id} style={{ gap: t.spacing.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
               <AppText variant="heading" style={{ flex: 1 }}>
                 {v.name}
               </AppText>
-              <Badge label={saved[v.id] ? 'Bağlı' : 'Anahtar yok'} tone={saved[v.id] ? 'success' : 'neutral'} />
+              <Badge label={ready[v.id] ? 'Bağlı' : 'Anahtar yok'} tone={ready[v.id] ? 'success' : 'neutral'} />
             </View>
+            {v.id === 'fal' && ready.fal && !saved.fal ? (
+              <AppText variant="caption" color="success">
+                Görsel modellerinde kayıtlı fal.ai anahtarı kullanılıyor; ayrıca girmeniz gerekmez.
+              </AppText>
+            ) : null}
             <AppText variant="caption" color="textSecondary">
               {v.help}
             </AppText>
@@ -160,14 +195,14 @@ export default function VideoModelsScreen() {
           <View style={{ padding: t.spacing.lg, gap: t.spacing.xs }}>
             <AppText variant="heading">Video hazırla'da görünen modeller</AppText>
             <AppText variant="caption" color="textSecondary">
-              Fiyat/performansa göre seçilmiş 10 model. Ücretler 720p için yaklaşıktır (saniye başı); güncel fiyat sağlayıcının sayfasındadır.
+              Bir ücretsiz model ve fiyat/performansa göre seçilmiş 10 ücretli model. Ücretler 720p için yaklaşıktır (saniye başı); güncel fiyat sağlayıcının sayfasındadır.
             </AppText>
           </View>
           {VIDEO_MODELS.map((m, i) => (
             <SwitchRow
               key={m.id}
-              title={`${m.name} · ${m.vendor === 'heygen' ? 'HeyGen kredisi' : `≈ ${m.pricePerSec.toLocaleString('tr-TR')} $/sn`}`}
-              subtitle={`${m.note}${saved[m.vendor] ? '' : ` (${m.vendor === 'fal' ? 'fal.ai' : 'HeyGen'} anahtarı gerekli)`}`}
+              title={`${m.name} · ${m.pricePerSec === 0 ? 'Ücretsiz' : m.vendor === 'heygen' ? 'HeyGen kredisi' : `≈ ${m.pricePerSec.toLocaleString('tr-TR')} $/sn`}`}
+              subtitle={`${m.note}${ready[m.vendor] ? '' : m.vendor === 'zhipu' ? ' (Ayarlar > Yapay zekâ modelleri > Görsel > Zhipu CogView anahtarı gerekli)' : ` (${VENDOR_NAMES[m.vendor]} anahtarı gerekli)`}`}
               value={prefs.enabled.includes(m.id)}
               onValueChange={(on) => toggle(m.id, on)}
               last={i === VIDEO_MODELS.length - 1}

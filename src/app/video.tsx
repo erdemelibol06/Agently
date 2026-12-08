@@ -13,7 +13,7 @@ import { listPastPosts, type PastPost } from '@/features/social/historyService';
 import { getTrends, prepareFromTrend, type StoredTrend } from '@/features/trends/trendService';
 import { addVideoToDay, createTopicDay, isVideoRenderAvailable, makeAiVideo, writeVideoScript, type MadeVideo, type VideoMakeStep } from '@/features/video/videoService';
 import { estimateVideo, generateModelVideo, getVideoPrefs, vendorReady, type GenStep } from '@/features/video/videoGenService';
-import { costLabel, findVideoModel, type VideoModel } from '@/lib/videoModels';
+import { costLabel, findVideoModel, VENDOR_NAMES, type VideoModel, type VideoVendor } from '@/lib/videoModels';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { formatRange, todayIso, type Occurrence } from '@/lib/calendar/engine';
 import type { GlossaryTerm } from '@/lib/glossary';
@@ -95,7 +95,7 @@ export default function VideoScreen() {
   const [showPrompts, setShowPrompts] = useState(false);
   const canRender = isVideoRenderAvailable();
   const [models, setModels] = useState<VideoModel[]>([]);
-  const [ready, setReady] = useState<{ fal: boolean; heygen: boolean }>({ fal: false, heygen: false });
+  const [ready, setReady] = useState<Record<VideoVendor, boolean>>({ fal: false, heygen: false, zhipu: false });
   const [engine2, setEngine2] = useState<string>('free');
   const [genStep, setGenStep] = useState<GenStep | null>(null);
   const cancelRef = React.useRef(false);
@@ -211,7 +211,7 @@ export default function VideoScreen() {
   const makeModelVideo = async (m: VideoModel) => {
     if (!script) return;
     if (!ready[m.vendor]) {
-      Alert.alert('Anahtar gerekli', `${m.name} için ${m.vendor === 'fal' ? 'fal.ai' : 'HeyGen'} anahtarını Video modelleri ekranından ekleyin.`, [
+      Alert.alert('Anahtar gerekli', m.vendor === 'zhipu' ? `${m.name} için Zhipu anahtarı gerekli (ücretsiz). Ayarlar > Yapay zekâ modelleri > Görsel > Zhipu CogView bölümünden ekleyin.` : `${m.name} için ${VENDOR_NAMES[m.vendor]} anahtarını Video modelleri ekranından ekleyin.`, [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Video modelleri', onPress: () => router.push('/video-modelleri') },
       ]);
@@ -219,7 +219,7 @@ export default function VideoScreen() {
     }
     const est = await estimateVideo(db, m, script);
     const how = m.vendor === 'heygen' ? 'Avatar senaryoyu Türkçe seslendirir.' : est.parts > 1 ? `${est.parts} sahne ayrı üretilip birleştirilir.` : 'Senaryo tek parça (çok sahneli) video olarak üretilir.';
-    const price = m.vendor === 'heygen' ? 'Ücret HeyGen kredinizden düşer.' : `Tahmini ücret: ${costLabel(est.cost)} (fal.ai hesabınızdan).`;
+    const price = m.pricePerSec === 0 ? 'Ücretsiz model (Zhipu); kalite ücretli modellerin gerisinde olabilir.' : m.vendor === 'heygen' ? 'Ücret HeyGen kredinizden düşer.' : `Tahmini ücret: ${costLabel(est.cost)} (fal.ai hesabınızdan).`;
     Alert.alert(`${m.name} ile video`, `Yaklaşık ${est.seconds} saniye. ${how}\n${price}\nÜretim birkaç dakika sürebilir; bu ekranda kalın.`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
@@ -562,8 +562,8 @@ export default function VideoScreen() {
                 : (() => {
                     const m = findVideoModel(engine2);
                     if (!m) return '';
-                    const key = ready[m.vendor] ? '' : ` ${m.vendor === 'fal' ? 'fal.ai' : 'HeyGen'} anahtarı gerekli.`;
-                    return `${m.note} ${m.vendor === 'heygen' ? 'Ücret HeyGen kredisinden düşer.' : `≈ ${m.pricePerSec.toLocaleString('tr-TR')} $/sn; üretmeden önce tahmini ücret gösterilir.`} Ekran yazıları bu videolara eklenmez; paylaşım metninde yer alır.${key}`;
+                    const key = ready[m.vendor] ? '' : ` ${VENDOR_NAMES[m.vendor]} anahtarı gerekli.`;
+                    return `${m.note} ${m.pricePerSec === 0 ? 'Ücretsiz.' : m.vendor === 'heygen' ? 'Ücret HeyGen kredisinden düşer.' : `≈ ${m.pricePerSec.toLocaleString('tr-TR')} $/sn; üretmeden önce tahmini ücret gösterilir.`} Ekran yazıları bu videolara eklenmez; paylaşım metninde yer alır.${key}`;
                   })()}
             </AppText>
             <Button title="Video modelleri ve anahtarlar" variant="ghost" size="small" onPress={() => router.push('/video-modelleri')} />

@@ -1,7 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { File } from 'expo-file-system';
 import { getProfile, getSetting, setSetting } from '@/db/repositories';
-import { getSecret, setSecret } from '@/lib/secrets';
+import { getKeys, getSecret, setSecret } from '@/lib/secrets';
+import { findProvider } from '@/features/ai/aiService';
+import { monthOf } from '@/lib/ai/spend';
 import { deleteMedia, makeVideoThumb, mediaUri, newMediaFile } from '@/lib/media';
 import { sceneOf, type VideoScript } from '@/lib/video';
 import {
@@ -11,6 +13,7 @@ import {
   parseHeygenAvatars,
   parseHeygenVoices,
   parseVideoPrefs,
+  parseVideoUsage,
   parseVideoUrl,
   planVideo,
   speechSeconds,
@@ -18,7 +21,9 @@ import {
   type HeygenVoice,
   type VideoModel,
   type VideoModelPrefs,
+  type VideoUsage,
   type VideoVendor,
+  VENDOR_NAMES,
 } from '@/lib/videoModels';
 import { concatVideos, isVideoRenderAvailable } from '../../../modules/agently-video';
 
@@ -28,22 +33,49 @@ import { concatVideos, isVideoRenderAvailable } from '../../../modules/agently-v
  */
 
 const PREFS_KEY = 'video_models';
-const SECRET: Record<VideoVendor, string> = { fal: 'video_fal_key', heygen: 'video_heygen_key' };
+const SECRET: Record<'fal' | 'heygen', string> = { fal: 'video_fal_key', heygen: 'video_heygen_key' };
+const USAGE_KEY = 'video_usage';
 
 export async function getVideoPrefs(db: SQLiteDatabase): Promise<VideoModelPrefs> {
   return parseVideoPrefs(await getSetting(db, PREFS_KEY));
 }
 
 export async function saveVideoPrefs(db: SQLiteDatabase, p: VideoModelPrefs): Promise<void> {
-  await setSetting(db, PREFS_KEY, JSON.stringify(p));
+  await setSetting(db, PREFS_KEY, JSON.stringify({ ...p, known: true }));
 }
 
-export const getVideoKey = (v: VideoVendor) => getSecret(SECRET[v]);
-export const setVideoKey = (v: VideoVendor, value: string) => setSecret(SECRET[v], value);
+/** Yapay zekâ (görsel/metin) hizmetinde kayıtlı anahtar: ortak hesaplar tekrar girilmesin. */
+async function providerKey(providerId: string): Promise<string | null> {
+  const p = findProvider(providerId);
+  if (!p) return null;
+  return (await getKeys(p).catch(() => ({}) as Record<string, string>)).apiKey?.trim() || null;
+}
+
+/**
+ * Video anahtarı. Zhipu: görseldeki Zhipu CogView anahtarı. fal.ai: video için ayrı girilmediyse görseldeki fal.ai anahtarı.
+ */
+export async function getVideoKey(v: VideoVendor): Promise<string | null> {
+  if (v === 'zhipu') return providerKey('zhipu-cogview');
+  const own = await getSecret(SECRET[v]).catch(() => null);
+  if (own) return own;
+  return v === 'fal' ? providerKey('fal') : null;
+}
+/** Bu satır yalnızca video ekranında girilen anahtar mı (görselden gelen ortak anahtar değil)? */
+export const hasOwnVideoKey = async (v: 'fal' | 'heygen') => !!(await getSecret(SECRET[v]).catch(() => null));
+export const setVideoKey = (v: 'fal' | 'heygen', value: string) => setSecret(SECRET[v], value);
 
 export async function vendorReady(): Promise<Record<VideoVendor, boolean>> {
-  const [fal, heygen] = await Promise.all([getVideoKey('fal'), getVideoKey('heygen')]);
-  return { fal: !!fal, heygen: !!heygen };
+  const [fal, heygen, zhipu] = await Promise.all([getVideoKey('fal'), getVideoKey('heygen'), getVideoKey('zhipu')]);
+  return { fal: !!fal, heygen: !!heygen, zhipu: !!zhipu };
+}
+
+export async function getVideoUsage(db: SQLiteDatabase): Promise<VideoUsage> {
+  return parseVideoUsage(await getSetting(db, USAGE_KEY).catch(() => null), monthOf(new Date()));
+}
+
+async function recordVideoUsage(db: SQLiteDatabase, cost: number): Promise<void> {
+  const u = await getVideoUsage(db);
+  await setSetting(db, USAGE_KEY, JSON.stringify({ month: u.month, count: u.count + 1, cost: Math.round((u.cost + cost) * 100) / 100 }));
 }
 
 class VideoGenError extends Error {}
@@ -67,7 +99,7 @@ async function readError(res: Response): Promise<string> {
 }
 
 function vendorError(vendor: VideoVendor, status: number, detail: string): VideoGenError {
-  const name = vendor === 'fal' ? 'fal.ai' : 'HeyGen';
+  const name = VENDOR_NAMES[vendor];
   if (status === 401 || status === 403) return new VideoGenError(`${name} anahtarı geçersiz ya da yetkisiz. İçerik > Video modelleri ekranından kontrol edin.`);
   if (status === 402 || /balance|credit|insufficient|payment|quota/i.test(detail)) return new VideoGenError(`${name} hesabında yeterli bakiye/kredi yok. Hesabınıza bakiye yükleyin.`);
   return new VideoGenError(`${name}: ${detail}`);
@@ -108,6 +140,39 @@ async function falRun(key: string, endpoint: string, body: Record<string, unknow
   const url = parseVideoUrl(await r.json());
   if (!url) throw new VideoGenError('fal.ai yanıtında video bulunamadı.');
   return url;
+}
+
+/* ---------- Zhipu CogVideoX-Flash (ücretsiz) ---------- */
+
+const ZHIPU = 'https://open.bigmodel.cn/api/paas/v4';
+
+async function zhipuRun(key: string, prompt: string, seconds: number, isCancelled: () => boolean): Promise<string> {
+  const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+  const full = { model: 'cogvideox-flash', prompt: prompt.slice(0, 1500), size: '1080x1920', duration: seconds >= 8 ? 10 : 5, fps: 30, quality: 'quality', with_audio: false };
+  let res = await fetch(`${ZHIPU}/videos/generations`, { method: 'POST', headers, body: JSON.stringify(full) });
+  // Model bir alanı kabul etmezse yalnızca istemle bir kez daha denenir.
+  if (res.status === 400) res = await fetch(`${ZHIPU}/videos/generations`, { method: 'POST', headers, body: JSON.stringify({ model: full.model, prompt: full.prompt }) });
+  if (!res.ok) throw vendorError('zhipu', res.status, await readError(res));
+  const id = ((await res.json()) as { id?: string }).id;
+  if (!id) throw new VideoGenError('Zhipu görev kimliği dönmedi.');
+  const start = Date.now();
+  for (;;) {
+    if (isCancelled()) throw new VideoGenError('İptal edildi.');
+    if (Date.now() - start > TIMEOUT_MS) throw new VideoGenError('Zhipu videosu 15 dakikada bitmedi. Daha sonra yeniden deneyin.');
+    await sleep(POLL_MS);
+    const r = await fetch(`${ZHIPU}/async-result/${encodeURIComponent(id)}`, { headers });
+    if (!r.ok) {
+      if (r.status >= 500) continue;
+      throw vendorError('zhipu', r.status, await readError(r));
+    }
+    const j = (await r.json()) as { task_status?: string; video_result?: { url?: string }[] };
+    if (j.task_status === 'SUCCESS') {
+      const url = j.video_result?.[0]?.url;
+      if (!url) throw new VideoGenError('Zhipu yanıtında video bulunamadı.');
+      return url;
+    }
+    if (j.task_status === 'FAIL') throw new VideoGenError('Zhipu videoyu üretemedi. İstemi sadeleştirip yeniden deneyin.');
+  }
 }
 
 /* ---------- HeyGen ---------- */
@@ -191,7 +256,18 @@ export async function generateModelVideo(
   isCancelled: () => boolean = () => false,
 ): Promise<GeneratedVideo> {
   const key = await getVideoKey(m.vendor);
-  if (!key) throw new VideoGenError(`${m.vendor === 'fal' ? 'fal.ai' : 'HeyGen'} anahtarı yok. İçerik > Video modelleri ekranından ekleyin.`);
+  if (!key) {
+    throw new VideoGenError(
+      m.vendor === 'zhipu'
+        ? 'Zhipu anahtarı yok. Ayarlar > Yapay zekâ modelleri > Görsel > Zhipu CogView bölümünden ekleyin (ücretsiz).'
+        : `${VENDOR_NAMES[m.vendor]} anahtarı yok. İçerik > Video modelleri ekranından ekleyin.`,
+    );
+  }
+  const prefsNow = await getVideoPrefs(db);
+  const usage = await getVideoUsage(db);
+  if (m.pricePerSec > 0 && prefsNow.monthlyMax !== null && usage.count >= prefsNow.monthlyMax) {
+    throw new VideoGenError(`Bu ay ücretli video sınırına ulaşıldı (${usage.count}/${prefsNow.monthlyMax}). Sınırı Video modelleri ekranından değiştirebilirsiniz.`);
+  }
 
   if (m.vendor === 'heygen') {
     const prefs = await getVideoPrefs(db);
@@ -203,6 +279,7 @@ export async function generateModelVideo(
     onStep?.({ phase: 'download' });
     const fileName = await download(url);
     const seconds = speechSeconds(text);
+    await recordVideoUsage(db, Math.round(seconds * m.pricePerSec * 100) / 100);
     return { fileName, thumbFile: await makeVideoThumb(fileName), seconds, estimatedCost: Math.round(seconds * m.pricePerSec * 100) / 100, modelName: m.name };
   }
 
@@ -210,17 +287,27 @@ export async function generateModelVideo(
   const plan = planVideo(m, script.shots.map(sceneOf), canJoin);
   const parts: string[] = [];
   try {
-    // Parçalar aynı anda üretilir (sıra korunur).
     let done = 0;
     onStep?.({ phase: 'part', index: 0, total: plan.parts.length });
-    const urls = await Promise.all(
-      plan.parts.map((p) =>
-        falRun(key, m.endpoint!, falBody(m, p.prompt, p.seconds), isCancelled).then((u) => {
-          onStep?.({ phase: 'part', index: ++done, total: plan.parts.length });
-          return u;
-        }),
-      ),
-    );
+    let urls: string[];
+    if (m.vendor === 'zhipu') {
+      // Ücretsiz modelde eşzamanlı istek sınırı düşük: parçalar sırayla üretilir.
+      urls = [];
+      for (const p of plan.parts) {
+        urls.push(await zhipuRun(key, p.prompt, p.seconds, isCancelled));
+        onStep?.({ phase: 'part', index: ++done, total: plan.parts.length });
+      }
+    } else {
+      // Parçalar aynı anda üretilir (sıra korunur).
+      urls = await Promise.all(
+        plan.parts.map((p) =>
+          falRun(key, m.endpoint!, falBody(m, p.prompt, p.seconds), isCancelled).then((u) => {
+            onStep?.({ phase: 'part', index: ++done, total: plan.parts.length });
+            return u;
+          }),
+        ),
+      );
+    }
     onStep?.({ phase: 'download' });
     for (const u of urls) parts.push(await download(u));
     let fileName = parts[0];
@@ -232,6 +319,7 @@ export async function generateModelVideo(
       deleteMedia(parts);
     }
     parts.length = 0;
+    if (m.pricePerSec > 0) await recordVideoUsage(db, plan.estimatedCost);
     return { fileName, thumbFile: await makeVideoThumb(fileName), seconds: plan.totalSeconds, estimatedCost: plan.estimatedCost, modelName: m.name };
   } finally {
     deleteMedia(parts); // Hata olursa yarım kalan parçalar silinir.
@@ -239,7 +327,7 @@ export async function generateModelVideo(
 }
 
 /** Anahtarı denemek için ucuz bir çağrı (HeyGen: ses listesi; fal: kuyruk durumu sorgusu). */
-export async function testVideoKey(vendor: VideoVendor, key: string): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function testVideoKey(vendor: 'fal' | 'heygen', key: string): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     if (vendor === 'heygen') {
       await heygenGet(key, '/v2/voices');

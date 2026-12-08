@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Icon, IconButton, SwitchRow } from '@/components';
+import { AppText, Badge, Button, Card, Icon, IconButton, SegmentedControl, SwitchRow } from '@/components';
+import { getVideoPrefs, getVideoUsage, vendorReady } from '@/features/video/videoGenService';
+import { costLabel, VIDEO_MODELS, type VideoModelPrefs, type VideoUsage, type VideoVendor } from '@/lib/videoModels';
 import { SETTINGS, setSetting } from '@/db/repositories';
 import { activeProvider, getSmartImageOrder, moveProvider, setProviderEnabled, setSmartImageOrder } from '@/features/ai/aiService';
 import { visionCheckers } from '@/features/ai/vision';
@@ -26,6 +28,14 @@ export function AiSection({ chrome }: SectionProps) {
   const fx = useUsdTry();
   const [smart, setSmart] = useState(true);
   const [stats, setStats] = useState<ImageStat[]>([]);
+  const [tab, setTab] = useState<'image' | 'video' | 'text'>('image');
+  const [video, setVideo] = useState<{ prefs: VideoModelPrefs; usage: VideoUsage; ready: Record<VideoVendor, boolean> } | null>(null);
+
+  useEffect(() => {
+    Promise.all([getVideoPrefs(db), getVideoUsage(db), vendorReady()])
+      .then(([prefs, usage, ready]) => setVideo({ prefs, usage, ready }))
+      .catch(() => {});
+  }, [db, state, tab]);
 
   useEffect(() => {
     getSmartImageOrder(db).then(setSmart).catch(() => {});
@@ -170,7 +180,7 @@ export function AiSection({ chrome }: SectionProps) {
   return (
     <SectionScaffold
       chrome={chrome}
-      title="Yapay zekâ ve görseller"
+      title="Yapay zekâ modelleri"
       subtitle="Ücretsiz hizmetler sırayla kullanılır, kotası dolan atlanır. Ücretli modeller yalnızca siz açarsanız devreye girer."
       submitLabel={chrome.mode === 'settings' ? 'Tamam' : undefined}
       onSubmit={async () => {
@@ -189,7 +199,24 @@ export function AiSection({ chrome }: SectionProps) {
         </View>
       </Card>
 
-      {checker !== undefined ? (
+      <SegmentedControl
+        options={[
+          { value: 'image', label: 'Görsel' },
+          { value: 'video', label: 'Video' },
+          { value: 'text', label: 'Metin' },
+        ]}
+        value={tab}
+        accessibilityLabel="Model türü"
+        onChange={(v) => {
+          setEditing(false);
+          setTab(v as typeof tab);
+        }}
+      />
+      <AppText variant="caption" color="textSecondary">
+        Birden çok işe yarayan hizmetler (ör. Google Gemini, Zhipu, fal.ai) her ilgili sekmede görünür; anahtar bir kez girilir, hepsinde kullanılır. Her hizmete dokunup günlük/aylık kullanım sınırı koyabilirsiniz.
+      </AppText>
+
+      {tab === 'image' && checker !== undefined ? (
         <Card style={{ flexDirection: 'row', gap: t.spacing.md, backgroundColor: checker ? t.colors.successSoft : t.colors.warningSoft }}>
           <Icon name={checker ? 'check' : 'info'} size={20} color={checker ? t.colors.success : t.colors.warning} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -203,11 +230,12 @@ export function AiSection({ chrome }: SectionProps) {
         </Card>
       ) : null}
 
-      {renderList(
+      {tab === 'image' ? renderList(
         'image',
         'Görsel sırası',
         'Önce yapay zekâ görselleri, sonra stok fotoğraflar denenir. Ücretli bir modeli açıp "Sırayı düzenle" ile en üste alırsanız ilk o denenir.',
-      )}
+      ) : null}
+      {tab === 'image' ? (
       <Card padded={false}>
         <SwitchRow
           title="Konuya göre en iyi modeli seç"
@@ -224,7 +252,8 @@ export function AiSection({ chrome }: SectionProps) {
           last
         />
       </Card>
-      {stats.some((s) => s.accepted + s.rejected > 0) ? (
+      ) : null}
+      {tab === 'image' && stats.some((s) => s.accepted + s.rejected > 0) ? (
         <Card style={{ gap: t.spacing.sm }}>
           <AppText variant="bodyStrong">Denetimden geçme oranı</AppText>
           <AppText variant="caption" color="textSecondary">
@@ -262,17 +291,79 @@ export function AiSection({ chrome }: SectionProps) {
         </Card>
       ) : null}
 
-      {renderList('text', 'Metin sırası', 'Paylaşım metinleri ve görsel tarifleri için.')}
+      {tab === 'text' ? renderList('text', 'Metin sırası', 'Paylaşım metinleri, görsel tarifleri, gündem ve video senaryoları için.') : null}
 
-      <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
-        <Button
-          title={editing ? 'Sıralama bitti' : 'Sırayı düzenle'}
-          variant="secondary"
-          flex
-          onPress={() => setEditing((e) => !e)}
-        />
-        <Button title="Deneme ekranı" variant="secondary" icon="sparkle" flex onPress={() => router.push('/ai/deneme')} />
-      </View>
+      {tab === 'video' ? (
+        <>
+          <View style={{ paddingHorizontal: t.spacing.xs, gap: 2 }}>
+            <AppText variant="overline" color="textSecondary">
+              Video
+            </AppText>
+            <AppText variant="caption" color="textSecondary">
+              Video senaryosu Metin sekmesindeki hizmetlerle yazılır. Ücretsiz seçenekler her zaman kullanılabilir; ücretli modeller yalnızca açtıklarınızdır ve her videodan önce tahmini ücret sorulur.
+            </AppText>
+          </View>
+          <Card padded={false} style={{ overflow: 'hidden' }}>
+            {[
+              { id: 'free', name: 'Görsellerden video', note: 'Görsel sekmesindeki ücretsiz modellerle sahne görselleri, yakınlaşma efekti ve yazılar (TestFlight sürümünde).', badge: { label: 'Ücretsiz', tone: 'success' as const } },
+              ...VIDEO_MODELS.filter((m) => video?.prefs.enabled.includes(m.id)).map((m) => ({
+                id: m.id,
+                name: m.name,
+                note: m.note,
+                badge: !video?.ready[m.vendor]
+                  ? { label: 'Anahtar yok', tone: 'neutral' as const }
+                  : m.pricePerSec === 0
+                    ? { label: 'Ücretsiz', tone: 'success' as const }
+                    : { label: m.vendor === 'heygen' ? 'HeyGen kredisi' : `≈ ${m.pricePerSec.toLocaleString('tr-TR')} $/sn`, tone: 'warning' as const },
+              })),
+            ].map((row, i, all) => (
+              <Pressable
+                key={row.id}
+                onPress={() => (row.id === 'cogvideox-flash' && !video?.ready.zhipu ? router.push({ pathname: '/ai/[provider]', params: { provider: 'zhipu-cogview' } }) : router.push('/video-modelleri'))}
+                accessibilityRole="button"
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: t.spacing.md,
+                  paddingHorizontal: t.spacing.lg,
+                  paddingVertical: t.spacing.md,
+                  backgroundColor: pressed ? t.colors.surfaceMuted : 'transparent',
+                  borderBottomWidth: i === all.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                  borderBottomColor: t.colors.border,
+                })}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <AppText variant="bodyStrong" numberOfLines={1}>
+                    {row.name}
+                  </AppText>
+                  <AppText variant="caption" color="textSecondary" numberOfLines={2}>
+                    {row.note}
+                  </AppText>
+                </View>
+                <Badge label={row.badge.label} tone={row.badge.tone} />
+              </Pressable>
+            ))}
+          </Card>
+          {video ? (
+            <AppText variant="caption" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+              {`Bu ay ${video.usage.count} ücretli video · ${costLabel(video.usage.cost)} (tahmini) · sınır: ${video.prefs.monthlyMax === null ? 'yok' : `ayda ${video.prefs.monthlyMax}`}`}
+            </AppText>
+          ) : null}
+          <Button title="Video modelleri, anahtarlar ve sınır" variant="secondary" icon="settings" onPress={() => router.push('/video-modelleri')} />
+        </>
+      ) : null}
+
+      {tab !== 'video' ? (
+        <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
+          <Button
+            title={editing ? 'Sıralama bitti' : 'Sırayı düzenle'}
+            variant="secondary"
+            flex
+            onPress={() => setEditing((e) => !e)}
+          />
+          <Button title="Deneme ekranı" variant="secondary" icon="sparkle" flex onPress={() => router.push('/ai/deneme')} />
+        </View>
+      ) : null}
     </SectionScaffold>
   );
 }

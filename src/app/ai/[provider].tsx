@@ -4,7 +4,10 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Icon, Screen, SwitchRow, TextField } from '@/components';
-import { findProvider, setProviderEnabled } from '@/features/ai/aiService';
+import { findProvider, getUsageLimits, setProviderEnabled, setUsageLimit } from '@/features/ai/aiService';
+import { getSpendRows } from '@/db/aiRepository';
+import { monthlyUsed, parseLimitInput } from '@/lib/ai/limits';
+import { monthOf } from '@/lib/ai/spend';
 import { saveToGallery } from '@/features/gallery/galleryService';
 import { PriceCard } from '@/features/ai/PriceCard';
 import { AttemptList, chainFailureText } from '@/features/ai/AttemptList';
@@ -31,6 +34,27 @@ export default function ProviderScreen() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<TestResult | null>(null);
+  const [dailyDraft, setDailyDraft] = useState('');
+  const [monthlyDraft, setMonthlyDraft] = useState('');
+  const [monthUsed, setMonthUsed] = useState(0);
+  const [limitMsg, setLimitMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!provider) return;
+    (async () => {
+      const lim = (await getUsageLimits(db))[provider.id];
+      setDailyDraft(lim?.daily != null ? String(lim.daily) : '');
+      setMonthlyDraft(lim?.monthly != null ? String(lim.monthly) : '');
+      setMonthUsed(monthlyUsed(await getSpendRows(db).catch(() => []), provider.id, monthOf(new Date())));
+    })().catch(() => {});
+  }, [db, provider, state]);
+
+  const saveLimits = async () => {
+    if (!provider) return;
+    await setUsageLimit(db, provider.id, { daily: parseLimitInput(dailyDraft), monthly: parseLimitInput(monthlyDraft) });
+    setLimitMsg('Kaydedildi.');
+    await reload();
+  };
 
   const loadKeys = useCallback(async () => {
     if (provider) setStored(await getKeys(provider));
@@ -207,10 +231,50 @@ export default function ProviderScreen() {
           <PriceCard
             provider={provider}
             usedToday={s?.models.find((m) => m.model.kind === 'image')?.availability.used ?? 0}
-            dailyLimit={provider.models.find((m) => m.kind === 'image')?.dailyLimit ?? null}
+            dailyLimit={s?.models.find((m) => m.model.kind === 'image')?.model.dailyLimit ?? provider.models.find((m) => m.kind === 'image')?.dailyLimit ?? null}
             customModel={stored.model?.trim() || null}
           />
         ) : null}
+
+        {provider.freeTier ? (
+          <Card style={{ gap: t.spacing.xs, backgroundColor: t.colors.successSoft }}>
+            <AppText variant="bodyStrong">{provider.freeTier.recurring ? 'Ücretsiz hak (yenilenir)' : 'Ücretsiz hak (tek seferlik)'}</AppText>
+            <AppText variant="caption" color="text">
+              {provider.freeTier.text}
+            </AppText>
+            <AppText variant="caption" color="textSecondary">
+              Sağlayıcılar bu hakları sık değiştirir ({provider.freeTier.checkedAt} itibarıyla). Aşağıdaki sınırla ücretsiz hakkın üstüne çıkılmasını engelleyebilirsiniz.
+            </AppText>
+            {provider.freeTier.url ? (
+              <Button title="Sağlayıcının sayfası" variant="ghost" size="small" icon="external" style={{ alignSelf: 'flex-start' }} onPress={() => Linking.openURL(provider.freeTier!.url!)} />
+            ) : null}
+          </Card>
+        ) : null}
+
+        <Card style={{ gap: t.spacing.sm }}>
+          <AppText variant="heading">Kullanım sınırı</AppText>
+          <AppText variant="caption" color="textSecondary">
+            {`Sınıra ulaşınca bu hizmet atlanır, sıradaki hizmet denenir. Boş bırakırsanız ${
+              provider.models.some((m) => m.dailyLimit !== null)
+                ? `varsayılan günlük sınır (${provider.models.map((m) => m.dailyLimit).filter((x) => x !== null).join(' / ')}) geçerli olur`
+                : 'sınır uygulanmaz (sağlayıcı kotası doldurunca atlanır)'
+            }. Bu ay ${monthUsed} istek yapıldı.`}
+          </AppText>
+          <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
+            <View style={{ flex: 1 }}>
+              <TextField label="Günde en fazla" value={dailyDraft} onChangeText={setDailyDraft} keyboardType="number-pad" placeholder="varsayılan" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <TextField label="Ayda en fazla" value={monthlyDraft} onChangeText={setMonthlyDraft} keyboardType="number-pad" placeholder="sınırsız" />
+            </View>
+          </View>
+          <Button title="Sınırı kaydet" variant="secondary" size="small" onPress={saveLimits} />
+          {limitMsg ? (
+            <AppText variant="caption" color="success">
+              {limitMsg}
+            </AppText>
+          ) : null}
+        </Card>
 
         <View style={{ gap: t.spacing.md }}>
           {provider.keyFields.map((f) => (

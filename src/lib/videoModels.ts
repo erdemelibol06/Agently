@@ -11,7 +11,9 @@
 
 import type { VideoScript } from './video';
 
-export type VideoVendor = 'fal' | 'heygen';
+export type VideoVendor = 'fal' | 'heygen' | 'zhipu';
+
+export const VENDOR_NAMES: Record<VideoVendor, string> = { fal: 'fal.ai', heygen: 'HeyGen', zhipu: 'Zhipu' };
 
 export interface VideoModel {
   id: string;
@@ -34,6 +36,14 @@ export interface VideoModel {
 }
 
 export const VIDEO_MODELS: VideoModel[] = [
+  {
+    id: 'cogvideox-flash',
+    vendor: 'zhipu',
+    name: 'CogVideoX-Flash (ücretsiz)',
+    note: 'Zhipu’nun ücretsiz video modeli; kalite ücretli modellerin gerisinde. Anahtar, görseldeki Zhipu CogView anahtarıyla ortak.',
+    pricePerSec: 0,
+    durations: [5, 10],
+  },
   {
     id: 'wan-2.7',
     vendor: 'fal',
@@ -267,24 +277,51 @@ export interface VideoModelPrefs {
   /** Varsayılan model. */
   selected: string | null;
   heygen: { avatarId: string; avatarName: string; voiceId: string; voiceName: string };
+  /** Ayda en fazla kaç ücretli video (null = sınır yok; her videodan önce yine onay istenir). */
+  monthlyMax: number | null;
 }
 
+/** Bu ay üretilen ücretli videolar (adet ve tahmini ücret). */
+export interface VideoUsage {
+  month: string;
+  count: number;
+  cost: number;
+}
+
+export function parseVideoUsage(raw: string | null | undefined, month: string): VideoUsage {
+  try {
+    const j = raw ? JSON.parse(raw) : null;
+    if (j?.month === month) return { month, count: Number(j.count) || 0, cost: Number(j.cost) || 0 };
+  } catch {
+    // boş say
+  }
+  return { month, count: 0, cost: 0 };
+}
+
+/** Ücretli video sınırı doldu mu? Ücretsiz modeller sayılmaz. */
+export const videoLimitReached = (m: Pick<VideoModel, 'pricePerSec'>, prefs: Pick<VideoModelPrefs, 'monthlyMax'>, u: VideoUsage) =>
+  m.pricePerSec > 0 && prefs.monthlyMax !== null && u.count >= prefs.monthlyMax;
+
 export const DEFAULT_VIDEO_PREFS: VideoModelPrefs = {
-  enabled: ['wan-2.7', 'kling-3-std', 'seedance-2-fast', 'heygen-avatar'],
+  enabled: ['cogvideox-flash', 'wan-2.7', 'kling-3-std', 'seedance-2-fast', 'heygen-avatar'],
   selected: 'wan-2.7',
   heygen: { avatarId: '', avatarName: '', voiceId: '', voiceName: '' },
+  monthlyMax: 10,
 };
 
 export function parseVideoPrefs(raw: string | null | undefined): VideoModelPrefs {
   try {
     const j = raw ? JSON.parse(raw) : null;
     if (!j) return DEFAULT_VIDEO_PREFS;
-    const enabled = Array.isArray(j.enabled) ? (j.enabled as unknown[]).filter((x): x is string => typeof x === 'string' && !!findVideoModel(x)) : DEFAULT_VIDEO_PREFS.enabled;
+    let enabled = Array.isArray(j.enabled) ? (j.enabled as unknown[]).filter((x): x is string => typeof x === 'string' && !!findVideoModel(x)) : DEFAULT_VIDEO_PREFS.enabled;
+    // Sonradan eklenen ücretsiz model eski ayarlarda açık gelir (kullanıcı kapatırsa `known` hatırlar).
+    if (!j.known && !enabled.includes('cogvideox-flash')) enabled = ['cogvideox-flash', ...enabled];
     const h = j.heygen ?? {};
     return {
       enabled,
       selected: findVideoModel(j.selected) ? j.selected : enabled[0] ?? null,
       heygen: { avatarId: String(h.avatarId ?? ''), avatarName: String(h.avatarName ?? ''), voiceId: String(h.voiceId ?? ''), voiceName: String(h.voiceName ?? '') },
+      monthlyMax: j.monthlyMax === null ? null : typeof j.monthlyMax === 'number' && j.monthlyMax >= 0 ? Math.floor(j.monthlyMax) : DEFAULT_VIDEO_PREFS.monthlyMax,
     };
   } catch {
     return DEFAULT_VIDEO_PREFS;
