@@ -9,14 +9,12 @@ import { getMetaConfig } from '@/features/social/metaService';
 import { OnThisDayCard } from '@/features/social/OnThisDayCard';
 import { mediaUri } from '@/lib/media';
 import type { MetaConfig } from '@/lib/social/meta';
-import { daysUntilAnniversary, groupPastPosts, isUpcomingPast, pastDate, pastTime, UPCOMING_DAYS, type PastGroup } from '@/lib/social/history';
+import { anniversaryLabel, daysUntilAnniversary, groupPastPosts, pastDate, pastTime, UPCOMING_DAYS, upcomingPast, type PastGroup } from '@/lib/social/history';
 import { todayIso } from '@/lib/calendar/engine';
 import { useTheme } from '@/theme';
 
 type Filter = 'all' | 'instagram' | 'facebook';
 
-/** "Bugün", "Yarın", "5 gün sonra" */
-const whenLabel = (n: number) => (n === 0 ? 'Bugün' : n === 1 ? 'Yarın' : `${n} gün sonra`);
 
 /** İçerik > Geçmiş paylaşımlar: Facebook Sayfası ve Instagram'daki eski gönderiler (görsel, metin, hashtag). */
 export default function PastPostsScreen() {
@@ -25,7 +23,7 @@ export default function PastPostsScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const [items, setItems] = useState<PastPost[] | null>(null);
-  // "Geçmişte bugün" ve "Diğer paylaşımlar" kapalı gelir; dokununca açılır.
+  // "Geçmişte bu hafta" ve "Diğer paylaşımlar" kapalı gelir; dokununca açılır.
   const [dayOpen, setDayOpen] = useState(false);
   const [olderOpen, setOlderOpen] = useState(false);
   const [meta, setMeta] = useState<MetaConfig | null>(null);
@@ -109,9 +107,7 @@ export default function PastPostsScreen() {
   const shown = groups.filter((g) => filter === 'all' || g.platforms.includes(filter));
   // Öne çıkanlar: önceki yıllarda, bugünden itibaren 30 gün içindeki bir güne denk gelen paylaşımlar; en yakın gün önce.
   const today = todayIso();
-  const upcoming = shown
-    .filter((g) => isUpcomingPast(g.createdAt, today))
-    .sort((a, b) => daysUntilAnniversary(a.createdAt, today) - daysUntilAnniversary(b.createdAt, today) || pastTime(b.createdAt) - pastTime(a.createdAt));
+  const upcoming = upcomingPast(shown, today);
   const upcomingKeys = new Set(upcoming.map((g) => g.key));
   // Diğerleri: yeniden eskiye.
   const older = shown.filter((g) => !upcomingKeys.has(g.key)).sort((a, b) => pastTime(b.createdAt) - pastTime(a.createdAt));
@@ -278,7 +274,7 @@ export default function PastPostsScreen() {
                   Önümüzdeki {UPCOMING_DAYS} gün · geçmiş yıllar ({upcoming.length})
                 </AppText>
                 {upcoming.length > 0 ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{upcoming.map((g) => card(g, whenLabel(daysUntilAnniversary(g.createdAt, today))))}</View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{upcoming.map((g) => card(g, anniversaryLabel(daysUntilAnniversary(g.createdAt, today))))}</View>
                 ) : (
                   <AppText variant="caption" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
                     {scanning ? 'Geçmiş yıllardaki paylaşımlar taranıyor…' : `Geçmiş yıllarda önümüzdeki ${UPCOMING_DAYS} güne denk gelen paylaşım yok.`}

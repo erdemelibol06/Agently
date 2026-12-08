@@ -148,3 +148,18 @@ describe('geçmiş yılların yaklaşan günleri', () => {
     assert.deepEqual(scanPlan(w[0], { from: '2025-10-01', to: '2025-11-01' }).fetch, w[0]);
   });
 });
+
+import { upcomingPast } from '../src/lib/social/history';
+
+describe('geçmişte bu hafta', () => {
+  it('önümüzdeki 7 gün, en yakın gün önce', () => {
+    const list = [
+      { id: 'a', createdAt: '2023-12-14T12:00:00' },
+      { id: 'b', createdAt: '2021-12-08T12:00:00' },
+      { id: 'c', createdAt: '2024-12-08T12:00:00' },
+      { id: 'd', createdAt: '2025-12-15T12:00:00' },
+      { id: 'e', createdAt: '2025-12-07T12:00:00' },
+    ];
+    assert.deepEqual(upcomingPast(list, '2026-12-08', 7).map((x) => x.id), ['c', 'b', 'a']);
+  });
+});

@@ -241,7 +241,18 @@ type ScanCoverage = Partial<Record<HistoryPlatform, Record<string, { from: strin
  * aynı dönem 2024, 2023…). Yalnızca o tarih aralığı sorulur (since/until); önceden taranan kısım yeniden sorulmaz.
  * `force` yoksa günde bir kez çalışır. "Daha eski paylaşımları getir" imlecine dokunmaz.
  */
-export async function scanUpcomingPast(db: SQLiteDatabase, opts: { force?: boolean; today?: string; onProgress?: (added: number) => void } = {}): Promise<SyncResult & { ran: boolean }> {
+let scanning: Promise<SyncResult & { ran: boolean }> | null = null;
+
+export function scanUpcomingPast(db: SQLiteDatabase, opts: { force?: boolean; today?: string; onProgress?: (added: number) => void } = {}): Promise<SyncResult & { ran: boolean }> {
+  // Aynı anda iki ekran isterse (Anasayfa kartı + Geçmiş ekranı) tek tarama yapılır.
+  if (scanning) return opts.force ? scanning.then(() => scanUpcomingPast(db, opts)) : scanning;
+  scanning = runScan(db, opts).finally(() => {
+    scanning = null;
+  });
+  return scanning;
+}
+
+async function runScan(db: SQLiteDatabase, opts: { force?: boolean; today?: string; onProgress?: (added: number) => void }): Promise<SyncResult & { ran: boolean }> {
   const today = opts.today ?? pastLocalDay(new Date().toISOString());
   if (!opts.force && (await getSetting(db, SCAN_DAY_KEY)) === today) return { added: 0, errors: [], reachedEnd: true, ran: false };
   const cfg = await getMetaConfig(db);

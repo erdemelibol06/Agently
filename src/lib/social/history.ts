@@ -229,6 +229,8 @@ export function groupPastPosts<
 export const UPCOMING_DAYS = 30;
 /** Otomatik tarama bu kadar yıl geriye gider. */
 export const UPCOMING_YEARS = 5;
+/** "Geçmişte bu hafta": geçmiş yıllarda önümüzdeki bu kadar gün. */
+export const WEEK_DAYS = 7;
 
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayToDate = (day: string) => {
@@ -253,6 +255,18 @@ export function isUpcomingPast(iso: string, today: string, days = UPCOMING_DAYS)
   // Bu yılın yakın gönderileri sayılmaz (yıl dönümü en erken ~11 ay sonra gelir).
   if (dayToDate(today).getTime() - dayToDate(pastLocalDay(iso)).getTime() < 180 * 86_400_000) return false;
   return daysUntilAnniversary(iso, today) < days;
+}
+
+/** Yıl dönümüne kalan gün: "Bugün", "Yarın", "5 gün sonra". */
+export function anniversaryLabel(n: number): string {
+  return n === 0 ? 'Bugün' : n === 1 ? 'Yarın' : `${n} gün sonra`;
+}
+
+/** Önceki yıllarda önümüzdeki `days` güne denk gelen öğeler; en yakın gün önce, aynı günde yeni yıl önce. */
+export function upcomingPast<T extends { createdAt: string }>(list: T[], today: string, days = UPCOMING_DAYS): T[] {
+  return list
+    .filter((x) => isUpcomingPast(x.createdAt, today, days))
+    .sort((a, b) => daysUntilAnniversary(a.createdAt, today) - daysUntilAnniversary(b.createdAt, today) || (pastTime(b.createdAt) || 0) - (pastTime(a.createdAt) || 0));
 }
 
 /** Geçmiş yılların "önümüzdeki `days` gün" dönemleri: [başlangıç, bitiş) yerel günler, yeniden eskiye. */

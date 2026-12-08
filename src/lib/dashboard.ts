@@ -6,7 +6,7 @@ export const PANELS_KEY = 'home_panels';
 
 export type PanelState = Record<PanelId, boolean>;
 
-// "Geçmişte bugün" kapalı gelir; bakmak istendiğinde açılır.
+// "Geçmişte bu hafta" kapalı gelir; bakmak istendiğinde açılır.
 export const DEFAULT_PANELS: PanelState = { hafta: true, gecmis: false, durum: true, performans: true, harcama: false };
 
 export function parsePanels(raw: string | null): PanelState {
