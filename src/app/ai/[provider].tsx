@@ -3,7 +3,7 @@ import { Alert, Linking, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Icon, Screen, SwitchRow, TextField } from '@/components';
+import { AppText, Badge, Button, Card, Icon, Screen, SwitchRow, TextField, NotFound } from '@/components';
 import { findProvider, getUsageLimits, setProviderEnabled, setUsageLimit } from '@/features/ai/aiService';
 import { getSpendRows } from '@/db/aiRepository';
 import { monthlyUsed, parseLimitInput } from '@/lib/ai/limits';
@@ -68,7 +68,7 @@ export default function ProviderScreen() {
   const tempFiles = useRef<string[]>([]);
   useEffect(() => () => tempFiles.current.forEach(deleteMedia), []);
 
-  if (!provider) return null;
+  if (!provider) return <NotFound message="Bu yapay zekâ hizmeti bulunamadı." />;
   const s = state?.providers[provider.id];
   const badge = s ? statusBadge(s) : null;
   const dirty = Object.values(values).some((v) => v.trim().length > 0);

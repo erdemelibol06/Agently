@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { AppText, Badge, Button, Card, Screen } from '@/components';
+import { AppText, Badge, Button, Card, Screen, NotFound } from '@/components';
 import { getGalleryItem, type GalleryItem } from '@/db/galleryRepository';
 import { loadOccurrences } from '@/features/calendar/occurrences';
 import { addGalleryItemToDay, removeFromGallery } from '@/features/gallery/galleryService';
@@ -37,15 +37,16 @@ export default function GalleryItemScreen() {
   const router = useRouter();
   const engine = usePoolEngine();
   const [item, setItem] = useState<GalleryItem | null>(null);
+  const [missing, setMissing] = useState(false);
   const [days, setDays] = useState<Occurrence[] | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    getGalleryItem(db, Number(id)).then((g) => (g ? setItem(g) : router.back()));
-  }, [db, id, router]);
+    getGalleryItem(db, Number(id)).then((g) => (g ? setItem(g) : setMissing(true)));
+  }, [db, id]);
 
-  if (!item) return null;
+  if (!item) return missing ? <NotFound /> : null;
 
   const openDays = async () => {
     if (days) {

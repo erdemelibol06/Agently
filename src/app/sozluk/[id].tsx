@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Screen } from '@/components';
+import { AppText, Button, Card, Screen, NotFound } from '@/components';
 import { deleteUserTerm, findTermEntry, loadTerms, setTermHidden } from '@/features/calendar/occurrences';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatLong } from '@/lib/calendar/engine';
@@ -17,9 +17,11 @@ export default function GlossaryTermScreen() {
   const engine = usePoolEngine();
   const [entry, setEntry] = useState<TermEntry | undefined>(() => findTermEntry(id ?? ''));
 
+  const [loaded, setLoaded] = useState(false);
   const load = useCallback(async () => {
     await loadTerms(db);
     setEntry(findTermEntry(id ?? ''));
+    setLoaded(true);
   }, [db, id]);
 
   useFocusEffect(
@@ -28,7 +30,7 @@ export default function GlossaryTermScreen() {
     }, [load]),
   );
 
-  if (!entry) return null;
+  if (!entry) return loaded ? <NotFound message="Bu terim bulunamadı. Silinmiş olabilir." /> : null;
   const term = entry.term;
 
   const toggle = async () => {

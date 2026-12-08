@@ -239,11 +239,11 @@ export default function AdEditorScreen() {
 
   const anyImage = !!design.backgroundImage || design.cards.some((c) => c.image);
 
-  const ImageRow = ({ slot }: { slot: Slot }) => {
+  const imageRow = (slot: Slot, key?: React.Key) => {
     const file = imageOf(slot);
     const loading = busy === String(slot) || (busy === 'all' && progress?.startsWith(slotName(slot)));
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
+      <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
         <View style={{ width: 56, height: 70, borderRadius: t.radius.sm, overflow: 'hidden', backgroundColor: t.colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
           {loading ? (
             <ActivityIndicator color={t.colors.primary} />
@@ -377,9 +377,9 @@ export default function AdEditorScreen() {
                 {notice}
               </AppText>
             ) : null}
-            <ImageRow slot="bg" />
+            {imageRow('bg')}
             {layout.cardImages
-              ? design.cards.map((_, i) => <ImageRow key={i} slot={i} />)
+              ? design.cards.map((_, i) => imageRow(i, i))
               : null}
           </Section>
 

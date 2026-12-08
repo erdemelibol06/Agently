@@ -13,9 +13,6 @@
         "NSPhotoLibraryUsageDescription": "Logo, albüm fotoğrafları, dış görseller ve videolarınızı seçmek için fotoğraf arşivinize erişilir.",
         "NSPhotoLibraryAddUsageDescription": "Hazırlanan introları Fotoğraflar'a kaydetmek için izin istenir.",
         "ITSAppUsesNonExemptEncryption": false
-      },
-      "config": {
-        "usesNonExemptEncryption": false
       }
     },
     "android": {

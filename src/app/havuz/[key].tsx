@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
@@ -97,6 +97,10 @@ export default function PoolDayScreen() {
   useEffect(() => {
     if (active && index >= active.items.length) setIndex(Math.max(0, active.items.length - 1));
   }, [active, index]);
+
+  const pad = t.sizes.screenPadding;
+  const cardW = Math.round(width * 0.64);
+  const gap = 12;
   // Yeni animasyon eklenince ona geçilir.
   useEffect(() => {
     if (pendingIndex.current === null || !active) return;
@@ -107,10 +111,6 @@ export default function PoolDayScreen() {
     setTimeout(() => carousel.current?.scrollTo({ x: i * (cardW + gap), animated: true }), 50);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.items.length]);
-
-  const pad = t.sizes.screenPadding;
-  const cardW = Math.round(width * 0.64);
-  const gap = 12;
   const side = (width - cardW) / 2;
   const item = active?.items[index];
   const headline = active ? headlineOf(active.occurrence, active.text) : { title: '', subtitle: '' };

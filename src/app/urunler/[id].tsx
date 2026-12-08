@@ -3,7 +3,7 @@ import { Alert, Linking, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Screen, SwitchRow } from '@/components';
+import { AppText, Badge, Button, Card, Screen, SwitchRow, NotFound } from '@/components';
 import { activeTerms, loadTerms } from '@/features/calendar/occurrences';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import {
@@ -36,6 +36,7 @@ export default function ProductScreen() {
   const product = entry?.product;
   const [status, setStatus] = useState<ProductSourceStatus | null>(null);
   const [lastScan, setLastScan] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [topic, setTopic] = useState<ProductTopic | null>(null);
   const [date, setDate] = useState(new Date());
 
@@ -43,11 +44,15 @@ export default function ProductScreen() {
     await Promise.all([loadProducts(db), loadTerms(db)]);
     const e = findEntry(id);
     setEntry(e);
-    if (!e) return;
+    if (!e) {
+      setLoaded(true);
+      return;
+    }
     const [m, scans] = await Promise.all([productSourceStatus(db, [e.product]), getScans(db)]);
     setStatus(m.get(e.product.id) ?? null);
     const ok = scans.filter((s) => s.ok).map((s) => s.scannedAt).sort();
     setLastScan(ok.length ? ok[ok.length - 1] : null);
+    setLoaded(true);
   }, [db, id]);
 
   useFocusEffect(
@@ -56,7 +61,7 @@ export default function ProductScreen() {
     }, [load]),
   );
 
-  if (!entry || !product) return null;
+  if (!entry || !product) return loaded ? <NotFound message="Bu ürün bulunamadı. Silinmiş olabilir." /> : null;
 
   const toggleHidden = async (share: boolean) => {
     await setProductHidden(db, product.id, !share);

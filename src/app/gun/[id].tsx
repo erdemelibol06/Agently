@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Icon, IconButton, Screen, SwitchRow, TextField } from '@/components';
+import { AppText, Badge, Button, Card, Icon, IconButton, Screen, SwitchRow, TextField, NotFound } from '@/components';
 import { deleteCustomDay, setDayEnabled } from '@/db/calendarRepository';
 import { BUILTIN_DAYS, CATEGORY_LABELS, customIdNumber, saveDayScenes } from '@/features/calendar/definitions';
 import { useCalendarData } from '@/features/calendar/useCalendarData';
@@ -29,7 +29,7 @@ export default function DayDetailScreen() {
 
   if (!data) return null;
   const def = data.definitions.find((d) => d.id === id);
-  if (!def) return null;
+  if (!def) return <NotFound message="Bu gün bulunamadı. Silinmiş olabilir." />;
 
   const enabled = !data.disabled.has(def.id);
   const customId = customIdNumber(def.id);

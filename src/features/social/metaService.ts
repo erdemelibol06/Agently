@@ -82,7 +82,7 @@ async function request(url: string, init?: RequestInit, timeoutMs = 60_000): Pro
   let res: Response;
   try {
     res = await fetch(url, { ...init, signal: ctrl.signal });
-  } catch (e) {
+  } catch {
     throw new MetaError(ctrl.signal.aborted ? 'Meta yanıt vermedi (zaman aşımı). İnternet bağlantınızı kontrol edip yeniden deneyin.' : 'Meta\'ya bağlanılamadı. İnternet bağlantınızı kontrol edin.');
   } finally {
     clearTimeout(timer);

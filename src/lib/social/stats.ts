@@ -21,6 +21,8 @@ export interface StatRow {
   category: string | null;
   scheduledAt: string;
   stat: PostStat;
+  /** Küçük resim için paylaşılan görsel/video. */
+  media?: { fileName: string; kind: 'image' | 'video'; thumbFile: string | null };
 }
 
 const n = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);

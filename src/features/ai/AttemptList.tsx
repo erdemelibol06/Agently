@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import { AppText } from '@/components';
 import type { Attempt } from '@/lib/ai/chain';
 import { ERROR_LABELS } from '@/lib/ai/types';
-import { useTheme } from '@/theme';
 
 const SKIP_LABEL: Record<string, string> = {
   'not-configured': 'anahtar yok, atlandı',
@@ -12,7 +11,6 @@ const SKIP_LABEL: Record<string, string> = {
 
 /** Zincirde hangi hizmetin denendiğini gösterir. */
 export function AttemptList({ attempts }: { attempts: Attempt[] }) {
-  const t = useTheme();
   if (attempts.length === 0) return null;
   return (
     <View style={{ gap: 4 }}>

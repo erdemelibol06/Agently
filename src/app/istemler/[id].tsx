@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, IconButton, Screen, TextField } from '@/components';
+import { AppText, Button, Card, IconButton, Screen, TextField, NotFound } from '@/components';
 import { builtinProduct, findProduct, loadProducts, saveUserProduct } from '@/features/products/productService';
 import { applyPromptGroups, MAX_PROMPTS, PROMPT_GROUP_INFO, promptGroups, promptProblems, samePrompts, type PromptGroups } from '@/lib/productPrompts';
 import type { Product } from '@/lib/products';
@@ -18,12 +18,14 @@ export default function ProductPromptsScreen() {
   const [draft, setDraft] = useState<PromptGroups | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     loadProducts(db).then(() => {
       const p = findProduct(id) ?? null;
       setProduct(p);
       setDraft(p ? promptGroups(p) : null);
+      setLoaded(true);
     });
   }, [db, id]);
 
@@ -33,9 +35,10 @@ export default function ProductPromptsScreen() {
   const differsFromBuiltin = !!builtin && !!original && !samePrompts(original, promptGroups(builtin));
 
   if (!product || !draft) {
+    if (loaded) return <NotFound message="Ürün bulunamadı." />;
     return (
       <Screen hasNativeHeader>
-        <AppText color="textSecondary">{product === null && draft === null ? 'Yükleniyor…' : 'Ürün bulunamadı.'}</AppText>
+        <AppText color="textSecondary">Yükleniyor…</AppText>
       </Screen>
     );
   }

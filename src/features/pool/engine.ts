@@ -192,7 +192,7 @@ export class PoolEngine {
 
         for (const style of job.styles) {
           if (!this.state.auto) break;
-          const [items, rejected] = await Promise.all([getAllPoolItems(this.db), getRejectedUrls(this.db)]);
+          const items = await getAllPoolItems(this.db);
           const used = items.map((i) => i.sourceUrl).filter((u): u is string => !!u);
           // Fotoğraf albümleri kullanıcı isteğiyle kaldırıldı (Aralık 2026): albümden fotoğraf artık seçilmez.
 

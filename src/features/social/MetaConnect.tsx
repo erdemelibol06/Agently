@@ -19,6 +19,27 @@ const HOME_URL = 'https://developers.facebook.com/';
  * Facebook ve Instagram bağlantısı (tek Meta bağlantısı): Facebook Sayfası planlı ve kendiliğinden,
  * Instagram işletme hesabı bildirimden tek dokunuşla. Sosyal medya hesapları > Facebook / Instagram ekranlarında açılır.
  */
+
+/** Kurulum adımı (numara + başlık + içerik). */
+function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
+      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+        <AppText variant="caption" style={{ color: t.colors.onPrimary, fontFamily: t.fonts.semibold }}>
+          {n}
+        </AppText>
+      </View>
+      <View style={{ flex: 1, gap: t.spacing.xs }}>
+        <AppText variant="callout" style={{ fontFamily: t.fonts.semibold }}>
+          {title}
+        </AppText>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
   const ig = focus === 'instagram';
   const db = useSQLiteContext();
@@ -155,21 +176,6 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
 
   if (cfg === undefined) return null;
 
-  const Step = ({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) => (
-    <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <AppText variant="caption" style={{ color: t.colors.onPrimary, fontFamily: t.fonts.semibold }}>
-          {n}
-        </AppText>
-      </View>
-      <View style={{ flex: 1, gap: t.spacing.xs }}>
-        <AppText variant="callout" style={{ fontFamily: t.fonts.semibold }}>
-          {title}
-        </AppText>
-        {children}
-      </View>
-    </View>
-  );
 
   return (
       <View style={{ gap: t.spacing.lg }}>

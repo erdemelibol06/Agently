@@ -25,16 +25,10 @@ export function perImageTry(p: ProviderPricing, rate: number): string {
 }
 
 /** Ücretli görsel hizmetlerinde gerçek maliyet: görsel başına, günlük üst sınır ve bugünkü harcama (TL ve dolar). */
-export function PriceCard({ provider, usedToday, dailyLimit, customModel }: Props) {
-  const t = useTheme();
-  const fx = useUsdTry();
-  const p = provider.pricing;
-  if (!p) return null;
-  const defaultModel = provider.models[0]?.id;
-  const otherModel = !!customModel && customModel !== defaultModel;
-  const money = (usd: number) => (fx ? `${formatTry(usd * fx.rate)} (${formatUsd(usd)})` : formatUsd(usd));
 
-  const Row = ({ label, value }: { label: string; value: string }) => (
+function Row({ label, value }: { label: string; value: string }) {
+  const t = useTheme();
+  return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.md }}>
       <AppText variant="callout" color="textSecondary" style={{ flexShrink: 1 }}>
         {label}
@@ -44,6 +38,17 @@ export function PriceCard({ provider, usedToday, dailyLimit, customModel }: Prop
       </AppText>
     </View>
   );
+}
+
+export function PriceCard({ provider, usedToday, dailyLimit, customModel }: Props) {
+  const t = useTheme();
+  const fx = useUsdTry();
+  const p = provider.pricing;
+  if (!p) return null;
+  const defaultModel = provider.models[0]?.id;
+  const otherModel = !!customModel && customModel !== defaultModel;
+  const money = (usd: number) => (fx ? `${formatTry(usd * fx.rate)} (${formatUsd(usd)})` : formatUsd(usd));
+
 
   return (
     <Card style={{ gap: t.spacing.md }}>

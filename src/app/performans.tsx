@@ -1,13 +1,14 @@
 import React, { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, Icon, Screen, SwitchRow } from '@/components';
 import { CATEGORY_LABELS } from '@/features/calendar/definitions';
+import { MediaThumb } from '@/features/media/MediaThumb';
 import { getMetaConfig } from '@/features/social/metaService';
 import { getSmartTemplates, loadStatRows, refreshStats, setSmartTemplates, STATS_DAYS } from '@/features/social/statsService';
 import { MONTH_NAMES } from '@/lib/calendar/month';
-import { MIN_MEASURED_FOR_WEIGHTS, reach, summarize, templateWeights, type StatRow, type StatsSummary } from '@/lib/social/stats';
+import { engagement, MIN_MEASURED_FOR_WEIGHTS, reach, summarize, templateWeights, type StatRow, type StatsSummary } from '@/lib/social/stats';
 import { TEMPLATES } from '@/lib/templates/templates';
 import { useTheme } from '@/theme';
 
@@ -15,6 +16,78 @@ const fmt = (n: number) => Math.round(n).toLocaleString('tr-TR');
 const templateName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
 const categoryName = (id: string) => (id === 'kampanya' ? 'Dönemsel kampanya' : id === 'reklam' ? 'Reklam' : id === 'gecmis' ? 'Yeniden paylaşım' : (CATEGORY_LABELS[id] ?? id));
 const monthName = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flex: 1, gap: 2 }}>
+      <AppText variant="title">{value}</AppText>
+      <AppText variant="caption" color="textSecondary">
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+function Bar({ label, avg, count, max }: { label: string; avg: number; count: number; max: number }) {
+  const t = useTheme();
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <AppText variant="label">{label}</AppText>
+        <AppText variant="caption" color="textSecondary">
+          ort. {fmt(avg)} · {count} paylaşım
+        </AppText>
+      </View>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: t.colors.surfaceMuted, overflow: 'hidden' }}>
+        <View style={{ width: `${max > 0 ? Math.max(4, (avg / max) * 100) : 0}%`, height: 8, borderRadius: 4, backgroundColor: t.colors.primary }} />
+      </View>
+    </View>
+  );
+}
+
+/** Paylaşım satırı: küçük resim, ad, sayılar; dokununca paylaşım açılır. */
+function PostRow({ r, rank, last }: { r: StatRow; rank?: number; last: boolean }) {
+  const t = useTheme();
+  const router = useRouter();
+  const re = reach(r.stat);
+  const score = engagement(r.stat);
+  const detail = [
+    r.stat.fbReactions !== null ? `Facebook ${fmt(r.stat.fbReactions)} beğeni, ${fmt(r.stat.fbComments ?? 0)} yorum` : '',
+    r.stat.igLikes !== null ? `Instagram ${fmt(r.stat.igLikes)} beğeni, ${fmt(r.stat.igComments ?? 0)} yorum` : '',
+    re !== null ? `${fmt(re)} kişiye ulaştı` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/hazir/[id]', params: { id: String(r.postId) } })}
+      accessibilityRole="button"
+      accessibilityLabel={`${rank ? `${rank}. ` : ''}${r.name}, ${fmt(score)} etkileşim`}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, padding: t.spacing.md, opacity: pressed ? 0.7 : 1, borderBottomWidth: last ? 0 : 1, borderBottomColor: t.colors.border })}
+    >
+      {rank ? (
+        <AppText variant="heading" color="textSecondary" style={{ width: 18 }}>
+          {rank}
+        </AppText>
+      ) : null}
+      {r.media ? (
+        <MediaThumb fileName={r.media.fileName} kind={r.media.kind} thumbFile={r.media.thumbFile} style={{ width: 52, height: 65, borderRadius: t.radius.sm, backgroundColor: t.colors.surfaceMuted }} />
+      ) : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="label" numberOfLines={2}>
+          {r.name}
+        </AppText>
+        <AppText variant="caption" color="textSecondary">
+          {detail}
+          {r.template ? ` · ${templateName(r.template)}` : ''}
+        </AppText>
+      </View>
+      <AppText variant="label" color="primary">
+        {fmt(score)}
+      </AppText>
+    </Pressable>
+  );
+}
 
 /** Paylaşım performansı: Facebook ve Instagram'daki beğeni, yorum, paylaşım ve erişim sayıları. */
 export default function PerformanceScreen() {
@@ -27,6 +100,7 @@ export default function PerformanceScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [smart, setSmart] = useState(true);
+  const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(async () => {
     const [cfg, r, s] = await Promise.all([getMetaConfig(db), loadStatRows(db), getSmartTemplates(db)]);
@@ -66,27 +140,9 @@ export default function PerformanceScreen() {
   );
 
   const weights = templateWeights(rows);
-  const Stat = ({ label, value }: { label: string; value: string }) => (
-    <View style={{ flex: 1, gap: 2 }}>
-      <AppText variant="title">{value}</AppText>
-      <AppText variant="caption" color="textSecondary">
-        {label}
-      </AppText>
-    </View>
-  );
-  const Bar = ({ label, avg, count, max }: { label: string; avg: number; count: number; max: number }) => (
-    <View style={{ gap: 4 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <AppText variant="label">{label}</AppText>
-        <AppText variant="caption" color="textSecondary">
-          ort. {fmt(avg)} · {count} paylaşım
-        </AppText>
-      </View>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: t.colors.surfaceMuted, overflow: 'hidden' }}>
-        <View style={{ width: `${max > 0 ? Math.max(4, (avg / max) * 100) : 0}%`, height: 8, borderRadius: 4, backgroundColor: t.colors.primary }} />
-      </View>
-    </View>
-  );
+
+  const topIds = new Set((summary?.top ?? []).map((r) => r.postId));
+  const others = rows.filter((r) => !topIds.has(r.postId)).sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt));
 
   return (
     <>
@@ -146,37 +202,24 @@ export default function PerformanceScreen() {
                   En çok etkileşim alanlar
                 </AppText>
                 <Card padded={false} style={{ overflow: 'hidden' }}>
-                  {summary.top.map((r, i) => {
-                    const re = reach(r.stat);
-                    const detail = [
-                      r.stat.fbReactions !== null ? `Facebook ${fmt(r.stat.fbReactions)} beğeni, ${fmt(r.stat.fbComments ?? 0)} yorum` : '',
-                      r.stat.igLikes !== null ? `Instagram ${fmt(r.stat.igLikes)} beğeni, ${fmt(r.stat.igComments ?? 0)} yorum` : '',
-                      re !== null ? `${fmt(re)} kişiye ulaştı` : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ');
-                    return (
-                      <View
-                        key={r.postId}
-                        style={{ flexDirection: 'row', gap: t.spacing.md, padding: t.spacing.md, borderBottomWidth: i === summary.top.length - 1 ? 0 : 1, borderBottomColor: t.colors.border }}
-                      >
-                        <AppText variant="heading" color="textSecondary" style={{ width: 20 }}>
-                          {i + 1}
-                        </AppText>
-                        <View style={{ flex: 1, gap: 2 }}>
-                          <AppText variant="label">{r.name}</AppText>
-                          <AppText variant="caption" color="textSecondary">
-                            {detail}
-                            {r.template ? ` · ${templateName(r.template)}` : ''}
-                          </AppText>
-                        </View>
-                        <AppText variant="label" color="primary">
-                          {fmt(r.score)}
-                        </AppText>
-                      </View>
-                    );
-                  })}
+                  {summary.top.map((r, i) => <PostRow key={r.postId} r={r} rank={i + 1} last={i === summary.top.length - 1} />)}
                 </Card>
+                {others.length > 0 ? (
+                  <Button
+                    title={showAll ? 'Diğer paylaşımları gizle' : `Diğer paylaşımlar (${others.length})`}
+                    variant="ghost"
+                    size="small"
+                    icon={showAll ? 'chevronUp' : 'chevronDown'}
+                    onPress={() => setShowAll((v) => !v)}
+                  />
+                ) : null}
+                {showAll && others.length > 0 ? (
+                  <Card padded={false} style={{ overflow: 'hidden' }}>
+                    {others.map((r, i) => (
+                      <PostRow key={r.postId} r={r} last={i === others.length - 1} />
+                    ))}
+                  </Card>
+                ) : null}
               </View>
 
               {summary.byTemplate.length > 0 ? (

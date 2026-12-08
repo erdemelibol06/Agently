@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Screen, TextField } from '@/components';
+import { AppText, Button, Screen, TextField, NotFound } from '@/components';
 import { getPoolText, savePoolText } from '@/db/contentRepository';
 import { findOccurrence } from '@/features/calendar/occurrences';
 import { cardSourceOf, hashtagsFor } from '@/features/content/contentService';
@@ -15,7 +15,7 @@ import { defaultHeadline } from '@/lib/templates/templates';
 import { useTheme } from '@/theme';
 
 /** Havuzdaki bir günün paylaşım metni, hashtagleri ve görsel başlığı. */
-export default function EditTextScreen() {
+function EditTextScreenInner() {
   const { id, start } = useLocalSearchParams<{ id: string; start: string }>();
   const db = useSQLiteContext();
   const t = useTheme();
@@ -131,4 +131,11 @@ export default function EditTextScreen() {
       </View>
     </Screen>
   );
+}
+
+/** Bağlantıda gün ya da tarih yoksa çökmek yerine "bulunamadı" gösterilir. */
+export default function EditTextScreen() {
+  const { id, start } = useLocalSearchParams<{ id: string; start: string }>();
+  if (!id || !start) return <NotFound />;
+  return <EditTextScreenInner />;
 }

@@ -14,6 +14,22 @@ import { crowdedDays, daysInMonth, EMPTY_MARKS, emptyDays, isoOf, MONTH_NAMES, m
 import { useTheme } from '@/theme';
 
 /** Aylık takvim: onaylanan paylaşımlar, paylaşılanlar ve sıradaki özel günler tek bakışta. */
+
+/** Takvim noktası ve açıklaması (her çizimde yeniden yaratılmasın diye bileşen dışında). */
+function Dot({ color }: { color: string }) {
+  return <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />;
+}
+function Legend({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Dot color={color} />
+      <AppText variant="caption" color="textSecondary">
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
 export default function MonthScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
@@ -83,15 +99,6 @@ export default function MonthScreen() {
     else router.push({ pathname: '/gun/[id]', params: { id: d.dayId, start: d.start, end: d.end } });
   };
 
-  const Dot = ({ color }: { color: string }) => <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />;
-  const Legend = ({ color, label }: { color: string; label: string }) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Dot color={color} />
-      <AppText variant="caption" color="textSecondary">
-        {label}
-      </AppText>
-    </View>
-  );
 
   return (
     <>

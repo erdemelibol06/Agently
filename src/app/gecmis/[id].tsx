@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Screen } from '@/components';
+import { AppText, Badge, Button, Card, Screen, NotFound } from '@/components';
 import { getPastPost, listPastPosts, removePastPost, type PastPost } from '@/features/social/historyService';
 import { mediaUri, saveToPhotos } from '@/lib/media';
 import { groupPastPosts, pastDate } from '@/lib/social/history';
@@ -18,6 +18,7 @@ export default function PastPostScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const [post, setPost] = useState<PastPost | null>(null);
+  const [missing, setMissing] = useState(false);
   // Aynı paylaşımın diğer platformdaki kaydı da (varsa) birlikte gösterilir.
   const [siblings, setSiblings] = useState<PastPost[]>([]);
   const [copied, setCopied] = useState<'text' | 'tags' | null>(null);
@@ -27,13 +28,14 @@ export default function PastPostScreen() {
       (async () => {
         const [p, all] = await Promise.all([getPastPost(db, String(id)), listPastPosts(db)]);
         setPost(p);
+        setMissing(!p);
         const g = groupPastPosts(all).find((x) => x.posts.some((o) => o.id === String(id)));
         setSiblings(g ? g.posts : p ? [p] : []);
       })();
     }, [db, id]),
   );
 
-  if (!post) return null;
+  if (!post) return missing ? <NotFound /> : null;
   const slideW = width - t.sizes.screenPadding * 2;
   const nameOf = (pl: PastPost['platform']) => (pl === 'instagram' ? 'Instagram' : 'Facebook');
   const all = siblings.length > 0 ? [...siblings].sort((a, b) => (a.platform < b.platform ? -1 : 1)) : [post];

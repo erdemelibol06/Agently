@@ -262,6 +262,19 @@ export default function VideoScreen() {
     if (m) makeModelVideo(m);
   };
 
+  const makeVideo = async () => {
+    if (!script) return;
+    setMaking({ phase: 'image', index: 1, total: script.shots.length });
+    try {
+      if (made) deleteMedia([made.fileName, made.thumbFile ?? ''].filter(Boolean));
+      setMade(await makeAiVideo(db, script, setMaking));
+    } catch (e) {
+      Alert.alert('Video oluşturulamadı', (e as Error).message);
+    } finally {
+      setMaking(null);
+    }
+  };
+
   // Otomatik Reels: senaryo yazılır, ardından ücretsiz bir yolla video üretilir (ücretsiz model > uygulamada görsellerden).
   useEffect(() => {
     if (params.auto !== '1' || !loaded || !draft || autoStage.current !== 'idle') return;
@@ -288,19 +301,6 @@ export default function VideoScreen() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [script, busy]);
-
-  const makeVideo = async () => {
-    if (!script) return;
-    setMaking({ phase: 'image', index: 1, total: script.shots.length });
-    try {
-      if (made) deleteMedia([made.fileName, made.thumbFile ?? ''].filter(Boolean));
-      setMade(await makeAiVideo(db, script, setMaking));
-    } catch (e) {
-      Alert.alert('Video oluşturulamadı', (e as Error).message);
-    } finally {
-      setMaking(null);
-    }
-  };
 
   /** Videoyu (oluşturulan ya da telefondan seçilen) konunun gününe ekler. */
   const addToDay = async (fileName: string, thumbFile: string | null) => {

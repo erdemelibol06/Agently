@@ -4,7 +4,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Screen, SegmentedControl, TextField } from '@/components';
+import { AppText, Badge, Button, Card, Screen, SegmentedControl, TextField, NotFound } from '@/components';
 import { getPost, type Post } from '@/db/contentRepository';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { confirmShared } from '@/features/ready/confirmShared';
@@ -28,20 +28,6 @@ import { HookPicker } from '@/features/hooks/HookPicker';
 import { applyHook } from '@/lib/ai/hooks';
 import { useTheme } from '@/theme';
 import { useVideoPlayer, VideoView } from 'expo-video';
-
-function fbBadge(p: Post, at: Date): { label: string; tone: 'success' | 'info' | 'danger' | 'neutral' } {
-  if (p.fbStatus === 'published' || (p.fbStatus === 'scheduled' && at.getTime() <= Date.now())) return { label: 'Yayınlandı', tone: 'success' };
-  if (p.fbStatus === 'scheduled') return { label: 'Planlandı', tone: 'info' };
-  if (p.fbStatus === 'error') return { label: 'Hata', tone: 'danger' };
-  return { label: 'Bekliyor', tone: 'neutral' };
-}
-
-function igBadge(p: Post): { label: string; tone: 'success' | 'info' | 'danger' | 'neutral' } {
-  if (p.igStatus === 'published') return { label: 'Yayınlandı', tone: 'success' };
-  if (p.igStatus === 'error') return { label: 'Hata', tone: 'danger' };
-  if (p.kind === 'video') return { label: 'Elle', tone: 'neutral' };
-  return { label: 'Tek dokunuş', tone: 'info' };
-}
 
 const IG_HINT_KEY = 'ig_account_hint_off';
 
@@ -78,6 +64,7 @@ export default function PostScreen() {
   const router = useRouter();
   const engine = usePoolEngine();
   const [post, setPost] = useState<Post | null>(null);
+  const [missing, setMissing] = useState(false);
   const [body, setBody] = useState('');
   const [tags, setTags] = useState('');
   const [editing, setEditing] = useState(false);
@@ -105,6 +92,7 @@ export default function PostScreen() {
     await confirmInstagramMirror(db, Number(id)).catch(() => null);
     const [p, m, l, accounts] = await Promise.all([getPost(db, Number(id)), getMetaConfig(db), getLinkedInConnection(db), getSocialAccounts(db).catch(() => [])]);
     setPost(p);
+    setMissing(!p);
     setMeta(m);
     setLi(l);
     const h = (k: string) => accounts.find((a) => a.platform === k)?.value ?? '';
@@ -202,7 +190,7 @@ export default function PostScreen() {
     setTimeout(() => autoShareRef.current?.(), 400);
   }, [paylas, post, meta]);
 
-  if (!post) return null;
+  if (!post) return missing ? <NotFound message="Bu paylaşım bulunamadı. Silinmiş olabilir." /> : null;
   const at = fromLocalStamp(post.scheduledAt);
   const banned = findBannedPhrases(body);
   const isShared = post.status === 'shared';

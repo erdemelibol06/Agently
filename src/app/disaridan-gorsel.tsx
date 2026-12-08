@@ -3,7 +3,7 @@ import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Screen } from '@/components';
+import { AppText, Button, Card, Screen, NotFound } from '@/components';
 import { getGalleryItems, type GalleryItem } from '@/db/galleryRepository';
 import { addPoolItem, ensurePoolDay } from '@/db/poolRepository';
 import { getProfile } from '@/db/repositories';
@@ -24,7 +24,7 @@ const APPS = [
 ];
 
 /** Hazır istemi verir; dışarıda üretilen görseli galeriden seçip havuza ekler. */
-export default function ExternalImageScreen() {
+function ExternalImageScreenInner() {
   const { id, start } = useLocalSearchParams<{ id: string; start: string }>();
   const db = useSQLiteContext();
   const t = useTheme();
@@ -207,4 +207,11 @@ export default function ExternalImageScreen() {
       </View>
     </Screen>
   );
+}
+
+/** Bağlantıda gün ya da tarih yoksa çökmek yerine "bulunamadı" gösterilir. */
+export default function ExternalImageScreen() {
+  const { id, start } = useLocalSearchParams<{ id: string; start: string }>();
+  if (!id || !start) return <NotFound />;
+  return <ExternalImageScreenInner />;
 }

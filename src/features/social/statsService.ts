@@ -47,7 +47,7 @@ export async function loadStatRows(db: SQLiteDatabase): Promise<StatRow[]> {
   const byId = new Map(stats.map((s) => [s.post_id, toStat(s)] as const));
   return posts
     .filter((p) => byId.has(p.id))
-    .map((p) => ({ postId: p.id, name: p.name, template: p.template, category: p.category, scheduledAt: p.scheduledAt, stat: byId.get(p.id)! }));
+    .map((p) => ({ postId: p.id, name: p.name, template: p.template, category: p.category, scheduledAt: p.scheduledAt, stat: byId.get(p.id)!, media: { fileName: p.fileName, kind: p.kind, thumbFile: p.thumbFile } }));
 }
 
 export interface RefreshResult {

@@ -13,3 +13,4 @@ export * from './SegmentedControl';
 export * from './SwitchRow';
 export * from './SwipeRow';
 export * from './actionMenu';
+export * from './NotFound';
