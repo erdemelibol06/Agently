@@ -10,7 +10,11 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { fromLocalStamp, toLocalStamp } from '@/lib/schedule';
 import {
   buildRepostTextRequest,
+  dayStartUnix,
   instagramCrop,
+  pastLocalDay,
+  scanPlan,
+  upcomingWindows,
   FB_POST_FIELDS,
   IG_MEDIA_FIELDS,
   parseFacebookPosts,
@@ -92,8 +96,8 @@ const cursorKey = (p: HistoryPlatform) => `history_after_${p}`;
 const doneKey = (p: HistoryPlatform) => `history_end_${p}`;
 
 /** Bir sayfa gönderi (en yeniler ya da `after` imlecinden eskiler). */
-async function fetchPage(platform: HistoryPlatform, accountId: string, after: string | null, limit: number): Promise<PastPage | null> {
-  const params: Record<string, string> = { fields: platform === 'facebook' ? FB_POST_FIELDS : IG_MEDIA_FIELDS, limit: String(limit) };
+async function fetchPage(platform: HistoryPlatform, accountId: string, after: string | null, limit: number, extra: Record<string, string> = {}): Promise<PastPage | null> {
+  const params: Record<string, string> = { fields: platform === 'facebook' ? FB_POST_FIELDS : IG_MEDIA_FIELDS, limit: String(limit), ...extra };
   if (after) params.after = after;
   const json = await graphRead(platform === 'facebook' ? `${accountId}/posts` : `${accountId}/media`, params);
   if (!json) return null;
@@ -177,11 +181,7 @@ export interface SyncResult {
  * - "new": en yeni gönderilerden başlar, daha önce alınmış bir gönderiye gelince durur (ilk seferde en fazla 50'şer gönderi).
  * - "older": kaldığı yerden 25'er daha eski gönderi getirir.
  */
-export async function syncPastPosts(
-  db: SQLiteDatabase,
-  mode: 'new' | 'older',
-  onProgress?: (added: number) => void,
-): Promise<SyncResult> {
+export async function syncPastPosts(db: SQLiteDatabase, mode: 'new' | 'older', onProgress?: (added: number) => void): Promise<SyncResult> {
   const cfg = await getMetaConfig(db);
   if (!cfg?.pageId) return { added: 0, errors: ['Facebook Sayfası bağlı değil. Ayarlar > Sosyal medya hesapları bölümünden bağlayın.'], reachedEnd: true };
   await repairFacebookDuplicates(db).catch(() => {});
@@ -230,6 +230,67 @@ export async function syncPastPosts(
     }
   }
   return { added, errors, reachedEnd: allDone };
+}
+
+const SCAN_KEY = 'history_scan_v1';
+const SCAN_DAY_KEY = 'history_scan_day';
+type ScanCoverage = Partial<Record<HistoryPlatform, Record<string, { from: string; to: string }>>>;
+
+/**
+ * Geçmiş yılların "önümüzdeki 30 günü"ndeki paylaşımları getirir (ör. bugün 8 Aralık 2026 ise 8 Aralık 2025 – 7 Ocak 2026,
+ * aynı dönem 2024, 2023…). Yalnızca o tarih aralığı sorulur (since/until); önceden taranan kısım yeniden sorulmaz.
+ * `force` yoksa günde bir kez çalışır. "Daha eski paylaşımları getir" imlecine dokunmaz.
+ */
+export async function scanUpcomingPast(db: SQLiteDatabase, opts: { force?: boolean; today?: string; onProgress?: (added: number) => void } = {}): Promise<SyncResult & { ran: boolean }> {
+  const today = opts.today ?? pastLocalDay(new Date().toISOString());
+  if (!opts.force && (await getSetting(db, SCAN_DAY_KEY)) === today) return { added: 0, errors: [], reachedEnd: true, ran: false };
+  const cfg = await getMetaConfig(db);
+  if (!cfg?.pageId) return { added: 0, errors: [], reachedEnd: true, ran: false };
+  const accounts: [HistoryPlatform, string][] = [['facebook', cfg.pageId]];
+  if (cfg.igId) accounts.push(['instagram', cfg.igId]);
+  let coverage: ScanCoverage = {};
+  try {
+    coverage = JSON.parse((await getSetting(db, SCAN_KEY)) ?? '{}') ?? {};
+  } catch {
+    coverage = {};
+  }
+  let added = 0;
+  const errors: string[] = [];
+  for (const [platform, accountId] of accounts) {
+    const label = platform === 'facebook' ? 'Facebook' : 'Instagram';
+    const cov = { ...(coverage[platform] ?? {}) };
+    try {
+      for (const win of upcomingWindows(today)) {
+        const plan = scanPlan(win, cov[String(win.year)] ?? null);
+        if (plan.fetch) {
+          const { from, to } = plan.fetch;
+          const extra = { since: String(dayStartUnix(from)), until: String(dayStartUnix(to)) };
+          let after: string | null = null;
+          for (let pageNo = 0; pageNo < 5; pageNo++) {
+            const page = await fetchPage(platform, accountId, after, 50, extra);
+            if (!page) throw new Error('Bağlantı anahtarı bulunamadı.');
+            let older = false;
+            for (const it of page.items) {
+              const day = pastLocalDay(it.createdAt);
+              // Aralık dışını kaydetmez (sunucu tarih süzgecini uygulamazsa da yanlış gönderi inmez).
+              if (day < from) older = true;
+              if (day < from || day >= to) continue;
+              if (await store(db, it)) opts.onProgress?.(++added);
+            }
+            after = page.after;
+            if (!after || older || page.items.length === 0) break;
+          }
+        }
+        cov[String(win.year)] = plan.covered;
+      }
+    } catch (e) {
+      errors.push(`${label}: ${(e as Error).message}`);
+    }
+    coverage[platform] = cov;
+    await setSetting(db, SCAN_KEY, JSON.stringify(coverage));
+  }
+  if (errors.length === 0) await setSetting(db, SCAN_DAY_KEY, today);
+  return { added, errors, reachedEnd: true, ran: true };
 }
 
 /** Hiç geçmiş gönderi alınmış mı ve daha eski gönderi kaldı mı? */
