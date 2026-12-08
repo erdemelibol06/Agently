@@ -9,6 +9,8 @@ import { breakingOf, getPushToken, getTrendPrefs, getTrends, newsScenes, prepare
 import { keyOf } from '@/lib/pool/plan';
 import { ANGLE_TONE_LABELS, angleTrendTone, type TrendAngle } from '@/lib/trendAngles';
 import { BREAKING_HOURS, BREAKING_SOURCES, DEFAULT_TREND_PREFS, defaultTone, isExpiredPop, POP_EXPIRE_HOURS, TOPIC_LABELS, trafficLabel, type BreakingSource, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
+import { SectorTrends } from '@/features/social/SectorTrends';
+import { trendHashtag } from '@/lib/hashtags';
 import { useTheme } from '@/theme';
 
 const TONES: { value: TrendTone; label: string }[] = [
@@ -561,6 +563,19 @@ export default function TrendsScreen() {
           />
         ) : null}
         {showHidden ? hidden.map(renderTrend) : null}
+
+        <SectorTrends
+          extraTag={(() => {
+            const pop = (list ?? []).find((x) => x.kind === 'kultur' && !x.sensitive && !isExpiredPop(x));
+            return pop ? trendHashtag(pop.title) : null;
+          })()}
+          onPrepared={async (dayId, start) => {
+            const key = keyOf(dayId, start);
+            engine.touch();
+            await engine.start(key);
+            router.push({ pathname: '/havuz/[key]', params: { key } });
+          }}
+        />
 
         <Card style={{ gap: t.spacing.sm }}>
           <AppText variant="heading">Otomatik bildirim</AppText>
