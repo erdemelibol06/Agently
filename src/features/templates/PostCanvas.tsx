@@ -1,5 +1,7 @@
 import React from 'react';
-import { Platform, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, View, type TextStyle } from 'react-native';
+// Güçlü yazı stili (büyük harf) Türkçe kurallarıyla: "İ", "Ş".
+import { TrText as Text } from '@/components/trCase';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { FontStyle } from '@/db/repositories';

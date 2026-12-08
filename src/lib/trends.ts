@@ -149,6 +149,38 @@ export interface TrendPrefs {
   breakingSource: BreakingSource;
 }
 
+/** Ekranlardaki konu sırası (Gündem ve kurulum sihirbazı). */
+export const TOPIC_ORDER: TrendTopic[] = ['sondakika', 'sehir', 'tatil', 'sehit', 'hava', 'trafik', 'ekonomi', 'sigorta', 'kultur', 'ulke', 'spor'];
+
+/** Şehir adına bulunma eki, ses uyumuyla: Ankara'da, İzmir'de, Sivas'ta, Kocaeli'nde değil Kocaeli'de. */
+export function inCity(city: string): string {
+  const c = city.trim();
+  const low = c.toLocaleLowerCase('tr-TR');
+  const vowels = low.match(/[aıoueiöü]/g);
+  const last = vowels ? vowels[vowels.length - 1] : 'a';
+  const v = 'aıou'.includes(last) ? 'a' : 'e';
+  const d = /[fstkçşhp]$/.test(low) ? 't' : 'd';
+  return `${c}'${d}${v}`;
+}
+
+/** Konunun kısa açıklaması (anahtarların alt yazısı). */
+export function topicHint(k: TrendTopic, city: string, breakingName: string, breakingHours: number): string {
+  const inC = inCity(city);
+  return {
+    sondakika: `${breakingName} son dakika haberleri (son ${breakingHours} saat)`,
+    trafik: `${inC} kapanan yollar, buzlanma, trafik düzenlemeleri`,
+    ekonomi: 'Akaryakıt, asgari ücret, enflasyon, emekli maaşı',
+    sigorta: 'DASK, kasko, trafik sigortası ve sektör haberleri',
+    sehir: `${city} ile ilgili haberler`,
+    tatil: `${inC} okulların tatil edilmesi (kar tatili vb.)`,
+    sehit: 'Anma ve başsağlığı paylaşımı için',
+    hava: `${inC} kar, fırtına, sel, deprem uyarıları`,
+    ulke: 'Türkiye genelinde öne çıkan konular',
+    spor: 'Maç galibiyetleri, milli maçlar',
+    kultur: 'Oyun, film, dizi, konser, viral; sigortaya bağlayan 3 paylaşım fikri',
+  }[k];
+}
+
 export const DEFAULT_TREND_PREFS: TrendPrefs = {
   city: 'Ankara',
   topics: ['sondakika', 'ulke', 'sehir', 'sehit', 'tatil', 'hava', 'trafik', 'ekonomi', 'sigorta', 'spor', 'kultur'],

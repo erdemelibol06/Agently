@@ -20,12 +20,13 @@ import {
   IG_MAX_CAROUSEL,
   largestImageUrl,
   limitCaption,
-  IG_DEFAULT_MAX_TAGS,
   parseAccounts,
   parsePermissions,
   type PermissionState,
   parseMetaConfig,
   shouldShareFacebookStory,
+  parseShareDefaults,
+  type ShareDefaults,
   FB_STORY_MAX_DELAY_HOURS,
   postSignature,
   readGraphError,
@@ -54,6 +55,21 @@ export async function getMetaConfig(db: SQLiteDatabase): Promise<MetaConfig | nu
 
 export async function saveMetaConfig(db: SQLiteDatabase, cfg: MetaConfig): Promise<void> {
   await setSetting(db, CONFIG_KEY, JSON.stringify(cfg));
+}
+
+const SHARE_DEFAULTS_KEY = 'share_defaults';
+
+/** Paylaşım tercihleri: hesap bağlıysa hesabın ayarı, değilse sihirbazda seçilen (bağlanınca uygulanır). */
+export async function getShareDefaults(db: SQLiteDatabase): Promise<ShareDefaults> {
+  const cfg = await getMetaConfig(db);
+  if (cfg) return { igStory: cfg.igStory, fbStory: cfg.fbStory, igMaxTags: cfg.igMaxTags };
+  return parseShareDefaults(await getSetting(db, SHARE_DEFAULTS_KEY));
+}
+
+export async function saveShareDefaults(db: SQLiteDatabase, d: ShareDefaults): Promise<void> {
+  await setSetting(db, SHARE_DEFAULTS_KEY, JSON.stringify(d));
+  const cfg = await getMetaConfig(db);
+  if (cfg) await saveMetaConfig(db, { ...cfg, ...d });
 }
 
 async function pageToken(): Promise<string | null> {
@@ -158,6 +174,7 @@ export async function connectPage(db: SQLiteDatabase, page: MetaPage): Promise<M
   await get(page.id, { fields: 'id,name' }, page.token);
   await setSecret(TOKEN_KEY, page.token);
   const prev = await getMetaConfig(db);
+  const defaults = parseShareDefaults(await getSetting(db, SHARE_DEFAULTS_KEY));
   const cfg: MetaConfig = {
     pageId: page.id,
     pageName: page.name,
@@ -166,9 +183,9 @@ export async function connectPage(db: SQLiteDatabase, page: MetaPage): Promise<M
     connectedAt: new Date().toISOString(),
     autoFacebook: prev?.autoFacebook ?? true,
     autoInstagram: prev?.autoInstagram ?? true,
-    igStory: prev?.igStory ?? true,
-    fbStory: prev?.fbStory ?? true,
-    igMaxTags: prev?.igMaxTags ?? IG_DEFAULT_MAX_TAGS,
+    igStory: prev?.igStory ?? defaults.igStory,
+    fbStory: prev?.fbStory ?? defaults.fbStory,
+    igMaxTags: prev?.igMaxTags ?? defaults.igMaxTags,
   };
   await saveMetaConfig(db, cfg);
   return cfg;
@@ -440,7 +457,7 @@ export async function shareFacebookStory(db: SQLiteDatabase, postId: number): Pr
     const p = await getPost(db, postId);
     const cfg = await getMetaConfig(db);
     const done = !!(await getSetting(db, fbStoryKey(postId)).catch(() => null));
-    if (!p || !shouldShareFacebookStory(cfg, p, done)) return { ok: true, skipped: true };
+    if (!p || !shouldShareFacebookStory(cfg, { ...p, scheduledMs: fromLocalStamp(p.scheduledAt).getTime() }, done)) return { ok: true, skipped: true };
     const token = await pageToken();
     if (!cfg?.pageId || !token) return { ok: true, skipped: true };
     const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, p.storyFile!, { published: 'false' }, token, 'image/jpeg');

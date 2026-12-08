@@ -261,11 +261,40 @@ export const FB_STORY_MAX_DELAY_HOURS = 6;
 /** Gönderi yayınlandıktan sonra Facebook hikâyesi paylaşılmalı mı. */
 export function shouldShareFacebookStory(
   cfg: Pick<MetaConfig, 'fbStory'> | null,
-  p: { storyFile: string | null; kind?: string; fbStatus: string | null; fbAt: string | null },
+  p: { storyFile: string | null; kind?: string; fbStatus: string | null; fbAt: string | null; scheduledMs?: number },
   done: boolean,
   now = Date.now(),
 ): boolean {
   if (!cfg?.fbStory || done || !p.storyFile || p.kind === 'video' || p.fbStatus !== 'published') return false;
-  const at = p.fbAt ? Date.parse(p.fbAt) : now;
-  return Number.isFinite(at) && now - at <= FB_STORY_MAX_DELAY_HOURS * 3600_000;
+  // Yayın zamanı bilinmeyen (eski) gönderilerde hikâye paylaşılmaz. Planlı gönderide Facebook'un verdiği zaman
+  // oluşturma anı olabileceği için planlanan saatle karşılaştırılır; geç olanı esas alınır.
+  const fb = p.fbAt ? Date.parse(p.fbAt) : NaN;
+  // İleri tarihli gönderi hemen paylaşıldıysa planlı saat henüz gelmemiştir; o durumda yalnızca yayın zamanı geçerli.
+  const sched = p.scheduledMs !== undefined && Number.isFinite(p.scheduledMs) && p.scheduledMs <= now ? p.scheduledMs : -Infinity;
+  const at = Math.max(Number.isFinite(fb) ? fb : -Infinity, sched);
+  if (!Number.isFinite(at)) return false;
+  return now - at <= FB_STORY_MAX_DELAY_HOURS * 3600_000;
+}
+
+/** Paylaşım tercihleri: hesap bağlanmadan önce (kurulum sihirbazında) seçilir, bağlanınca hesaba uygulanır. */
+export interface ShareDefaults {
+  igStory: boolean;
+  fbStory: boolean;
+  igMaxTags: number;
+}
+
+export const DEFAULT_SHARE_DEFAULTS: ShareDefaults = { igStory: true, fbStory: true, igMaxTags: IG_DEFAULT_MAX_TAGS };
+
+export function parseShareDefaults(json: string | null | undefined): ShareDefaults {
+  try {
+    const j = json ? JSON.parse(json) : {};
+    const n = Number(j?.igMaxTags);
+    return {
+      igStory: j?.igStory !== false,
+      fbStory: j?.fbStory !== false,
+      igMaxTags: (IG_TAG_LIMIT_OPTIONS as readonly number[]).includes(n) ? n : IG_DEFAULT_MAX_TAGS,
+    };
+  } catch {
+    return { ...DEFAULT_SHARE_DEFAULTS };
+  }
 }

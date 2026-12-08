@@ -67,13 +67,14 @@ export async function searchSector(db: SQLiteDatabase, rawTags: string[], force 
     }
     try {
       const s = await graphRead('ig_hashtag_search', { user_id: cfg.igId, q: tag });
+      // Meta, bulunamasa da aranan etiketi haftalık sınırdan sayar.
+      usage = recordTag(usage, tag);
+      await setSetting(db, USAGE_KEY, JSON.stringify(usage));
       const id = (s?.data as { id?: string }[] | undefined)?.[0]?.id;
       if (!id) {
         notes.push(`#${tag} Instagram'da bulunamadı.`);
         continue;
       }
-      usage = recordTag(usage, tag);
-      await setSetting(db, USAGE_KEY, JSON.stringify(usage));
       const m = await graphRead(`${id}/top_media`, { user_id: cfg.igId, fields: 'id,caption,media_type,like_count,comments_count,permalink,timestamp', limit: '25' });
       posts.push(...parseTopMedia(m, tag));
       done.push(tag);

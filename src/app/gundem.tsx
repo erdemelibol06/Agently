@@ -8,7 +8,7 @@ import { usePoolEngine } from '@/features/pool/PoolContext';
 import { breakingOf, getPushToken, getTrendPrefs, getTrends, newsScenes, prepareFromTrend, refreshTrends, saveTrendPrefs, setTrendStatus, suggestAngles, type StoredTrend } from '@/features/trends/trendService';
 import { keyOf } from '@/lib/pool/plan';
 import { ANGLE_TONE_LABELS, angleTrendTone, type TrendAngle } from '@/lib/trendAngles';
-import { BREAKING_HOURS, BREAKING_SOURCES, DEFAULT_TREND_PREFS, defaultTone, isExpiredPop, POP_EXPIRE_HOURS, TOPIC_LABELS, trafficLabel, type BreakingSource, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
+import { BREAKING_HOURS, BREAKING_SOURCES, DEFAULT_TREND_PREFS, defaultTone, isExpiredPop, POP_EXPIRE_HOURS, TOPIC_LABELS, TOPIC_ORDER, topicHint, trafficLabel, type BreakingSource, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
 import { SectorTrends } from '@/features/social/SectorTrends';
 import { trendHashtag } from '@/lib/hashtags';
 import { useTheme } from '@/theme';
@@ -20,7 +20,6 @@ const TONES: { value: TrendTone; label: string }[] = [
   { value: 'gecmis', label: 'Geçmiş olsun' },
   { value: 'taziye', label: 'Başsağlığı' },
 ];
-const TOPIC_ORDER: TrendTopic[] = ['sondakika', 'sehir', 'tatil', 'sehit', 'hava', 'trafik', 'ekonomi', 'sigorta', 'kultur', 'ulke', 'spor'];
 const SOURCE_ORDER: BreakingSource[] = ['trt', 'aa', 'ntv', 'google'];
 
 /** Kartın rozeti: en önemli ilgi alanı. */
@@ -492,21 +491,7 @@ export default function TrendsScreen() {
               <SwitchRow
                 key={k}
                 title={topicLabel(k)}
-                subtitle={
-                  {
-                    sondakika: `${BREAKING_SOURCES[prefs.breakingSource].name} son dakika haberleri (son ${BREAKING_HOURS} saat)`,
-                    trafik: `${prefs.city}'da kapanan yollar, buzlanma, trafik düzenlemeleri`,
-                    ekonomi: 'Akaryakıt, asgari ücret, enflasyon, emekli maaşı',
-                    sigorta: 'DASK, kasko, trafik sigortası ve sektör haberleri',
-                    sehir: `${prefs.city} ile ilgili haberler`,
-                    tatil: `${prefs.city}'da okulların tatil edilmesi (kar tatili vb.)`,
-                    sehit: 'Anma ve başsağlığı paylaşımı için',
-                    hava: `${prefs.city}'da kar, fırtına, sel, deprem uyarıları`,
-                    ulke: 'Türkiye genelinde öne çıkan konular',
-                    spor: 'Maç galibiyetleri, milli maçlar',
-                    kultur: 'Oyun, film, dizi, konser, viral; sigortaya bağlayan 3 paylaşım fikri',
-                  }[k]
-                }
+                subtitle={topicHint(k, prefs.city, BREAKING_SOURCES[prefs.breakingSource].name, BREAKING_HOURS)}
                 value={prefs.topics.includes(k)}
                 onValueChange={(v) => toggleTopic(k, v)}
                 last={i === TOPIC_ORDER.length - 1}

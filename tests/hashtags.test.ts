@@ -148,7 +148,7 @@ describe('gündem konusunun etiketi', () => {
   });
 });
 
-import { parseMetaConfig, shouldShareFacebookStory } from '../src/lib/social/meta';
+import { parseMetaConfig, shouldShareFacebookStory, parseShareDefaults } from '../src/lib/social/meta';
 
 describe('Facebook hikâyesi', () => {
   const cfg = { fbStory: true };
@@ -163,8 +163,26 @@ describe('Facebook hikâyesi', () => {
     assert.equal(shouldShareFacebookStory(cfg, { ...p, storyFile: null }, false, now), false);
     assert.equal(shouldShareFacebookStory({ fbStory: false }, p, false, now), false);
   });
+  it('yayın zamanı bilinmeyen eski gönderide paylaşılmaz; planlı saat geç olanıysa o esas alınır', () => {
+    assert.equal(shouldShareFacebookStory(cfg, { ...p, fbAt: null }, false, now), false);
+    // Facebook oluşturma anını (2 gün önce) verdi, gönderi 1 saat önce yayınlanacak şekilde planlıydı.
+    assert.equal(shouldShareFacebookStory(cfg, { ...p, fbAt: '2026-12-06T10:00:00Z', scheduledMs: now - 3600_000 }, false, now), true);
+    assert.equal(shouldShareFacebookStory(cfg, { ...p, fbAt: null, scheduledMs: now - 3600_000 }, false, now), true);
+    assert.equal(shouldShareFacebookStory(cfg, { ...p, fbAt: null, scheduledMs: now - 8 * 3600_000 }, false, now), false);
+    // Yarına planlı gönderi bugün hemen paylaşıldı.
+    assert.equal(shouldShareFacebookStory(cfg, { ...p, scheduledMs: now + 24 * 3600_000 }, false, now), true);
+  });
   it('ayar: Facebook hikâyesi varsayılan açık', () => {
     assert.equal(parseMetaConfig(JSON.stringify({ pageId: '1' }))!.fbStory, true);
     assert.equal(parseMetaConfig(JSON.stringify({ pageId: '1', fbStory: false }))!.fbStory, false);
+  });
+});
+
+describe('Paylaşım tercihleri (kurulum sihirbazı)', () => {
+  it('varsayılan: iki hikâye açık, en fazla 5 hashtag; geçersiz değerler düzeltilir', () => {
+    assert.deepEqual(parseShareDefaults(null), { igStory: true, fbStory: true, igMaxTags: 5 });
+    assert.deepEqual(parseShareDefaults('{"igStory":false,"fbStory":false,"igMaxTags":10}'), { igStory: false, fbStory: false, igMaxTags: 10 });
+    assert.equal(parseShareDefaults('{"igMaxTags":7}').igMaxTags, 5);
+    assert.equal(parseShareDefaults('bozuk').igStory, true);
   });
 });

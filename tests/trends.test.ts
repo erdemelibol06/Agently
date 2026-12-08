@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { classifyTrend, dedupeStories, DEFAULT_TREND_PREFS, isQuietHour, mentionsCity, parseNewsRss, parseTraffic, parseTrendPrefs, parseFeed, parseTrendsRss, pickNewsAlerts, serializeTrendPrefs, pickNotable, relevance, topicsOf, trafficLabel, trendNote } from '../src/lib/trends';
+import { inCity, classifyTrend, dedupeStories, DEFAULT_TREND_PREFS, isQuietHour, mentionsCity, parseNewsRss, parseTraffic, parseTrendPrefs, parseFeed, parseTrendsRss, pickNewsAlerts, serializeTrendPrefs, pickNotable, relevance, topicsOf, trafficLabel, trendNote } from '../src/lib/trends';
 
 const RSS = `<?xml version="1.0" encoding="UTF-8"?><rss xmlns:ht="https://trends.google.com/trending/rss" version="2.0"><channel>
 <item><title>Fenerbahçe</title><ht:approx_traffic>200K+</ht:approx_traffic>
@@ -195,5 +195,16 @@ describe('popüler kültür gündemi', () => {
     for (const a of fb) assert.deepEqual(findBannedPhrases(`${a.title} ${a.idea} ${a.hook}`), []);
     assert.match(angleNote(fb[0]), /Esprili/);
     assert.equal(newsFallbackScenes({ title: 'GTA 6', newsTitle: '', kind: 'kultur' }).length, 3);
+  });
+});
+
+describe('Şehir eki', () => {
+  it('ses uyumu', () => {
+    assert.equal(inCity('Ankara'), "Ankara'da");
+    assert.equal(inCity('İzmir'), "İzmir'de");
+    assert.equal(inCity('Sivas'), "Sivas'ta");
+    assert.equal(inCity('Kocaeli'), "Kocaeli'de");
+    assert.equal(inCity('Bursa'), "Bursa'da");
+    assert.equal(inCity('Tokat'), "Tokat'ta");
   });
 });
