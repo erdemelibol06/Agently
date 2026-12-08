@@ -11,7 +11,7 @@ export const FEED_PREVIEW_CHARS = 125;
 const INVISIBLE = /[­᠎​-‏‪-‮⁠-⁤﻿]/g;
 
 /** Cümle başında atılabilecek kalıp ifadeler (atılınca cümle yine düzgün kalır). */
-const OPENERS = [
+export const OPENERS = [
   'unutmayın ki',
   'unutmayalım ki',
   'şunu unutmamak gerekir ki',
@@ -23,7 +23,7 @@ const OPENERS = [
   'kısacası',
 ];
 /** Metnin başındaki selamlama (akışta ilk görünen kısmı boşa harcar). */
-const GREETINGS = ['merhaba', 'merhabalar', 'selam', 'değerli takipçilerimiz', 'sevgili takipçilerimiz', 'değerli müşterilerimiz', 'sevgili dostlar', 'herkese merhaba'];
+export const GREETINGS = ['merhaba', 'merhabalar', 'selam', 'değerli takipçilerimiz', 'sevgili takipçilerimiz', 'değerli müşterilerimiz', 'sevgili dostlar', 'herkese merhaba'];
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const upperFirst = (s: string) => (s ? s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) : s);

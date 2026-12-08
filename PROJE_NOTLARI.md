@@ -550,3 +550,10 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - İstemler: `HOOK_RULE` (ilk cümle kısa, dikkat çekici, selamlamasız), `CLICHE_RULE`, `searchRule(place)` (1-2 arama ifadesi, ör. "Ankara kasko"; anma/dini/milli günlerde yok). Özel gün metni, ürün metni, yeniden paylaşım metninde. Bölge `placeFor`: Hashtag ayarlarındaki konum, yoksa adresten il, ilçe.
 - İçerik ekranında "Akışta görünen kısım" kutusu ve ipuçları.
 - Fikir kaynağı: github.com/Jakeschincariol/instagram-agent-skill (MIT; yalnızca fikirler Türkçeye uyarlandı, kod alınmadı).
+
+## Kanca (ilk cümle) seçimi: 3 puanlı seçenek
+- `src/lib/ai/hooks.ts` (saf, testli): 13 Türkçe kanca kalıbı (`HOOK_FORMULAS`: soru, sık yapılan yanlış, bilmeniz gerekenler, en sık hata, kontrol çağrısı, varsayımsal an, fark, kısa uyarı, kısaca nedir, siz de mi, gündemden köprü, benzetme, adım adım). Kurallara uyarlandı: uydurma istatistik, örnek müşteri hikâyesi, kesin vaat yok ("varsayımsal an" "siz" diliyle).
+- `scoreHook(text, mode, topic)` 0–100 ve Türkçe notlar: uzunluk (gönderi 125, video 60), merak, konunun açıkça geçmesi, somutluk ("3 şey" gibi madde sayısı +; rakam/oran − "doğru ve kaynaklı değilse çıkarın"), selamlama/kalıp ifade/hashtagle başlama/tamamı büyük harf/fazla ünlem −. Yasaklı ifade varsa 0 ve gösterilmez.
+- `buildHookRequest` (JSON, 3 farklı kalıp; "gündemden köprü" ve "benzetme" yalnızca gündem konusunda), `parseHooks`, `fallbackHooks` (yapay zekâ yoksa hazır kalıplar), `rankHooks` (tekrarsız en iyi 3), `applyHook` (seçilen kanca ilk cümlenin yerine, ayrı satır).
+- `features/hooks/hookService.ts` (`suggestHooks`), `HookPicker.tsx`: İçerik ekranında "Akışta görünen kısım" altında "İlk cümle için 3 kanca öner" (seçilince metne kaydedilir); Video hazırla'da "Açılış yazısı" altında "Açılış için 3 kanca öner" (senaryonun kancası değişir).
+- Gündemden hazırlanan içerik: konunun kendi etiketi (`trendHashtag`, ör. "GTA 6" → #GTA6; 4 kelimeden uzun haber başlıklarında yok) onayda tek gündem etiketi olarak eklenir (`features/trends/trendTag.ts`, ayar `trend_tag:<dayId>`).

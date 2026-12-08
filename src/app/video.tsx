@@ -20,6 +20,7 @@ import type { GlossaryTerm } from '@/lib/glossary';
 import { deleteMedia, makeVideoThumb, pickVideo } from '@/lib/media';
 import { productOccurrence, topicsOf, topicTitle, type Product, type ProductTopic } from '@/lib/products';
 import { defaultTone } from '@/lib/trends';
+import { HookPicker } from '@/features/hooks/HookPicker';
 import { scriptAsText, type VideoScript } from '@/lib/video';
 import { useTheme } from '@/theme';
 
@@ -495,6 +496,13 @@ export default function VideoScreen() {
             <View style={{ gap: 4 }}>
               <AppText variant="label">Açılış yazısı</AppText>
               <AppText variant="callout">{script.hook}</AppText>
+              <HookPicker
+                key={draft?.key ?? 'konu'}
+                mode="video"
+                src={{ topic: draft?.label ?? topic, detail: draft?.occ.description, trend: draft?.key.startsWith('gundem:') ? draft.label : undefined }}
+                current={script.hook}
+                onPick={(h) => setScript((s) => (s ? { ...s, hook: h } : s))}
+              />
             </View>
             {script.shots.map((s, i) => (
               <View key={i} style={{ gap: t.spacing.xs, paddingTop: t.spacing.sm, borderTopWidth: 1, borderTopColor: t.colors.border }}>

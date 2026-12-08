@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { addPost, deletePoolText, getPost, getPoolText, savePoolText, type PoolText } from '@/db/contentRepository';
+import { addPost, deletePoolText, getPost, getPoolText, savePoolText, updatePost, type PoolText } from '@/db/contentRepository';
+import { trendTagOf } from '@/features/trends/trendTag';
 import { scheduleReminder } from '@/features/ready/postService';
 import { refreshWeeklySummary } from '@/features/notifications/weeklySummary';
 import { getShareDate, getShareTime, removePoolItem, setPoolDayStatus, type PoolItem } from '@/db/poolRepository';
@@ -282,6 +283,9 @@ export async function approve(
     category: o.campaign ? 'kampanya' : o.category,
   });
 
+  // Gündemden hazırlanan içerik: konunun kendi etiketi (ör. #GTA6) tek gündem etiketi olur.
+  const trendTag = await trendTagOf(db, o.dayId);
+  if (trendTag) await updatePost(db, postId, { agendaTags: trendTag });
   const created = await getPost(db, postId);
   if (created) await scheduleReminder(db, created).catch(() => {});
   void refreshWeeklySummary(db).catch(() => {});

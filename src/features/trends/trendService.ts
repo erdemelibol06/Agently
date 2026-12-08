@@ -7,6 +7,7 @@ import { buildNewsSceneRequest, newsFallbackScenes, parseNewsScenes } from '@/li
 import { todayIso } from '@/lib/calendar/engine';
 import { ensureNotificationPermission, Notifications } from '@/lib/notifications';
 import { getSetting, setSetting } from '@/db/repositories';
+import { rememberTrendTag } from './trendTag';
 import {
   BREAKING_HOURS,
   BREAKING_SOURCES,
@@ -200,6 +201,8 @@ export async function prepareFromTrend(db: SQLiteDatabase, t: Trend, headline: s
   // Habere özel sahneler günün sahneleri olarak kaydedilir; görseller bu sahnelerle üretilir.
   const clean = scenes.map((x) => x.trim()).filter((x) => x.length >= 12);
   if (clean.length > 0) await saveDayScenes(db, dayId, clean);
+  // Konunun kendi etiketi (ör. #GTA6) içerik onaylanınca gündem etiketi olur.
+  await rememberTrendTag(db, dayId, t.title).catch(() => null);
   await setTrendStatus(db, t.id, 'used');
   return { dayId, start: date };
 }

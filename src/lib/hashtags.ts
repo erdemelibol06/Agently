@@ -192,3 +192,15 @@ export function trimTagsToLimit(p: { body: string; hashtags: string; agendaTags?
   const all = parseTagList(p.agendaTags ? mergeTags(p.hashtags, p.agendaTags) : p.hashtags);
   return all.slice(0, Math.max(0, max - inBody)).join(' ');
 }
+
+/**
+ * Gündem konusunun kendi etiketi (ör. "GTA 6" → #GTA6, "Galatasaray - Fenerbahçe" → #GalatasarayFenerbahçe).
+ * Haber başlığı gibi uzun konularda (4 kelimeden fazla ya da 28 karakterden uzun) etiket üretilmez; yasaklı ifade içeremez.
+ */
+export function trendHashtag(title: string): string | null {
+  const words = title.replace(/['’`]/g, '').split(/[^0-9A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû]+/).filter(Boolean);
+  if (words.length === 0 || words.length > 4) return null;
+  const tag = toTag(title);
+  if (!tag || tag.length > 29) return null;
+  return tag;
+}

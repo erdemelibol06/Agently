@@ -24,6 +24,8 @@ import { fromLocalStamp } from '@/lib/schedule';
 import { captionOf, contactLines, type CaptionContact } from '@/lib/caption';
 import { feedHints, feedPreview } from '@/lib/ai/humanize';
 import { getCaptionContact } from '@/features/content/captionContact';
+import { HookPicker } from '@/features/hooks/HookPicker';
+import { applyHook } from '@/lib/ai/hooks';
 import { useTheme } from '@/theme';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
@@ -567,6 +569,17 @@ export default function PostScreen() {
                       {h}
                     </AppText>
                   ))}
+                  {!isShared ? (
+                    <HookPicker
+                      mode="post"
+                      src={{ topic: post.name, body: post.body }}
+                      current={feedPreview(post.body).text}
+                      onPick={async (h) => {
+                        await savePostText(db, post.id, applyHook(post.body, h), post.hashtags);
+                        await load();
+                      }}
+                    />
+                  ) : null}
                 </View>
               ) : null}
               <Button title="Metni düzenle" variant="secondary" size="small" onPress={() => setEditing(true)} style={{ alignSelf: 'flex-start' }} />

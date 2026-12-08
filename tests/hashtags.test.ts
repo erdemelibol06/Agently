@@ -136,3 +136,14 @@ describe('hashtag sınırı', () => {
     assert.equal(trimTagsToLimit({ body: 'Metin', hashtags: '#kasko #trafik #dask #konut', agendaTags: '#kar #yol' }, 5), '#Kasko #Trafik #Dask #Konut #Kar');
   });
 });
+
+import { trendHashtag } from '../src/lib/hashtags';
+
+describe('gündem konusunun etiketi', () => {
+  it('kısa konudan etiket, haber başlığından etiket yok', () => {
+    assert.equal(trendHashtag('GTA 6'), '#GTA6');
+    assert.equal(trendHashtag('Galatasaray - Fenerbahçe'), '#GalatasarayFenerbahçe');
+    assert.equal(trendHashtag("Ankara'da okullar yarın tatil mi edildi"), null);
+    assert.equal(trendHashtag('  '), null);
+  });
+});
