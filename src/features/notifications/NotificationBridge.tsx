@@ -6,6 +6,7 @@ import { resyncReminders } from '@/features/ready/postService';
 import { refreshWeeklySummary } from './weeklySummary';
 import { publishDueReposts } from '@/features/social/historyService';
 import { dedupeReportText, repairDuplicateImages } from '@/features/media/repairDuplicates';
+import { reduceStoredHashtags } from '@/features/content/hashtagMigration';
 import { getReminderEnabled } from '@/features/sources/sourceService';
 import { Notifications, setMonthlySourceReminder } from '@/lib/notifications';
 
@@ -24,6 +25,9 @@ export function NotificationBridge() {
         if (text) Alert.alert('Tekrar eden görseller', text);
       })
       .catch(() => null)
+      // Bir kez: bekleyen içeriklerdeki 10–15 hashtag 5'e iner (Instagram sınırı).
+      .then(() => reduceStoredHashtags(db))
+      .catch(() => 0)
       .then(() => getReminderEnabled(db))
       .then((on) => setMonthlySourceReminder(on))
       .then(() => resyncReminders(db))

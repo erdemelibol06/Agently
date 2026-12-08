@@ -9,9 +9,9 @@ import { useTheme } from '@/theme';
 import { SectionScaffold, type SectionProps } from './SectionScaffold';
 
 const MAX_OPTIONS = [
-  { value: 10, label: '10' },
-  { value: 12, label: '12' },
-  { value: 15, label: '15' },
+  { value: 3, label: '3' },
+  { value: 4, label: '4' },
+  { value: 5, label: '5' },
 ];
 
 export function HashtagSection({ chrome }: SectionProps) {
@@ -20,7 +20,7 @@ export function HashtagSection({ chrome }: SectionProps) {
   const [ready, setReady] = useState(false);
   const [fixed, setFixed] = useState('');
   const [local, setLocal] = useState('');
-  const [max, setMax] = useState(12);
+  const [max, setMax] = useState(5);
   const [agency, setAgency] = useState('');
   const [fromAddress, setFromAddress] = useState<string[]>([]);
 
@@ -30,7 +30,7 @@ export function HashtagSection({ chrome }: SectionProps) {
       setFromAddress(suggestLocalTags([profile?.address ?? '']));
       setFixed(p.fixed.join(' '));
       setLocal(p.local.join(' '));
-      setMax(MAX_OPTIONS.some((o) => o.value === p.max) ? p.max : 12);
+      setMax(MAX_OPTIONS.some((o) => o.value === p.max) ? p.max : 5);
       setAgency(profile?.title ?? '');
       setReady(true);
     })();
@@ -69,7 +69,7 @@ export function HashtagSection({ chrome }: SectionProps) {
         placeholder="ör. SigortaAcentesi"
         autoCapitalize="none"
         autoCorrect={false}
-        hint="Acente adınız zaten eklenir. Boşluk ya da virgülle ayırın."
+        hint="Acente adınız zaten eklenir. Toplam 5 etiket sınırına dahildir; az tutun."
       />
       <TextField
         label="Yerel etiketler"
@@ -99,7 +99,7 @@ export function HashtagSection({ chrome }: SectionProps) {
           {preview.join(' ')}
         </AppText>
         <AppText variant="caption" color="textSecondary">
-          Toplam 10–15 etiket hedeflenir. Anma, milli ve dini günlerde sigorta ürünü etiketleri (Kasko, DASK…) kullanılmaz. Gündem etiketleri (hava, mevsim, tatil…) paylaşımdan bir gün önce onaylanan içeriğe eklenir.
+          Instagram gönderi başına en fazla 5 hashtag kabul ediyor; kalabalık olmasın diye en fazla 5 etiket kullanılır, konuyla ilgili olanlar önce gelir (güne özel, sigorta konusu, konum, acente adı). Anma, milli ve dini günlerde sigorta ürünü etiketleri (Kasko, DASK…) kullanılmaz. Gündem etiketi (hava, maç…) paylaşımdan bir gün önce 1 tane eklenebilir.
         </AppText>
       </Card>
     </SectionScaffold>

@@ -6,7 +6,7 @@ import type { DayDefinition } from '../src/lib/calendar/engine';
 import { buildHashtags, parseHashtagPrefs, parseTagList, toTag } from '../src/lib/hashtags';
 
 const DAYS: DayDefinition[] = JSON.parse(readFileSync(new URL('../src/config/ozelGunler.json', import.meta.url), 'utf8')).days;
-const prefs = { fixed: [], local: ['Ankara', 'Sincan'], max: 12 };
+const prefs = { fixed: [], local: ['Ankara', 'Sincan'], max: 5 };
 const tagsFor = (id: string, agencyName = 'Örnek Sigorta') => {
   const d = DAYS.find((x) => x.id === id)!;
   return buildHashtags({ dayName: d.name, category: d.category, description: d.description, solemn: d.tone === 'solemn', dayTags: d.tags, agencyName, prefs });
@@ -39,9 +39,9 @@ describe('hashtag', () => {
 
   it('konuya göre ürün etiketi eklenir', () => {
     assert.ok(tagsFor('deprem-haftasi').includes('#DASK'));
-    assert.ok(tagsFor('trafik-haftasi').includes('#Kasko'));
-    assert.ok(tagsFor('kis-lastigi').includes('#Kasko'));
-    assert.ok(!tagsFor('ogretmenler-gunu').includes('#Kasko'));
+    assert.ok(tagsFor('trafik-haftasi').includes('#TrafikSigortası'));
+    assert.ok(tagsFor('kis-lastigi').includes('#TrafikSigortası'));
+    assert.ok(!tagsFor('ogretmenler-gunu').some((t) => /Kasko|Trafik/.test(t)));
   });
 
   it('acente ve yerel etiketler eklenir, tekrar yok, sınır aşılmaz', () => {
@@ -60,12 +60,13 @@ describe('hashtag', () => {
   });
 
   it('bozuk ayar varsayılana döner', () => {
-    assert.equal(parseHashtagPrefs('{x').max, 12);
+    assert.equal(parseHashtagPrefs('{x').max, 5);
+    assert.equal(parseHashtagPrefs('{"max":12}').max, 5);
     assert.deepEqual(parseHashtagPrefs('{"local":["Ankara",3]}').local, ['Ankara']);
   });
 });
 
-import { mergeTags, suggestLocalTags, MAX_TOTAL_TAGS, MIN_TAGS } from '../src/lib/hashtags';
+import { mergeTags, reduceTags, suggestLocalTags, MAX_TOTAL_TAGS } from '../src/lib/hashtags';
 import { captionOf } from '../src/lib/caption';
 
 describe('konum, sınırlar ve gündem', () => {
@@ -74,24 +75,30 @@ describe('konum, sınırlar ve gündem', () => {
     assert.deepEqual(suggestLocalTags(['', 'Merkez']), []);
   });
 
-  it('ayarlarda konum yoksa adresten gelenler kullanılır, en az 10 etiket olur', () => {
-    const tags = buildHashtags({ dayName: 'Dünya Sağlık Günü', category: 'sigorta', prefs: { fixed: [], local: [], max: 15 }, addressLocal: ['Sincan', 'Ankara'] });
-    assert.ok(tags.includes('#Sincan') && tags.includes('#Ankara'));
-    assert.ok(tags.length >= MIN_TAGS && tags.length <= MAX_TOTAL_TAGS, String(tags.length));
-    assert.ok(tags.indexOf('#Sincan') < tags.indexOf('#Sigorta'), 'konum etiketleri ürün etiketlerinden önce');
+  it('ayarlarda konum yoksa adresten gelenler kullanılır; en fazla 5, konuyla ilgili olanlar önce', () => {
+    const tags = buildHashtags({ dayName: 'Dünya Sağlık Günü', category: 'sigorta', prefs: { fixed: [], local: [], max: 15 }, addressLocal: ['Sincan', 'Ankara'], agencyName: 'Örnek Sigorta' });
+    assert.deepEqual(tags, ['#DünyaSağlıkGünü', '#SağlıkSigortası', '#Sincan', '#ÖrnekSigorta', '#TamamlayıcıSağlık']);
   });
 
-  it('anma günlerinde dolgu etiketi eklenmez', () => {
-    const tags = buildHashtags({ dayName: '10 Kasım', category: 'milli', solemn: true, prefs: { fixed: [], local: ['Ankara'], max: 15 } });
-    assert.ok(!tags.includes('#SigortaAcentesi'));
+  it('deprem haftası: gün, ürün, konum, acente', () => {
+    assert.deepEqual(tagsFor('deprem-haftasi').length, MAX_TOTAL_TAGS);
+    assert.equal(tagsFor('deprem-haftasi')[0].startsWith('#Deprem'), true);
   });
 
-  it('gündem etiketleri korunur, toplam 15 geçmez', () => {
-    const base = Array.from({ length: 14 }, (_, i) => `#Etiket${i}`).join(' ');
-    const merged = mergeTags(base, '#MilliMaç #Yağmur #Etiket1').split(' ');
+  it('dolgu etiketi hiç eklenmez', () => {
+    for (const d of DAYS) assert.ok(!tagsFor(d.id).some((t) => ['#SigortaAcentesi', '#Bilgilendirme', '#FarkındalıkGünü'].includes(t)), d.id);
+  });
+
+  it('gündem etiketi korunur, toplam 5 geçmez', () => {
+    const base = Array.from({ length: 6 }, (_, i) => `#Etiket${i}`).join(' ');
+    const merged = mergeTags(base, '#MilliMaç #Yağmur').split(' ');
     assert.equal(merged.length, MAX_TOTAL_TAGS);
-    assert.ok(merged.includes('#MilliMaç') && merged.includes('#Yağmur'));
-    assert.equal(merged.filter((t) => t === '#Etiket1').length, 1);
+    assert.ok(merged.includes('#MilliMaç') && !merged.includes('#Yağmur'));
+  });
+
+  it('eski 10–15 etiketli içerik: dolgu atılır, konuyla ilgililer kalır', () => {
+    const old = ['#DepremHaftası', '#DepremeHazırlık', '#Ankara', '#Sincan', '#DASK', '#KonutSigortası', '#Sigorta', '#ÖrnekSigorta', '#SigortaAcentesi', '#Bilgilendirme'];
+    assert.deepEqual(reduceTags(old, { fixed: [], local: ['Ankara', 'Sincan'], agencyName: 'Örnek Sigorta' }), ['#DepremHaftası', '#DASK', '#Ankara', '#ÖrnekSigorta', '#KonutSigortası']);
   });
 
   it('paylaşım metni: açıklama, boş satır, etiketler', () => {

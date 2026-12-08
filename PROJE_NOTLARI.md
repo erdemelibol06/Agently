@@ -129,7 +129,7 @@ https://claude.ai/artifact/42Nmsv3s6WTFfVAxJ4hvyA
 ## Plan eksiklerinin tamamlanması
 
 - Veri tabanı v10: `pool_days.avoid_provider` (kaldırılan görselin yerine başka sağlayıcı: `RunOptions.demote`), `posts.story_file` (hikâye 1080×1920, `StoryCanvas`), `posts.agenda_tags` (gündem etiketleri; `scheduleAgendaReminder` 24 saat önce, `src/features/ready/agenda.ts` öneri).
-- Hashtag: `suggestLocalTags` (adresten konum), `MIN_TAGS=10`, `MAX_TOTAL_TAGS=15`, `mergeTags`; paylaşım metni `src/lib/caption.ts`. Testler `tests/hashtags.test.ts`.
+- Hashtag: en fazla 5 (`MAX_TOTAL_TAGS=5`, Instagram sınırı; ayar 3/4/5), gündem etiketi 1 (`MAX_AGENDA_TAGS`). Sıra `arrange`: güne özel 2 (tarih biçimli "#24Kasım" sonra) → sabit → konu (sigorta ürünü, `TOPICS`) → konum (1) → acente adı → ikinci konu → diğerleri. Genel dolgu etiketi (`FILLER`) artık eklenmez. Eski içerikler `reduceTags` ile indirilir (`features/content/hashtagMigration.ts`, bir kez, bayrak `hashtags_v5`; paylaşılmamış içerikler + havuz metinleri). `suggestLocalTags` (adresten konum), `mergeTags`; paylaşım metni `src/lib/caption.ts`. Testler `tests/hashtags.test.ts`.
 - Dışarıdan görsel ekranında albümden seçme kaldırıldı (albümler kaldırıldığı için); örnek içerikler de albüm fotoğrafı kullanmaz.
 - Web üzerinde Playwright ile duman testi yapıldı (geçici kopyada; `expo-secure-store` ve `expo-notifications` web'de taklit edildi, `withExclusiveTransactionAsync` web'de desteklenmediği için yalnızca o kopyada değiştirildi). Projede web desteği yoktur, yalnızca iPhone hedeflenir.
 
