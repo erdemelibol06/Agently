@@ -152,6 +152,41 @@ export interface TrendPrefs {
 /** Ekranlardaki konu sırası (Gündem ve kurulum sihirbazı). */
 export const TOPIC_ORDER: TrendTopic[] = ['sondakika', 'sehir', 'tatil', 'sehit', 'hava', 'trafik', 'ekonomi', 'sigorta', 'kultur', 'ulke', 'spor'];
 
+/** Gündem ekranında konu içindeki alt başlıklar (haber türü) ve sırası. */
+export const KIND_LABELS: Record<TrendKind, string> = {
+  tatil: 'Okul / kar tatili',
+  sehit: 'Şehit',
+  afet: 'Hava / afet',
+  trafik: 'Trafik',
+  ekonomi: 'Ekonomi',
+  sigorta: 'Sigorta',
+  spor: 'Spor',
+  kultur: 'Popüler kültür',
+  genel: 'Genel',
+};
+export const KIND_ORDER: TrendKind[] = ['tatil', 'sehit', 'afet', 'trafik', 'ekonomi', 'sigorta', 'spor', 'kultur', 'genel'];
+
+/**
+ * Gündem bölümleri: her konu için haberleri (son dakika için `breaking`). `dedupe`: bir haber yalnızca
+ * sıradaki ilk konusunda gösterilir ("Tümü" görünümü). Boş konular atlanır.
+ */
+export function trendSections<T extends { id: string; topics: TrendTopic[] }>(topics: readonly TrendTopic[], breaking: readonly T[], visible: readonly T[], dedupe: boolean): { topic: TrendTopic; items: T[] }[] {
+  const seen = new Set<string>();
+  const out: { topic: TrendTopic; items: T[] }[] = [];
+  for (const topic of topics) {
+    const all = topic === 'sondakika' ? breaking : visible.filter((x) => x.topics.includes(topic));
+    const items = dedupe ? all.filter((x) => !seen.has(x.id)) : [...all];
+    items.forEach((x) => seen.add(x.id));
+    if (items.length > 0) out.push({ topic, items });
+  }
+  return out;
+}
+
+/** Bölüm içi alt başlıklar: haber türüne göre, `KIND_ORDER` sırasıyla; boş türler atlanır. */
+export function kindGroups<T extends { kind: TrendKind }>(items: readonly T[]): { kind: TrendKind; label: string; items: T[] }[] {
+  return KIND_ORDER.map((kind) => ({ kind, label: KIND_LABELS[kind], items: items.filter((x) => x.kind === kind) })).filter((g) => g.items.length > 0);
+}
+
 /** Şehir adına bulunma eki, ses uyumuyla: Ankara'da, İzmir'de, Sivas'ta, Kocaeli'nde değil Kocaeli'de. */
 export function inCity(city: string): string {
   const c = city.trim();

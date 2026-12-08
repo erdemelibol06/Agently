@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { inCity, classifyTrend, dedupeStories, DEFAULT_TREND_PREFS, isQuietHour, mentionsCity, parseNewsRss, parseTraffic, parseTrendPrefs, parseFeed, parseTrendsRss, pickNewsAlerts, serializeTrendPrefs, pickNotable, relevance, topicsOf, trafficLabel, trendNote } from '../src/lib/trends';
+import { inCity, classifyTrend, dedupeStories, DEFAULT_TREND_PREFS, isQuietHour, mentionsCity, parseNewsRss, parseTraffic, parseTrendPrefs, parseFeed, parseTrendsRss, pickNewsAlerts, serializeTrendPrefs, pickNotable, relevance, topicsOf, trafficLabel, trendNote, trendSections, kindGroups, type TrendTopic } from '../src/lib/trends';
 
 const RSS = `<?xml version="1.0" encoding="UTF-8"?><rss xmlns:ht="https://trends.google.com/trending/rss" version="2.0"><channel>
 <item><title>Fenerbahçe</title><ht:approx_traffic>200K+</ht:approx_traffic>
@@ -206,5 +206,28 @@ describe('Şehir eki', () => {
     assert.equal(inCity('Kocaeli'), "Kocaeli'de");
     assert.equal(inCity('Bursa'), "Bursa'da");
     assert.equal(inCity('Tokat'), "Tokat'ta");
+  });
+});
+
+describe('Gündem bölümleri', () => {
+  const a = { id: 'a', topics: ['sondakika', 'sehir'] as TrendTopic[], kind: 'genel' as const };
+  const b = { id: 'b', topics: ['sehir'] as TrendTopic[], kind: 'spor' as const };
+  const c = { id: 'c', topics: ['sehir', 'trafik'] as TrendTopic[], kind: 'trafik' as const };
+  it('Tümü: haber yalnızca ilk konusunda, boş konu atlanır', () => {
+    const r = trendSections(['sondakika', 'sehir', 'trafik', 'spor'], [a], [a, b, c], true);
+    assert.deepEqual(r.map((s) => [s.topic, s.items.map((x) => x.id)]), [
+      ['sondakika', ['a']],
+      ['sehir', ['b', 'c']],
+    ]);
+  });
+  it('tek konu filtresinde tekrar elenmez', () => {
+    assert.deepEqual(trendSections(['sehir'], [a], [a, b, c], false)[0].items.map((x) => x.id), ['a', 'b', 'c']);
+  });
+  it('alt başlıklar türe göre ve sıralı', () => {
+    assert.deepEqual(kindGroups([a, b, c]).map((g) => [g.label, g.items.length]), [
+      ['Trafik', 1],
+      ['Spor', 1],
+      ['Genel', 1],
+    ]);
   });
 });

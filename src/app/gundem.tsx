@@ -3,12 +3,12 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from '
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, EmptyState, IconButton, Screen, SwitchRow, TextField, type BadgeTone } from '@/components';
+import { AppText, Badge, Button, Card, EmptyState, Icon, IconButton, Screen, SwitchRow, TextField, type BadgeTone } from '@/components';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { breakingOf, getPushToken, getTrendPrefs, getTrends, newsScenes, prepareFromTrend, refreshTrends, saveTrendPrefs, setTrendStatus, suggestAngles, type StoredTrend } from '@/features/trends/trendService';
 import { keyOf } from '@/lib/pool/plan';
 import { ANGLE_TONE_LABELS, angleTrendTone, type TrendAngle } from '@/lib/trendAngles';
-import { BREAKING_HOURS, BREAKING_SOURCES, DEFAULT_TREND_PREFS, defaultTone, isExpiredPop, POP_EXPIRE_HOURS, TOPIC_LABELS, TOPIC_ORDER, topicHint, trafficLabel, type BreakingSource, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
+import { BREAKING_HOURS, BREAKING_SOURCES, DEFAULT_TREND_PREFS, defaultTone, isExpiredPop, POP_EXPIRE_HOURS, TOPIC_LABELS, TOPIC_ORDER, topicHint, trafficLabel, trendSections, kindGroups, type BreakingSource, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
 import { SectorTrends } from '@/features/social/SectorTrends';
 import { trendHashtag } from '@/lib/hashtags';
 import { useTheme } from '@/theme';
@@ -78,6 +78,8 @@ export default function TrendsScreen() {
   const [cityDraft, setCityDraft] = useState(DEFAULT_TREND_PREFS.city);
   const [editPrefs, setEditPrefs] = useState(false);
   const [filter, setFilter] = useState<TrendTopic | 'all'>('all');
+  /** Açık bölümler: konu ("sehir") ve alt başlık ("sehir/spor"). Varsayılan: hepsi kapalı. */
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [scenes, setScenes] = useState<string[]>([]);
   const [sceneBusy, setSceneBusy] = useState(false);
   const [sceneAi, setSceneAi] = useState(false);
@@ -244,9 +246,71 @@ export default function TrendsScreen() {
   const hidden = (list ?? []).filter((x) => x.sensitive || x.status === 'dismissed' || expired(x));
   const showable = (x: StoredTrend) => !x.sensitive && x.status !== 'dismissed';
   const breaking = breakingOf(list ?? []).filter(showable);
-  // "Son dakika" filtresinde en yeni haber önce; "Tümü"nde son dakikanın ilk 3'ü üstte ayrı bölümde.
-  const topBreaking = filter === 'all' && prefs.topics.includes('sondakika') ? breaking.slice(0, 3) : [];
-  const rest = filter === 'sondakika' ? breaking : visible.filter((x) => !topBreaking.includes(x));
+  // Bölümler: "Tümü"nde her haber yalnızca ilk konusunda; son dakikada en yeni önce.
+  const sections = trendSections(filter === 'all' ? TOPIC_ORDER.filter((k) => prefs.topics.includes(k)) : [filter], breaking, visible, filter === 'all').map((sec) => {
+    const groups = kindGroups(sec.items);
+    // Az haberli ya da tek türlü bölümde alt başlık yok.
+    return { ...sec, groups: groups.length > 1 && sec.items.length > 3 ? groups : null };
+  });
+  const sectionKeys = sections.flatMap((sec) => [sec.topic, ...(sec.groups ?? []).map((g) => `${sec.topic}/${g.kind}`)]);
+  const allOpen = sectionKeys.length > 0 && sectionKeys.every((k) => expanded.has(k));
+  const toggleKey = (k: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      return next;
+    });
+  const openKey = sections.map((sec) => sec.topic).join('|');
+
+  // Tek konu seçilince o bölüm açılır.
+  useEffect(() => {
+    if (filter !== 'all') setExpanded((prev) => new Set([...prev, filter]));
+  }, [filter]);
+
+  // Açılan haber (ör. bildirimden) kapalı bir bölümdeyse bölümü ve alt başlığı açılır.
+  useEffect(() => {
+    if (!open) return;
+    const sec = sections.find((x) => x.items.some((y) => y.id === open));
+    if (!sec) return;
+    const g = sec.groups?.find((x) => x.items.some((y) => y.id === open));
+    setExpanded((prev) => new Set([...prev, sec.topic, ...(g ? [`${sec.topic}/${g.kind}`] : [])]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, openKey]);
+
+  const sectionHeader = (k: string, label: string, count: number, sub: boolean) => {
+    const on = expanded.has(k);
+    return (
+      <Pressable
+        key={`h:${k}`}
+        onPress={() => toggleKey(k)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: on }}
+        accessibilityLabel={`${label}, ${count} haber, ${on ? 'kapat' : 'aç'}`}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: t.spacing.sm,
+          paddingVertical: sub ? t.spacing.sm : t.spacing.md,
+          paddingHorizontal: t.spacing.md,
+          borderRadius: t.radius.md,
+          backgroundColor: sub ? t.colors.surfaceMuted : t.colors.surface,
+          borderWidth: sub ? 0 : 1,
+          borderColor: t.colors.border,
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        {k === 'sondakika' ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.colors.danger }} /> : null}
+        <AppText variant={sub ? 'callout' : 'heading'} style={{ flex: 1, fontFamily: sub ? t.fonts.medium : undefined }}>
+          {label}
+        </AppText>
+        <AppText variant="callout" color="textSecondary">
+          {count}
+        </AppText>
+        <Icon name={on ? 'chevronUp' : 'chevronDown'} size={18} color={t.colors.textTertiary} strokeWidth={2} />
+      </Pressable>
+    );
+  };
 
   const renderTrend = (tr: StoredTrend) => {
     const badge = badgeOf(tr, prefs.city);
@@ -509,33 +573,46 @@ export default function TrendsScreen() {
           <ActivityIndicator color={t.colors.textSecondary} style={{ marginTop: t.spacing.huge }} />
         ) : (
           <>
-            {topBreaking.length > 0 ? (
-              <View style={{ gap: t.spacing.md }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
-                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.colors.danger }} />
-                  <AppText variant="heading" style={{ flex: 1 }}>
-                    Son dakika
-                  </AppText>
-                  {breaking.length > topBreaking.length ? (
-                    <Pressable onPress={() => setFilter('sondakika')} accessibilityRole="button" hitSlop={8}>
-                      <AppText variant="callout" color="primary">
-                        Tümü ({breaking.length})
-                      </AppText>
-                    </Pressable>
-                  ) : null}
-                </View>
-                {topBreaking.map(renderTrend)}
-                {rest.length > 0 ? <AppText variant="heading">Diğer konular</AppText> : null}
-              </View>
-            ) : null}
-            {rest.length === 0 && topBreaking.length === 0 ? (
+            {sections.length === 0 ? (
               <EmptyState
                 icon="sparkle"
                 title={filter === 'all' ? 'Şu an öne çıkan konu yok' : `${topicLabel(filter)}: şu an haber yok`}
                 message={`Biraz sonra yenileyin. Kaynak: Google Türkiye gündem listesi, Google Haberler${prefs.topics.includes('sondakika') ? ` ve ${BREAKING_SOURCES[prefs.breakingSource].name}` : ''}.`}
               />
             ) : (
-              rest.map(renderTrend)
+              <View style={{ gap: t.spacing.sm }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+                  <Button
+                    title={allOpen ? 'Tümünü kapat' : 'Tümünü aç'}
+                    icon={allOpen ? 'chevronUp' : 'chevronDown'}
+                    variant="ghost"
+                    size="small"
+                    onPress={() => setExpanded(allOpen ? new Set() : new Set(sectionKeys))}
+                  />
+                </View>
+                {sections.map((sec) => (
+                  <View key={sec.topic} style={{ gap: t.spacing.sm }}>
+                    {sectionHeader(sec.topic, topicLabel(sec.topic), sec.items.length, false)}
+                    {expanded.has(sec.topic) ? (
+                      sec.groups ? (
+                        <View style={{ gap: t.spacing.sm, paddingLeft: t.spacing.sm }}>
+                          {sec.groups.map((g) => {
+                            const k = `${sec.topic}/${g.kind}`;
+                            return (
+                              <View key={k} style={{ gap: t.spacing.sm }}>
+                                {sectionHeader(k, g.label, g.items.length, true)}
+                                {expanded.has(k) ? g.items.map(renderTrend) : null}
+                              </View>
+                            );
+                          })}
+                        </View>
+                      ) : (
+                        sec.items.map(renderTrend)
+                      )
+                    ) : null}
+                  </View>
+                ))}
+              </View>
             )}
           </>
         )}
