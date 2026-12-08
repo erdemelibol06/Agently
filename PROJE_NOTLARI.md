@@ -620,3 +620,4 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Klavye: Android'de kenardan kenara (edge-to-edge) zorunlu olduğundan pencere küçülmez → `KeyboardAvoidingView behavior="padding"` her iki platformda (Screen, Meta kurulum). Telefonda denenmedi.
 - Yerel video modülü yalnızca iOS (`platforms: apple`); Android'de animasyon/uygulamada video üretimi kapalı görünür (`isVideoRenderAvailable` false), diğer her şey çalışır.
 - Android'de gündem push bildirimi için ayrıca Firebase (FCM) anahtarının EAS'e yüklenmesi gerekir; yerel bildirimler (paylaşım hatırlatmaları) için gerekmez.
+- Expo projesi: `@erdemelibol06/agently` (projectId 89195047-…). Hesap ve kimlik `app.config.js` ile yalnızca EAS derlemesinde eklenir (`EAS_BUILD` ya da yerelde `AGENTLY_EAS=1`): Expo Go verileri proje kimliğine göre sakladığı için app.json'a yazılırsa iPhone'daki Expo Go'da veriler görünmez olabilir. Derleme: `AGENTLY_EAS=1 eas build -p android --profile preview`.
