@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { deletePost, getPost, getPosts, updatePost, type Post } from '@/db/contentRepository';
 import { setPoolDayStatus } from '@/db/poolRepository';
 import { captionOf } from '@/lib/caption';
+import { getCaptionContact } from '@/features/content/captionContact';
 import { cancelPostReminder, scheduleAgendaReminder, schedulePostReminder } from '@/lib/notifications';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { fromLocalStamp, toLocalStamp } from '@/lib/schedule';
@@ -13,16 +14,17 @@ import { cancelFacebook, getMetaConfig, syncFacebook } from '@/features/social/m
 
 export { captionOf };
 
-export async function copyCaption(p: Post): Promise<void> {
-  await Clipboard.setStringAsync(captionOf(p));
+/** Paylaşım metnini (iletişim satırlarıyla) panoya kopyalar. */
+export async function copyCaption(db: SQLiteDatabase, p: Post): Promise<void> {
+  await Clipboard.setStringAsync(captionOf(p, await getCaptionContact(db)));
 }
 
 /**
  * Paylaş: metin panoya kopyalanır, ardından görselle iPhone paylaşım menüsü açılır
  * (Instagram dışarıdan açıklama kabul etmediği için metin yapıştırılır).
  */
-export async function sharePost(p: Post, format: 'post' | 'story' = 'post'): Promise<'shared' | 'unavailable'> {
-  await copyCaption(p);
+export async function sharePost(db: SQLiteDatabase, p: Post, format: 'post' | 'story' = 'post'): Promise<'shared' | 'unavailable'> {
+  await copyCaption(db, p);
   if (!(await Sharing.isAvailableAsync())) return 'unavailable';
   if (p.kind === 'video') {
     await Sharing.shareAsync(mediaUri(p.fileName), { mimeType: 'video/mp4', UTI: 'public.movie', dialogTitle: p.name });

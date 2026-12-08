@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Icon, TextField } from '@/components';
+import { AppText, Button, Card, Icon, SwitchRow, TextField } from '@/components';
+import { getCaptionContactEnabled, setCaptionContactEnabled } from '@/features/content/captionContact';
+import { contactLines } from '@/lib/caption';
 import { getProfile, updateProfile } from '@/db/repositories';
 import { deleteMedia, mediaUri, pickLogo } from '@/lib/media';
 import * as v from '@/lib/validation';
@@ -20,8 +22,10 @@ export function IdentitySection({ chrome }: SectionProps) {
   const [logo, setLogo] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [saving, setSaving] = useState(false);
+  const [contactOn, setContactOn] = useState(true);
 
   useEffect(() => {
+    getCaptionContactEnabled(db).then(setContactOn).catch(() => {});
     getProfile(db).then((p) => {
       setTitle(p.title);
       setPhone(p.phone);
@@ -158,6 +162,23 @@ export function IdentitySection({ chrome }: SectionProps) {
         autoCorrect={false}
         error={errors.website}
       />
+      <Card padded={false} style={{ overflow: 'hidden' }}>
+        <SwitchRow
+          title="Metinlerin altına ekle"
+          subtitle="WhatsApp numarası ve web sitesi"
+          value={contactOn}
+          onValueChange={(on) => {
+            setContactOn(on);
+            setCaptionContactEnabled(db, on).catch(() => {});
+          }}
+          last
+        />
+      </Card>
+      {contactOn && contactLines({ phone, website }, '') ? (
+        <AppText variant="caption" color="textSecondary">
+          {`Tüm paylaşım metinlerinin altına eklenir (Facebook, Instagram, LinkedIn, kopyala/paylaş):\n\n${contactLines({ phone, website }, '')}`}
+        </AppText>
+      ) : null}
     </SectionScaffold>
   );
 }

@@ -4,6 +4,7 @@ import { getPost, updatePost, type Post } from '@/db/contentRepository';
 import { getSetting, setSetting } from '@/db/repositories';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { captionOf } from '@/lib/caption';
+import { getCaptionContact } from '@/features/content/captionContact';
 import { mediaUri } from '@/lib/media';
 import { dedupeFiles } from '@/features/media/dedupeImages';
 import { fromLocalStamp } from '@/lib/schedule';
@@ -234,7 +235,9 @@ export async function confirmInstagramMirror(db: SQLiteDatabase, postId: number)
   const token = await pageToken();
   if (!cfg?.igId || !token) return false;
   try {
-    const hit = await existingOnInstagram(cfg.igId, token, captionOf(p));
+    // İletişim satırlı (yeni) ya da satırsız (eski) metinle paylaşılmış olabilir.
+    const contact = await getCaptionContact(db);
+    const hit = (await existingOnInstagram(cfg.igId, token, captionOf(p, contact))) ?? (contact ? await existingOnInstagram(cfg.igId, token, captionOf(p)) : null);
     if (!hit) return false;
     await updatePost(db, p.id, { igMediaId: hit.id, igStatus: 'published', igError: null, igPermalink: hit.permalink, status: 'shared', sharedAt: p.sharedAt ?? new Date().toISOString(), igAt: igTime(hit.timestamp) });
     return true;
@@ -254,8 +257,9 @@ export async function instagramOneTap(db: SQLiteDatabase, p: Pick<Post, 'kind'>)
 const isCarousel = (p: Post) => p.kind !== 'video' && p.slides.length > 1;
 const filesOf = (p: Post) => (isCarousel(p) ? p.slides : [p.fileName]);
 
-function checkedCaption(p: Post): string {
-  const caption = captionOf(p);
+/** Paylaşılacak metin (iletişim satırlarıyla); yasaklı ifade varsa hata. */
+async function checkedCaption(db: SQLiteDatabase, p: Post): Promise<string> {
+  const caption = captionOf(p, await getCaptionContact(db));
   const banned = findBannedPhrases(caption);
   if (banned.length > 0) throw new MetaError(`Metinde kullanılmaması gereken ifade var: ${banned.join(', ')}. Metni düzeltin.`);
   return caption;
@@ -287,7 +291,7 @@ async function doSyncFacebook(db: SQLiteDatabase, postId: number): Promise<void>
 
   let caption: string;
   try {
-    caption = checkedCaption(p);
+    caption = await checkedCaption(db, p);
   } catch (e) {
     await updatePost(db, p.id, { fbStatus: 'error', fbError: (e as Error).message, fbSig: null });
     return;
@@ -368,7 +372,7 @@ export async function publishFacebookNow(db: SQLiteDatabase, postId: number): Pr
   if (!cfg?.pageId || !token) return { ok: false, message: 'Facebook Sayfası bağlı değil. Ayarlar > Sosyal medya hesapları bölümünden bağlayın.' };
   let caption: string;
   try {
-    caption = checkedCaption(p);
+    caption = await checkedCaption(db, p);
   } catch (e) {
     return { ok: false, message: (e as Error).message };
   }
@@ -423,7 +427,8 @@ export async function confirmScheduledFacebook(db: SQLiteDatabase, postId: numbe
   try {
     const j = await get(`${cfg.pageId}/published_posts`, { fields: 'id,message,created_time,attachments{target{id}}', limit: '30' }, token);
     const list = (Array.isArray(j.data) ? j.data : []) as FbPagePost[];
-    const hit = matchFacebookPost(list, { fbPostId: p.fbPostId, caption: captionOf(p), at });
+    const contact = await getCaptionContact(db);
+    const hit = matchFacebookPost(list, { fbPostId: p.fbPostId, caption: captionOf(p, contact), at }) ?? (contact ? matchFacebookPost(list, { fbPostId: null, caption: captionOf(p), at }) : null);
     if (!hit) return 'pending';
     await updatePost(db, p.id, { fbPostId: hit.id, fbStatus: 'published', fbError: null, fbAt: fbTime(hit.created_time) ?? at.toISOString() });
     return 'published';
@@ -494,7 +499,7 @@ export async function publishInstagram(db: SQLiteDatabase, postId: number, onSte
     if (!cfg?.igId || !token) return { ok: false, message: 'Instagram işletme hesabı bağlı değil. Ayarlar > Sosyal medya hesapları > Facebook bölümünden bağlayın.' };
     if (p.kind === 'video') return { ok: false, message: "Videolar şimdilik Instagram'da elle paylaşılır: Paylaş'a basın." };
 
-    const caption = limitCaption(checkedCaption(p));
+    const caption = limitCaption(await checkedCaption(db, p));
     // GitHub aktarımı (uygulama kapalıyken) zaten paylaştıysa yeniden paylaşılmaz.
     const existing = await existingOnInstagram(cfg.igId, token, caption).catch(() => null);
     if (existing) {

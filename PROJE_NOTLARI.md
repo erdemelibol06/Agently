@@ -532,3 +532,10 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Aynı görselin karusel/albümde iki kez paylaşılması engellenir: `src/lib/imageSimilarity.ts` (saf, testli) görseli 32×32 gri parmak izine indirir; aynı fotoğrafın farklı boyutlu/sıkıştırmalı kopyası "aynı", aynı şablonda yalnızca yazısı farklı slayt "farklı" sayılır (ortalama fark < 4 ve belirgin farklı piksel < %0,5). `features/media/dedupeImages.ts` (`dedupeFiles`) telefonda ImageManipulator + `lib/png` ile çalışır; okunamayan görsel her zaman kalır.
 - Kullanıldığı yerler: Facebook gönderisi (`createFacebookPost`; tek görsel kalırsa normal fotoğraf gönderisi), Instagram (`publishInstagram`), LinkedIn, geçmiş paylaşım kaydı (`store`), yeniden paylaşım (`repostPast`).
 - `repairDuplicateImages` (bir kez, bayrak `media_dedupe_v1`, uygulama açılışında NotificationBridge'den): geçmiş paylaşım kayıtları ve henüz paylaşılmamış içeriklerdeki tekrarları düzeltir (fazla dosya silinir; Facebook planı imza değiştiği için temiz hâliyle yeniden kurulur); zaten paylaşılmış olanları `media_dedupe_report` ayarına yazar ve bir uyarıyla adlarını gösterir (Facebook/Instagram'daki gönderi uygulamadan değiştirilmez).
+
+## Metinlerin altında iletişim satırları
+- Tüm paylaşım metinlerinde (Facebook, Instagram, LinkedIn, Kopyala/Paylaş) açıklamadan sonra, etiketlerden önce: `📱 WhatsApp: <Acente bilgileri telefonu>` ve `🌐 <web sitesi>` (`contactLines`, `captionOf(p, contact)`; testli). Metne kalıcı yazılmaz, paylaşım anında eklenir; numara/site değişirse tek yerden değişir.
+- Metinde aynı numara (rakamlarına göre) ya da site zaten geçiyorsa o satır eklenmez. Boş bilgi yazılmaz.
+- Açma/kapama: Ayarlar > Acente bilgileri > "Metinlerin altına ekle" (ayar `caption_contact`, varsayılan açık; `features/content/captionContact.ts`).
+- Facebook planı imzası metne bağlı olduğundan planlı gönderiler bir kez yeni metinle yeniden kurulur. Instagram/Facebook'ta "zaten paylaşılmış mı" eşleştirmesi hem satırlı hem satırsız metinle denenir (eski paylaşımlar için).
+- WhatsApp'ın gerçek logosu düz metinde yok; 📱 kullanılır.

@@ -100,3 +100,19 @@ describe('konum, sınırlar ve gündem', () => {
     assert.equal(captionOf({ body: '', hashtags: '' }), '');
   });
 });
+
+import { contactLines } from '../src/lib/caption';
+
+describe('iletişim satırları', () => {
+  const c = { phone: '0312 270 11 11', website: 'https://www.elibollarsigorta.com/' };
+  it('metin, iletişim, etiketler sırasıyla', () => {
+    assert.equal(captionOf({ body: 'Merhaba', hashtags: '#A' }, c), 'Merhaba\n\n📱 WhatsApp: 0312 270 11 11\n🌐 www.elibollarsigorta.com\n\n#A');
+    assert.equal(captionOf({ body: 'Merhaba', hashtags: '' }, c), 'Merhaba\n\n📱 WhatsApp: 0312 270 11 11\n🌐 www.elibollarsigorta.com');
+  });
+  it('metinde zaten geçen numara ya da site tekrar yazılmaz; boş bilgi yazılmaz', () => {
+    assert.equal(contactLines(c, 'Bize 0312 270 11 11 numarasından ulaşın'), '🌐 www.elibollarsigorta.com');
+    assert.equal(contactLines(c, 'Bize (312) 2701111 ve elibollarsigorta.com'), '');
+    assert.equal(contactLines({ phone: '', website: '' }, 'x'), '');
+    assert.equal(contactLines(null, 'x'), '');
+  });
+});

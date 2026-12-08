@@ -3,6 +3,7 @@ import { File } from 'expo-file-system';
 import { getPost, updatePost } from '@/db/contentRepository';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { captionOf } from '@/lib/caption';
+import { getCaptionContact } from '@/features/content/captionContact';
 import { mediaUri } from '@/lib/media';
 import { dedupeFiles } from '@/features/media/dedupeImages';
 import { linkedinCommentary, linkedinErrorText, linkedinPostUrl, linkedinVersion } from '@/lib/social/linkedin';
@@ -89,7 +90,7 @@ export async function publishLinkedIn(db: SQLiteDatabase, postId: number, onStep
     const token = await linkedInToken();
     if (!conn?.sub || !token) return { ok: false, message: 'LinkedIn bağlı değil. Ayarlar > Sosyal medya hesapları > LinkedIn bölümünden bağlayın.' };
     if (p.kind === 'video') return { ok: false, message: "Videolar şimdilik LinkedIn'de elle paylaşılır: Paylaş'a basın." };
-    const caption = captionOf(p);
+    const caption = captionOf(p, await getCaptionContact(db));
     const banned = findBannedPhrases(caption);
     if (banned.length > 0) return { ok: false, message: `Metinde kullanılmaması gereken ifade var: ${banned.join(', ')}. Metni düzeltin.` };
 

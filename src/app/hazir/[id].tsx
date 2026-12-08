@@ -21,7 +21,8 @@ import { formatLong } from '@/lib/calendar/engine';
 import { MAX_AGENDA_TAGS, parseTagList } from '@/lib/hashtags';
 import { mediaUri, saveToPhotos } from '@/lib/media';
 import { fromLocalStamp } from '@/lib/schedule';
-import { captionOf } from '@/lib/caption';
+import { captionOf, contactLines, type CaptionContact } from '@/lib/caption';
+import { getCaptionContact } from '@/features/content/captionContact';
 import { useTheme } from '@/theme';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
@@ -88,11 +89,13 @@ export default function PostScreen() {
   const [liStep, setLiStep] = useState<LiStep | null>(null);
   const [handles, setHandles] = useState<{ x: string; tiktok: string; instagram: string }>({ x: '', tiktok: '', instagram: '' });
   const [igHintOff, setIgHintOff] = useState(false);
+  const [contact, setContact] = useState<CaptionContact | null>(null);
   const autoStarted = useRef(false);
   const shareStarted = useRef(false);
   const autoShareRef = useRef<(() => void) | null>(null);
 
   const load = useCallback(async () => {
+    getCaptionContact(db).then(setContact).catch(() => setContact(null));
     // Planlı Facebook gönderisi uygulama kapalıyken yayınlandıysa durumu ve saati Facebook'tan alınır.
     await confirmScheduledFacebook(db, Number(id)).catch(() => null);
     // GitHub aktarımı Instagram'da paylaştıysa sonuç kartında görünsün.
@@ -242,7 +245,7 @@ export default function PostScreen() {
     if (agendaDirty) await saveAgenda();
     if (isCarousel && format === 'post') {
       // Karusel: sayfalar sırayla Fotoğraflar'a kaydedilir; Instagram'da çoklu seçimle paylaşılır.
-      await copyCaption({ ...post, agendaTags: parseTagList(agenda).slice(0, MAX_AGENDA_TAGS).join(' ') });
+      await copyCaption(db, { ...post, agendaTags: parseTagList(agenda).slice(0, MAX_AGENDA_TAGS).join(' ') });
       const r = await saveToPhotos(post.slides);
       if (r === 'denied') {
         Alert.alert('İzin gerekli', 'Sayfaları kaydetmek için Ayarlar > Agently > Fotoğraflar iznini açın. Metin panoya kopyalandı.');
@@ -255,7 +258,7 @@ export default function PostScreen() {
       );
       return;
     }
-    const r = await sharePost({ ...post, agendaTags: parseTagList(agenda).slice(0, MAX_AGENDA_TAGS).join(' ') }, format);
+    const r = await sharePost(db, { ...post, agendaTags: parseTagList(agenda).slice(0, MAX_AGENDA_TAGS).join(' ') }, format);
     if (r === 'unavailable') {
       Alert.alert('Paylaşım açılamadı', 'Metin panoya kopyalandı.');
       return;
@@ -493,6 +496,11 @@ export default function PostScreen() {
           ) : (
             <>
               <AppText variant="callout">{post.body || 'Metin yok.'}</AppText>
+              {contactLines(contact, post.body) ? (
+                <AppText variant="caption" color="textSecondary">
+                  {contactLines(contact, post.body)}
+                </AppText>
+              ) : null}
               {post.hashtags ? (
                 <AppText variant="caption" color="primary" style={{ fontFamily: t.fonts.medium }}>
                   {captionOf(post).slice(post.body.trim().length).trim()}
@@ -523,7 +531,7 @@ export default function PostScreen() {
             variant="secondary"
             icon={copied ? 'check' : undefined}
             onPress={async () => {
-              await copyCaption({ ...post, agendaTags: parseTagList(agenda).slice(0, MAX_AGENDA_TAGS).join(' ') });
+              await copyCaption(db, { ...post, agendaTags: parseTagList(agenda).slice(0, MAX_AGENDA_TAGS).join(' ') });
               setCopied(true);
               setTimeout(() => setCopied(false), 2000);
             }}

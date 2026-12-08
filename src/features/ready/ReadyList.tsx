@@ -72,7 +72,7 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
   const later = ready.slice(1);
 
   const share = async (p: Post) => {
-    const r = await sharePost(p);
+    const r = await sharePost(db, p);
     if (r === 'unavailable') {
       Alert.alert('Paylaşım açılamadı', 'Metin panoya kopyalandı. Görseli içeriğin detayından kaydedip paylaşabilirsiniz.');
       return;
@@ -81,7 +81,7 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
   };
 
   const copy = async (p: Post) => {
-    await copyCaption(p);
+    await copyCaption(db, p);
     setCopied(p.id);
     setTimeout(() => setCopied((c) => (c === p.id ? null : c)), 2000);
   };
