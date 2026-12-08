@@ -56,7 +56,7 @@ type Outcome = { state: 'running' } | { state: 'ok'; url: string | null; note?: 
 type ShareResults = { fb?: Outcome; ig?: Outcome; li?: Outcome };
 type Target = 'fb' | 'ig' | 'li';
 
-const fromFb = (r: FbResult): Outcome => (r.ok ? { state: 'ok', url: r.url, note: r.already ? 'Daha önce paylaşılmıştı.' : undefined } : { state: 'error', message: r.message });
+const fromFb = (r: FbResult): Outcome => (r.ok ? { state: 'ok', url: r.url, note: [r.already ? 'Daha önce paylaşılmıştı.' : '', r.storyError ?? ''].filter(Boolean).join(' ') || undefined } : { state: 'error', message: r.message });
 const fromLi = (r: LiResult): Outcome => (r.ok ? { state: 'ok', url: r.url } : { state: 'error', message: r.message });
 const fromIg = (r: IgResult): Outcome =>
   r.ok ? { state: 'ok', url: r.permalink, note: r.storyError ? `Hikâye paylaşılamadı: ${r.storyError}` : undefined } : { state: 'error', message: r.message };

@@ -192,6 +192,14 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
                   subtitle="Onaylanan içerik Facebook'ta paylaşım saatine planlanır. Telefon kapalı olsa da yayınlanır."
                   value={cfg.autoFacebook}
                   onValueChange={(v) => toggle({ autoFacebook: v })}
+                />
+              )}
+              {ig ? null : (
+                <SwitchRow
+                  title="Facebook hikâyesinde de paylaş"
+                  subtitle="Hikâye (9:16) görseli Sayfa hikâyesinde de yayınlanır. Facebook hikâyeyi planlamaya izin vermez: gönderi yayınlandıktan sonra uygulama açıldığında (en geç 6 saat içinde) paylaşılır. Videolarda yok."
+                  value={cfg.fbStory}
+                  onValueChange={(v) => toggle({ fbStory: v })}
                   last
                 />
               )}
@@ -205,7 +213,7 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
               />
               <SwitchRow
                 title="Instagram hikâyesinde de paylaş"
-                subtitle="Hikâye (9:16) görseli olan içerikler gönderiyle birlikte hikâyede de yayınlanır."
+                subtitle="Hikâye (9:16) görseli gönderiyle birlikte Instagram hikâyesinde de yayınlanır. Videolarda yok (videolar elle paylaşılır)."
                 value={cfg.igStory && !!cfg.igId}
                 onValueChange={(v) => toggle({ igStory: v })}
                 last

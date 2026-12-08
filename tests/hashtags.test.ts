@@ -147,3 +147,24 @@ describe('gündem konusunun etiketi', () => {
     assert.equal(trendHashtag('  '), null);
   });
 });
+
+import { parseMetaConfig, shouldShareFacebookStory } from '../src/lib/social/meta';
+
+describe('Facebook hikâyesi', () => {
+  const cfg = { fbStory: true };
+  const now = Date.parse('2026-12-08T12:00:00Z');
+  const p = { storyFile: 's.jpg', kind: 'image', fbStatus: 'published', fbAt: '2026-12-08T10:00:00Z' };
+  it('yayınlanmış, hikâye görseli olan, 6 saat içindeki gönderi; bir kez', () => {
+    assert.equal(shouldShareFacebookStory(cfg, p, false, now), true);
+    assert.equal(shouldShareFacebookStory(cfg, p, true, now), false);
+    assert.equal(shouldShareFacebookStory(cfg, { ...p, fbAt: '2026-12-08T04:00:00Z' }, false, now), false);
+    assert.equal(shouldShareFacebookStory(cfg, { ...p, fbStatus: 'scheduled' }, false, now), false);
+    assert.equal(shouldShareFacebookStory(cfg, { ...p, kind: 'video' }, false, now), false);
+    assert.equal(shouldShareFacebookStory(cfg, { ...p, storyFile: null }, false, now), false);
+    assert.equal(shouldShareFacebookStory({ fbStory: false }, p, false, now), false);
+  });
+  it('ayar: Facebook hikâyesi varsayılan açık', () => {
+    assert.equal(parseMetaConfig(JSON.stringify({ pageId: '1' }))!.fbStory, true);
+    assert.equal(parseMetaConfig(JSON.stringify({ pageId: '1', fbStory: false }))!.fbStory, false);
+  });
+});

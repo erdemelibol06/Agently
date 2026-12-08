@@ -7,6 +7,7 @@ import { refreshWeeklySummary } from './weeklySummary';
 import { publishDueReposts } from '@/features/social/historyService';
 import { dedupeReportText, repairDuplicateImages } from '@/features/media/repairDuplicates';
 import { reduceStoredHashtags } from '@/features/content/hashtagMigration';
+import { catchUpFacebookStories, enableStoriesOnce } from '@/features/social/metaService';
 import { getReminderEnabled } from '@/features/sources/sourceService';
 import { Notifications, setMonthlySourceReminder } from '@/lib/notifications';
 
@@ -28,16 +29,24 @@ export function NotificationBridge() {
       // Bir kez: bekleyen içeriklerdeki 10–15 hashtag 5'e iner (Instagram sınırı).
       .then(() => reduceStoredHashtags(db))
       .catch(() => 0)
+      // Bir kez: Instagram ve Facebook hikâyesi açılır (her paylaşım hikâyede de).
+      .then(() => enableStoriesOnce(db))
+      .catch(() => {})
       .then(() => getReminderEnabled(db))
       .then((on) => setMonthlySourceReminder(on))
       .then(() => resyncReminders(db))
       .then(() => refreshWeeklySummary(db))
       .catch(() => {})
       .then(() => publishDueReposts(db))
+      .catch(() => {})
+      .then(() => catchUpFacebookStories(db))
       .catch(() => {});
     // Saati gelen yeniden paylaşımlar (Instagram, LinkedIn) uygulama öne gelince de gönderilir.
     const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') publishDueReposts(db).catch(() => {});
+      if (st === 'active') {
+        publishDueReposts(db).catch(() => {});
+        catchUpFacebookStories(db).catch(() => {});
+      }
     });
     return () => sub.remove();
   }, [db]);

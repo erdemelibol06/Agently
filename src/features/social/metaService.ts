@@ -1,6 +1,6 @@
 import { File } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { getPost, updatePost, type Post } from '@/db/contentRepository';
+import { getPost, getPosts, updatePost, type Post } from '@/db/contentRepository';
 import { getSetting, setSetting } from '@/db/repositories';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { captionOf } from '@/lib/caption';
@@ -25,6 +25,8 @@ import {
   parsePermissions,
   type PermissionState,
   parseMetaConfig,
+  shouldShareFacebookStory,
+  FB_STORY_MAX_DELAY_HOURS,
   postSignature,
   readGraphError,
   unixSeconds,
@@ -164,7 +166,8 @@ export async function connectPage(db: SQLiteDatabase, page: MetaPage): Promise<M
     connectedAt: new Date().toISOString(),
     autoFacebook: prev?.autoFacebook ?? true,
     autoInstagram: prev?.autoInstagram ?? true,
-    igStory: prev?.igStory ?? false,
+    igStory: prev?.igStory ?? true,
+    fbStory: prev?.fbStory ?? true,
     igMaxTags: prev?.igMaxTags ?? IG_DEFAULT_MAX_TAGS,
   };
   await saveMetaConfig(db, cfg);
@@ -345,7 +348,7 @@ async function createFacebookPost(cfg: MetaConfig, token: string, p: Post, capti
   return String(r.post_id ?? r.id);
 }
 
-export type FbResult = { ok: true; url: string | null; already?: boolean } | { ok: false; message: string };
+export type FbResult = { ok: true; url: string | null; already?: boolean; storyError?: string } | { ok: false; message: string };
 
 /** Facebook gönderisinin bağlantısı (kimlik "sayfa_gönderi" biçimindedir). */
 const fbPostUrl = (id: string | null) => (id ? `https://www.facebook.com/${id}` : null);
@@ -387,7 +390,8 @@ export async function publishFacebookNow(db: SQLiteDatabase, postId: number): Pr
       const id = await createFacebookPost(cfg, token, p, caption, { published: 'true' }, true);
       const sig = postSignature({ scheduledAt: p.scheduledAt, caption, files: filesOf(p) });
       await updatePost(db, p.id, { fbPostId: id, fbStatus: 'published', fbError: null, fbSig: sig, fbAt: new Date().toISOString() });
-      return { ok: true, url: fbPostUrl(id) };
+      const story = await shareFacebookStory(db, p.id);
+      return { ok: true, url: fbPostUrl(id), storyError: story.ok ? undefined : story.message };
     } catch (e) {
       const message = (e as Error).message || 'Facebook paylaşımı başarısız.';
       await updatePost(db, p.id, { fbStatus: 'error', fbError: message, fbSig: null }).catch(() => {});
@@ -414,6 +418,59 @@ const fbTime = (ts: unknown): string | null => {
  * planlanan saatten en fazla 1 gün önce/2 gün sonra yayınlanmışsa eşleşir. Bulunursa durum "published", yayın zamanı
  * ve gerçek gönderi kimliği kaydedilir. Hata olursa hiçbir kayıt silinmez ('unknown').
  */
+/** Bir kez (Aralık 2026 kararı): her paylaşım hikâyede de paylaşılsın — Instagram ve Facebook hikâyesi açılır. Sonra kullanıcı kapatabilir. */
+export async function enableStoriesOnce(db: SQLiteDatabase): Promise<void> {
+  if (await getSetting(db, 'stories_default_v1')) return;
+  const cfg = await getMetaConfig(db);
+  if (cfg) await saveMetaConfig(db, { ...cfg, igStory: true, fbStory: true });
+  await setSetting(db, 'stories_default_v1', '1');
+}
+
+const fbStoryKey = (id: number) => `fb_story:${id}`;
+const fbStoryInFlight = new Set<number>();
+
+/**
+ * Facebook Sayfası hikâyesi: hikâye (9:16) görseli yayınlanmamış fotoğraf olarak yüklenir, sonra /{page}/photo_stories.
+ * Facebook hikâyeyi planlamaya izin vermez; gönderi yayınlandıktan sonra (en geç 6 saat) bir kez paylaşılır.
+ */
+export async function shareFacebookStory(db: SQLiteDatabase, postId: number): Promise<{ ok: true; skipped?: boolean } | { ok: false; message: string }> {
+  if (fbStoryInFlight.has(postId)) return { ok: true, skipped: true };
+  fbStoryInFlight.add(postId);
+  try {
+    const p = await getPost(db, postId);
+    const cfg = await getMetaConfig(db);
+    const done = !!(await getSetting(db, fbStoryKey(postId)).catch(() => null));
+    if (!p || !shouldShareFacebookStory(cfg, p, done)) return { ok: true, skipped: true };
+    const token = await pageToken();
+    if (!cfg?.pageId || !token) return { ok: true, skipped: true };
+    const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, p.storyFile!, { published: 'false' }, token, 'image/jpeg');
+    const story = await post(`${cfg.pageId}/photo_stories`, { photo_id: String(r.id) }, token);
+    await setSetting(db, fbStoryKey(postId), String(story.post_id ?? story.id ?? new Date().toISOString()));
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: `Facebook hikâyesi paylaşılamadı: ${(e as Error).message}` };
+  } finally {
+    fbStoryInFlight.delete(postId);
+  }
+}
+
+/**
+ * Uygulama açılınca / öne gelince: son 6 saatte Facebook'ta yayınlanan (ya da planlı saati geçen) gönderilerin
+ * hikâyesi henüz paylaşılmadıysa paylaşılır.
+ */
+export async function catchUpFacebookStories(db: SQLiteDatabase): Promise<void> {
+  const cfg = await getMetaConfig(db);
+  if (!cfg?.fbStory) return;
+  const now = Date.now();
+  const limit = FB_STORY_MAX_DELAY_HOURS * 3600_000;
+  for (const p of await getPosts(db)) {
+    if (!p.storyFile || p.kind === 'video') continue;
+    const at = fromLocalStamp(p.scheduledAt).getTime();
+    if (p.fbStatus === 'scheduled' && at <= now && now - at <= limit) await confirmScheduledFacebook(db, p.id);
+    else if (p.fbStatus === 'published') await shareFacebookStory(db, p.id);
+  }
+}
+
 export async function confirmScheduledFacebook(db: SQLiteDatabase, postId: number): Promise<'published' | 'pending' | 'unknown'> {
   const p = await getPost(db, postId);
   if (!p) return 'unknown';
@@ -433,6 +490,8 @@ export async function confirmScheduledFacebook(db: SQLiteDatabase, postId: numbe
     const hit = matchFacebookPost(list, { fbPostId: p.fbPostId, caption: captionOf(p, contact), at }) ?? (contact ? matchFacebookPost(list, { fbPostId: null, caption: captionOf(p), at }) : null);
     if (!hit) return 'pending';
     await updatePost(db, p.id, { fbPostId: hit.id, fbStatus: 'published', fbError: null, fbAt: fbTime(hit.created_time) ?? at.toISOString() });
+    // Facebook planlı gönderiyi yayınladı: hikâyesi (API ile planlanamadığı için) şimdi paylaşılır.
+    void shareFacebookStory(db, p.id).catch(() => {});
     return 'published';
   } catch {
     return 'unknown';
@@ -556,6 +615,8 @@ export async function publishInstagram(db: SQLiteDatabase, postId: number, onSte
         storyError = (e as Error).message;
       }
     }
+    // Facebook gönderisi yayındaysa onun hikâyesi de (henüz paylaşılmadıysa).
+    void shareFacebookStory(db, p.id).catch(() => {});
     return { ok: true, permalink, storyError };
   } catch (e) {
     const message = (e as Error).message || 'Instagram paylaşımı başarısız.';

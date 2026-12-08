@@ -60,6 +60,8 @@ export interface MetaConfig {
   autoInstagram: boolean;
   /** Instagram'da hikâye olarak da paylaş (hikâye çıktısı varsa). */
   igStory: boolean;
+  /** Facebook Sayfası hikâyesinde de paylaş (hikâye çıktısı varsa). */
+  fbStory: boolean;
   /** Instagram'da gönderi başına en fazla hashtag (fazlası Instagram metninden çıkarılır). */
   igMaxTags: number;
 }
@@ -77,6 +79,7 @@ export function parseMetaConfig(json: string | null): MetaConfig | null {
       autoFacebook: j.autoFacebook !== false,
       autoInstagram: j.autoInstagram !== false,
       igStory: j.igStory === true,
+      fbStory: j.fbStory !== false,
       igMaxTags: typeof j.igMaxTags === 'number' && j.igMaxTags >= 1 && j.igMaxTags <= IG_MAX_HASHTAGS ? Math.round(j.igMaxTags) : IG_DEFAULT_MAX_TAGS,
     };
   } catch {
@@ -250,4 +253,19 @@ export function formBody(params: Record<string, string | number | boolean | unde
 /** Instagram gönderi bağlantısı ya da kullanıcı adından profil adresi. */
 export function instagramProfileUrl(username: string | null): string | null {
   return username ? `https://www.instagram.com/${username.replace(/^@/, '')}/` : null;
+}
+
+/** Facebook hikâyesi gönderiden en fazla bu kadar sonra paylaşılır (geç kalmış hikâye paylaşılmaz). */
+export const FB_STORY_MAX_DELAY_HOURS = 6;
+
+/** Gönderi yayınlandıktan sonra Facebook hikâyesi paylaşılmalı mı. */
+export function shouldShareFacebookStory(
+  cfg: Pick<MetaConfig, 'fbStory'> | null,
+  p: { storyFile: string | null; kind?: string; fbStatus: string | null; fbAt: string | null },
+  done: boolean,
+  now = Date.now(),
+): boolean {
+  if (!cfg?.fbStory || done || !p.storyFile || p.kind === 'video' || p.fbStatus !== 'published') return false;
+  const at = p.fbAt ? Date.parse(p.fbAt) : now;
+  return Number.isFinite(at) && now - at <= FB_STORY_MAX_DELAY_HOURS * 3600_000;
 }
