@@ -3,7 +3,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Card, Icon } from '@/components';
+import { AppText, Button } from '@/components';
+import { Panel } from '@/features/dashboard/Panel';
 import { todayIso } from '@/lib/calendar/engine';
 import { mediaUri } from '@/lib/media';
 import { onThisDay, pastDate, yearsAgo } from '@/lib/social/history';
@@ -11,10 +12,10 @@ import { useTheme } from '@/theme';
 import { listPastPosts, type PastPost } from './historyService';
 
 /**
- * "Geçmişte bugün": önceki yıllarda bugün (yoksa bu hafta) paylaşılanlar. Dokununca ayrıntı açılır;
- * oradan yeniden paylaşılabilir ya da planlanabilir. Gösterilecek bir şey yoksa hiç görünmez.
+ * "Geçmişte bugün": önceki yıllarda bugün (yoksa bu hafta) paylaşılanlar. Açılır/kapanır panel (varsayılan kapalı).
+ * Dokununca ayrıntı açılır; oradan yeniden paylaşılabilir ya da planlanabilir. Gösterilecek bir şey yoksa hiç görünmez.
  */
-export function OnThisDayCard() {
+export function OnThisDayCard({ open, onToggle, showAll = true }: { open: boolean; onToggle: () => void; showAll?: boolean }) {
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
@@ -35,18 +36,13 @@ export function OnThisDayCard() {
   const today = todayIso();
 
   return (
-    <Card style={{ gap: t.spacing.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
-        <Icon name="calendar" size={18} color={t.colors.primary} strokeWidth={2} />
-        <AppText variant="heading" style={{ flex: 1 }}>
-          {data.exact ? 'Geçmişte bugün' : 'Geçmişte bu hafta'}
-        </AppText>
-        <Pressable onPress={() => router.push('/gecmis')} accessibilityRole="button" hitSlop={8}>
-          <AppText variant="caption" color="primary" style={{ fontFamily: t.fonts.semibold }}>
-            Tümü
-          </AppText>
-        </Pressable>
-      </View>
+    <Panel
+      icon="calendar"
+      title={data.exact ? 'Geçmişte bugün' : 'Geçmişte bu hafta'}
+      summary={`${data.items.length} paylaşım · ${yearsAgo(data.items[0].createdAt, today)}`}
+      open={open}
+      onToggle={onToggle}
+    >
       <AppText variant="caption" color="textSecondary">
         Önceki yıllarda bu tarihlerde paylaştıklarınız. Dokunup yeniden paylaşabilir ya da planlayabilirsiniz.
       </AppText>
@@ -77,6 +73,7 @@ export function OnThisDayCard() {
           </Pressable>
         ))}
       </ScrollView>
-    </Card>
+      {showAll ? <Button title="Tüm geçmiş paylaşımlar" variant="ghost" size="small" icon="chevronRight" style={{ alignSelf: 'flex-start' }} onPress={() => router.push('/gecmis')} /> : null}
+    </Panel>
   );
 }

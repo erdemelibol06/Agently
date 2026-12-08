@@ -96,11 +96,11 @@ export default function HomeScreen() {
     >
       <View style={{ gap: t.spacing.lg }}>
         <StartCard />
-        <OnThisDayCard />
 
         {loading ? null : (
           <>
             <WeekStrip entries={entries} today={today} open={panels.hafta} onToggle={() => toggle('hafta')} />
+            <OnThisDayCard open={panels.gecmis} onToggle={() => toggle('gecmis')} />
             <Panel
               icon="grid"
               title="İçerik durumu"

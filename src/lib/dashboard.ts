@@ -1,12 +1,13 @@
 /** Ana sayfa panosu: açılıp kapanabilen paneller (saf mantık). */
 
-export type PanelId = 'hafta' | 'durum' | 'performans' | 'harcama';
+export type PanelId = 'hafta' | 'gecmis' | 'durum' | 'performans' | 'harcama';
 
 export const PANELS_KEY = 'home_panels';
 
 export type PanelState = Record<PanelId, boolean>;
 
-export const DEFAULT_PANELS: PanelState = { hafta: true, durum: true, performans: true, harcama: false };
+// "Geçmişte bugün" kapalı gelir; bakmak istendiğinde açılır.
+export const DEFAULT_PANELS: PanelState = { hafta: true, gecmis: false, durum: true, performans: true, harcama: false };
 
 export function parsePanels(raw: string | null): PanelState {
   if (!raw) return { ...DEFAULT_PANELS };

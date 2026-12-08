@@ -84,9 +84,9 @@ import { nextReadyPost, parsePanels } from '../src/lib/dashboard';
 
 describe('ana sayfa panosu', () => {
   it('panel durumları', () => {
-    assert.deepEqual(parsePanels(null), { hafta: true, durum: true, performans: true, harcama: false });
-    assert.deepEqual(parsePanels('{"harcama":true,"durum":false,"x":1}'), { hafta: true, durum: false, performans: true, harcama: true });
-    assert.deepEqual(parsePanels('bozuk'), { hafta: true, durum: true, performans: true, harcama: false });
+    assert.deepEqual(parsePanels(null), { hafta: true, gecmis: false, durum: true, performans: true, harcama: false });
+    assert.deepEqual(parsePanels('{"harcama":true,"durum":false,"x":1}'), { hafta: true, gecmis: false, durum: false, performans: true, harcama: true });
+    assert.deepEqual(parsePanels('bozuk'), { hafta: true, gecmis: false, durum: true, performans: true, harcama: false });
   });
   it('sıradaki paylaşım', () => {
     const posts = [

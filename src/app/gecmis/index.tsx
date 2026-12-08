@@ -21,6 +21,7 @@ export default function PastPostsScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const [items, setItems] = useState<PastPost[] | null>(null);
+  const [dayOpen, setDayOpen] = useState(true);
   const [meta, setMeta] = useState<MetaConfig | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [busy, setBusy] = useState<'new' | 'older' | null>(null);
@@ -103,7 +104,7 @@ export default function PastPostsScreen() {
               </AppText>
             </Card>
 
-            <OnThisDayCard />
+            <OnThisDayCard open={dayOpen} onToggle={() => setDayOpen((v) => !v)} showAll={false} />
             {items && items.length > 0 ? (
               <>
                 <SegmentedControl
