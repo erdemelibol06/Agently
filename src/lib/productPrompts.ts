@@ -84,3 +84,33 @@ export function promptCount(p: Product): number {
   const g = promptGroups(p);
   return g.general.length + g.hasar.length + g.coverages.filter((c) => c.scene.trim()).length;
 }
+
+/* ---------- Sahnelerin Türkçesi (yalnızca gösterim için) ---------- */
+
+/** İngilizce sahne tariflerini Türkçeye çevirme isteği: aynı sırada JSON dizi döner. */
+export function buildSceneTrRequest(scenes: readonly string[]): { system: string; user: string; json: boolean; maxTokens: number } {
+  return {
+    system:
+      'Görsel tariflerini sade, günlük Türkçeye çevir. Anlamı değiştirme, ekleme yapma. Yalnızca JSON döndür: {"tr": ["...", "..."]} — giriş sırasıyla, aynı sayıda.',
+    user: JSON.stringify(scenes),
+    json: true,
+    maxTokens: 2000,
+  };
+}
+
+/** Çeviri yanıtından dizi; sayı tutmazsa boş. Zaten Türkçe olan sahne olduğu gibi kalabilir. */
+export function parseSceneTr(text: string, count: number): string[] {
+  try {
+    const m = text.match(/\{[\s\S]*\}/);
+    const j = JSON.parse(m ? m[0] : text) as { tr?: unknown };
+    const list = Array.isArray(j.tr) ? j.tr.map((x) => (typeof x === 'string' ? x.trim() : '')) : [];
+    return list.length === count && list.every(Boolean) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Sahne Türkçe yazılmış görünüyorsa çeviriye gerek yok. */
+export function looksTurkish(scene: string): boolean {
+  return /[çğıöşüÇĞİÖŞÜ]/.test(scene) || /\b(ve|bir|ile|için|olan)\b/i.test(scene);
+}
