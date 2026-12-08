@@ -583,3 +583,8 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - `src/lib/video.ts`: `VideoStyle`, `DEFAULT_VIDEO_STYLE` (yumuşak, marka rengi, logo, ilerleme çubuğu açık), `parseVideoStyle`, `slideshowStyleOptions` (geçersiz renk ya da logo yoksa gönderilmez; testli). Ayar `video_style` (`getVideoStyle`/`saveVideoStyle`); `makeAiVideo` profildeki ana renk ve logoyu kullanır.
 - Video hazırla > "Ücretsiz · görsellerden" seçiliyken "Kurgu" bölümü: geçiş seçimi, Marka rengi / Logo / İlerleme çubuğu anahtarları.
 - Swift kodu bu ortamda derlenemedi (Xcode yok); ilk TestFlight derlemesinde denenmeli. Eski sürüm yüklü telefonda yeni seçenekler yok sayılır.
+
+## Havuz: görselden animasyon (Reels)
+- Havuz'daki içerik ekranında seçili görselin altında "Animasyon yap (Reels)" (yalnızca kullanıcı isteyince; ücretsiz, telefonda — TestFlight). `animateImage` (videoService): görselden ~7,5 sn 9:16 video (`animationPlan`: başlık + alt başlık 4 sn, "Sorularınız için bize ulaşın" + acente adı · telefon 3,5 sn; anma/dini/milli günlerde tek sahne, çağrı yok), Video kurgusu ayarları (geçiş, marka rengi, logo, ilerleme çubuğu) uygulanır.
+- Sonuç günün alternatiflerine video olarak eklenir (`source: external`, `providerName: 'Animasyon'`, etiket "Animasyon · görselden, uygulamada üretildi") ve ona geçilir; görsel silinmez. Seçilip onaylanırsa görselin yerine Reels olarak paylaşılır (mevcut video onay akışı).
+- Kullanıcı kararı (Aralık 2026): yalnızca ücretsiz animasyon; 3 görselden video ve yapay zekâ ile canlandırma şimdilik yok.

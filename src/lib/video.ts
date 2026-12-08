@@ -249,3 +249,27 @@ export function slideshowStyleOptions(style: VideoStyle, brand: { primary?: stri
 
 /** Geçişler sahnenin son yarım saniyesinde olur; toplam süre değişmez. */
 export const TRANSITION_SECONDS = 0.5;
+
+/* ---------- Havuz: görselden animasyon ---------- */
+
+export interface AnimationSlide {
+  duration: number;
+  text: string;
+  subtext: string;
+}
+
+/**
+ * Tek görselden ~7,5 sn hareketli gönderi planı: önce başlık (ve alt başlık), sonra kapanış.
+ * Anma, dini ve milli günlerde çağrı yazılmaz; yalnızca acente adı. Telefon acentenin kendi numarasıdır (müşteri verisi değil).
+ */
+export function animationPlan(headline: { title: string; subtitle?: string }, opts: { agencyName?: string; phone?: string; quiet?: boolean }): AnimationSlide[] {
+  const title = clip(headline.title.trim(), 70);
+  const sub = clip((headline.subtitle ?? '').trim(), 60);
+  const agency = (opts.agencyName ?? '').trim();
+  if (opts.quiet) return [{ duration: 7, text: title, subtext: [sub, agency].filter(Boolean).join(' · ') }];
+  const contact = [agency, (opts.phone ?? '').trim()].filter(Boolean).join(' · ');
+  return [
+    { duration: 4, text: title, subtext: sub },
+    { duration: 3.5, text: 'Sorularınız için bize ulaşın', subtext: contact },
+  ];
+}

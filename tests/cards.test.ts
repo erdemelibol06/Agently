@@ -127,3 +127,18 @@ describe('video kurgu stili', () => {
     assert.equal(o.logo, undefined);
   });
 });
+
+import { animationPlan } from '../src/lib/video';
+import { findBannedPhrases as banned2 } from '../src/lib/ai/prompts';
+
+describe('görselden animasyon planı', () => {
+  it('başlık + kapanış; anma/dini/milli günde çağrı yok', () => {
+    const p = animationPlan({ title: 'Kış lastiği zamanı', subtitle: 'Yola hazır mısınız?' }, { agencyName: 'Örnek Sigorta', phone: '0312 000 00 00' });
+    assert.deepEqual(p.map((s) => s.text), ['Kış lastiği zamanı', 'Sorularınız için bize ulaşın']);
+    assert.equal(p[1].subtext, 'Örnek Sigorta · 0312 000 00 00');
+    const q = animationPlan({ title: '10 Kasım' }, { agencyName: 'Örnek Sigorta', quiet: true });
+    assert.equal(q.length, 1);
+    assert.ok(!/ulaşın/.test(q[0].text + q[0].subtext));
+    for (const s of p) assert.deepEqual(banned2(s.text + s.subtext), []);
+  });
+});

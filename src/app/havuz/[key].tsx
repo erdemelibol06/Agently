@@ -29,6 +29,7 @@ import { moveProductContent, productOf, productSourceStatus, skipProductContent 
 import { keyOf, PRODUCTION_DAYS } from '@/lib/pool/plan';
 import { DEFAULT_POST_HOUR, formatTime, fromLocalStamp, parseTime, scheduleWithTime, shareDateNote } from '@/lib/schedule';
 import { checkProductText, issueLabel } from '@/lib/products';
+import { animateImage, isVideoRenderAvailable } from '@/features/video/videoService';
 import { useTheme } from '@/theme';
 
 /** Görsel bulunamama sebebinin kullanıcıya açıklaması. */
@@ -60,6 +61,8 @@ export default function PoolDayScreen() {
   const [approving, setApproving] = useState(false);
   const [usedTemplates, setUsedTemplates] = useState<(string | null)[]>([]);
   const [allTemplates, setAllTemplates] = useState(false);
+  const [animating, setAnimating] = useState(false);
+  const pendingIndex = useRef<number | null>(null);
 
   // Öne çıkan şablonlar için son onaylanan içeriklerde kullanılan şablonlar.
   useEffect(() => {
@@ -94,6 +97,16 @@ export default function PoolDayScreen() {
   useEffect(() => {
     if (active && index >= active.items.length) setIndex(Math.max(0, active.items.length - 1));
   }, [active, index]);
+  // Yeni animasyon eklenince ona geçilir.
+  useEffect(() => {
+    if (pendingIndex.current === null || !active) return;
+    const i = active.items.findIndex((x) => x.id === pendingIndex.current);
+    if (i < 0) return;
+    pendingIndex.current = null;
+    setIndex(i);
+    setTimeout(() => carousel.current?.scrollTo({ x: i * (cardW + gap), animated: true }), 50);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.items.length]);
 
   const pad = t.sizes.screenPadding;
   const cardW = Math.round(width * 0.64);
@@ -124,6 +137,21 @@ export default function PoolDayScreen() {
     if (isTemplateId(id) && groupOf(id) === 'bilgi') {
       await ensureCardExtras(db, active.occurrence);
       engine.touch();
+    }
+  };
+
+  /** Seçilen görselden ücretsiz animasyon: alternatiflere video olarak eklenir. */
+  const animate = async () => {
+    if (!item || !active || item.kind === 'video') return;
+    setAnimating(true);
+    try {
+      const id = await animateImage(db, active.occurrence, item.fileName, headline);
+      pendingIndex.current = id;
+      engine.touch();
+    } catch (e) {
+      Alert.alert('Animasyon yapılamadı', (e as Error).message);
+    } finally {
+      setAnimating(false);
     }
   };
 
@@ -587,6 +615,16 @@ export default function PoolDayScreen() {
                 </AppText>
               ) : null}
               {templateChips()}
+              {item && item.kind !== 'video' ? (
+                <View style={{ gap: 4, alignItems: 'center' }}>
+                  <Button title={animating ? 'Animasyon hazırlanıyor…' : 'Animasyon yap (Reels)'} icon="play" variant="secondary" size="small" loading={animating} disabled={!isVideoRenderAvailable()} onPress={animate} />
+                  <AppText variant="caption" color="textTertiary" align="center">
+                    {isVideoRenderAvailable()
+                      ? 'Ücretsiz: bu görselden yaklaşık 7 saniyelik hareketli video yapılır (yakınlaşma, yükselen başlık, marka rengi, logo). Alternatiflere eklenir; seçip onaylarsanız görselin yerine Reels olarak paylaşılır.'
+                      : 'Animasyon uygulamanın TestFlight sürümünde çalışır (Expo Go ve web\'de yok).'}
+                  </AppText>
+                </View>
+              ) : null}
             </View>
           )}
 

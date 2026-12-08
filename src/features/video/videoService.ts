@@ -11,7 +11,7 @@ import { cardSourceOf, ensureText } from '@/features/content/contentService';
 import type { IsoDate, Occurrence } from '@/lib/calendar/engine';
 import { keyOf } from '@/lib/pool/plan';
 import { fallbackExtras } from '@/lib/templates/cards';
-import { buildVideoScriptRequest, fallbackVideoScript, imagePromptOf, parseVideoScript, parseVideoStyle, planSeconds, slidePlan, slideshowStyleOptions, stockQueryOf, type VideoScript, type VideoSource, type VideoStyle } from '@/lib/video';
+import { animationPlan, buildVideoScriptRequest, fallbackVideoScript, imagePromptOf, parseVideoScript, parseVideoStyle, planSeconds, slidePlan, slideshowStyleOptions, stockQueryOf, type VideoScript, type VideoSource, type VideoStyle } from '@/lib/video';
 import { getSetting, setSetting } from '@/db/repositories';
 import { deleteMedia, makeVideoThumb, mediaUri, newMediaFile } from '@/lib/media';
 import { isVideoRenderAvailable, renderSlideshow } from '../../../modules/agently-video';
@@ -131,4 +131,35 @@ export async function getVideoStyle(db: SQLiteDatabase): Promise<VideoStyle> {
 
 export async function saveVideoStyle(db: SQLiteDatabase, style: VideoStyle): Promise<void> {
   await setSetting(db, STYLE_KEY, JSON.stringify(style));
+}
+
+/**
+ * Havuz: seçilen görselden ücretsiz animasyon (telefonda, ~7,5 sn, 9:16). Günün alternatiflerine video olarak eklenir;
+ * seçilip onaylanırsa görselin yerine Reels olarak paylaşılır. Görsel olduğu gibi kalır.
+ */
+export async function animateImage(db: SQLiteDatabase, o: Occurrence, imageFile: string, headline: { title: string; subtitle?: string }): Promise<number> {
+  if (!isVideoRenderAvailable()) throw new Error('Animasyon bu kurulumda yapılamaz. Uygulamanın TestFlight sürümünde çalışır.');
+  const profile = await getProfile(db).catch(() => null);
+  const style = await getVideoStyle(db);
+  const quiet = o.tone === 'solemn' || o.category === 'dini' || o.category === 'milli';
+  const plan = animationPlan(headline, { agencyName: profile?.title, phone: profile?.phone, quiet });
+  const out = newMediaFile('vid', 'mp4');
+  await renderSlideshow(
+    plan.map((s) => ({ uri: mediaUri(imageFile), duration: s.duration, text: s.text, subtext: s.subtext })),
+    { output: out.uri, ...slideshowStyleOptions(style, { primary: profile?.primaryColor, logoUri: profile?.logoFile ? mediaUri(profile.logoFile) : null }) },
+  );
+  const thumbFile = await makeVideoThumb(out.name);
+  return addPoolItem(db, {
+    dayId: o.dayId,
+    occStart: o.start,
+    fileName: out.name,
+    source: 'external',
+    providerId: null,
+    providerName: 'Animasyon',
+    style: null,
+    author: null,
+    sourceUrl: null,
+    kind: 'video',
+    thumbFile,
+  });
 }
