@@ -9,7 +9,7 @@ import { getPost, type Post } from '@/db/contentRepository';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { confirmShared } from '@/features/ready/confirmShared';
 import { copyCaption, markShared, removePost, reschedule, saveAgendaTags, saveText as savePostText, sharePost } from '@/features/ready/postService';
-import { confirmScheduledFacebook, getMetaConfig, IG_STEP_LABELS, publishFacebookNow, publishInstagram, type FbResult, type IgResult, type IgStep } from '@/features/social/metaService';
+import { confirmInstagramMirror, confirmScheduledFacebook, getMetaConfig, IG_STEP_LABELS, publishFacebookNow, publishInstagram, type FbResult, type IgResult, type IgStep } from '@/features/social/metaService';
 import type { MetaConfig } from '@/lib/social/meta';
 import { getSetting, getSocialAccounts, setSetting } from '@/db/repositories';
 import { getLinkedInConnection, type Connection } from '@/features/social/accountsService';
@@ -95,6 +95,8 @@ export default function PostScreen() {
   const load = useCallback(async () => {
     // Planlı Facebook gönderisi uygulama kapalıyken yayınlandıysa durumu ve saati Facebook'tan alınır.
     await confirmScheduledFacebook(db, Number(id)).catch(() => null);
+    // GitHub aktarımı Instagram'da paylaştıysa sonuç kartında görünsün.
+    await confirmInstagramMirror(db, Number(id)).catch(() => null);
     const [p, m, l, accounts] = await Promise.all([getPost(db, Number(id)), getMetaConfig(db), getLinkedInConnection(db), getSocialAccounts(db).catch(() => [])]);
     setPost(p);
     setMeta(m);

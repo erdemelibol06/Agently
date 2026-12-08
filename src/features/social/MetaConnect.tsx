@@ -6,7 +6,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, ListRow, SwitchRow, TextField } from '@/components';
 import { resyncReminders } from '@/features/ready/postService';
 import { getHandle, setHandle } from './accountsService';
-import { checkConnection, connectPage, disconnectMeta, fetchPages, fetchPermissions, getMetaConfig, saveMetaConfig } from '@/features/social/metaService';
+import { checkConnection, connectPage, disconnectMeta, fetchPages, fetchPermissions, getMetaConfig, mirrorSecretText, saveMetaConfig } from '@/features/social/metaService';
+import { MIRROR_SECRET_NAME } from '@/lib/social/igMirror';
 import { META_PERMISSIONS, missingPermissions, permissionText, type MetaConfig, type MetaPage } from '@/lib/social/meta';
 import { useTheme } from '@/theme';
 
@@ -29,6 +30,7 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
   const [pages, setPages] = useState<MetaPage[] | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
+  const [mirrorMsg, setMirrorMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const router = useRouter();
 
   const load = useCallback(async () => {
@@ -40,6 +42,28 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
       load();
     }, [load]),
   );
+
+  const copyMirror = () => {
+    Alert.alert(
+      'Aktarım anahtarı',
+      "Anahtar Facebook Sayfanızda ve Instagram'da paylaşım yetkisi verir. Yalnızca kendi GitHub deponuzun gizli değerine (Secrets) yapıştırın; başka yere paylaşmayın.",
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Kopyala',
+          onPress: async () => {
+            const r = await mirrorSecretText(db);
+            if (!r.ok) {
+              setMirrorMsg({ text: r.message, ok: false });
+              return;
+            }
+            await Clipboard.setStringAsync(r.text);
+            setMirrorMsg({ text: `Kopyalandı. GitHub'da ${MIRROR_SECRET_NAME} gizli değerine yapıştırın (aşağıdaki adımlar).`, ok: true });
+          },
+        },
+      ],
+    );
+  };
 
   const afterChange = async (next: MetaConfig | null) => {
     setCfg(next);
@@ -189,6 +213,23 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
               </>
               ) : null}
             </Card>
+            {ig && cfg.igId ? (
+              <Card style={{ gap: t.spacing.sm }}>
+                <AppText variant="heading">Uygulama kapalıyken Instagram</AppText>
+                <AppText variant="caption" color="textSecondary">
+                  Instagram planlı paylaşımı desteklemez. GitHub'daki ücretsiz görev 10 dakikada bir Facebook Sayfanıza bakar; Agently'nin planladığı gönderi Facebook'ta yayınlanınca aynı görsel ve metinle Instagram'da da yayınlar (uygulama hiç açılmasa da). Instagram'da zaten paylaşılmışsa yeniden paylaşmaz. Videolar ve hikâyeler aktarılmaz. "Facebook'ta kendiliğinden yayınla" açık olmalıdır.
+                </AppText>
+                <AppText variant="caption" color="textSecondary">
+                  {`Kurulum (bir kez): 1) Aşağıdaki düğmeyle anahtarı kopyalayın. 2) GitHub'da Agently deposunda Settings > Secrets and variables > Actions > New repository secret. 3) Ad: ${MIRROR_SECRET_NAME}, değer: kopyaladığınız metin, Add secret. 4) Actions sekmesinde "Instagram aktarımı" görevini bir kez "Run workflow" ile deneyin.`}
+                </AppText>
+                <Button title="Aktarım anahtarını kopyala" variant="secondary" icon="key" onPress={copyMirror} />
+                {mirrorMsg ? (
+                  <AppText variant="caption" color={mirrorMsg.ok ? 'success' : 'danger'}>
+                    {mirrorMsg.text}
+                  </AppText>
+                ) : null}
+              </Card>
+            ) : null}
             <AppText variant="caption" color="textSecondary">
               Facebook ve Instagram aynı Meta bağlantısını kullanır; {ig ? 'Facebook ayarları Sosyal medya hesapları > Facebook ekranındadır.' : 'Instagram ayarları Sosyal medya hesapları > Instagram ekranındadır.'}
             </AppText>
@@ -204,8 +245,8 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
             </View>
 
             <AppText variant="caption" color="textSecondary">
-              Uygulama yalnızca hazırladığınız görseli ve metni doğrudan Meta'ya gönderir; arada sunucu yoktur. Anahtar yalnızca bu iPhone'un güvenli deposunda (Keychain) tutulur.
-              Instagram planlı paylaşımı desteklemediği için Instagram'da yayın, bildirime dokunduğunuz an yapılır.
+              Uygulama yalnızca hazırladığınız görseli ve metni doğrudan Meta'ya gönderir. Anahtar bu iPhone'un güvenli deposunda (Keychain) tutulur; Instagram aktarımını kurarsanız bir kopyası da GitHub deponuzun gizli değerinde durur.
+              Aktarım kurulu değilse Instagram'da yayın, bildirime dokunduğunuz an ya da uygulamayı açtığınızda yapılır.
             </AppText>
           </>
         ) : pages ? (

@@ -7,6 +7,7 @@ import { captionOf } from '@/lib/caption';
 import { mediaUri } from '@/lib/media';
 import { fromLocalStamp } from '@/lib/schedule';
 import { getSecret, setSecret } from '@/lib/secrets';
+import { findOnInstagram, serializeMirrorConfig } from '@/lib/social/igMirror';
 import {
   containerState,
   explainGraphError,
@@ -184,6 +185,60 @@ export async function checkConnection(db: SQLiteDatabase): Promise<{ ok: true; c
     return { ok: true, cfg: next };
   } catch (e) {
     return { ok: false, message: (e as Error).message };
+  }
+}
+
+/**
+ * GitHub'daki Instagram aktarımı için gizli değer (Sayfa, Instagram hesabı, uygulama kimliği ve Sayfa anahtarı).
+ * Uygulama kimliği yalnızca bu uygulamanın gönderilerinin aktarılması içindir.
+ */
+export async function mirrorSecretText(db: SQLiteDatabase): Promise<{ ok: true; text: string } | { ok: false; message: string }> {
+  const cfg = await getMetaConfig(db);
+  const token = await pageToken();
+  if (!cfg || !token) return { ok: false, message: 'Önce Facebook Sayfanızı bağlayın.' };
+  if (!cfg.igId) return { ok: false, message: "Instagram işletme hesabı bağlı değil. Hesabı Facebook Sayfanıza bağlayıp 'Bağlantıyı kontrol et'e basın." };
+  let appId: string | null = null;
+  try {
+    const j = await get('app', { fields: 'id' }, token);
+    appId = typeof j.id === 'string' ? j.id : null;
+  } catch {
+    appId = await getMetaAppId(db);
+  }
+  return { ok: true, text: serializeMirrorConfig({ pageId: cfg.pageId, igId: cfg.igId, token, appId }) };
+}
+
+/** Instagram'daki son gönderiler arasında bu metinle paylaşılmış olan (aktarım ya da başka cihaz paylaşmışsa). */
+async function existingOnInstagram(igId: string, token: string, caption: string): Promise<{ id: string; permalink: string | null; timestamp: string | null } | null> {
+  const j = await get(`${igId}/media`, { fields: 'id,caption,permalink,timestamp', limit: '25' }, token);
+  const list = (Array.isArray(j.data) ? j.data : []) as { id: string; caption?: string; permalink?: string; timestamp?: string }[];
+  const hit = findOnInstagram(caption, list);
+  return hit ? { id: hit.id, permalink: hit.permalink ?? null, timestamp: hit.timestamp ?? null } : null;
+}
+
+const igTime = (ts: string | null) => {
+  const d = ts ? new Date(ts.replace(/([+-]\d{2})(\d{2})$/, '$1:$2')) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toISOString() : new Date().toISOString();
+};
+
+/**
+ * Facebook'ta yayınlanmış ama uygulamada Instagram'ı paylaşılmamış görünen içerik için Instagram'a bakar:
+ * GitHub aktarımı paylaşmışsa içerik "Instagram'da yayınlandı" olarak işaretlenir (saatiyle).
+ */
+export async function confirmInstagramMirror(db: SQLiteDatabase, postId: number): Promise<boolean> {
+  const p = await getPost(db, postId);
+  if (!p || p.kind === 'video' || p.igStatus === 'published' || p.igStatus === 'publishing') return false;
+  if (p.fbStatus !== 'published' && p.fbStatus !== 'scheduled') return false;
+  if (fromLocalStamp(p.scheduledAt).getTime() > Date.now()) return false;
+  const cfg = await getMetaConfig(db);
+  const token = await pageToken();
+  if (!cfg?.igId || !token) return false;
+  try {
+    const hit = await existingOnInstagram(cfg.igId, token, captionOf(p));
+    if (!hit) return false;
+    await updatePost(db, p.id, { igMediaId: hit.id, igStatus: 'published', igError: null, igPermalink: hit.permalink, status: 'shared', sharedAt: p.sharedAt ?? new Date().toISOString(), igAt: igTime(hit.timestamp) });
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -427,6 +482,12 @@ export async function publishInstagram(db: SQLiteDatabase, postId: number, onSte
     if (p.kind === 'video') return { ok: false, message: "Videolar şimdilik Instagram'da elle paylaşılır: Paylaş'a basın." };
 
     const caption = limitCaption(checkedCaption(p));
+    // GitHub aktarımı (uygulama kapalıyken) zaten paylaştıysa yeniden paylaşılmaz.
+    const existing = await existingOnInstagram(cfg.igId, token, caption).catch(() => null);
+    if (existing) {
+      await updatePost(db, p.id, { igMediaId: existing.id, igStatus: 'published', igError: null, igPermalink: existing.permalink, status: 'shared', sharedAt: p.sharedAt ?? new Date().toISOString(), igAt: igTime(existing.timestamp) });
+      return { ok: true, permalink: existing.permalink };
+    }
     await updatePost(db, p.id, { igStatus: 'publishing', igError: null });
 
     onStep?.('upload');

@@ -1,0 +1,46 @@
+name: Instagram aktarımı
+
+# 10 dakikada bir Facebook Sayfasını kontrol eder; Agently'nin planladığı gönderi Facebook'ta yayınlandıysa
+# aynı görsel ve metinle Instagram'da da yayınlar (uygulama kapalıyken de). Ücretsizdir. Kurulum: INSTAGRAM_AKTARIM.md
+on:
+  schedule:
+    - cron: '4-59/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instagram-aktar
+  cancel-in-progress: false
+
+jobs:
+  aktar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            src/lib/social/igMirror.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Önceki durumu yükle
+        uses: actions/cache/restore@v4
+        with:
+          path: .igaktar
+          key: igaktar-${{ github.run_id }}
+          restore-keys: igaktar-
+      - name: Facebook'tan Instagram'a aktar
+        env:
+          INSTAGRAM_AKTARIM: ${{ secrets.INSTAGRAM_AKTARIM }}
+        run: node scripts/instagram-aktar.mjs
+      - name: Durumu kaydet
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .igaktar
+          key: igaktar-${{ github.run_id }}
