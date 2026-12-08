@@ -128,7 +128,7 @@ export default function ProductsScreen() {
               Dönemsel kampanyalar
             </AppText>
             <AppText variant="caption" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
-              Yılın belirli dönemlerinde ilgili ürün içeriği takvime kendiliğinden eklenir (ör. kış öncesi kasko, yaz tatili öncesi seyahat sağlık). Metin yine yalnızca ürün bilgileriyle yazılır.
+              Yılın belirli dönemlerinde ilgili ürün içeriği takvime kendiliğinden eklenir (ör. kış öncesi kasko, yaz tatili öncesi seyahat sağlık). Metin yine yalnızca ürün bilgileriyle yazılır. Bir kampanyaya dokunarak görsel istemlerini görebilir, görsel, animasyon ya da video üretebilirsiniz.
             </AppText>
             {(() => {
               const today = todayIso();
@@ -148,6 +148,7 @@ export default function ProductsScreen() {
                           subtitle={`${e?.product.short ?? c.product} · ${formatLong(nextCampaignDate(c, today), false)}${e?.hidden ? ' · ürün paylaşım dışı' : ''}`}
                           value={on}
                           onValueChange={(v) => toggleCampaign(c.id, v)}
+                          onPress={() => router.push({ pathname: '/kampanya/[id]', params: { id: c.id } })}
                           last={i === shown.length - 1}
                         />
                       );

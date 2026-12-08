@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import config from '@/config/sigortaUrunleri.json';
 import campaignConfig from '@/config/donemselKampanyalar.json';
-import { applyCampaign, campaignAt, campaignsInRange, CAMPAIGNS_OFF_KEY, type Campaign } from '@/lib/campaigns';
+import { applyCampaign, campaignAt, campaignsInRange, CAMPAIGNS_OFF_KEY, nextCampaignDate, type Campaign } from '@/lib/campaigns';
 import { getSetting, setSetting } from '@/db/repositories';
 import { getSourceItems, type SourceItem } from '@/features/sources/sourceService';
 import { todayIso, type IsoDate, type Occurrence } from '@/lib/calendar/engine';
@@ -158,6 +158,25 @@ export async function setCampaignEnabled(db: SQLiteDatabase, id: string, enabled
     dayId,
     todayIso(),
   );
+}
+
+/**
+ * Kampanyanın sıradaki tarihine içerik yeri açar (erken üretim için; tarih ne kadar uzak olursa olsun).
+ * Havuz'dan kaldırılmış (atlanmış) yer yeniden açılır. Kampanya kapalıysa ya da ürünü paylaşım dışıysa null.
+ */
+export async function planCampaign(db: SQLiteDatabase, id: string): Promise<Occurrence | null> {
+  await loadProducts(db);
+  const c = CAMPAIGNS.find((x) => x.id === id);
+  if (!c || (await loadCampaignsOff(db)).includes(id)) return null;
+  if (!entries.some((e) => e.product.id === c.product && !e.hidden)) return null;
+  const date = nextCampaignDate(c, todayIso());
+  const dayId = productDayId(c.product, c.topic);
+  await db.runAsync(
+    "INSERT INTO product_slots (date, day_id, origin, skipped) VALUES (?, ?, 'donem', 0) ON CONFLICT(date, day_id) DO UPDATE SET skipped = 0",
+    date,
+    dayId,
+  );
+  return productDayOccurrence(dayId, date);
 }
 
 /* ---------- Haftalık seri ---------- */

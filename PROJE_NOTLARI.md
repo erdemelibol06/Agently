@@ -324,9 +324,10 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Seçenekler: Dengeli (varsayılan, önceki davranış), Resmî, Samimi, Kısa ve net. Özel gün ve ürün metni istemlerine "Üslup:" satırı eklenir; Kısa ve net'te uzunluk 1-2 cümle. Anma ve dini günlerde ağırbaşlılık ve emojisizlik korunur. Sözlük metinleri sabittir, tondan etkilenmez.
 
 ## Dönemsel kampanyalar
-- Liste `src/config/donemselKampanyalar.json` (11 kampanya: yeni yılda sağlık, kışın işyeri, bahar tarım, deniz sezonu, yaz seyahat, tatile çıkarken konut, uzun yol, okullar açılırken, DASK hatırlatma, yağış mevsimi konut, kışa hazırlık kasko). Saf mantık `src/lib/campaigns.ts`.
+- Liste `src/config/donemselKampanyalar.json` (26 kampanya; Aralık 2026 eklenenler: kar ve don konut, birikim BES, bahar evcil, bahar kasko, doğa sezonu ferdi kaza, taşınma nakliyat, yaz sağlık TSS, yaz İMM, hasat tarım, okul yolu koltuk, aile güvencesi hayat, sonbahar sağlık ÖSS, kış tesisat konut, yıl sonu işyeri, kış yolculuğu trafik). Saf mantık `src/lib/campaigns.ts`.
 - Her kampanya bir ürün + konuya ve sabit bir güne bağlıdır (sabit tarihli özel günlerle çakışmaz; testle denetlenir). `productOccurrences` kampanya günlerini `product_slots` tablosuna `origin = 'donem'` ile ekler; Havuz'dan "Kaldır" ile atlanabilir.
 - İçerik ürün akışından geçer (bilgi tabanı + kaynak kontrolü). Başlık kampanyadan gelir (`Occurrence.campaign`), metin istemine "Dönem:" satırı eklenir (yalnızca giriş için, yeni bilgi eklenmez).
+- **Kampanya ekranı** (`kampanya/[id]`, Ürünler'deki kampanya satırına dokununca): içerik (ürün + konu), yapay zekâya verilen dönem bilgisi, açma/kapama, ürünün görsel istemleri ve ürün bilgileri bağlantıları, `ProduceCard`. `planCampaign`: sıradaki kampanya tarihine `product_slots` (`origin='donem'`, atlanmışsa yeniden açar) ekler; tarih uzak olsa da erken üretim `loadPoolOccurrences` ile Havuz'a düşer.
 - Ürünler ekranında "Dönemsel kampanyalar" bölümünden tek tek açılıp kapatılır (`campaigns_off`); kapatılınca görseli olmayan gelecekteki yerleri silinir. Ürünü paylaşım dışı olan kampanya eklenmez.
 
 ## Logodan marka renkleri

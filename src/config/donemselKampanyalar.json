@@ -1,16 +1,239 @@
 {
   "version": 1,
   "campaigns": [
-    { "id": "yeni-yil-saglik", "title": "Yeni yılda sağlık", "product": "tss", "topic": "nedir", "month": 1, "day": 12, "context": "Yeni yılın başı: sağlık için yeni kararlar alınan dönem. Metni bu döneme doğal biçimde bağla." },
-    { "id": "kis-isyeri", "title": "Kışın işyerinde yangın riski", "product": "isyeri", "topic": "kapsam", "month": 1, "day": 26, "context": "Kış ayları: ısınma kaynaklı yangın riskinin arttığı dönem. İşyerinde ısıtıcı ve elektrik tesisatı kontrolünü hatırlat." },
-    { "id": "bahar-tarim", "title": "Ekim dönemi öncesi tarım", "product": "tarim", "topic": "kapsam", "month": 3, "day": 25, "context": "İlkbahar: ekim dönemi ve geç don riskinin olduğu mevsim. Üreticilere ürünlerini güvenceye almayı hatırlat." },
-    { "id": "deniz-sezonu", "title": "Deniz sezonu açılırken", "product": "tekne", "topic": "kapsam", "month": 5, "day": 10, "context": "Deniz sezonunun açıldığı dönem: tekneler suya iniyor. Sezon öncesi bakım ve poliçe kontrolünü hatırlat." },
-    { "id": "yaz-seyahat", "title": "Yaz tatili öncesi", "product": "seyahat", "topic": "kapsam", "month": 6, "day": 3, "context": "Yaz tatili ve yurt dışı seyahatlerinin başladığı dönem. Yola çıkmadan önce seyahat sağlık poliçesini hatırlat." },
-    { "id": "tatil-konut", "title": "Tatile çıkarken eviniz", "product": "konut", "topic": "ipucu", "month": 7, "day": 8, "context": "Yaz tatili: evlerin uzun süre boş kaldığı dönem. Vanaları kapatma, kapı ve pencere kontrolü gibi önlemleri hatırlat." },
-    { "id": "uzun-yol", "title": "Uzun yol öncesi", "product": "trafik", "topic": "ipucu", "month": 7, "day": 20, "context": "Yaz aylarında uzun yol yolculuklarının arttığı dönem. Yola çıkmadan önce araç kontrolü ve poliçe süresini hatırlat." },
-    { "id": "okul-donemi", "title": "Okullar açılırken", "product": "ferdi-kaza", "topic": "kapsam", "month": 9, "day": 14, "context": "Okulların açıldığı ve günlük koşturmanın yeniden başladığı dönem. Ailece güvende olmanın önemine değin." },
-    { "id": "dask-hatirlatma", "title": "DASK poliçenizi kontrol edin", "product": "dask", "topic": "nedir", "month": 9, "day": 20, "context": "Yıl içinde deprem sigortasını hatırlatma zamanı. Poliçenin süresini ve konut bilgilerinin güncelliğini kontrol etmeyi öner." },
-    { "id": "yagis-mevsimi", "title": "Yağış mevsimi öncesi", "product": "konut", "topic": "kapsam", "month": 10, "day": 8, "context": "Sonbahar: yağışların ve su baskını riskinin arttığı dönem. Çatı, oluk ve gider kontrolünü ve konut poliçesini hatırlat." },
-    { "id": "kis-kasko", "title": "Kışa hazırlık", "product": "kasko", "topic": "ipucu", "month": 11, "day": 15, "context": "Kış yaklaşıyor: araç bakımı, kış lastiği ve kasko poliçesini gözden geçirme zamanı. Güvenli sürüş önerileri ver." }
+    {
+      "id": "yeni-yil-saglik",
+      "title": "Yeni yılda sağlık",
+      "product": "tss",
+      "topic": "nedir",
+      "month": 1,
+      "day": 12,
+      "context": "Yeni yılın başı: sağlık için yeni kararlar alınan dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "kis-isyeri",
+      "title": "Kışın işyerinde yangın riski",
+      "product": "isyeri",
+      "topic": "kapsam",
+      "month": 1,
+      "day": 26,
+      "context": "Kış ayları: ısınma kaynaklı yangın riskinin arttığı dönem. İşyerinde ısıtıcı ve elektrik tesisatı kontrolünü hatırlat."
+    },
+    {
+      "id": "kar-don-konut",
+      "title": "Kar ve don döneminde eviniz",
+      "product": "konut",
+      "topic": "kapsam",
+      "month": 2,
+      "day": 17,
+      "context": "Kış ortası: kar yükü, don ve su borusu donmasının konuşulduğu dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "bes-birikim",
+      "title": "Yeni dönemde birikim planı",
+      "product": "bes",
+      "topic": "nedir",
+      "month": 3,
+      "day": 3,
+      "context": "Bahar başı: yılın ilk çeyreğinin sonunda bütçe ve birikim planlarının gözden geçirildiği dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "bahar-tarim",
+      "title": "Ekim dönemi öncesi tarım",
+      "product": "tarim",
+      "topic": "kapsam",
+      "month": 3,
+      "day": 25,
+      "context": "İlkbahar: ekim dönemi ve geç don riskinin olduğu mevsim. Üreticilere ürünlerini güvenceye almayı hatırlat."
+    },
+    {
+      "id": "bahar-evcil",
+      "title": "Baharda evcil dostlarımızla",
+      "product": "evcil",
+      "topic": "kapsam",
+      "month": 4,
+      "day": 16,
+      "context": "Bahar: evcil hayvanlarla dışarıda daha çok vakit geçirilen dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "bahar-kasko",
+      "title": "Bahar bakımı ve aracınız",
+      "product": "kasko",
+      "topic": "kapsam",
+      "month": 4,
+      "day": 26,
+      "context": "Bahar: kış sonrası araç bakımının yapıldığı, yolların yoğunlaştığı dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "doga-sezonu",
+      "title": "Doğa ve spor sezonu",
+      "product": "ferdi-kaza",
+      "topic": "nedir",
+      "month": 5,
+      "day": 5,
+      "context": "Bahar sonu: doğa yürüyüşü, bisiklet ve açık hava sporlarının arttığı dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "deniz-sezonu",
+      "title": "Deniz sezonu açılırken",
+      "product": "tekne",
+      "topic": "kapsam",
+      "month": 5,
+      "day": 10,
+      "context": "Deniz sezonunun açıldığı dönem: tekneler suya iniyor. Sezon öncesi bakım ve poliçe kontrolünü hatırlat."
+    },
+    {
+      "id": "yaz-seyahat",
+      "title": "Yaz tatili öncesi",
+      "product": "seyahat",
+      "topic": "kapsam",
+      "month": 6,
+      "day": 3,
+      "context": "Yaz tatili ve yurt dışı seyahatlerinin başladığı dönem. Yola çıkmadan önce seyahat sağlık poliçesini hatırlat."
+    },
+    {
+      "id": "tasinma-sezonu",
+      "title": "Taşınma sezonu",
+      "product": "nakliyat",
+      "topic": "nedir",
+      "month": 6,
+      "day": 20,
+      "context": "Yaz başı: okulların kapanmasıyla taşınma ve eşya nakliyesinin yoğunlaştığı dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "tatil-konut",
+      "title": "Tatile çıkarken eviniz",
+      "product": "konut",
+      "topic": "ipucu",
+      "month": 7,
+      "day": 8,
+      "context": "Yaz tatili: evlerin uzun süre boş kaldığı dönem. Vanaları kapatma, kapı ve pencere kontrolü gibi önlemleri hatırlat."
+    },
+    {
+      "id": "uzun-yol",
+      "title": "Uzun yol öncesi",
+      "product": "trafik",
+      "topic": "ipucu",
+      "month": 7,
+      "day": 20,
+      "context": "Yaz aylarında uzun yol yolculuklarının arttığı dönem. Yola çıkmadan önce araç kontrolü ve poliçe süresini hatırlat."
+    },
+    {
+      "id": "yaz-saglik",
+      "title": "Yaz sıcaklarında sağlık",
+      "product": "tss",
+      "topic": "kapsam",
+      "month": 7,
+      "day": 28,
+      "context": "Yaz ortası: sıcak havalarda sağlığın daha çok konuşulduğu dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "yaz-imm",
+      "title": "Yaz yolculuklarında İMM",
+      "product": "imm",
+      "topic": "nedir",
+      "month": 8,
+      "day": 3,
+      "context": "Ağustos: tatil yolculuklarıyla trafiğin en yoğun olduğu dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "hasat-tarim",
+      "title": "Hasat döneminde tarım",
+      "product": "tarim",
+      "topic": "ipucu",
+      "month": 8,
+      "day": 10,
+      "context": "Yaz sonu: hasadın yapıldığı, ürünün tarlada ve depoda olduğu dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "okul-ulasim",
+      "title": "Okul yolunda toplu taşıma",
+      "product": "koltuk",
+      "topic": "nedir",
+      "month": 9,
+      "day": 4,
+      "context": "Okulların açılışıyla toplu taşıma ve servis kullanımının arttığı dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "okul-donemi",
+      "title": "Okullar açılırken",
+      "product": "ferdi-kaza",
+      "topic": "kapsam",
+      "month": 9,
+      "day": 14,
+      "context": "Okulların açıldığı ve günlük koşturmanın yeniden başladığı dönem. Ailece güvende olmanın önemine değin."
+    },
+    {
+      "id": "dask-hatirlatma",
+      "title": "DASK poliçenizi kontrol edin",
+      "product": "dask",
+      "topic": "nedir",
+      "month": 9,
+      "day": 20,
+      "context": "Yıl içinde deprem sigortasını hatırlatma zamanı. Poliçenin süresini ve konut bilgilerinin güncelliğini kontrol etmeyi öner."
+    },
+    {
+      "id": "aile-guvencesi",
+      "title": "Yeni eğitim yılında aile güvencesi",
+      "product": "hayat",
+      "topic": "nedir",
+      "month": 9,
+      "day": 24,
+      "context": "Eylül sonu: yeni eğitim yılıyla ailelerin gelecek planlarını konuştuğu dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "yagis-mevsimi",
+      "title": "Yağış mevsimi öncesi",
+      "product": "konut",
+      "topic": "kapsam",
+      "month": 10,
+      "day": 8,
+      "context": "Sonbahar: yağışların ve su baskını riskinin arttığı dönem. Çatı, oluk ve gider kontrolünü ve konut poliçesini hatırlat."
+    },
+    {
+      "id": "sonbahar-saglik",
+      "title": "Sonbaharda sağlık kontrolleri",
+      "product": "oss",
+      "topic": "nedir",
+      "month": 10,
+      "day": 22,
+      "context": "Sonbahar: mevsim geçişiyle sağlık kontrollerinin gündeme geldiği dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "kis-tesisat",
+      "title": "Kışa girerken evde tesisat",
+      "product": "konut",
+      "topic": "ipucu",
+      "month": 11,
+      "day": 5,
+      "context": "Kış öncesi: kombi, soba ve elektrik tesisatı kontrollerinin yapıldığı dönem. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "kis-kasko",
+      "title": "Kışa hazırlık",
+      "product": "kasko",
+      "topic": "ipucu",
+      "month": 11,
+      "day": 15,
+      "context": "Kış yaklaşıyor: araç bakımı, kış lastiği ve kasko poliçesini gözden geçirme zamanı. Güvenli sürüş önerileri ver."
+    },
+    {
+      "id": "yil-sonu-isyeri",
+      "title": "Yıl sonunda işyeriniz",
+      "product": "isyeri",
+      "topic": "ipucu",
+      "month": 12,
+      "day": 10,
+      "context": "Yıl sonu: işyerlerinde sayım, stok ve yoğun satış dönemi. Metni bu döneme doğal biçimde bağla."
+    },
+    {
+      "id": "kis-yolculuk",
+      "title": "Kış yolculuklarında",
+      "product": "trafik",
+      "topic": "hasar",
+      "month": 12,
+      "day": 15,
+      "context": "Kış: kar, buzlanma ve sis nedeniyle yolculukların zorlaştığı dönem. Metni bu döneme doğal biçimde bağla."
+    }
   ]
 }
