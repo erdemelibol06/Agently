@@ -376,6 +376,10 @@ const MIGRATIONS: string[] = [
   ALTER TABLE posts ADD COLUMN ig_at TEXT;
   ALTER TABLE posts ADD COLUMN li_at TEXT;
   `,
+  // v30 — Gündem: konunun geldiği akış (ör. "sondakika").
+  `
+  ALTER TABLE trends ADD COLUMN feed TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

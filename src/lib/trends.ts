@@ -22,9 +22,11 @@ export interface Trend {
   link?: string;
   /** Haber zamanı (ISO). */
   publishedAt?: string;
+  /** Hangi akıştan geldiği ("sondakika": seçilen haber sitesinin son dakika akışı). */
+  feed?: string;
 }
 
-export type TrendKind = 'spor' | 'afet' | 'genel' | 'sehit' | 'tatil';
+export type TrendKind = 'spor' | 'afet' | 'genel' | 'sehit' | 'tatil' | 'ekonomi' | 'trafik' | 'sigorta';
 
 /** Bildirim için en düşük arama sayısı. */
 export const MIN_TRAFFIC = 20000;
@@ -74,6 +76,9 @@ const SENSITIVE = words([
 ]);
 
 const MARTYR = words(['şehit', 'şehadet']);
+const INSURANCE = words(['sigorta', 'dask', 'seddk', 'kasko', 'poliçe', 'hasar tespit', 'tramer']);
+const TRAFFIC = words(['trafik', 'trafiğe', 'yol kapa', 'yolu kapa', 'kara yolu', 'karayolu', 'otoyol', 'köprü', 'zincir', 'buzlanma', 'yol durumu', 'ehliyet', 'muayene', 'egm', 'hız sınırı', 'radar']);
+const ECONOMY = words(['akaryakıt', 'benzin', 'motorin', 'lpg', 'zam', 'indirim', 'asgari ücret', 'enflasyon', 'faiz', 'dolar', 'euro', 'altın', 'kira', 'emekli', 'memur maaş', 'vergi', 'otv', 'kredi', 'tüik', 'merkez bankası']);
 const HOLIDAY_WORDS = words(['kar tatili', 'okullar tatil', 'okulların tatil', 'tatil edildi', 'tatil ilan', 'okullar yarın', 'okul tatil', 'uzaktan eğitim']);
 /** "eğitime ara verildi", "eğitim öğretime 1 gün ara", "eğitime iki gün ara" */
 const HOLIDAY_BREAK = /eğitim(e|i)?\s+(öğretime\s+)?((\d+|bir|iki|üç)\s+gün(lük)?\s+)?ara\b/u;
@@ -86,40 +91,81 @@ export function classifyTrend(title: string, news = ''): { kind: TrendKind; sens
   // Şehit haberleri anma/taziye paylaşımı içindir; "hassas" sayılmaz (ama ton saygılı, satış dili yok).
   if (MARTYR.test(text)) return { kind: 'sehit', sensitive: false };
   if (HOLIDAY.test(text)) return { kind: 'tatil', sensitive: false };
-  return {
-    kind: DISASTER.test(text) ? 'afet' : SPORT.test(text) ? 'spor' : 'genel',
-    sensitive: SENSITIVE.test(text),
-  };
+  const kind: TrendKind = DISASTER.test(text)
+    ? 'afet'
+    : SPORT.test(text)
+      ? 'spor'
+      : INSURANCE.test(text)
+        ? 'sigorta'
+        : TRAFFIC.test(text)
+          ? 'trafik'
+          : ECONOMY.test(text)
+            ? 'ekonomi'
+            : 'genel';
+  return { kind, sensitive: SENSITIVE.test(text) };
 }
 
 /* ---------- Kişiselleştirme: konular ve şehir ---------- */
 
-export type TrendTopic = 'ulke' | 'sehir' | 'sehit' | 'tatil' | 'hava' | 'spor';
+export type TrendTopic = 'sondakika' | 'ulke' | 'sehir' | 'sehit' | 'tatil' | 'hava' | 'trafik' | 'ekonomi' | 'sigorta' | 'spor';
 
 export const TOPIC_LABELS: Record<TrendTopic, string> = {
+  sondakika: 'Son dakika',
   ulke: 'Ülke geneli',
   sehir: 'Şehrim',
   sehit: 'Şehit haberleri',
   tatil: 'Okul / kar tatili',
   hava: 'Hava ve afet',
+  trafik: 'Trafik ve yol',
+  ekonomi: 'Ekonomi ve fiyatlar',
+  sigorta: 'Sigorta sektörü',
   spor: 'Spor',
 };
+
+/** Son dakika haberlerinin alınacağı site. Siteye ulaşılamazsa Google Haberler kullanılır. */
+export type BreakingSource = 'trt' | 'aa' | 'ntv' | 'google';
+
+export const BREAKING_SOURCES: Record<BreakingSource, { name: string; url: string }> = {
+  trt: { name: 'TRT Haber', url: 'https://www.trthaber.com/sondakika_articles.rss' },
+  aa: { name: 'Anadolu Ajansı', url: 'https://www.aa.com.tr/tr/rss/default?cat=guncel' },
+  ntv: { name: 'NTV', url: 'https://www.ntv.com.tr/son-dakika.rss' },
+  google: { name: 'Google Haberler', url: 'https://news.google.com/rss/search?q=%22son+dakika%22+when:3h&hl=tr&gl=TR&ceid=TR:tr' },
+};
+
+/** Son dakika sayılma süresi: bundan eski haberler son dakika bölümünde gösterilmez. */
+export const BREAKING_HOURS = 6;
 
 export interface TrendPrefs {
   city: string;
   topics: TrendTopic[];
+  breakingSource: BreakingSource;
 }
 
-export const DEFAULT_TREND_PREFS: TrendPrefs = { city: 'Ankara', topics: ['ulke', 'sehir', 'sehit', 'tatil', 'hava', 'spor'] };
+export const DEFAULT_TREND_PREFS: TrendPrefs = {
+  city: 'Ankara',
+  topics: ['sondakika', 'ulke', 'sehir', 'sehit', 'tatil', 'hava', 'trafik', 'ekonomi', 'sigorta', 'spor'],
+  breakingSource: 'trt',
+};
 
 const ALL_TOPICS = Object.keys(TOPIC_LABELS) as TrendTopic[];
+/** Sonradan eklenen konular (eski ayarlara otomatik eklenir). */
+const NEW_TOPICS: TrendTopic[] = ['sondakika', 'trafik', 'ekonomi', 'sigorta'];
+
+/** Ayarın kaydedilecek hâli (`known`: yeni konular eklendikten sonra kaydedildiğini belirtir). */
+export function serializeTrendPrefs(p: TrendPrefs): string {
+  return JSON.stringify({ city: p.city.trim(), topics: p.topics, breakingSource: p.breakingSource, known: ALL_TOPICS });
+}
 
 export function parseTrendPrefs(raw: string | null | undefined): TrendPrefs {
   try {
     const j = raw ? JSON.parse(raw) : null;
     const city = typeof j?.city === 'string' && j.city.trim() ? j.city.trim() : DEFAULT_TREND_PREFS.city;
-    const topics = Array.isArray(j?.topics) ? (j.topics as unknown[]).filter((x): x is TrendTopic => ALL_TOPICS.includes(x as TrendTopic)) : DEFAULT_TREND_PREFS.topics;
-    return { city, topics };
+    let topics = Array.isArray(j?.topics) ? (j.topics as unknown[]).filter((x): x is TrendTopic => ALL_TOPICS.includes(x as TrendTopic)) : DEFAULT_TREND_PREFS.topics;
+    // Eski kayıtlarda (yeni konular yokken seçilmiş) yeni konular açık gelir; kullanıcı kapattıysa `known` bunu hatırlar.
+    const known = Array.isArray(j?.known) ? (j.known as unknown[]) : null;
+    if (Array.isArray(j?.topics) && !known) topics = [...topics, ...NEW_TOPICS.filter((x) => !topics.includes(x))];
+    const breakingSource = typeof j?.breakingSource === 'string' && j.breakingSource in BREAKING_SOURCES ? (j.breakingSource as BreakingSource) : DEFAULT_TREND_PREFS.breakingSource;
+    return { city, topics, breakingSource };
   } catch {
     return DEFAULT_TREND_PREFS;
   }
@@ -133,15 +179,19 @@ export function mentionsCity(text: string, city: string): boolean {
 }
 
 /** Konunun hangi ilgi alanlarına girdiği. */
-export function topicsOf(t: Pick<Trend, 'title' | 'newsTitle' | 'kind'>, city: string): TrendTopic[] {
+export function topicsOf(t: Pick<Trend, 'title' | 'newsTitle' | 'kind' | 'feed'>, city: string): TrendTopic[] {
   const out: TrendTopic[] = [];
+  if (t.feed === 'sondakika') out.push('sondakika');
   const local = mentionsCity(`${t.title} ${t.newsTitle}`, city);
   if (t.kind === 'sehit') out.push('sehit');
   if (t.kind === 'tatil') out.push('tatil');
   if (t.kind === 'afet') out.push('hava');
   if (t.kind === 'spor') out.push('spor');
+  if (t.kind === 'trafik') out.push('trafik');
+  if (t.kind === 'ekonomi') out.push('ekonomi');
+  if (t.kind === 'sigorta') out.push('sigorta');
   if (local) out.push('sehir');
-  if (!local && t.kind !== 'spor') out.push('ulke');
+  if (!local && t.kind !== 'spor' && t.feed !== 'sondakika') out.push('ulke');
   return out;
 }
 
@@ -151,7 +201,10 @@ export function relevance(t: Pick<Trend, 'title' | 'newsTitle' | 'kind' | 'traff
   if (t.kind === 'tatil') return local ? 100 : 40;
   if (t.kind === 'sehit') return 90;
   if (t.kind === 'afet') return local ? 80 : 50;
+  if (t.kind === 'trafik' && local) return 70;
   if (local) return 60;
+  if (t.kind === 'sigorta') return 55;
+  if (t.kind === 'ekonomi') return 35;
   return t.traffic >= 100000 ? 45 : t.traffic > 0 ? 30 : 20;
 }
 
@@ -179,6 +232,9 @@ export function newsFeeds(prefs: TrendPrefs): NewsFeed[] {
   if (on('sehit')) list.push({ topic: 'sehit', url: newsSearchUrl('şehit when:2d'), needKind: ['sehit'] });
   if (on('tatil') && c) list.push({ topic: 'tatil', url: newsSearchUrl(`${c} ("kar tatili" OR "okullar tatil" OR "eğitime ara" OR "tatil edildi") when:2d`), needCity: true, needKind: ['tatil'] });
   if (on('hava') && c) list.push({ topic: 'hava', url: newsSearchUrl(`${c} (meteoroloji OR "kar yağışı" OR fırtına OR sağanak OR deprem OR sel) when:1d`), needCity: true, needKind: ['afet'] });
+  if (on('trafik') && c) list.push({ topic: 'trafik', url: newsSearchUrl(`${c} (trafik OR "trafiğe kapatıldı" OR "yol kapandı" OR buzlanma OR zincir) when:1d`), needCity: true, needKind: ['trafik', 'afet'] });
+  if (on('ekonomi')) list.push({ topic: 'ekonomi', url: newsSearchUrl('(akaryakıt OR benzin OR motorin OR "asgari ücret" OR enflasyon OR emekli) when:1d'), needKind: ['ekonomi'] });
+  if (on('sigorta')) list.push({ topic: 'sigorta', url: newsSearchUrl('(sigorta OR DASK OR kasko OR "trafik sigortası") when:2d'), needKind: ['sigorta'] });
   return list;
 }
 
@@ -212,6 +268,53 @@ export function parseNewsRss(xml: string, feed: Pick<NewsFeed, 'needCity' | 'nee
     });
   }
   return out;
+}
+
+const attr = (xml: string, name: string, a: string): string => {
+  const m = new RegExp(`<${name}[^>]*\\s${a}="([^"]*)"`).exec(xml);
+  return m ? decode(m[1]) : '';
+};
+const stripHtml = (s: string) => decode(s).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * Herhangi bir haber sitesinin RSS ya da Atom akışı (son dakika). Başlık, bağlantı, zaman ve kısa özet alınır;
+ * `maxHours`ten eski haberler atlanır. Google Haberler biçimindeki "Başlık - Kaynak" başlıkları ayrılır.
+ */
+export function parseFeed(xml: string, sourceName: string, now: Date = new Date(), maxHours = BREAKING_HOURS): Trend[] {
+  const out: Trend[] = [];
+  const seen = new Set<string>();
+  const blocks = [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/g), ...xml.matchAll(/<entry[\s>]([\s\S]*?)<\/entry>/g)];
+  for (const m of blocks) {
+    const item = m[1];
+    const source = tag(item, 'source') || sourceName;
+    let title = stripHtml(tag(item, 'title'));
+    if (title.endsWith(` - ${source}`)) title = title.slice(0, -(source.length + 3)).trim();
+    title = title.replace(/^son dak[iİ]ka[:!\s-]*\s*/i, '').trim();
+    if (!title) continue;
+    const rawDate = tag(item, 'pubDate') || tag(item, 'published') || tag(item, 'updated') || tag(item, 'dc:date');
+    const pub = new Date(rawDate);
+    const hasDate = !Number.isNaN(pub.getTime());
+    if (hasDate && now.getTime() - pub.getTime() > maxHours * 3600_000) continue;
+    const link = tag(item, 'link') || attr(item, 'link', 'href') || tag(item, 'guid');
+    let summary = stripHtml(tag(item, 'description') || tag(item, 'summary') || tag(item, 'content'));
+    if (summary.toLocaleLowerCase('tr-TR').startsWith(title.toLocaleLowerCase('tr-TR'))) summary = summary.slice(title.length).replace(/^[\s.,:;!-]+/, '').trim();
+    if (summary.length > 220) summary = `${summary.slice(0, 217).replace(/\s+\S*$/, '')}…`;
+    const id = `sondakika ${trendId(title)}`.slice(0, 120);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      title,
+      traffic: 0,
+      newsTitle: summary,
+      newsSource: source,
+      link: /^https?:\/\//.test(link) ? link : undefined,
+      publishedAt: hasDate ? pub.toISOString() : undefined,
+      feed: 'sondakika',
+      ...classifyTrend(title, summary),
+    });
+  }
+  return out.sort((a, b) => ((a.publishedAt ?? '') < (b.publishedAt ?? '') ? 1 : -1));
 }
 
 const wordSet = (s: string) => new Set(lower(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2));
@@ -297,15 +400,21 @@ export function trafficLabel(n: number): string {
 }
 
 /** Gündem konusundan içerik hazırlarken yapay zekâya verilecek açıklama. */
-export function trendNote(t: Pick<Trend, 'title' | 'newsTitle' | 'kind'>, tone: TrendTone): string {
+export function trendNote(t: Pick<Trend, 'title' | 'newsTitle' | 'kind' | 'feed'>, tone: TrendTone): string {
   const toneText = {
     kutlama: 'Ton: tebrik ve sevinç paylaşımı (ör. maç galibiyeti, başarı).',
     bilgi: 'Ton: bilgilendirici ve samimi; konuyu sigorta bilinciyle nazikçe ilişkilendir.',
     gecmis: 'Ton: geçmiş olsun dileği; ciddi, saygılı ve sakin; satış dili kullanma.',
     taziye: 'Ton: şehitlerimizi anma ve ailelerine başsağlığı; ağırbaşlı, kısa ve saygılı. Satış dili, ürün adı, kampanya, emoji YOK. Şehidin adı ya da kişisel bilgisi yazılmaz.',
-    duyuru: 'Ton: bilgilendirici duyuru; okulların tatil olduğunu ve yollarda dikkatli olunmasını hatırlat, güvenli sürüş öner. Satış dili yok; kesin olmayan bilgi (tarih, kapsam) ekleme.',
+    duyuru: 'Ton: bilgilendirici duyuru; haberi kısa ve net aktar (ör. okulların tatil olması, yolun kapanması), yollarda dikkatli olunmasını hatırlat, güvenli sürüş öner. Satış dili yok; kesin olmayan bilgi (tarih, kapsam) ekleme.',
   }[tone];
-  return [`Gündem konusu: ${t.title}.`, t.newsTitle ? `Haber başlığı: ${t.newsTitle}.` : '', toneText, 'Kulüp arması, logo, gerçek kişi kullanma.']
+  return [
+    `Gündem konusu: ${t.title}.`,
+    t.newsTitle ? `Haber ayrıntısı: ${t.newsTitle}.` : '',
+    toneText,
+    t.feed === 'sondakika' ? 'Son dakika haberi: yalnızca haberde yazanı kullan; sayı, isim, yer ya da tahmin ekleme; "gelişmeleri takip ediyoruz" gibi sakin bir dil kullan; panik ve abartı yok.' : '',
+    'Kulüp arması, logo, gerçek kişi kullanma.',
+  ]
     .filter(Boolean)
     .join(' ');
 }
@@ -313,5 +422,5 @@ export function trendNote(t: Pick<Trend, 'title' | 'newsTitle' | 'kind'>, tone: 
 export type TrendTone = 'kutlama' | 'bilgi' | 'gecmis' | 'taziye' | 'duyuru';
 
 export function defaultTone(kind: TrendKind): TrendTone {
-  return kind === 'spor' ? 'kutlama' : kind === 'afet' ? 'gecmis' : kind === 'sehit' ? 'taziye' : kind === 'tatil' ? 'duyuru' : 'bilgi';
+  return kind === 'spor' ? 'kutlama' : kind === 'afet' ? 'gecmis' : kind === 'sehit' ? 'taziye' : kind === 'tatil' || kind === 'trafik' ? 'duyuru' : 'bilgi';
 }

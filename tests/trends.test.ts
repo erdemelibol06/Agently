@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { classifyTrend, dedupeStories, DEFAULT_TREND_PREFS, isQuietHour, mentionsCity, parseNewsRss, parseTraffic, parseTrendPrefs, parseTrendsRss, pickNewsAlerts, pickNotable, relevance, topicsOf, trafficLabel, trendNote } from '../src/lib/trends';
+import { classifyTrend, dedupeStories, DEFAULT_TREND_PREFS, isQuietHour, mentionsCity, parseNewsRss, parseTraffic, parseTrendPrefs, parseFeed, parseTrendsRss, pickNewsAlerts, serializeTrendPrefs, pickNotable, relevance, topicsOf, trafficLabel, trendNote } from '../src/lib/trends';
 
 const RSS = `<?xml version="1.0" encoding="UTF-8"?><rss xmlns:ht="https://trends.google.com/trending/rss" version="2.0"><channel>
 <item><title>Fenerbahçe</title><ht:approx_traffic>200K+</ht:approx_traffic>
@@ -104,10 +104,40 @@ describe('kişisel gündem', () => {
     const a = pickNewsAlerts(news, DEFAULT_TREND_PREFS, new Set(), now);
     assert.deepEqual(a.map((x) => x.key), ['tatil:2026-12-07', 'sehit:2026-12-07']);
     assert.equal(pickNewsAlerts(news, DEFAULT_TREND_PREFS, new Set(['tatil:2026-12-07']), now).length, 1);
-    assert.equal(pickNewsAlerts(news, { city: 'Ankara', topics: ['ulke'] }, new Set(), now).length, 0);
+    assert.equal(pickNewsAlerts(news, { city: 'Ankara', topics: ['ulke'], breakingSource: 'trt' }, new Set(), now).length, 0);
     assert.ok(!isQuietHour(new Date('2026-12-07T03:30:00Z'), 'tatil')); // 06:30 TR
     assert.ok(isQuietHour(new Date('2026-12-07T03:30:00Z')));
-    assert.deepEqual(parseTrendPrefs('{"city":"İzmir","topics":["sehit","x"]}'), { city: 'İzmir', topics: ['sehit'] });
+    // Eski kayıt (yeni konular yokken): yeni konular açık gelir.
+    assert.deepEqual(parseTrendPrefs('{"city":"İzmir","topics":["sehit","x"]}'), { city: 'İzmir', topics: ['sehit', 'sondakika', 'trafik', 'ekonomi', 'sigorta'], breakingSource: 'trt' });
+    // Yeni biçimde kaydedilmişse kullanıcının kapattığı konu kapalı kalır.
+    const saved = serializeTrendPrefs({ city: 'İzmir', topics: ['sehit'], breakingSource: 'aa' });
+    assert.deepEqual(parseTrendPrefs(saved), { city: 'İzmir', topics: ['sehit'], breakingSource: 'aa' });
     assert.deepEqual(parseTrendPrefs('bozuk'), DEFAULT_TREND_PREFS);
+  });
+});
+
+describe('son dakika akışı', () => {
+  const now = new Date('2026-12-08T12:00:00Z');
+  it('RSS ve Atom akışlarını okur, eskileri atlar, en yeniyi öne alır', () => {
+    const rss = `<rss><channel>
+<item><title><![CDATA[SON DAKİKA: Ankara'da kar yağışı nedeniyle bazı yollar trafiğe kapatıldı]]></title><link>https://ornek.com/a</link><pubDate>Tue, 08 Dec 2026 11:30:00 +0300</pubDate><description><![CDATA[<p>Ankara'da kar yağışı nedeniyle bazı yollar trafiğe kapatıldı. Ekipler çalışıyor.</p>]]></description></item>
+<item><title>Akaryakıta indirim geldi</title><link>https://ornek.com/b</link><pubDate>Tue, 08 Dec 2026 11:50:00 +0300</pubDate></item>
+<item><title>Eski haber</title><pubDate>Mon, 07 Dec 2026 08:00:00 +0300</pubDate></item>
+</channel></rss>`;
+    const list = parseFeed(rss, 'TRT Haber', now);
+    assert.deepEqual(list.map((x) => x.title), ['Akaryakıta indirim geldi', "Ankara'da kar yağışı nedeniyle bazı yollar trafiğe kapatıldı"]);
+    assert.equal(list[1].newsTitle, 'Ekipler çalışıyor.');
+    assert.equal(list[1].feed, 'sondakika');
+    assert.equal(list[0].kind, 'ekonomi');
+    const atom = `<feed><entry><title>Deprem oldu</title><link href="https://ornek.com/c"/><published>2026-12-08T11:00:00Z</published><summary>Kandilli açıkladı</summary></entry></feed>`;
+    const a = parseFeed(atom, 'NTV', now);
+    assert.equal(a[0].link, 'https://ornek.com/c');
+    assert.equal(a[0].kind, 'afet');
+    assert.deepEqual(topicsOf(a[0], 'Ankara'), ['sondakika', 'hava']);
+  });
+  it('yeni konular sınıflanır', () => {
+    assert.equal(classifyTrend('Trafik sigortası primlerine yeni düzenleme').kind, 'sigorta');
+    assert.equal(classifyTrend('Köprü bakım nedeniyle trafiğe kapatılacak').kind, 'trafik');
+    assert.equal(classifyTrend('Asgari ücret açıklandı').kind, 'ekonomi');
   });
 });

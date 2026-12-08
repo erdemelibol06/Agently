@@ -1,18 +1,24 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import Constants from 'expo-constants';
 import { addCustomDay } from '@/db/calendarRepository';
-import { CUSTOM_PREFIX } from '@/features/calendar/definitions';
+import { CUSTOM_PREFIX, saveDayScenes } from '@/features/calendar/definitions';
+import { generateText } from '@/features/ai/aiService';
+import { buildNewsSceneRequest, newsFallbackScenes, parseNewsScenes } from '@/lib/newsVisual';
 import { todayIso } from '@/lib/calendar/engine';
 import { ensureNotificationPermission, Notifications } from '@/lib/notifications';
 import { getSetting, setSetting } from '@/db/repositories';
 import {
+  BREAKING_HOURS,
+  BREAKING_SOURCES,
   classifyTrend,
   dedupeStories,
   newsFeeds,
+  parseFeed,
   parseNewsRss,
   parseTrendPrefs,
   parseTrendsRss,
   relevance,
+  serializeTrendPrefs,
   topicsOf,
   trendNote,
   TRENDS_URL,
@@ -39,7 +45,7 @@ export async function getTrendPrefs(db: SQLiteDatabase): Promise<TrendPrefs> {
 }
 
 export async function saveTrendPrefs(db: SQLiteDatabase, prefs: TrendPrefs): Promise<void> {
-  await setSetting(db, PREFS_KEY, JSON.stringify({ city: prefs.city.trim(), topics: prefs.topics }));
+  await setSetting(db, PREFS_KEY, serializeTrendPrefs(prefs));
 }
 
 interface Row {
@@ -53,6 +59,7 @@ interface Row {
   last_seen: string;
   link: string | null;
   published_at: string | null;
+  feed: string | null;
 }
 
 const toTrend = (r: Row, city: string): StoredTrend => {
@@ -67,6 +74,7 @@ const toTrend = (r: Row, city: string): StoredTrend => {
   lastSeen: r.last_seen,
   link: r.link ?? undefined,
   publishedAt: r.published_at ?? undefined,
+  feed: r.feed ?? undefined,
   ...classifyTrend(r.title, r.news_title),
   };
   const topics = topicsOf(base, city);
@@ -88,17 +96,28 @@ export async function refreshTrends(db: SQLiteDatabase): Promise<{ ok: true; war
   const feeds = newsFeeds(prefs);
   const jobs: Promise<Trend[]>[] = [fetchText(TRENDS_URL).then(parseTrendsRss)];
   for (const f of feeds) jobs.push(fetchText(f.url).then((xml) => parseNewsRss(xml, f, prefs.city)));
+  let breakingNote: string | undefined;
+  if (prefs.topics.includes('sondakika')) {
+    jobs.push(
+      fetchBreaking(prefs.breakingSource).then((r) => {
+        breakingNote = r.note;
+        return r.items;
+      }),
+    );
+  }
   const results = await Promise.allSettled(jobs);
   const ok = results.filter((r): r is PromiseFulfilledResult<Trend[]> => r.status === 'fulfilled');
   if (ok.length === 0) return { ok: false, message: 'Gündeme ulaşılamadı. İnternet bağlantınızı kontrol edin.' };
   // Aynı olayın farklı sitelerdeki haberleri tek konu olur; Google gündem listesi önce gelir.
-  const list = dedupeStories(ok.flatMap((r) => r.value));
+  // Son dakika akışı önce gelir ki aynı haber başka kaynaktan da geldiğinde "son dakika" işareti kaybolmasın.
+  const all = ok.flatMap((r) => r.value);
+  const list = dedupeStories([...all.filter((x) => x.feed === 'sondakika'), ...all.filter((x) => x.feed !== 'sondakika')]);
   const now = new Date().toISOString();
   for (const t of list) {
     await db.runAsync(
-      `INSERT INTO trends (id, title, traffic, news_title, news_source, status, first_seen, last_seen, link, published_at) VALUES (?, ?, ?, ?, ?, 'new', ?, ?, ?, ?)
+      `INSERT INTO trends (id, title, traffic, news_title, news_source, status, first_seen, last_seen, link, published_at, feed) VALUES (?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET traffic = MAX(traffic, excluded.traffic), news_title = excluded.news_title, news_source = excluded.news_source, last_seen = excluded.last_seen,
-         link = COALESCE(excluded.link, link), published_at = COALESCE(excluded.published_at, published_at)`,
+         link = COALESCE(excluded.link, link), published_at = COALESCE(excluded.published_at, published_at), feed = COALESCE(excluded.feed, feed)`,
       t.id,
       t.title,
       t.traffic,
@@ -108,12 +127,51 @@ export async function refreshTrends(db: SQLiteDatabase): Promise<{ ok: true; war
       now,
       t.link ?? null,
       t.publishedAt ?? null,
+      t.feed ?? null,
     );
   }
   // Üç günden eski konular silinir.
   await db.runAsync('DELETE FROM trends WHERE last_seen < ?', new Date(Date.now() - 3 * 24 * 3600_000).toISOString());
   const failed = results.length - ok.length;
-  return { ok: true, warning: failed > 0 ? `${failed} kaynağa ulaşılamadı; liste eksik olabilir.` : undefined };
+  const warning = [breakingNote, failed > 0 ? `${failed} kaynağa ulaşılamadı; liste eksik olabilir.` : ''].filter(Boolean).join(' ');
+  return { ok: true, warning: warning || undefined };
+}
+
+/** Seçilen sitenin son dakika akışı; ulaşılamazsa ya da boşsa Google Haberler'in son dakika araması. */
+async function fetchBreaking(source: keyof typeof BREAKING_SOURCES): Promise<{ items: Trend[]; note?: string }> {
+  const src = BREAKING_SOURCES[source];
+  try {
+    const items = parseFeed(await fetchText(src.url), src.name);
+    if (items.length > 0 || source === 'google') return { items };
+  } catch (e) {
+    if (source === 'google') throw e;
+  }
+  const g = BREAKING_SOURCES.google;
+  const items = parseFeed(await fetchText(g.url), g.name);
+  return { items, note: `${src.name} son dakika akışına ulaşılamadı; son dakika haberleri ${g.name}'den alındı.` };
+}
+
+/** Son dakika bölümündeki haberler (en yeni önce, son BREAKING_HOURS saat). */
+export function breakingOf(list: StoredTrend[], now = Date.now()): StoredTrend[] {
+  return list
+    .filter((t) => t.topics.includes('sondakika') && Date.parse(t.publishedAt ?? t.firstSeen) >= now - BREAKING_HOURS * 3600_000)
+    .sort((a, b) => ((a.publishedAt ?? a.firstSeen) < (b.publishedAt ?? b.firstSeen) ? 1 : -1));
+}
+
+/**
+ * Habere uygun 3 görsel sahnesi: önce yapay zekâ habere özel yazar, olmazsa konu türüne göre hazır sahneler.
+ * Sahneler İngilizcedir (görsel modeline gider); yazı, logo, hasar, gerçek kişi içermez.
+ */
+export async function newsScenes(db: SQLiteDatabase, t: Trend, tone: TrendTone): Promise<{ scenes: string[]; ai: boolean }> {
+  const fallback = newsFallbackScenes(t);
+  try {
+    const r = await generateText(db, buildNewsSceneRequest(t, tone));
+    const scenes = r.ok ? parseNewsScenes(r.value.text) : [];
+    if (scenes.length > 0) return { scenes: [...scenes, ...fallback].slice(0, 3), ai: true };
+  } catch {
+    // Hazır sahnelere dönülür.
+  }
+  return { scenes: fallback, ai: false };
 }
 
 /** Kayıtlı konular, ilgi alanlarına göre süzülmüş ve önem sırasına dizilmiş (en son görülenler önce). */
@@ -135,11 +193,15 @@ export async function setTrendStatus(db: SQLiteDatabase, id: string, status: Tre
  * Gündem konusundan bugünlük bir özel gün oluşturur; görseller ve metin normal akışla (Havuz) hazırlanır.
  * Döndürülen anahtar Havuz'da o günü açmak ve üretimi öne almak için kullanılır.
  */
-export async function prepareFromTrend(db: SQLiteDatabase, t: Trend, headline: string, tone: TrendTone): Promise<{ dayId: string; start: string }> {
+export async function prepareFromTrend(db: SQLiteDatabase, t: Trend, headline: string, tone: TrendTone, scenes: string[] = []): Promise<{ dayId: string; start: string }> {
   const date = todayIso();
   const id = await addCustomDay(db, { name: headline.trim() || t.title, date, yearly: false, note: trendNote(t, tone) });
+  const dayId = `${CUSTOM_PREFIX}${id}`;
+  // Habere özel sahneler günün sahneleri olarak kaydedilir; görseller bu sahnelerle üretilir.
+  const clean = scenes.map((x) => x.trim()).filter((x) => x.length >= 12);
+  if (clean.length > 0) await saveDayScenes(db, dayId, clean);
   await setTrendStatus(db, t.id, 'used');
-  return { dayId: `${CUSTOM_PREFIX}${id}`, start: date };
+  return { dayId, start: date };
 }
 
 export type PushTokenResult = { ok: true; token: string } | { ok: false; message: string };

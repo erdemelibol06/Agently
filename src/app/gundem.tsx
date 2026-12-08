@@ -5,9 +5,9 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, EmptyState, IconButton, Screen, SwitchRow, TextField, type BadgeTone } from '@/components';
 import { usePoolEngine } from '@/features/pool/PoolContext';
-import { getPushToken, getTrendPrefs, getTrends, prepareFromTrend, refreshTrends, saveTrendPrefs, setTrendStatus, type StoredTrend } from '@/features/trends/trendService';
+import { breakingOf, getPushToken, getTrendPrefs, getTrends, newsScenes, prepareFromTrend, refreshTrends, saveTrendPrefs, setTrendStatus, type StoredTrend } from '@/features/trends/trendService';
 import { keyOf } from '@/lib/pool/plan';
-import { DEFAULT_TREND_PREFS, defaultTone, TOPIC_LABELS, trafficLabel, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
+import { BREAKING_HOURS, BREAKING_SOURCES, DEFAULT_TREND_PREFS, defaultTone, TOPIC_LABELS, trafficLabel, type BreakingSource, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
 import { useTheme } from '@/theme';
 
 const TONES: { value: TrendTone; label: string }[] = [
@@ -17,16 +17,30 @@ const TONES: { value: TrendTone; label: string }[] = [
   { value: 'gecmis', label: 'Geçmiş olsun' },
   { value: 'taziye', label: 'Başsağlığı' },
 ];
-const TOPIC_ORDER: TrendTopic[] = ['sehir', 'tatil', 'sehit', 'hava', 'ulke', 'spor'];
+const TOPIC_ORDER: TrendTopic[] = ['sondakika', 'sehir', 'tatil', 'sehit', 'hava', 'trafik', 'ekonomi', 'sigorta', 'ulke', 'spor'];
+const SOURCE_ORDER: BreakingSource[] = ['trt', 'aa', 'ntv', 'google'];
 
 /** Kartın rozeti: en önemli ilgi alanı. */
 function badgeOf(tr: StoredTrend, city: string): { label: string; tone: BadgeTone } {
   if (tr.kind === 'tatil') return { label: tr.local ? `${city} · Tatil` : 'Okul tatili', tone: 'warning' };
   if (tr.kind === 'sehit') return { label: 'Şehit', tone: 'danger' };
+  if (tr.feed === 'sondakika') return { label: 'Son dakika', tone: 'danger' };
   if (tr.kind === 'afet') return { label: tr.local ? `${city} · Hava/afet` : 'Hava / afet', tone: 'warning' };
   if (tr.local) return { label: city, tone: 'success' };
   if (tr.kind === 'spor') return { label: 'Spor', tone: 'info' };
+  if (tr.kind === 'trafik') return { label: 'Trafik', tone: 'warning' };
+  if (tr.kind === 'ekonomi') return { label: 'Ekonomi', tone: 'info' };
+  if (tr.kind === 'sigorta') return { label: 'Sigorta', tone: 'success' };
   return { label: 'Ülke geneli', tone: 'neutral' };
+}
+
+/** "14:32" (bugün) ya da "7 Ara 14:32" */
+function clock(iso: string | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const time = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })} ${time}`;
 }
 
 /** "2 saat önce" */
@@ -60,6 +74,10 @@ export default function TrendsScreen() {
   const [cityDraft, setCityDraft] = useState(DEFAULT_TREND_PREFS.city);
   const [editPrefs, setEditPrefs] = useState(false);
   const [filter, setFilter] = useState<TrendTopic | 'all'>('all');
+  const [scenes, setScenes] = useState<string[]>([]);
+  const [sceneBusy, setSceneBusy] = useState(false);
+  const [sceneAi, setSceneAi] = useState(false);
+  const [preparing, setPreparing] = useState(false);
 
   const load = useCallback(async () => {
     const p = await getTrendPrefs(db);
@@ -109,20 +127,40 @@ export default function TrendsScreen() {
     refresh();
   }, [refresh]);
 
+  /** Habere uygun görsel istemleri (sahneler) yapay zekâya yazdırılır; olmazsa hazır sahneler gelir. */
+  const writeScenes = async (tr: StoredTrend, tn: TrendTone) => {
+    setSceneBusy(true);
+    try {
+      const r = await newsScenes(db, tr, tn);
+      setScenes(r.scenes);
+      setSceneAi(r.ai);
+    } finally {
+      setSceneBusy(false);
+    }
+  };
+
   const startPrepare = (tr: StoredTrend) => {
+    const tn = defaultTone(tr.kind);
     setOpen(tr.id);
     setHeadline(tr.title);
-    setTone(defaultTone(tr.kind));
+    setTone(tn);
+    setScenes([]);
+    writeScenes(tr, tn);
   };
 
   const prepare = async (tr: StoredTrend) => {
-    const { dayId, start } = await prepareFromTrend(db, tr, headline, tone);
-    const key = keyOf(dayId, start);
-    engine.touch();
-    await engine.start(key);
-    setOpen(null);
-    load();
-    router.push({ pathname: '/havuz/[key]', params: { key } });
+    setPreparing(true);
+    try {
+      const { dayId, start } = await prepareFromTrend(db, tr, headline, tone, scenes);
+      const key = keyOf(dayId, start);
+      engine.touch();
+      await engine.start(key);
+      setOpen(null);
+      load();
+      router.push({ pathname: '/havuz/[key]', params: { key } });
+    } finally {
+      setPreparing(false);
+    }
   };
 
   const copyToken = async () => {
@@ -136,11 +174,19 @@ export default function TrendsScreen() {
   };
 
   const matches = (x: StoredTrend) => filter === 'all' || x.topics.includes(filter);
-  const visible = (list ?? []).filter((x) => !x.sensitive && x.status !== 'dismissed' && matches(x));
+  const recentBreaking = new Set(breakingOf(list ?? []).map((x) => x.id));
+  // Süresi geçmiş (yalnızca son dakika olan) haberler listeden düşer.
+  const stale = (x: StoredTrend) => x.topics.length === 1 && x.topics[0] === 'sondakika' && !recentBreaking.has(x.id);
+  const visible = (list ?? []).filter((x) => !x.sensitive && x.status !== 'dismissed' && matches(x) && !stale(x));
   const countOf = (k: TrendTopic) => (list ?? []).filter((x) => !x.sensitive && x.status !== 'dismissed' && x.topics.includes(k)).length;
   const topicLabel = (k: TrendTopic) => (k === 'sehir' ? prefs.city : TOPIC_LABELS[k]);
   const chips: (TrendTopic | 'all')[] = ['all', ...TOPIC_ORDER.filter((k) => prefs.topics.includes(k))];
   const hidden = (list ?? []).filter((x) => x.sensitive || x.status === 'dismissed');
+  const showable = (x: StoredTrend) => !x.sensitive && x.status !== 'dismissed';
+  const breaking = breakingOf(list ?? []).filter(showable);
+  // "Son dakika" filtresinde en yeni haber önce; "Tümü"nde son dakikanın ilk 3'ü üstte ayrı bölümde.
+  const topBreaking = filter === 'all' && prefs.topics.includes('sondakika') ? breaking.slice(0, 3) : [];
+  const rest = filter === 'sondakika' ? breaking : visible.filter((x) => !topBreaking.includes(x));
 
   const renderTrend = (tr: StoredTrend) => {
     const badge = badgeOf(tr, prefs.city);
@@ -159,7 +205,7 @@ export default function TrendsScreen() {
         </AppText>
       ) : null}
       <AppText variant="caption" color="textTertiary">
-        {[tr.traffic > 0 ? trafficLabel(tr.traffic) : '', !tr.newsTitle && tr.newsSource ? tr.newsSource : '', ago(tr.publishedAt), tr.sensitive ? 'Hassas konu (siyaset, ölüm, suç…)' : '']
+        {[tr.traffic > 0 ? trafficLabel(tr.traffic) : '', !tr.newsTitle && tr.newsSource ? tr.newsSource : '', tr.feed === 'sondakika' ? clock(tr.publishedAt ?? tr.firstSeen) : '', ago(tr.publishedAt), tr.sensitive ? 'Hassas konu (siyaset, ölüm, suç…)' : '']
           .filter(Boolean)
           .join(' · ')}
       </AppText>
@@ -180,7 +226,11 @@ export default function TrendsScreen() {
               return (
                 <Pressable
                   key={o.value}
-                  onPress={() => setTone(o.value)}
+                  onPress={() => {
+                    if (o.value === tone) return;
+                    setTone(o.value);
+                    writeScenes(tr, o.value);
+                  }}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
                   style={{ paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, borderWidth: 1, borderColor: on ? t.colors.primary : t.colors.border, backgroundColor: on ? t.colors.infoSoft : 'transparent' }}
@@ -192,13 +242,37 @@ export default function TrendsScreen() {
               );
             })}
           </ScrollView>
+          <View style={{ gap: t.spacing.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+              <AppText variant="label" style={{ flex: 1 }}>
+                Görsel istemleri (habere göre)
+              </AppText>
+              {sceneBusy ? <ActivityIndicator color={t.colors.textSecondary} /> : <Button title="Yeniden yaz" variant="ghost" size="small" icon="refresh" onPress={() => writeScenes(tr, tone)} />}
+            </View>
+            <AppText variant="caption" color="textSecondary">
+              {sceneBusy
+                ? 'Habere uygun görsel istemleri hazırlanıyor…'
+                : sceneAi
+                  ? 'Yapay zekâ bu habere özel 3 sahne yazdı. Görseller bu sahnelerle üretilir; isterseniz düzenleyin (İngilizce yazılır, görsel modeline gider).'
+                  : 'Yapay zekâya ulaşılamadı; haberin konusuna uygun hazır sahneler kullanılacak. İsterseniz düzenleyin.'}
+            </AppText>
+            {scenes.map((sc, i) => (
+              <TextField
+                key={i}
+                label={`Görsel ${i + 1}`}
+                value={sc}
+                multiline
+                onChangeText={(x) => setScenes((list) => list.map((y, j) => (j === i ? x : y)))}
+              />
+            ))}
+          </View>
           <AppText variant="caption" color="textSecondary">
-            Bugün için bir içerik oluşturulur; 3 görsel ve paylaşım metni Havuz'da hazırlanır. Kulüp arması, logo ve gerçek kişi kullanılmaz.
+            Bugün için bir içerik oluşturulur; 3 görsel ve paylaşım metni Havuz'da hazırlanır. Görsellerde yazı, logo, hasar ya da yaralı görüntüsü olmaz. Kulüp arması, logo ve gerçek kişi kullanılmaz.
             {tone === 'taziye' ? ' Başsağlığı paylaşımı ağırbaşlı olur; satış dili, ürün adı ve emoji içermez, şehidin adı yazılmaz.' : ''}
           </AppText>
           <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
             <Button title="Vazgeç" variant="secondary" onPress={() => setOpen(null)} />
-            <Button title="Hazırla" icon="sparkle" flex onPress={() => prepare(tr)} />
+            <Button title="Hazırla" icon="sparkle" flex loading={preparing} disabled={sceneBusy} onPress={() => prepare(tr)} />
           </View>
         </View>
       ) : (
@@ -229,12 +303,12 @@ export default function TrendsScreen() {
   };
 
   return (
-    <Screen title="Gündem" subtitle={`Size özel: ülke geneli, ${prefs.city}, şehit haberleri, okul/kar tatili`} hasNativeHeader headerRight={<IconButton icon="refresh" label="Yenile" onPress={refresh} />}>
+    <Screen title="Gündem" subtitle={`Size özel: son dakika, ${prefs.city}, şehit haberleri, okul/kar tatili, trafik, ekonomi`} hasNativeHeader headerRight={<IconButton icon="refresh" label="Yenile" onPress={refresh} />}>
       <View style={{ gap: t.spacing.lg }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.sm }}>
           {chips.map((k) => {
             const on = filter === k;
-            const n = k === 'all' ? null : countOf(k);
+            const n = k === 'all' ? null : k === 'sondakika' ? breaking.length : countOf(k);
             return (
               <Pressable
                 key={k}
@@ -265,9 +339,35 @@ export default function TrendsScreen() {
             <View style={{ padding: t.spacing.lg, gap: t.spacing.sm }}>
               <AppText variant="heading">Beni ilgilendiren konular</AppText>
               <AppText variant="caption" color="textSecondary">
-                Açtığınız konular Google gündem listesi ve Google Haberler'den derlenir, en önemlisi üstte gösterilir: şehrinizdeki okul/kar tatili, şehit haberleri, şehrinizdeki hava ve afet uyarıları, şehrinizle ilgili haberler, sonra ülke geneli.
+                Açtığınız konular Google gündem listesi, Google Haberler ve seçtiğiniz haber sitesinin son dakika akışından derlenir, en önemlisi üstte gösterilir: son dakika, şehrinizdeki okul/kar tatili, şehit haberleri, şehrinizdeki hava/afet ve trafik uyarıları, şehrinizle ilgili haberler, sigorta ve ekonomi haberleri, sonra ülke geneli. Siyaset, ölüm ve suç haberleri ayrı tutulur.
               </AppText>
               <TextField label="Şehriniz" value={cityDraft} onChangeText={setCityDraft} onBlur={saveCity} onSubmitEditing={saveCity} returnKeyType="done" placeholder="ör. Ankara" />
+              {prefs.topics.includes('sondakika') ? (
+                <View style={{ gap: t.spacing.xs }}>
+                  <AppText variant="label">Son dakika kaynağı</AppText>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.sm }}>
+                    {SOURCE_ORDER.map((k) => {
+                      const on = prefs.breakingSource === k;
+                      return (
+                        <Pressable
+                          key={k}
+                          onPress={() => !on && savePrefs({ ...prefs, breakingSource: k }, true)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: on }}
+                          style={{ paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, borderWidth: 1, borderColor: on ? t.colors.primary : t.colors.border, backgroundColor: on ? t.colors.infoSoft : 'transparent' }}
+                        >
+                          <AppText variant="callout" color={on ? 'primary' : 'text'}>
+                            {BREAKING_SOURCES[k].name}
+                          </AppText>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <AppText variant="caption" color="textSecondary">
+                    Son {BREAKING_HOURS} saatin haberleri gösterilir. Siteye ulaşılamazsa Google Haberler kullanılır.
+                  </AppText>
+                </View>
+              ) : null}
             </View>
             {TOPIC_ORDER.map((k, i) => (
               <SwitchRow
@@ -275,6 +375,10 @@ export default function TrendsScreen() {
                 title={topicLabel(k)}
                 subtitle={
                   {
+                    sondakika: `${BREAKING_SOURCES[prefs.breakingSource].name} son dakika haberleri (son ${BREAKING_HOURS} saat)`,
+                    trafik: `${prefs.city}'da kapanan yollar, buzlanma, trafik düzenlemeleri`,
+                    ekonomi: 'Akaryakıt, asgari ücret, enflasyon, emekli maaşı',
+                    sigorta: 'DASK, kasko, trafik sigortası ve sektör haberleri',
                     sehir: `${prefs.city} ile ilgili haberler`,
                     tatil: `${prefs.city}'da okulların tatil edilmesi (kar tatili vb.)`,
                     sehit: 'Anma ve başsağlığı paylaşımı için',
@@ -298,14 +402,37 @@ export default function TrendsScreen() {
         ) : null}
         {list === null || (busy && list.length === 0) ? (
           <ActivityIndicator color={t.colors.textSecondary} style={{ marginTop: t.spacing.huge }} />
-        ) : visible.length === 0 ? (
-          <EmptyState
-            icon="sparkle"
-            title={filter === 'all' ? 'Şu an öne çıkan konu yok' : `${topicLabel(filter)}: şu an haber yok`}
-            message="Biraz sonra yenileyin. Kaynak: Google Türkiye gündem listesi ve Google Haberler."
-          />
         ) : (
-          visible.map(renderTrend)
+          <>
+            {topBreaking.length > 0 ? (
+              <View style={{ gap: t.spacing.md }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+                  <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.colors.danger }} />
+                  <AppText variant="heading" style={{ flex: 1 }}>
+                    Son dakika
+                  </AppText>
+                  {breaking.length > topBreaking.length ? (
+                    <Pressable onPress={() => setFilter('sondakika')} accessibilityRole="button" hitSlop={8}>
+                      <AppText variant="callout" color="primary">
+                        Tümü ({breaking.length})
+                      </AppText>
+                    </Pressable>
+                  ) : null}
+                </View>
+                {topBreaking.map(renderTrend)}
+                {rest.length > 0 ? <AppText variant="heading">Diğer konular</AppText> : null}
+              </View>
+            ) : null}
+            {rest.length === 0 && topBreaking.length === 0 ? (
+              <EmptyState
+                icon="sparkle"
+                title={filter === 'all' ? 'Şu an öne çıkan konu yok' : `${topicLabel(filter)}: şu an haber yok`}
+                message={`Biraz sonra yenileyin. Kaynak: Google Türkiye gündem listesi, Google Haberler${prefs.topics.includes('sondakika') ? ` ve ${BREAKING_SOURCES[prefs.breakingSource].name}` : ''}.`}
+              />
+            ) : (
+              rest.map(renderTrend)
+            )}
+          </>
         )}
 
         {hidden.length > 0 ? (
