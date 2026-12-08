@@ -87,6 +87,33 @@ export function assignTerms(slots: IsoDate[], assigned: ReadonlyMap<IsoDate, str
   return out;
 }
 
+/**
+ * Terimi öne almak için tarih: terim yakın bir tarihte zaten varsa o tarih, yoksa içeriği (görsel ya da onaylı
+ * paylaşım) olmayan en yakın seri tarihi. `replaced`: o tarihte yer açılan terim (seride sonraki tarihe kayar).
+ */
+export function forwardSlot(
+  dates: readonly IsoDate[],
+  assigned: ReadonlyMap<IsoDate, string>,
+  termId: string,
+  busy: ReadonlySet<IsoDate>,
+): { date: IsoDate; replaced: string | null } | null {
+  const own = dates.find((d) => assigned.get(d) === termId);
+  if (own) return { date: own, replaced: null };
+  const free = dates.find((d) => !busy.has(d));
+  return free ? { date: free, replaced: assigned.get(free) ?? null } : null;
+}
+
+/**
+ * Terimi `slots`ın ilk tarihine yerleştirir; sonraki terimler sırasını koruyarak birer tarih kayar.
+ * Terim listede zaten varsa kayma onun eski yerinde biter; yoksa son terim tarihsiz kalır (seri sonunda yeniden atanır).
+ * `slots`: içeriği olmayan gelecekteki seri tarihleri, tarih sırasıyla.
+ */
+export function shiftTerms(slots: readonly { date: IsoDate; termId: string }[], termId: string): Map<IsoDate, string> {
+  const rest = slots.map((s) => s.termId).filter((id) => id !== termId);
+  const order = [termId, ...rest];
+  return new Map(slots.map((s, i) => [s.date, order[i]]));
+}
+
 /** Paylaşım metni: açıklama kaynaktaki tanıma dayanır, yapay zekâ yorumu eklenmez. */
 export function glossaryPostText(t: GlossaryTerm, agencyName?: string): string {
   const sign = agencyName ? `Poliçenizle ilgili sorularınız için ${agencyName} olarak yanınızdayız.` : 'Poliçenizle ilgili sorularınız için bize ulaşabilirsiniz.';

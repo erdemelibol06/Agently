@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { briefFromVisual, briefViolations, findBannedPhrases } from '../src/lib/ai/prompts';
 import { weekdayOf } from '../src/lib/calendar/engine';
-import { assignTerms, glossaryPostText, glossarySlots, parseGlossaryPrefs, type GlossaryTerm } from '../src/lib/glossary';
+import { assignTerms, forwardSlot, shiftTerms, glossaryPostText, glossarySlots, parseGlossaryPrefs, type GlossaryTerm } from '../src/lib/glossary';
 
 const TERMS: GlossaryTerm[] = JSON.parse(readFileSync(new URL('../src/config/sigortaSozlugu.json', import.meta.url), 'utf8')).terms;
 
@@ -80,5 +80,45 @@ describe('sözlük terim yönetimi', () => {
     assert.equal(list[1].origin, 'edited');
     assert.equal(list[list.length - 1].origin, 'custom');
     assert.equal(termProblems({ ...custom, explanation: 'kısa' }).length, 1);
+  });
+});
+
+describe('Terimi öne alma (forwardSlot)', () => {
+  const dates = ['2026-12-09', '2026-12-16', '2026-12-23'];
+  const assigned = new Map([
+    ['2026-12-09', 'a'],
+    ['2026-12-16', 'b'],
+    ['2026-12-23', 'c'],
+  ]);
+  it('terim yakın tarihte zaten varsa o tarih, kimse kaymaz', () => {
+    assert.deepEqual(forwardSlot(dates, assigned, 'b', new Set()), { date: '2026-12-16', replaced: null });
+  });
+  it('görseli olan tarihler atlanır, ilk boş tarihin terimi kayar', () => {
+    assert.deepEqual(forwardSlot(dates, assigned, 'x', new Set(['2026-12-09'])), { date: '2026-12-16', replaced: 'b' });
+  });
+  it('hepsi doluysa ya da seri kapalıysa null', () => {
+    assert.equal(forwardSlot(dates, assigned, 'x', new Set(dates)), null);
+    assert.equal(forwardSlot([], assigned, 'x', new Set()), null);
+  });
+});
+
+describe('Terimi öne alınca seri kayması (shiftTerms)', () => {
+  const slots = [
+    { date: '2026-12-16', termId: 'b' },
+    { date: '2026-12-23', termId: 'c' },
+    { date: '2026-12-30', termId: 'x' },
+    { date: '2027-01-06', termId: 'd' },
+  ];
+  it('terimin eski yeri varsa kayma orada biter, sonrası değişmez', () => {
+    assert.deepEqual([...shiftTerms(slots, 'x')], [
+      ['2026-12-16', 'x'],
+      ['2026-12-23', 'b'],
+      ['2026-12-30', 'c'],
+      ['2027-01-06', 'd'],
+    ]);
+  });
+  it('tarihsiz terimde herkes birer tarih kayar, son terim tarihsiz kalır', () => {
+    const m = shiftTerms(slots, 'y');
+    assert.deepEqual([...m.values()], ['y', 'b', 'c', 'x']);
   });
 });

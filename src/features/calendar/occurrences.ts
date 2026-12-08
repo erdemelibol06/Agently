@@ -5,6 +5,8 @@ import { getSetting, setSetting } from '@/db/repositories';
 import { addDays, todayIso, upcomingOccurrences, type IsoDate, type Occurrence } from '@/lib/calendar/engine';
 import {
   assignTerms,
+  forwardSlot,
+  shiftTerms,
   GLOSSARY_PREFIX,
   glossarySlots,
   nextWeekday,
@@ -169,6 +171,49 @@ async function glossaryOccurrences(db: SQLiteDatabase, from: IsoDate, days: numb
     out.push(glossaryOccurrence(term, date));
   }
   return out;
+}
+
+/**
+ * Terimi yakın bir seri tarihine almak için plan (değişiklik yapmaz). `days`: üretim penceresi.
+ * null: seri kapalı ya da pencerede içeriği olmayan tarih yok.
+ */
+export async function planTermForward(db: SQLiteDatabase, termId: string, days: number): Promise<{ date: IsoDate; replaced: GlossaryTerm | null } | null> {
+  const dates = (await glossaryOccurrences(db, todayIso(), days)).map((o) => o.start);
+  const rows = await db.getAllAsync<{ d: string }>(
+    `SELECT occ_start AS d FROM pool_items WHERE day_id LIKE 'sozluk-%' UNION SELECT occ_start AS d FROM posts WHERE day_id LIKE 'sozluk-%'`,
+  );
+  const r = forwardSlot(dates, await getGlossaryAssignments(db), termId, new Set(rows.map((x) => x.d)));
+  return r ? { date: r.date, replaced: r.replaced ? (findTerm(r.replaced) ?? null) : null } : null;
+}
+
+/** Terimi tarihe yerleştirir; o tarihten sonraki (içeriği olmayan) terimler sırasını koruyarak birer tarih kayar. */
+export async function moveTermTo(db: SQLiteDatabase, termId: string, date: IsoDate): Promise<void> {
+  const rows = await db.getAllAsync<{ date: string; term_id: string }>(
+    `SELECT date, term_id FROM glossary_slots WHERE date >= ?
+     AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.day_id = 'sozluk-' || glossary_slots.term_id AND p.occ_start = glossary_slots.date)
+     AND NOT EXISTS (SELECT 1 FROM pool_items i WHERE i.day_id = 'sozluk-' || glossary_slots.term_id AND i.occ_start = glossary_slots.date)
+     ORDER BY date`,
+    date,
+  );
+  if (rows[0]?.date !== date || rows[0].term_id === termId) return;
+  // Terimin bu tarihten önceki boş eski yeri de bırakılır.
+  await db.runAsync(
+    `DELETE FROM glossary_slots WHERE date >= ? AND date < ? AND term_id = ?
+     AND NOT EXISTS (SELECT 1 FROM pool_items i WHERE i.day_id = 'sozluk-' || glossary_slots.term_id AND i.occ_start = glossary_slots.date)`,
+    todayIso(),
+    date,
+    termId,
+  );
+  const next = shiftTerms(rows.map((r) => ({ date: r.date, termId: r.term_id })), termId);
+  for (const r of rows) {
+    const nt = next.get(r.date);
+    if (!nt || nt === r.term_id) continue;
+    await db.runAsync('UPDATE glossary_slots SET term_id = ? WHERE date = ?', nt, r.date);
+    // Eski terimin bu tarihteki taslak durumu ve metni (görseli yok) temizlenir.
+    const dayId = `${GLOSSARY_PREFIX}${r.term_id}`;
+    await db.runAsync('DELETE FROM pool_days WHERE day_id = ? AND occ_start = ?', dayId, r.date);
+    await db.runAsync('DELETE FROM pool_texts WHERE day_id = ? AND occ_start = ?', dayId, r.date);
+  }
 }
 
 /** Özel günler + acenteye özel günler + Sigorta Sözlüğü, tarih sırasıyla. */
