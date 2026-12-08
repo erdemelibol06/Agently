@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Alert, LayoutAnimation, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, EmptyState, Icon } from '@/components';
 import { getPosts, type Post } from '@/db/contentRepository';
-import { getSetting, getSocialAccounts, setSetting } from '@/db/repositories';
+import { getSocialAccounts } from '@/db/repositories';
 import { PLATFORMS } from '@/lib/social/platforms';
 import { confirmShared } from '@/features/ready/confirmShared';
 import { copyCaption, sharePost } from '@/features/ready/postService';
@@ -32,26 +32,18 @@ function socialNote(p: Post): string {
   return '';
 }
 
-const SHARED_OPEN_KEY = 'ready_shared_open';
-
 /** Havuz > Onaylandı: paylaşım sırası gelen içerik, sonrakiler ve paylaşılanlar. */
 export function ReadyList({ onChange }: { onChange?: () => void }) {
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
   const [posts, setPosts] = useState<Post[] | null>(null);
-  // "Paylaşılanlar" varsayılan kapalı; tercih hatırlanır.
+  // "Paylaşılanlar" her açılışta kapalı gelir; yalnızca dokununca açılır.
   const [sharedOpen, setSharedOpen] = useState(false);
-  useEffect(() => {
-    getSetting(db, SHARED_OPEN_KEY)
-      .then((v) => setSharedOpen(v === '1'))
-      .catch(() => {});
-  }, [db]);
+  useFocusEffect(useCallback(() => () => setSharedOpen(false), []));
   const toggleShared = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    const next = !sharedOpen;
-    setSharedOpen(next);
-    setSetting(db, SHARED_OPEN_KEY, next ? '1' : '0').catch(() => {});
+    setSharedOpen((v) => !v);
   };
   const [platforms, setPlatforms] = useState<string>('');
   const [notifOff, setNotifOff] = useState(false);
