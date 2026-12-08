@@ -8,6 +8,8 @@ import { todayIso } from '@/lib/calendar/engine';
 import { ensureNotificationPermission, Notifications } from '@/lib/notifications';
 import { getSetting, setSetting } from '@/db/repositories';
 import { rememberTrendTag } from './trendTag';
+import { chainFailureText } from '@/features/ai/AttemptList';
+import { angleNote, buildAngleRequest, fallbackAngles, parseAngles, type TrendAngle } from '@/lib/trendAngles';
 import {
   BREAKING_HOURS,
   BREAKING_SOURCES,
@@ -194,9 +196,10 @@ export async function setTrendStatus(db: SQLiteDatabase, id: string, status: Tre
  * Gündem konusundan bugünlük bir özel gün oluşturur; görseller ve metin normal akışla (Havuz) hazırlanır.
  * Döndürülen anahtar Havuz'da o günü açmak ve üretimi öne almak için kullanılır.
  */
-export async function prepareFromTrend(db: SQLiteDatabase, t: Trend, headline: string, tone: TrendTone, scenes: string[] = []): Promise<{ dayId: string; start: string }> {
+export async function prepareFromTrend(db: SQLiteDatabase, t: Trend, headline: string, tone: TrendTone, scenes: string[] = [], angle?: TrendAngle): Promise<{ dayId: string; start: string }> {
   const date = todayIso();
-  const id = await addCustomDay(db, { name: headline.trim() || t.title, date, yearly: false, note: trendNote(t, tone) });
+  const note = [trendNote(t, tone), angle ? angleNote(angle) : ''].filter(Boolean).join(' ');
+  const id = await addCustomDay(db, { name: headline.trim() || t.title, date, yearly: false, note });
   const dayId = `${CUSTOM_PREFIX}${id}`;
   // Habere özel sahneler günün sahneleri olarak kaydedilir; görseller bu sahnelerle üretilir.
   const clean = scenes.map((x) => x.trim()).filter((x) => x.length >= 12);
@@ -205,6 +208,21 @@ export async function prepareFromTrend(db: SQLiteDatabase, t: Trend, headline: s
   await rememberTrendTag(db, dayId, t.title).catch(() => null);
   await setTrendStatus(db, t.id, 'used');
   return { dayId, start: date };
+}
+
+/** Popüler kültür konusunu sigortaya bağlayan 3 fikir (yapay zekâ; olmazsa hazır fikirler). */
+export async function suggestAngles(db: SQLiteDatabase, t: Trend): Promise<{ angles: TrendAngle[]; ai: boolean; notice: string | null }> {
+  try {
+    const r = await generateText(db, buildAngleRequest(t));
+    if (r.ok) {
+      const angles = parseAngles(r.value.text);
+      if (angles.length >= 2) return { angles: [...angles, ...fallbackAngles(t).filter((f) => !angles.some((a) => a.tone === f.tone))].slice(0, 3), ai: true, notice: null };
+      return { angles: fallbackAngles(t), ai: false, notice: `${r.used.providerName} yanıtı okunamadı.` };
+    }
+    return { angles: fallbackAngles(t), ai: false, notice: chainFailureText(r.reason) };
+  } catch (e) {
+    return { angles: fallbackAngles(t), ai: false, notice: (e as Error).message };
+  }
 }
 
 export type PushTokenResult = { ok: true; token: string } | { ok: false; message: string };

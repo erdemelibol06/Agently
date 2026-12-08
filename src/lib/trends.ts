@@ -26,7 +26,7 @@ export interface Trend {
   feed?: string;
 }
 
-export type TrendKind = 'spor' | 'afet' | 'genel' | 'sehit' | 'tatil' | 'ekonomi' | 'trafik' | 'sigorta';
+export type TrendKind = 'spor' | 'afet' | 'genel' | 'sehit' | 'tatil' | 'ekonomi' | 'trafik' | 'sigorta' | 'kultur';
 
 /** Bildirim için en düşük arama sayısı. */
 export const MIN_TRAFFIC = 20000;
@@ -79,6 +79,11 @@ const MARTYR = words(['şehit', 'şehadet']);
 const INSURANCE = words(['sigorta', 'dask', 'seddk', 'kasko', 'poliçe', 'hasar tespit', 'tramer']);
 const TRAFFIC = words(['trafik', 'trafiğe', 'yol kapa', 'yolu kapa', 'kara yolu', 'karayolu', 'otoyol', 'köprü', 'zincir', 'buzlanma', 'yol durumu', 'ehliyet', 'muayene', 'egm', 'hız sınırı', 'radar']);
 const ECONOMY = words(['akaryakıt', 'benzin', 'motorin', 'lpg', 'zam', 'indirim', 'asgari ücret', 'enflasyon', 'faiz', 'dolar', 'euro', 'altın', 'kira', 'emekli', 'memur maaş', 'vergi', 'otv', 'kredi', 'tüik', 'merkez bankası']);
+/** Popüler kültür: oyun, film, dizi, konser, viral içerik. */
+const POP = words([
+  'oyun', 'oyunu', 'gta', 'playstation', 'ps5', 'ps6', 'xbox', 'nintendo', 'steam', 'konsol', 'fragman', 'vizyon', 'gişe', 'sinema', 'film', 'dizi', 'sezon', 'netflix',
+  'disney', 'prime video', 'oscar', 'altın küre', 'konser', 'albüm', 'şarkı', 'klip', 'eurovision', 'festival', 'tiktok', 'viral', 'akım', 'youtuber', 'yayıncı', 'çıkış tarihi',
+]);
 const HOLIDAY_WORDS = words(['kar tatili', 'okullar tatil', 'okulların tatil', 'tatil edildi', 'tatil ilan', 'okullar yarın', 'okul tatil', 'uzaktan eğitim']);
 /** "eğitime ara verildi", "eğitim öğretime 1 gün ara", "eğitime iki gün ara" */
 const HOLIDAY_BREAK = /eğitim(e|i)?\s+(öğretime\s+)?((\d+|bir|iki|üç)\s+gün(lük)?\s+)?ara\b/u;
@@ -99,15 +104,17 @@ export function classifyTrend(title: string, news = ''): { kind: TrendKind; sens
         ? 'sigorta'
         : TRAFFIC.test(text)
           ? 'trafik'
-          : ECONOMY.test(text)
-            ? 'ekonomi'
-            : 'genel';
+          : POP.test(text)
+            ? 'kultur'
+            : ECONOMY.test(text)
+              ? 'ekonomi'
+              : 'genel';
   return { kind, sensitive: SENSITIVE.test(text) };
 }
 
 /* ---------- Kişiselleştirme: konular ve şehir ---------- */
 
-export type TrendTopic = 'sondakika' | 'ulke' | 'sehir' | 'sehit' | 'tatil' | 'hava' | 'trafik' | 'ekonomi' | 'sigorta' | 'spor';
+export type TrendTopic = 'sondakika' | 'ulke' | 'sehir' | 'sehit' | 'tatil' | 'hava' | 'trafik' | 'ekonomi' | 'sigorta' | 'spor' | 'kultur';
 
 export const TOPIC_LABELS: Record<TrendTopic, string> = {
   sondakika: 'Son dakika',
@@ -120,6 +127,7 @@ export const TOPIC_LABELS: Record<TrendTopic, string> = {
   ekonomi: 'Ekonomi ve fiyatlar',
   sigorta: 'Sigorta sektörü',
   spor: 'Spor',
+  kultur: 'Popüler kültür',
 };
 
 /** Son dakika haberlerinin alınacağı site. Siteye ulaşılamazsa Google Haberler kullanılır. */
@@ -143,13 +151,13 @@ export interface TrendPrefs {
 
 export const DEFAULT_TREND_PREFS: TrendPrefs = {
   city: 'Ankara',
-  topics: ['sondakika', 'ulke', 'sehir', 'sehit', 'tatil', 'hava', 'trafik', 'ekonomi', 'sigorta', 'spor'],
+  topics: ['sondakika', 'ulke', 'sehir', 'sehit', 'tatil', 'hava', 'trafik', 'ekonomi', 'sigorta', 'spor', 'kultur'],
   breakingSource: 'trt',
 };
 
 const ALL_TOPICS = Object.keys(TOPIC_LABELS) as TrendTopic[];
 /** Sonradan eklenen konular (eski ayarlara otomatik eklenir). */
-const NEW_TOPICS: TrendTopic[] = ['sondakika', 'trafik', 'ekonomi', 'sigorta'];
+const NEW_TOPICS: TrendTopic[] = ['sondakika', 'trafik', 'ekonomi', 'sigorta', 'kultur'];
 
 /** Ayarın kaydedilecek hâli (`known`: yeni konular eklendikten sonra kaydedildiğini belirtir). */
 export function serializeTrendPrefs(p: TrendPrefs): string {
@@ -163,7 +171,7 @@ export function parseTrendPrefs(raw: string | null | undefined): TrendPrefs {
     let topics = Array.isArray(j?.topics) ? (j.topics as unknown[]).filter((x): x is TrendTopic => ALL_TOPICS.includes(x as TrendTopic)) : DEFAULT_TREND_PREFS.topics;
     // Eski kayıtlarda (yeni konular yokken seçilmiş) yeni konular açık gelir; kullanıcı kapattıysa `known` bunu hatırlar.
     const known = Array.isArray(j?.known) ? (j.known as unknown[]) : null;
-    if (Array.isArray(j?.topics) && !known) topics = [...topics, ...NEW_TOPICS.filter((x) => !topics.includes(x))];
+    if (Array.isArray(j?.topics)) topics = [...topics, ...NEW_TOPICS.filter((x) => !topics.includes(x) && !(known ?? []).includes(x))];
     const breakingSource = typeof j?.breakingSource === 'string' && j.breakingSource in BREAKING_SOURCES ? (j.breakingSource as BreakingSource) : DEFAULT_TREND_PREFS.breakingSource;
     return { city, topics, breakingSource };
   } catch {
@@ -190,8 +198,9 @@ export function topicsOf(t: Pick<Trend, 'title' | 'newsTitle' | 'kind' | 'feed'>
   if (t.kind === 'trafik') out.push('trafik');
   if (t.kind === 'ekonomi') out.push('ekonomi');
   if (t.kind === 'sigorta') out.push('sigorta');
+  if (t.kind === 'kultur') out.push('kultur');
   if (local) out.push('sehir');
-  if (!local && t.kind !== 'spor' && t.feed !== 'sondakika') out.push('ulke');
+  if (!local && t.kind !== 'spor' && t.kind !== 'kultur' && t.feed !== 'sondakika') out.push('ulke');
   return out;
 }
 
@@ -204,6 +213,7 @@ export function relevance(t: Pick<Trend, 'title' | 'newsTitle' | 'kind' | 'traff
   if (t.kind === 'trafik' && local) return 70;
   if (local) return 60;
   if (t.kind === 'sigorta') return 55;
+  if (t.kind === 'kultur') return t.traffic >= 50000 ? 50 : 42;
   if (t.kind === 'ekonomi') return 35;
   return t.traffic >= 100000 ? 45 : t.traffic > 0 ? 30 : 20;
 }
@@ -234,6 +244,7 @@ export function newsFeeds(prefs: TrendPrefs): NewsFeed[] {
   if (on('hava') && c) list.push({ topic: 'hava', url: newsSearchUrl(`${c} (meteoroloji OR "kar yağışı" OR fırtına OR sağanak OR deprem OR sel) when:1d`), needCity: true, needKind: ['afet'] });
   if (on('trafik') && c) list.push({ topic: 'trafik', url: newsSearchUrl(`${c} (trafik OR "trafiğe kapatıldı" OR "yol kapandı" OR buzlanma OR zincir) when:1d`), needCity: true, needKind: ['trafik', 'afet'] });
   if (on('ekonomi')) list.push({ topic: 'ekonomi', url: newsSearchUrl('(akaryakıt OR benzin OR motorin OR "asgari ücret" OR enflasyon OR emekli) when:1d'), needKind: ['ekonomi'] });
+  if (on('kultur')) list.push({ topic: 'kultur', url: newsSearchUrl('(fragman OR "çıkış tarihi" OR vizyon OR konser OR "yeni sezon" OR viral OR oyun) when:1d'), needKind: ['kultur'] });
   if (on('sigorta')) list.push({ topic: 'sigorta', url: newsSearchUrl('(sigorta OR DASK OR kasko OR "trafik sigortası") when:2d'), needKind: ['sigorta'] });
   return list;
 }
@@ -412,11 +423,29 @@ export function trendNote(t: Pick<Trend, 'title' | 'newsTitle' | 'kind' | 'feed'
     `Gündem konusu: ${t.title}.`,
     t.newsTitle ? `Haber ayrıntısı: ${t.newsTitle}.` : '',
     toneText,
+    t.kind === 'kultur' ? POP_RULE : '',
     t.feed === 'sondakika' ? 'Son dakika haberi: yalnızca haberde yazanı kullan; sayı, isim, yer ya da tahmin ekleme; "gelişmeleri takip ediyoruz" gibi sakin bir dil kullan; panik ve abartı yok.' : '',
     'Kulüp arması, logo, gerçek kişi kullanma.',
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+/** Popüler kültür paylaşımlarının sınırları (telif ve hassasiyet). */
+export const POP_RULE =
+  'Popüler kültür konusu: oyunun/filmin/dizinin adı yalnızca metinde geçebilir; logosu, karakteri, afişi, ekran görüntüsü, sloganı ya da müziği kullanılmaz, görsel yalnızca havasını çağrıştırır. Konuyu sigortayla akıllıca ve doğal bir köprüyle bağla; yapımın kendisi hakkında doğrulanmamış bilgi (çıkış tarihi, fiyat) yazma.';
+
+/** Popüler kültür önerileri bu süre içinde kullanılmazsa arşive düşer. */
+export const POP_EXPIRE_HOURS = 48;
+
+/** Popüler kültür konusu 48 saat içinde kullanılmadıysa arşivlenir (listede "Süresi geçenler"e iner). */
+export function isExpiredPop(t: Pick<Trend, 'kind'> & { firstSeen: string; status?: string }, now = Date.now()): boolean {
+  return t.kind === 'kultur' && t.status !== 'used' && Date.parse(t.firstSeen) < now - POP_EXPIRE_HOURS * 3600_000;
+}
+
+/** Bildirim için popüler kültür konuları: hassas olmayan, yeterince aranan, daha önce bildirilmemiş (en fazla `max`). */
+export function pickPopAlerts(trends: Trend[], seen: Set<string>, minTraffic = MIN_TRAFFIC, max = 1): Trend[] {
+  return trends.filter((t) => t.kind === 'kultur' && !t.sensitive && t.traffic >= minTraffic && !seen.has(`kultur:${t.id}`)).slice(0, max);
 }
 
 export type TrendTone = 'kutlama' | 'bilgi' | 'gecmis' | 'taziye' | 'duyuru';

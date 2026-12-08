@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, EmptyState, IconButton, Screen, SwitchRow, TextField, type BadgeTone } from '@/components';
 import { usePoolEngine } from '@/features/pool/PoolContext';
-import { breakingOf, getPushToken, getTrendPrefs, getTrends, newsScenes, prepareFromTrend, refreshTrends, saveTrendPrefs, setTrendStatus, type StoredTrend } from '@/features/trends/trendService';
+import { breakingOf, getPushToken, getTrendPrefs, getTrends, newsScenes, prepareFromTrend, refreshTrends, saveTrendPrefs, setTrendStatus, suggestAngles, type StoredTrend } from '@/features/trends/trendService';
 import { keyOf } from '@/lib/pool/plan';
-import { BREAKING_HOURS, BREAKING_SOURCES, DEFAULT_TREND_PREFS, defaultTone, TOPIC_LABELS, trafficLabel, type BreakingSource, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
+import { ANGLE_TONE_LABELS, angleTrendTone, type TrendAngle } from '@/lib/trendAngles';
+import { BREAKING_HOURS, BREAKING_SOURCES, DEFAULT_TREND_PREFS, defaultTone, isExpiredPop, POP_EXPIRE_HOURS, TOPIC_LABELS, trafficLabel, type BreakingSource, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
 import { useTheme } from '@/theme';
 
 const TONES: { value: TrendTone; label: string }[] = [
@@ -17,7 +18,7 @@ const TONES: { value: TrendTone; label: string }[] = [
   { value: 'gecmis', label: 'Geçmiş olsun' },
   { value: 'taziye', label: 'Başsağlığı' },
 ];
-const TOPIC_ORDER: TrendTopic[] = ['sondakika', 'sehir', 'tatil', 'sehit', 'hava', 'trafik', 'ekonomi', 'sigorta', 'ulke', 'spor'];
+const TOPIC_ORDER: TrendTopic[] = ['sondakika', 'sehir', 'tatil', 'sehit', 'hava', 'trafik', 'ekonomi', 'sigorta', 'kultur', 'ulke', 'spor'];
 const SOURCE_ORDER: BreakingSource[] = ['trt', 'aa', 'ntv', 'google'];
 
 /** Kartın rozeti: en önemli ilgi alanı. */
@@ -28,6 +29,7 @@ function badgeOf(tr: StoredTrend, city: string): { label: string; tone: BadgeTon
   if (tr.kind === 'afet') return { label: tr.local ? `${city} · Hava/afet` : 'Hava / afet', tone: 'warning' };
   if (tr.local) return { label: city, tone: 'success' };
   if (tr.kind === 'spor') return { label: 'Spor', tone: 'info' };
+  if (tr.kind === 'kultur') return { label: 'Popüler kültür', tone: 'info' };
   if (tr.kind === 'trafik') return { label: 'Trafik', tone: 'warning' };
   if (tr.kind === 'ekonomi') return { label: 'Ekonomi', tone: 'info' };
   if (tr.kind === 'sigorta') return { label: 'Sigorta', tone: 'success' };
@@ -61,6 +63,7 @@ export default function TrendsScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
+  const { fikir } = useLocalSearchParams<{ fikir?: string }>();
   const engine = usePoolEngine();
   const [list, setList] = useState<StoredTrend[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,6 +81,12 @@ export default function TrendsScreen() {
   const [sceneBusy, setSceneBusy] = useState(false);
   const [sceneAi, setSceneAi] = useState(false);
   const [preparing, setPreparing] = useState(false);
+  const [angles, setAngles] = useState<TrendAngle[] | null>(null);
+  const [angleBusy, setAngleBusy] = useState(false);
+  const [angleNotice, setAngleNotice] = useState<string | null>(null);
+  const [angle, setAngle] = useState<TrendAngle | null>(null);
+  const [reelsBusy, setReelsBusy] = useState(false);
+  const fikirDone = React.useRef<string | null>(null);
 
   const load = useCallback(async () => {
     const p = await getTrendPrefs(db);
@@ -139,19 +148,68 @@ export default function TrendsScreen() {
     }
   };
 
+  /** Popüler kültür: konuyu sigortaya bağlayan 3 fikir (esprili, bilgilendirici, ciddi). */
+  const writeAngles = async (tr: StoredTrend) => {
+    setAngleBusy(true);
+    setAngle(null);
+    try {
+      const r = await suggestAngles(db, tr);
+      setAngles(r.angles);
+      setAngleNotice(r.ai ? null : `Yapay zekâya ulaşılamadı${r.notice ? ` (${r.notice})` : ''}; hazır fikirler gösteriliyor.`);
+    } finally {
+      setAngleBusy(false);
+    }
+  };
+
+  const pickAngle = (tr: StoredTrend, a: TrendAngle) => {
+    const tn = angleTrendTone(a);
+    setAngle(a);
+    setHeadline(a.title);
+    setTone(tn);
+    setScenes([]);
+    writeScenes(tr, tn);
+  };
+
   const startPrepare = (tr: StoredTrend) => {
     const tn = defaultTone(tr.kind);
     setOpen(tr.id);
     setHeadline(tr.title);
     setTone(tn);
     setScenes([]);
-    writeScenes(tr, tn);
+    setAngle(null);
+    setAngles(null);
+    if (tr.kind === 'kultur') writeAngles(tr);
+    else writeScenes(tr, tn);
+  };
+
+  // "Bugün gündemde X" bildiriminden gelince o konunun fikirleri açılır (bir kez).
+  useEffect(() => {
+    if (!fikir || !list || fikirDone.current === fikir) return;
+    const tr = list.find((x) => x.id === fikir);
+    if (!tr) return;
+    fikirDone.current = fikir;
+    setFilter('all');
+    startPrepare(tr);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fikir, list]);
+
+  /** Seçilen fikirle Reels: içerik bugüne eklenir, Video hazırla açılır ve ücretsiz modelle video kendiliğinden üretilir. */
+  const prepareReels = async (tr: StoredTrend) => {
+    setReelsBusy(true);
+    try {
+      const { dayId, start } = await prepareFromTrend(db, tr, headline, tone, scenes, angle ?? undefined);
+      setOpen(null);
+      load();
+      router.push({ pathname: '/video', params: { id: dayId, start, auto: '1' } });
+    } finally {
+      setReelsBusy(false);
+    }
   };
 
   const prepare = async (tr: StoredTrend) => {
     setPreparing(true);
     try {
-      const { dayId, start } = await prepareFromTrend(db, tr, headline, tone, scenes);
+      const { dayId, start } = await prepareFromTrend(db, tr, headline, tone, scenes, angle ?? undefined);
       const key = keyOf(dayId, start);
       engine.touch();
       await engine.start(key);
@@ -177,11 +235,12 @@ export default function TrendsScreen() {
   const recentBreaking = new Set(breakingOf(list ?? []).map((x) => x.id));
   // Süresi geçmiş (yalnızca son dakika olan) haberler listeden düşer.
   const stale = (x: StoredTrend) => x.topics.length === 1 && x.topics[0] === 'sondakika' && !recentBreaking.has(x.id);
-  const visible = (list ?? []).filter((x) => !x.sensitive && x.status !== 'dismissed' && matches(x) && !stale(x));
-  const countOf = (k: TrendTopic) => (list ?? []).filter((x) => !x.sensitive && x.status !== 'dismissed' && x.topics.includes(k)).length;
+  const expired = (x: StoredTrend) => isExpiredPop(x);
+  const visible = (list ?? []).filter((x) => !x.sensitive && x.status !== 'dismissed' && matches(x) && !stale(x) && !expired(x));
+  const countOf = (k: TrendTopic) => (list ?? []).filter((x) => !x.sensitive && x.status !== 'dismissed' && !expired(x) && x.topics.includes(k)).length;
   const topicLabel = (k: TrendTopic) => (k === 'sehir' ? prefs.city : TOPIC_LABELS[k]);
   const chips: (TrendTopic | 'all')[] = ['all', ...TOPIC_ORDER.filter((k) => prefs.topics.includes(k))];
-  const hidden = (list ?? []).filter((x) => x.sensitive || x.status === 'dismissed');
+  const hidden = (list ?? []).filter((x) => x.sensitive || x.status === 'dismissed' || expired(x));
   const showable = (x: StoredTrend) => !x.sensitive && x.status !== 'dismissed';
   const breaking = breakingOf(list ?? []).filter(showable);
   // "Son dakika" filtresinde en yeni haber önce; "Tümü"nde son dakikanın ilk 3'ü üstte ayrı bölümde.
@@ -205,7 +264,7 @@ export default function TrendsScreen() {
         </AppText>
       ) : null}
       <AppText variant="caption" color="textTertiary">
-        {[tr.traffic > 0 ? trafficLabel(tr.traffic) : '', !tr.newsTitle && tr.newsSource ? tr.newsSource : '', tr.feed === 'sondakika' ? clock(tr.publishedAt ?? tr.firstSeen) : '', ago(tr.publishedAt), tr.sensitive ? 'Hassas konu (siyaset, ölüm, suç…)' : '']
+        {[tr.traffic > 0 ? trafficLabel(tr.traffic) : '', !tr.newsTitle && tr.newsSource ? tr.newsSource : '', tr.feed === 'sondakika' ? clock(tr.publishedAt ?? tr.firstSeen) : '', ago(tr.publishedAt), tr.sensitive ? 'Hassas konu (siyaset, ölüm, suç…)' : '', isExpiredPop(tr) ? `${POP_EXPIRE_HOURS} saati geçti, arşivlendi` : '']
           .filter(Boolean)
           .join(' · ')}
       </AppText>
@@ -217,7 +276,57 @@ export default function TrendsScreen() {
         </Pressable>
       ) : null}
 
-      {open === tr.id ? (
+      {open === tr.id && tr.kind === 'kultur' ? (
+        <View style={{ gap: t.spacing.sm, marginTop: t.spacing.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+            <AppText variant="label" style={{ flex: 1 }}>
+              Paylaşım fikri seçin
+            </AppText>
+            {angleBusy ? <ActivityIndicator color={t.colors.textSecondary} /> : <Button title="Yeni fikirler" variant="ghost" size="small" icon="refresh" onPress={() => writeAngles(tr)} />}
+          </View>
+          {angleBusy && !angles ? (
+            <AppText variant="caption" color="textSecondary">
+              Konuyu sigortaya bağlayan 3 fikir yazılıyor…
+            </AppText>
+          ) : null}
+          {angleNotice ? (
+            <AppText variant="caption" color="warning">
+              {angleNotice}
+            </AppText>
+          ) : null}
+          {(angles ?? []).map((a, i) => {
+            const on = angle === a;
+            return (
+              <Pressable
+                key={`${a.tone}-${i}`}
+                onPress={() => pickAngle(tr, a)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                style={{ gap: 4, padding: t.spacing.md, borderRadius: t.radius.md, borderWidth: 1, borderColor: on ? t.colors.primary : t.colors.border, backgroundColor: on ? t.colors.infoSoft : 'transparent' }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+                  <Badge label={ANGLE_TONE_LABELS[a.tone]} tone={a.tone === 'esprili' ? 'success' : a.tone === 'ciddi' ? 'neutral' : 'info'} />
+                  {a.product ? (
+                    <AppText variant="caption" color="textSecondary">
+                      {a.product}
+                    </AppText>
+                  ) : null}
+                </View>
+                <AppText variant="bodyStrong">{a.title}</AppText>
+                <AppText variant="callout" color="textSecondary">
+                  {a.idea}
+                </AppText>
+                {a.hook ? <AppText variant="caption">{`İlk cümle: “${a.hook}”`}</AppText> : null}
+              </Pressable>
+            );
+          })}
+          <AppText variant="caption" color="textTertiary">
+            {`Oyunun/filmin adı yalnızca metinde geçer; logo, karakter ve ekran görüntüsü kullanılmaz. Kullanılmayan öneri ${POP_EXPIRE_HOURS} saat sonra arşive düşer.`}
+          </AppText>
+          {!angle ? <Button title="Vazgeç" variant="secondary" size="small" onPress={() => setOpen(null)} style={{ alignSelf: 'flex-start' }} /> : null}
+        </View>
+      ) : null}
+      {open === tr.id && (tr.kind !== 'kultur' || angle) ? (
         <View style={{ gap: t.spacing.md, marginTop: t.spacing.xs }}>
           <TextField label="Görsel başlığı" value={headline} onChangeText={setHeadline} placeholder="ör. Tebrikler Fenerbahçe" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.sm }}>
@@ -272,10 +381,18 @@ export default function TrendsScreen() {
           </AppText>
           <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
             <Button title="Vazgeç" variant="secondary" onPress={() => setOpen(null)} />
-            <Button title="Hazırla" icon="sparkle" flex loading={preparing} disabled={sceneBusy} onPress={() => prepare(tr)} />
+            <Button title={tr.kind === 'kultur' ? 'Gönderi hazırla' : 'Hazırla'} icon="sparkle" flex loading={preparing} disabled={sceneBusy || reelsBusy} onPress={() => prepare(tr)} />
           </View>
+          {tr.kind === 'kultur' ? (
+            <>
+              <Button title="Reels hazırla (otomatik video)" icon="play" variant="secondary" loading={reelsBusy} disabled={sceneBusy || preparing} onPress={() => prepareReels(tr)} />
+              <AppText variant="caption" color="textSecondary">
+                Reels: seçtiğiniz fikirle senaryo yazılır ve video ücretsiz modelle kendiliğinden üretilir. Ücretli bir model seçerseniz üretmeden önce tahmini ücretle size sorulur.
+              </AppText>
+            </>
+          ) : null}
         </View>
-      ) : (
+      ) : open === tr.id ? null : (
         <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
           {tr.status !== 'dismissed' ? (
             <Button title="Gizle" variant="secondary" size="small" onPress={async () => { await setTrendStatus(db, tr.id, 'dismissed'); load(); }} />
@@ -385,6 +502,7 @@ export default function TrendsScreen() {
                     hava: `${prefs.city}'da kar, fırtına, sel, deprem uyarıları`,
                     ulke: 'Türkiye genelinde öne çıkan konular',
                     spor: 'Maç galibiyetleri, milli maçlar',
+                    kultur: 'Oyun, film, dizi, konser, viral; sigortaya bağlayan 3 paylaşım fikri',
                   }[k]
                 }
                 value={prefs.topics.includes(k)}
@@ -437,7 +555,7 @@ export default function TrendsScreen() {
 
         {hidden.length > 0 ? (
           <Button
-            title={showHidden ? 'Gizlenen ve hassas konuları kapat' : `Gizlenen ve hassas konular (${hidden.length})`}
+            title={showHidden ? 'Gizlenen, hassas ve süresi geçen konuları kapat' : `Gizlenen, hassas ve süresi geçen konular (${hidden.length})`}
             variant="ghost"
             onPress={() => setShowHidden((v) => !v)}
           />
@@ -447,7 +565,7 @@ export default function TrendsScreen() {
         <Card style={{ gap: t.spacing.sm }}>
           <AppText variant="heading">Otomatik bildirim</AppText>
           <AppText variant="caption" color="textSecondary">
-            GitHub üzerindeki ücretsiz görev saatte bir kontrol eder ve telefonunuza bildirim gönderir: şehrinizde okul/kar tatili (sabah 06.00'dan itibaren), şehit haberi, şehrinizde hava/afet uyarısı (her biri günde en fazla bir kez) ve ülke genelinde çok aranan yeni konular. Gece 23.00–08.00 arası bildirim gönderilmez. Siyaset, ölüm ve suç haberleri bildirilmez. Görev Ankara'ya göre ayarlıdır; başka şehir için GitHub'da GUNDEM_SEHIR değişkenini değiştirin (GUNDEM.md).
+            GitHub üzerindeki ücretsiz görev saatte bir kontrol eder ve telefonunuza bildirim gönderir: şehrinizde okul/kar tatili (sabah 06.00'dan itibaren), şehit haberi, şehrinizde hava/afet uyarısı (her biri günde en fazla bir kez), ülke genelinde çok aranan yeni konular ve popüler kültür gündemi ("Bugün gündemde X"; dokununca 3 paylaşım fikri açılır). Gece 23.00–08.00 arası bildirim gönderilmez. Siyaset, ölüm ve suç haberleri bildirilmez. Görev Ankara'ya göre ayarlıdır; başka şehir için GitHub'da GUNDEM_SEHIR değişkenini değiştirin (GUNDEM.md).
           </AppText>
           <Button title="Bildirim kimliğini kopyala" variant="secondary" icon="key" onPress={copyToken} />
           {tokenMsg ? (

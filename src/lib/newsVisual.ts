@@ -7,7 +7,7 @@ import type { Trend, TrendTone } from './trends';
  * hasar/yaralı görüntüsü yoktur; olay değil, acentenin mesajı (hazırlık, dikkat, dayanışma) gösterilir.
  */
 
-type Group = 'deprem' | 'sel' | 'kar' | 'yangin' | 'firtina' | 'sicak' | 'trafik' | 'akaryakit' | 'ekonomi' | 'saglik' | 'egitim' | 'spor' | 'sehit' | 'sigorta' | 'genel';
+type Group = 'deprem' | 'sel' | 'kar' | 'yangin' | 'firtina' | 'sicak' | 'trafik' | 'akaryakit' | 'ekonomi' | 'saglik' | 'egitim' | 'spor' | 'sehit' | 'sigorta' | 'kultur' | 'genel';
 
 const lower = (s: string) => s.replace(/İ/g, 'i').toLocaleLowerCase('tr-TR');
 
@@ -26,6 +26,7 @@ const RULES: [Group, RegExp][] = [
   ['egitim', /okul|öğrenci|eğitim|sınav|karne|yks|lgs/],
   ['spor', /maç|gol|şampiyon|lig|derbi|milli takım|final|kupa|olimpiyat/],
   ['sigorta', /sigorta|dask|kasko|poliçe|tramer|seddk/],
+  ['kultur', /oyun|konsol|fragman|film|dizi|konser|sinema|albüm|vizyon|festival/],
 ];
 
 export function newsGroup(t: Pick<Trend, 'title' | 'newsTitle' | 'kind'>): Group {
@@ -34,6 +35,7 @@ export function newsGroup(t: Pick<Trend, 'title' | 'newsTitle' | 'kind'>): Group
   for (const [g, re] of RULES) if (re.test(text)) return g;
   if (t.kind === 'afet') return 'firtina';
   if (t.kind === 'tatil') return 'kar';
+  if (t.kind === 'kultur') return 'kultur';
   return 'genel';
 }
 
@@ -108,6 +110,11 @@ const SCENES: Record<Group, string[]> = {
     'A cozy family home and a car in the driveway at golden hour, sense of protection and peace, warm tones',
     'A young family seen from behind walking hand in hand toward their home on a sunny evening, feeling of security',
   ],
+  kultur: [
+    'A cozy living room at night, a person seen from behind on a sofa holding a plain unbranded game controller in front of a large screen glowing with abstract neon colors, snacks on the coffee table, no recognizable game or characters',
+    'A movie theater audience seen from behind in comfortable red seats, faces lit by the soft glow of a blank bright screen, popcorn buckets, cinematic warm light, no posters or logos',
+    'A crowd seen from behind at an open-air evening concert with colorful stage lights and confetti, hands in the air, no band visible, no logos or text',
+  ],
   genel: [
     'A calm modern city skyline at dawn with soft light over rooftops, quiet streets and a sense of a new day, cinematic wide shot',
     'A cozy living room with a family seen from behind gathered on the sofa in warm lamp light, feeling of safety and togetherness',
@@ -140,7 +147,12 @@ export function buildNewsSceneRequest(t: Pick<Trend, 'title' | 'newsTitle' | 'ki
       '- No text, letters, numbers, logos, flags, religious symbols, real or famous people, politicians, team emblems; people only seen from behind or at a distance.',
       '- Never name any country, city or landmark.',
       '- The three scenes must differ (different subject or setting), all clearly about the same news theme.',
-    ].join('\n'),
+      t.kind === 'kultur'
+        ? '- Pop culture topic (game, film, series, concert): only evoke the general mood or genre (e.g. neon night city, cozy gaming evening, cinema glow); never show recognizable characters, game or film titles, posters, screenshots, consoles with brand marks or famous people.'
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n'),
     user: [`Headline (Turkish): ${t.title}`, t.newsTitle ? `Details (Turkish): ${t.newsTitle}` : '', `Mood: ${mood}.`].filter(Boolean).join('\n'),
     maxTokens: 500,
     json: true,

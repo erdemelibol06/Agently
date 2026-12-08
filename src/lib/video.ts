@@ -118,15 +118,25 @@ const GENERIC_SCENES = [
   'a calm city street at dusk with soft traffic light trails and warm shop windows',
 ];
 
+/** Gündem notundaki yapay zekâ talimatları ("Ton: …", "Haber ayrıntısı: …") ekran yazısı olamaz. */
+const INSTRUCTION = /^(ton|haber ayrıntısı|gündem konusu|paylaşım fikri|ilk cümle|ilgili sigorta konusu|popüler kültür konusu|son dakika haberi|video konusu)(?=[\s:(]|$)|kulüp arması|(^|\s)(kullanma|yazma|ekleme|kullan)(?=[\s.,;:]|$)/iu;
+
+/** Seçilen fikrin önerdiği ilk cümle (gündem notunda tırnak içinde). */
+export function suggestedHook(description = ''): string | null {
+  const m = /İlk cümle olarak şunu ya da benzerini kullan: "([^"]+)"/u.exec(description);
+  return m ? m[1].trim() : null;
+}
+
 /** Metin hizmeti yoksa: günün sahneleri ve kart maddeleriyle basit bir senaryo. */
 export function fallbackVideoScript(src: VideoSource, agencyName?: string): VideoScript {
   const scenes = [...(src.scenes ?? []), ...GENERIC_SCENES].slice(0, 3);
   // Açılış yazısı sahnelerde tekrar etmesin; bilgi azsa genel ama doğru cümleler.
   const texts = [...new Set([...(src.points ?? []), src.name, 'Detayları birlikte inceleyelim', 'Sorularınızı yanıtlayalım'])].filter(
-    (x) => x && x.trim() !== src.headline.trim(),
+    (x) => x && x.trim() !== src.headline.trim() && !INSTRUCTION.test(x.trim()),
   );
+  const hook = suggestedHook(src.description);
   return {
-    hook: clip(src.headline, 60),
+    hook: clip(hook && hook.length <= 60 ? hook : src.headline, 60),
     shots: scenes.map((s, i) => ({ prompt: shotPrompt(s), text: clip(texts[i], 50) })),
     cta: agencyName ? clip(`${agencyName} · bize ulaşın`, 50) : 'Sorularınız için bize ulaşın',
   };

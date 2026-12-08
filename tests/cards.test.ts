@@ -97,3 +97,16 @@ describe('video senaryosu', () => {
     assert.deepEqual(slidePlan(script, 0), []);
   });
 });
+
+import { suggestedHook } from '../src/lib/video';
+
+describe('gündem notundan hazır senaryo', () => {
+  it('talimat cümleleri ekran yazısı olmaz; fikrin ilk cümlesi açılış olur', () => {
+    const description = 'Gündem konusu: GTA 6. Paylaşım fikri (Esprili): x. İlk cümle olarak şunu ya da benzerini kullan: "Hayatta yeniden başla tuşu yok."';
+    const f = fallbackVideoScript({ name: 'Kayıt noktası', headline: 'Kayıt noktası', description, points: ['Haber ayrıntısı: GTA 6 fragmanı.', 'Ton: bilgilendirici.', 'Evdeki eşyalar önemli'] });
+    assert.equal(f.hook, 'Hayatta yeniden başla tuşu yok.');
+    assert.ok(!f.shots.some((s) => /^(Haber ayrıntısı|Ton)/.test(s.text)), JSON.stringify(f.shots));
+    assert.equal(f.shots[0].text, 'Evdeki eşyalar önemli');
+    assert.equal(suggestedHook('yok'), null);
+  });
+});

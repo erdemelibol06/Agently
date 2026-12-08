@@ -108,7 +108,7 @@ describe('kişisel gündem', () => {
     assert.ok(!isQuietHour(new Date('2026-12-07T03:30:00Z'), 'tatil')); // 06:30 TR
     assert.ok(isQuietHour(new Date('2026-12-07T03:30:00Z')));
     // Eski kayıt (yeni konular yokken): yeni konular açık gelir.
-    assert.deepEqual(parseTrendPrefs('{"city":"İzmir","topics":["sehit","x"]}'), { city: 'İzmir', topics: ['sehit', 'sondakika', 'trafik', 'ekonomi', 'sigorta'], breakingSource: 'trt' });
+    assert.deepEqual(parseTrendPrefs('{"city":"İzmir","topics":["sehit","x"]}'), { city: 'İzmir', topics: ['sehit', 'sondakika', 'trafik', 'ekonomi', 'sigorta', 'kultur'], breakingSource: 'trt' });
     // Yeni biçimde kaydedilmişse kullanıcının kapattığı konu kapalı kalır.
     const saved = serializeTrendPrefs({ city: 'İzmir', topics: ['sehit'], breakingSource: 'aa' });
     assert.deepEqual(parseTrendPrefs(saved), { city: 'İzmir', topics: ['sehit'], breakingSource: 'aa' });
@@ -139,5 +139,61 @@ describe('son dakika akışı', () => {
     assert.equal(classifyTrend('Trafik sigortası primlerine yeni düzenleme').kind, 'sigorta');
     assert.equal(classifyTrend('Köprü bakım nedeniyle trafiğe kapatılacak').kind, 'trafik');
     assert.equal(classifyTrend('Asgari ücret açıklandı').kind, 'ekonomi');
+  });
+});
+
+import { isExpiredPop, pickPopAlerts, POP_RULE } from '../src/lib/trends';
+import { angleNote, buildAngleRequest, fallbackAngles, parseAngles } from '../src/lib/trendAngles';
+import { newsFallbackScenes } from '../src/lib/newsVisual';
+import { findBannedPhrases } from '../src/lib/ai/prompts';
+
+describe('popüler kültür gündemi', () => {
+  it('oyun, film, dizi, konser konuları ayrı tür; ülke geneline girmez', () => {
+    assert.equal(classifyTrend('GTA 6', 'GTA 6 çıkış tarihi ve fragman').kind, 'kultur');
+    assert.equal(classifyTrend('Yeni sezon', 'Netflix dizisinin yeni sezonu yayında').kind, 'kultur');
+    assert.equal(classifyTrend('Fenerbahçe maçı').kind, 'spor');
+    assert.equal(classifyTrend('Deprem', 'Konser sırasında deprem').kind, 'afet');
+    const tp = topicsOf({ title: 'GTA 6', newsTitle: '', kind: 'kultur' }, 'Ankara');
+    assert.deepEqual(tp, ['kultur']);
+    assert.match(trendNote({ title: 'GTA 6', newsTitle: '', kind: 'kultur' }, 'bilgi'), /logosu, karakteri/);
+  });
+
+  it('eski ayarlara popüler kültür açık eklenir; kapattıysa kapalı kalır', () => {
+    const old = JSON.stringify({ city: 'Ankara', topics: ['sehit'], breakingSource: 'trt', known: ['sondakika', 'ulke', 'sehir', 'sehit', 'tatil', 'hava', 'trafik', 'ekonomi', 'sigorta', 'spor'] });
+    assert.deepEqual(parseTrendPrefs(old).topics, ['sehit', 'kultur']);
+    assert.deepEqual(parseTrendPrefs(serializeTrendPrefs({ city: 'Ankara', topics: ['sehit'], breakingSource: 'trt' })).topics, ['sehit']);
+  });
+
+  it('48 saat içinde kullanılmayan öneri arşivlenir', () => {
+    const now = Date.parse('2026-12-08T12:00:00Z');
+    assert.equal(isExpiredPop({ kind: 'kultur', firstSeen: '2026-12-06T11:00:00Z', status: 'new' }, now), true);
+    assert.equal(isExpiredPop({ kind: 'kultur', firstSeen: '2026-12-06T11:00:00Z', status: 'used' }, now), false);
+    assert.equal(isExpiredPop({ kind: 'kultur', firstSeen: '2026-12-07T11:00:00Z' }, now), false);
+    assert.equal(isExpiredPop({ kind: 'genel', firstSeen: '2026-12-01T11:00:00Z' }, now), false);
+  });
+
+  it('bildirim: hassas olmayan, çok aranan, bir kez', () => {
+    const base = { newsTitle: '', newsSource: '', kind: 'kultur' as const, sensitive: false };
+    const list = [
+      { ...base, id: 'gta 6', title: 'GTA 6', traffic: 200000 },
+      { ...base, id: 'x', title: 'X', traffic: 500 },
+      { ...base, id: 'y', title: 'Y', traffic: 90000, sensitive: true },
+    ];
+    assert.deepEqual(pickPopAlerts(list, new Set()).map((t) => t.id), ['gta 6']);
+    assert.equal(pickPopAlerts(list, new Set(['kultur:gta 6'])).length, 0);
+  });
+
+  it('fikirler: istem kuralları, ayrıştırma, hazır fikirler kurallara uyar', () => {
+    const r = buildAngleRequest({ title: 'GTA 6', newsTitle: '' });
+    assert.ok(r.system.includes(POP_RULE) && /esprili/.test(r.system) && /garanti/.test(r.system));
+    const parsed = parseAngles('{"fikirler":[{"ton":"Esprili","baslik":"Kayıt noktası","fikir":"Oyunda var, hayatta yok.","kanca":"Hayatta yeniden başla tuşu yok.","urun":"kasko"},{"ton":"ciddi","baslik":"Garanti ödeme","fikir":"x","kanca":"y"}]}');
+    assert.equal(parsed.length, 1);
+    assert.equal(parsed[0].tone, 'esprili');
+    assert.deepEqual(parseAngles('bozuk'), []);
+    const fb = fallbackAngles({ title: 'GTA 6' });
+    assert.deepEqual(fb.map((a) => a.tone), ['esprili', 'bilgilendirici', 'ciddi']);
+    for (const a of fb) assert.deepEqual(findBannedPhrases(`${a.title} ${a.idea} ${a.hook}`), []);
+    assert.match(angleNote(fb[0]), /Esprili/);
+    assert.equal(newsFallbackScenes({ title: 'GTA 6', newsTitle: '', kind: 'kultur' }).length, 3);
   });
 });

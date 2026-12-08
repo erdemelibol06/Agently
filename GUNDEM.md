@@ -6,7 +6,7 @@ Uygulama kapalıyken de bildirim gelmesi için GitHub üzerinde **ücretsiz** bi
 
 - Bildirim gelen konular: şehrinizde okul/kar tatili, şehit haberi, şehrinizde hava/afet uyarısı (her biri günde en fazla bir kez) ve ülke genelinde çok aranan yeni konular.
 - Gece 23.00–08.00 arası bildirim gönderilmez; okul/kar tatili sabah 06.00'dan itibaren bildirilir.
-- Şehir ve konular GitHub'da **Settings > Secrets and variables > Actions > Variables** altında ayarlanır: `GUNDEM_SEHIR` (varsayılan Ankara), `GUNDEM_KONULAR` (ör. `ulke,sehir,sehit,tatil,hava,spor`; boşsa hepsi). Uygulamadaki Konularım ayarı yalnızca ekrandaki listeyi etkiler.
+- Şehir ve konular GitHub'da **Settings > Secrets and variables > Actions > Variables** altında ayarlanır: `GUNDEM_SEHIR` (varsayılan Ankara), `GUNDEM_KONULAR` (ör. `ulke,sehir,sehit,tatil,hava,spor,kultur`; boşsa hepsi). `kultur`: oyun, film, dizi, konser gibi popüler kültür konuları; günde en fazla bir "Bugün gündemde X" bildirimi gelir, dokununca uygulamada 3 paylaşım fikri hazırlanır. Uygulamadaki Konularım ayarı yalnızca ekrandaki listeyi etkiler.
 - Siyaset, ölüm, suç ve bahis içeren konular bildirilmez (şehit haberleri hariç: anma/başsağlığı için gösterilir ve bildirilir). Uygulamada "hassas" olarak işaretlenir ve gizli tutulur.
 - Bir kontrolde en fazla 3 bildirim gönderilir. Aynı konu 3 gün boyunca tekrar bildirilmez.
 - Müşteri verisi kullanılmaz. Sunucuya yalnızca telefonların bildirim kimliği verilir.

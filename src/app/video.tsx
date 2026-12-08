@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Clipboard from 'expo-clipboard';
@@ -67,7 +67,7 @@ const firstLine = (s: string) => {
  * 9:16 videoya dönüştürülür (TestFlight sürümünde) ya da hazır video seçilir; video, metin ve hashtaglerle Havuz'a gider.
  */
 export default function VideoScreen() {
-  const params = useLocalSearchParams<{ id?: string; start?: string }>();
+  const params = useLocalSearchParams<{ id?: string; start?: string; auto?: string }>();
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
@@ -100,6 +100,10 @@ export default function VideoScreen() {
   const [engine2, setEngine2] = useState<string>('free');
   const [genStep, setGenStep] = useState<GenStep | null>(null);
   const cancelRef = React.useRef(false);
+  const [loaded, setLoaded] = useState(false);
+  /** Otomatik Reels aşaması: senaryo yazılıyor → video üretiliyor → bitti. */
+  const autoStage = React.useRef<'idle' | 'script' | 'done'>('idle');
+  const [autoNote, setAutoNote] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -107,7 +111,8 @@ export default function VideoScreen() {
         setDays(await loadOccurrences(db, todayIso(), 90));
         if (params.id && params.start) {
           const o = await findOccurrence(db, params.id, params.start);
-          if (o) setDraft({ key: `${o.dayId}@${o.start}`, label: o.name, occ: o, onlyVideo: false, persist: async () => o });
+          // auto=1: gündemden Reels; yalnızca video hazırlanır (ayrıca görsel üretilmez).
+          if (o) setDraft({ key: `${o.dayId}@${o.start}`, label: o.name, occ: o, onlyVideo: params.auto === '1', persist: async () => o });
         }
         setProducts((await loadProducts(db)).filter((e) => !e.hidden).map((e) => e.product));
         await loadTerms(db);
@@ -117,8 +122,9 @@ export default function VideoScreen() {
         const vp = await getVideoPrefs(db);
         setModels(vp.enabled.map((id) => findVideoModel(id)).filter((m): m is VideoModel => !!m));
         setReady(await vendorReady());
-      })().catch(() => {});
-    }, [db, params.id, params.start]),
+        setLoaded(true);
+      })().catch(() => setLoaded(true));
+    }, [db, params.id, params.start, params.auto]),
   );
 
   const iso = toIso(date);
@@ -209,7 +215,7 @@ export default function VideoScreen() {
     setTimeout(() => setCopied(null), 1800);
   };
 
-  const makeModelVideo = async (m: VideoModel) => {
+  const makeModelVideo = async (m: VideoModel, skipFreeConfirm = false) => {
     if (!script) return;
     if (!ready[m.vendor]) {
       Alert.alert('Anahtar gerekli', m.vendor === 'zhipu' ? `${m.name} için Zhipu anahtarı gerekli (ücretsiz). Ayarlar > Yapay zekâ modelleri > Görsel > Zhipu CogView bölümünden ekleyin.` : `${m.name} için ${VENDOR_NAMES[m.vendor]} anahtarını Video modelleri ekranından ekleyin.`, [
@@ -221,11 +227,7 @@ export default function VideoScreen() {
     const est = await estimateVideo(db, m, script);
     const how = m.vendor === 'heygen' ? 'Avatar senaryoyu Türkçe seslendirir.' : est.parts > 1 ? `${est.parts} sahne ayrı üretilip birleştirilir.` : 'Senaryo tek parça (çok sahneli) video olarak üretilir.';
     const price = m.pricePerSec === 0 ? 'Ücretsiz model (Zhipu); kalite ücretli modellerin gerisinde olabilir.' : m.vendor === 'heygen' ? 'Ücret HeyGen kredinizden düşer.' : `Tahmini ücret: ${costLabel(est.cost)} (fal.ai hesabınızdan).`;
-    Alert.alert(`${m.name} ile video`, `Yaklaşık ${est.seconds} saniye. ${how}\n${price}\nÜretim birkaç dakika sürebilir; bu ekranda kalın.`, [
-      { text: 'Vazgeç', style: 'cancel' },
-      {
-        text: 'Üret',
-        onPress: async () => {
+    const run = async () => {
           cancelRef.current = false;
           setGenStep({ phase: 'part', index: 0, total: est.parts });
           try {
@@ -237,8 +239,12 @@ export default function VideoScreen() {
           } finally {
             setGenStep(null);
           }
-        },
-      },
+    };
+    // Ücretsiz model (otomatik Reels): sormadan üretilir. Ücretli modellerde tahmini ücretle her zaman sorulur.
+    if (skipFreeConfirm && m.pricePerSec === 0) return run();
+    Alert.alert(`${m.name} ile video`, `Yaklaşık ${est.seconds} saniye. ${how}\n${price}\nÜretim birkaç dakika sürebilir; bu ekranda kalın.`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Üret', onPress: run },
     ]);
   };
 
@@ -247,6 +253,33 @@ export default function VideoScreen() {
     const m = findVideoModel(engine2);
     if (m) makeModelVideo(m);
   };
+
+  // Otomatik Reels: senaryo yazılır, ardından ücretsiz bir yolla video üretilir (ücretsiz model > uygulamada görsellerden).
+  useEffect(() => {
+    if (params.auto !== '1' || !loaded || !draft || autoStage.current !== 'idle') return;
+    autoStage.current = 'script';
+    setAutoNote('Senaryo yazılıyor; ardından video ücretsiz modelle kendiliğinden üretilecek.');
+    write();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.auto, loaded, draft]);
+
+  useEffect(() => {
+    if (autoStage.current !== 'script' || !script || busy) return;
+    autoStage.current = 'done';
+    const free = models.find((m) => m.pricePerSec === 0 && ready[m.vendor]);
+    if (free) {
+      setEngine2(free.id);
+      setAutoNote(`Video ücretsiz modelle (${free.name}) üretiliyor. Ücretli modeller yalnızca siz seçip onaylarsanız kullanılır.`);
+      makeModelVideo(free, true);
+    } else if (canRender) {
+      setEngine2('free');
+      setAutoNote('Video ücretsiz görsel modelleriyle uygulamada üretiliyor. Ücretli modeller yalnızca siz seçip onaylarsanız kullanılır.');
+      makeVideo();
+    } else {
+      setAutoNote('Ücretsiz video için Zhipu anahtarı (ücretsiz) ya da uygulamanın TestFlight sürümü gerekir. Aşağıdan bir model seçebilirsiniz; ücretli modellerde üretmeden önce sorulur.');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [script, busy]);
 
   const makeVideo = async () => {
     if (!script) return;
@@ -471,6 +504,11 @@ export default function VideoScreen() {
             <AppText variant="caption" color="primary">
               Seçilen: {draft.label}
             </AppText>
+          ) : null}
+          {autoNote ? (
+            <View style={{ padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.infoSoft }}>
+              <AppText variant="caption">{autoNote}</AppText>
+            </View>
           ) : null}
           <Button title={script ? 'Senaryoyu yeniden yaz' : 'Senaryo yaz'} icon="sparkle" loading={busy} disabled={source !== 'konu' && !draft} onPress={write} />
         </Card>
