@@ -3,12 +3,12 @@ import { Alert, Linking, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, ListRow, SwitchRow, TextField } from '@/components';
+import { AppText, Badge, Button, Card, ListRow, SegmentedControl, SwitchRow, TextField } from '@/components';
 import { resyncReminders } from '@/features/ready/postService';
 import { getHandle, setHandle } from './accountsService';
 import { checkConnection, connectPage, disconnectMeta, fetchPages, fetchPermissions, getMetaConfig, mirrorSecretText, saveMetaConfig } from '@/features/social/metaService';
 import { MIRROR_SECRET_NAME } from '@/lib/social/igMirror';
-import { META_PERMISSIONS, missingPermissions, permissionText, type MetaConfig, type MetaPage } from '@/lib/social/meta';
+import { IG_TAG_LIMIT_OPTIONS, META_PERMISSIONS, missingPermissions, permissionText, type MetaConfig, type MetaPage } from '@/lib/social/meta';
 import { useTheme } from '@/theme';
 
 const EXPLORER_URL = 'https://developers.facebook.com/tools/explorer/';
@@ -213,6 +213,20 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
               </>
               ) : null}
             </Card>
+            {ig && cfg.igId ? (
+              <Card style={{ gap: t.spacing.sm }}>
+                <AppText variant="label">Hashtag sınırı</AppText>
+                <SegmentedControl
+                  options={IG_TAG_LIMIT_OPTIONS.map((n) => ({ value: String(n), label: `En fazla ${n}` }))}
+                  value={String(IG_TAG_LIMIT_OPTIONS.includes(cfg.igMaxTags as 5) ? cfg.igMaxTags : 5)}
+                  onChange={(v) => toggle({ igMaxTags: Number(v) })}
+                  accessibilityLabel="Instagram hashtag sınırı"
+                />
+                <AppText variant="caption" color="textSecondary">
+                  Instagram gönderi başına hashtag sayısını Aralık 2025'te 30'dan 5'e indirdiğini duyurdu. Sınırı aşan içerikte paylaşmadan önce uyarılırsınız; düzenlemezseniz fazlası (sondakiler) yalnızca Instagram metninden çıkarılır. Değiştirirseniz GitHub aktarımı için anahtarı yeniden kopyalayın.
+                </AppText>
+              </Card>
+            ) : null}
             {ig && cfg.igId ? (
               <Card style={{ gap: t.spacing.sm }}>
                 <AppText variant="heading">Uygulama kapalıyken Instagram</AppText>

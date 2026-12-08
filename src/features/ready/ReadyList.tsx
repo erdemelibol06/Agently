@@ -6,6 +6,9 @@ import { AppText, Button, Card, EmptyState, Icon } from '@/components';
 import { getPosts, type Post } from '@/db/contentRepository';
 import { getSocialAccounts } from '@/db/repositories';
 import { PLATFORMS } from '@/lib/social/platforms';
+import { getMetaConfig } from '@/features/social/metaService';
+import { captionOf } from '@/lib/caption';
+import { countHashtags } from '@/lib/social/meta';
 import { confirmShared } from '@/features/ready/confirmShared';
 import { copyCaption, sharePost } from '@/features/ready/postService';
 import { formatLong, relativeLabel, todayIso } from '@/lib/calendar/engine';
@@ -46,12 +49,15 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
     setSharedOpen((v) => !v);
   };
   const [platforms, setPlatforms] = useState<string>('');
+  // Instagram hashtag sınırı (Instagram bağlıysa); fazlası olan içerikte uyarı gösterilir.
+  const [igMax, setIgMax] = useState<number | null>(null);
   const [notifOff, setNotifOff] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
 
   const load = useCallback(async () => {
-    const [p, accounts, perm] = await Promise.all([getPosts(db), getSocialAccounts(db), Notifications.getPermissionsAsync()]);
+    const [p, accounts, perm, meta] = await Promise.all([getPosts(db), getSocialAccounts(db), Notifications.getPermissionsAsync(), getMetaConfig(db).catch(() => null)]);
     setPosts(p);
+    setIgMax(meta?.igId ? meta.igMaxTags : null);
     const names = PLATFORMS.filter((pl) => accounts.some((a) => a.platform === pl.id && a.value.trim())).map((pl) => pl.label);
     setPlatforms(names.join(', '));
     setNotifOff(!perm.granted && p.some((x) => x.status === 'ready'));
@@ -66,6 +72,12 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
   );
 
   const today = todayIso();
+  /** " · 12 hashtag (Instagram en fazla 5)" */
+  const tagNote = (p: Post) => {
+    if (igMax === null) return '';
+    const n = countHashtags(captionOf(p));
+    return n > igMax ? ` · ${n} hashtag (Instagram en fazla ${igMax})` : '';
+  };
   const ready = (posts ?? []).filter((p) => p.status === 'ready');
   const shared = (posts ?? []).filter((p) => p.status === 'shared').reverse().slice(0, 10);
   const next = ready[0];
@@ -109,7 +121,7 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
           {p.name}
         </AppText>
         <AppText variant="caption" color="textSecondary">
-          {done ? (p.igStatus === 'published' ? "Paylaşıldı · Instagram'da yayınlandı" : 'Paylaşıldı') : `${dayHeader(p.scheduledAt, today)} · ${timeOf(p.scheduledAt)}${socialNote(p)}`}
+          {done ? (p.igStatus === 'published' ? "Paylaşıldı · Instagram'da yayınlandı" : 'Paylaşıldı') : `${dayHeader(p.scheduledAt, today)} · ${timeOf(p.scheduledAt)}${socialNote(p)}${tagNote(p)}`}
         </AppText>
       </View>
       <Icon name="chevronRight" size={18} color={t.colors.textTertiary} strokeWidth={2} />
@@ -153,6 +165,11 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
                         {socialNote(next) || (platforms ? ` · ${platforms}` : '')}
                       </AppText>
                     </View>
+                    {tagNote(next) ? (
+                      <AppText variant="caption" color="warning">
+                        {tagNote(next).replace(/^ · /, '')}
+                      </AppText>
+                    ) : null}
                     <AppText variant="caption" numberOfLines={5}>
                       {next.body || 'Metin yok — detaydan ekleyebilirsiniz.'}
                     </AppText>

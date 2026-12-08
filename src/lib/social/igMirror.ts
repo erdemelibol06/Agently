@@ -17,11 +17,15 @@ export interface MirrorConfig {
   token: string;
   /** Gönderileri yayınlayan Meta uygulaması; yalnızca onun gönderileri aktarılır. Boşsa tüm görselli gönderiler. */
   appId: string | null;
+  /** Instagram'da en fazla hashtag (fazlası atılır). Eski anahtarlarda yoksa MIRROR_DEFAULT_MAX_TAGS. */
+  maxTags?: number;
 }
+
+export const MIRROR_DEFAULT_MAX_TAGS = 5;
 
 /** GitHub gizli değerine yapıştırılan metin. */
 export function serializeMirrorConfig(c: MirrorConfig): string {
-  return JSON.stringify({ v: 1, pageId: c.pageId, igId: c.igId, appId: c.appId, token: c.token });
+  return JSON.stringify({ v: 1, pageId: c.pageId, igId: c.igId, appId: c.appId, maxTags: c.maxTags ?? MIRROR_DEFAULT_MAX_TAGS, token: c.token });
 }
 
 export function parseMirrorConfig(raw: string | null | undefined): MirrorConfig | null {
@@ -32,7 +36,8 @@ export function parseMirrorConfig(raw: string | null | undefined): MirrorConfig 
     const igId = s(j?.igId);
     const token = s(j?.token);
     if (!pageId || !igId || !token) return null;
-    return { pageId, igId, token, appId: s(j?.appId) };
+    const maxTags = typeof j?.maxTags === 'number' && j.maxTags >= 1 && j.maxTags <= 30 ? Math.round(j.maxTags) : MIRROR_DEFAULT_MAX_TAGS;
+    return { pageId, igId, token, appId: s(j?.appId), maxTags };
   } catch {
     return null;
   }

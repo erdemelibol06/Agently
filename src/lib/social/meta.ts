@@ -27,6 +27,17 @@ export const FB_MAX_LEAD_MS = 30 * 24 * 3600_000;
 /** Instagram sınırları. */
 export const IG_MAX_CAPTION = 2200;
 export const IG_MAX_HASHTAGS = 30;
+/**
+ * Instagram'ın gönderi başına hashtag sınırı (varsayılan). Aralık 2025'ten itibaren 30'dan 5'e indirildiği bildirildi;
+ * ayarlardan değiştirilebilir (Sosyal medya hesapları > Instagram).
+ */
+export const IG_DEFAULT_MAX_TAGS = 5;
+export const IG_TAG_LIMIT_OPTIONS = [5, 10, 30] as const;
+
+/** Metindeki farklı hashtag sayısı (büyük/küçük harf farkı yok sayılır). */
+export function countHashtags(text: string): number {
+  return new Set((text.match(/#[\p{L}\p{N}_]+/gu) ?? []).map((t) => t.toLocaleLowerCase('tr-TR'))).size;
+}
 export const IG_MAX_CAROUSEL = 10;
 
 export interface MetaPage {
@@ -49,6 +60,8 @@ export interface MetaConfig {
   autoInstagram: boolean;
   /** Instagram'da hikâye olarak da paylaş (hikâye çıktısı varsa). */
   igStory: boolean;
+  /** Instagram'da gönderi başına en fazla hashtag (fazlası Instagram metninden çıkarılır). */
+  igMaxTags: number;
 }
 
 export function parseMetaConfig(json: string | null): MetaConfig | null {
@@ -64,6 +77,7 @@ export function parseMetaConfig(json: string | null): MetaConfig | null {
       autoFacebook: j.autoFacebook !== false,
       autoInstagram: j.autoInstagram !== false,
       igStory: j.igStory === true,
+      igMaxTags: typeof j.igMaxTags === 'number' && j.igMaxTags >= 1 && j.igMaxTags <= IG_MAX_HASHTAGS ? Math.round(j.igMaxTags) : IG_DEFAULT_MAX_TAGS,
     };
   } catch {
     return null;
@@ -112,10 +126,10 @@ export function postSignature(p: { scheduledAt: string; caption: string; files: 
   return `${p.scheduledAt}:${h.toString(36)}`;
 }
 
-/** Instagram açıklaması: 30 etiketten fazlası atılır, 2200 karakter sınırı uygulanır. */
-export function limitCaption(caption: string): string {
+/** Instagram açıklaması: `maxTags` etiketten fazlası (sondakiler) atılır, 2200 karakter sınırı uygulanır. */
+export function limitCaption(caption: string, maxTags: number = IG_MAX_HASHTAGS): string {
   let count = 0;
-  const out = caption.replace(/#[\p{L}\p{N}_]+/gu, (tag) => (++count > IG_MAX_HASHTAGS ? '' : tag));
+  const out = caption.replace(/#[\p{L}\p{N}_]+/gu, (tag) => (++count > maxTags ? '' : tag));
   const cleaned = out.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
   return cleaned.length > IG_MAX_CAPTION ? cleaned.slice(0, IG_MAX_CAPTION).trimEnd() : cleaned;
 }

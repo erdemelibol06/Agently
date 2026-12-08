@@ -539,3 +539,8 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Açma/kapama: Ayarlar > Acente bilgileri > "Metinlerin altına ekle" (ayar `caption_contact`, varsayılan açık; `features/content/captionContact.ts`).
 - Facebook planı imzası metne bağlı olduğundan planlı gönderiler bir kez yeni metinle yeniden kurulur. Instagram/Facebook'ta "zaten paylaşılmış mı" eşleştirmesi hem satırlı hem satırsız metinle denenir (eski paylaşımlar için).
 - WhatsApp'ın gerçek logosu düz metinde yok; 📱 kullanılır.
+
+## Instagram hashtag sınırı
+- Instagram'ın gönderi başına hashtag sınırı Aralık 2025'te 30'dan 5'e indirildi (haberlere göre; Instagram yardım sayfasında doğrulanamadı). `MetaConfig.igMaxTags` (varsayılan `IG_DEFAULT_MAX_TAGS` = 5; Sosyal medya hesapları > Instagram > "Hashtag sınırı": 5/10/30). Facebook ve LinkedIn'de sabit sınır yok.
+- Sayım `countHashtags` (metin + hashtagler + gündem etiketleri, farklı etiketler). İçerik ekranında (`hazir/[id]`) sınır aşılırsa uyarı kartı ("Hashtagleri düzenle", "İlk N kalsın" = `trimTagsToLimit`, gündem etiketleri hashtag alanına katılır), hashtag satırının altında "N hashtag · Instagram sınırı 5", Paylaş / Elle paylaş öncesi uyarı (Düzenle / İlk N kalsın / Böyle paylaş / Vazgeç). Havuz listesinde " · N hashtag (Instagram en fazla 5)".
+- Düzenlenmezse fazlası (sondakiler) yalnızca Instagram metninden çıkarılır (`limitCaption(caption, igMaxTags)`); GitHub aktarımı anahtardaki `maxTags` ile (eski anahtarda 5).

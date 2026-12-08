@@ -20,6 +20,7 @@ import {
   IG_MAX_CAROUSEL,
   largestImageUrl,
   limitCaption,
+  IG_DEFAULT_MAX_TAGS,
   parseAccounts,
   parsePermissions,
   type PermissionState,
@@ -164,6 +165,7 @@ export async function connectPage(db: SQLiteDatabase, page: MetaPage): Promise<M
     autoFacebook: prev?.autoFacebook ?? true,
     autoInstagram: prev?.autoInstagram ?? true,
     igStory: prev?.igStory ?? false,
+    igMaxTags: prev?.igMaxTags ?? IG_DEFAULT_MAX_TAGS,
   };
   await saveMetaConfig(db, cfg);
   return cfg;
@@ -206,7 +208,7 @@ export async function mirrorSecretText(db: SQLiteDatabase): Promise<{ ok: true; 
   } catch {
     appId = await getMetaAppId(db);
   }
-  return { ok: true, text: serializeMirrorConfig({ pageId: cfg.pageId, igId: cfg.igId, token, appId }) };
+  return { ok: true, text: serializeMirrorConfig({ pageId: cfg.pageId, igId: cfg.igId, token, appId, maxTags: cfg.igMaxTags }) };
 }
 
 /** Instagram'daki son gönderiler arasında bu metinle paylaşılmış olan (aktarım ya da başka cihaz paylaşmışsa). */
@@ -499,7 +501,8 @@ export async function publishInstagram(db: SQLiteDatabase, postId: number, onSte
     if (!cfg?.igId || !token) return { ok: false, message: 'Instagram işletme hesabı bağlı değil. Ayarlar > Sosyal medya hesapları > Facebook bölümünden bağlayın.' };
     if (p.kind === 'video') return { ok: false, message: "Videolar şimdilik Instagram'da elle paylaşılır: Paylaş'a basın." };
 
-    const caption = limitCaption(await checkedCaption(db, p));
+    // Instagram hashtag sınırı: fazlası (sondakiler) yalnızca Instagram metninden çıkarılır.
+    const caption = limitCaption(await checkedCaption(db, p), cfg.igMaxTags);
     // GitHub aktarımı (uygulama kapalıyken) zaten paylaştıysa yeniden paylaşılmaz.
     const existing = await existingOnInstagram(cfg.igId, token, caption).catch(() => null);
     if (existing) {

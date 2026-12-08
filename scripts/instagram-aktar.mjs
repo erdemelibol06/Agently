@@ -65,7 +65,8 @@ async function imageUrl(img) {
 
 const limitCaption = (text) => {
   let n = 0;
-  const out = text.replace(/#[\p{L}\p{N}_]+/gu, (t) => (++n > 30 ? '' : t)).trim();
+  // Instagram hashtag sınırı (anahtardaki maxTags; yoksa 5): fazlası (sondakiler) atılır.
+  const out = text.replace(/#[\p{L}\p{N}_]+/gu, (t) => (++n > (cfg.maxTags ?? 5) ? '' : t)).replace(/[ \t]{2,}/g, ' ').trim();
   return out.length > 2200 ? out.slice(0, 2200).trimEnd() : out;
 };
 

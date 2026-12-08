@@ -116,3 +116,16 @@ describe('iletişim satırları', () => {
     assert.equal(contactLines(null, 'x'), '');
   });
 });
+
+import { trimTagsToLimit } from '../src/lib/hashtags';
+import { countHashtags } from '../src/lib/social/meta';
+
+describe('hashtag sınırı', () => {
+  it('sayım ve sınıra indirme', () => {
+    assert.equal(countHashtags('Merhaba #Kasko\n\n#kasko #Trafik #A'), 3);
+    const T = '#kasko #trafik #dask #konut #saglik #isyeri #ferdi';
+    assert.equal(trimTagsToLimit({ body: 'Metin', hashtags: T }, 5), '#Kasko #Trafik #Dask #Konut #Saglik');
+    assert.equal(trimTagsToLimit({ body: 'Metin #ankara', hashtags: T }, 5), '#Kasko #Trafik #Dask #Konut');
+    assert.equal(trimTagsToLimit({ body: 'Metin', hashtags: '#kasko #trafik #dask #konut', agendaTags: '#kar #yol' }, 5), '#Kasko #Trafik #Dask #Konut #Kar');
+  });
+});

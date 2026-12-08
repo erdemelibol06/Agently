@@ -144,3 +144,13 @@ export function mergeTags(base: string, agenda: string): string {
   const b = parseTagList(base).filter((t) => !seen.has(t.toLocaleLowerCase('tr')));
   return [...b.slice(0, Math.max(0, MAX_TOTAL_TAGS - a.length)), ...a].join(' ');
 }
+
+/**
+ * Hashtag sınırına indirir: metindeki hashtagler sayılır, kalan hakka göre etiketlerin (gündem etiketleri dahil)
+ * ilk `max - metindekiler` tanesi kalır. Yeni hashtag alanı döner (gündem etiketleri bu alana katılmıştır).
+ */
+export function trimTagsToLimit(p: { body: string; hashtags: string; agendaTags?: string }, max: number): string {
+  const inBody = new Set((p.body.match(/#[\p{L}\p{N}_]+/gu) ?? []).map((t) => t.toLocaleLowerCase('tr'))).size;
+  const all = parseTagList(p.agendaTags ? mergeTags(p.hashtags, p.agendaTags) : p.hashtags);
+  return all.slice(0, Math.max(0, max - inBody)).join(' ');
+}

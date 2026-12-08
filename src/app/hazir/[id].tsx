@@ -10,7 +10,7 @@ import { usePoolEngine } from '@/features/pool/PoolContext';
 import { confirmShared } from '@/features/ready/confirmShared';
 import { copyCaption, markShared, removePost, reschedule, saveAgendaTags, saveText as savePostText, sharePost } from '@/features/ready/postService';
 import { confirmInstagramMirror, confirmScheduledFacebook, getMetaConfig, IG_STEP_LABELS, publishFacebookNow, publishInstagram, type FbResult, type IgResult, type IgStep } from '@/features/social/metaService';
-import type { MetaConfig } from '@/lib/social/meta';
+import { countHashtags, type MetaConfig } from '@/lib/social/meta';
 import { getSetting, getSocialAccounts, setSetting } from '@/db/repositories';
 import { getLinkedInConnection, type Connection } from '@/features/social/accountsService';
 import { LI_STEP_LABELS, publishLinkedIn, type LiResult, type LiStep } from '@/features/social/linkedinService';
@@ -18,7 +18,7 @@ import { parseOneTap, whereText, type OneTap } from '@/lib/social/reminder';
 import { suggestAgendaTags } from '@/features/ready/agenda';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { formatLong } from '@/lib/calendar/engine';
-import { MAX_AGENDA_TAGS, parseTagList } from '@/lib/hashtags';
+import { MAX_AGENDA_TAGS, parseTagList, trimTagsToLimit } from '@/lib/hashtags';
 import { mediaUri, saveToPhotos } from '@/lib/media';
 import { fromLocalStamp } from '@/lib/schedule';
 import { captionOf, contactLines, type CaptionContact } from '@/lib/caption';
@@ -361,7 +361,35 @@ export default function PostScreen() {
     ]);
   };
 
-  autoShareRef.current = autoTargets.length > 0 ? autoShare : sharePrimary;
+  // Instagram hashtag sınırı: her paylaşımdan önce denetlenir; fazlaysa uyarılır.
+  const igMax = meta?.igId ? meta.igMaxTags : null;
+  const agendaNow = parseTagList(agenda).slice(0, MAX_AGENDA_TAGS).join(' ');
+  const tagCount = countHashtags(captionOf({ ...post, agendaTags: agendaNow }));
+  const overIg = igMax !== null && tagCount > igMax && !isShared;
+  const trimTags = async () => {
+    if (igMax === null) return;
+    await savePostText(db, post.id, post.body, trimTagsToLimit({ ...post, agendaTags: agendaNow }, igMax));
+    await saveAgendaTags(db, post.id, '');
+    await load();
+  };
+  const tagCheck = (go: () => void) => () => {
+    if (!overIg || igMax === null) {
+      go();
+      return;
+    }
+    Alert.alert(
+      'Hashtag sayısı fazla',
+      `Instagram gönderi başına en fazla ${igMax} hashtag kabul ediyor; bu içerikte ${tagCount} var.\n\nBöyle paylaşılırsa Instagram metninden sondaki ${tagCount - igMax} hashtag çıkarılır; Facebook ve LinkedIn'de hepsi kalır.`,
+      [
+        { text: 'Düzenle', onPress: () => setEditing(true) },
+        { text: `İlk ${igMax} kalsın`, onPress: () => trimTags().catch(() => {}) },
+        { text: 'Böyle paylaş', onPress: go },
+        { text: 'Vazgeç', style: 'cancel' },
+      ],
+    );
+  };
+
+  autoShareRef.current = tagCheck(autoTargets.length > 0 ? autoShare : sharePrimary);
 
   return (
     <Screen title={post.name} subtitle={formatLong(post.occStart)} hasNativeHeader headerRight={isShared ? <Badge label="Paylaşıldı" tone="success" /> : undefined}>
@@ -483,6 +511,19 @@ export default function PostScreen() {
           </Card>
         ) : null}
 
+        {overIg ? (
+          <Card style={{ gap: t.spacing.sm, backgroundColor: t.colors.warningSoft }}>
+            <AppText variant="bodyStrong">{`${tagCount} hashtag var; Instagram en fazla ${igMax} kabul ediyor`}</AppText>
+            <AppText variant="caption">
+              Düzenlemezseniz Instagram metninden sondaki {tagCount - (igMax ?? 0)} hashtag çıkarılır; Facebook ve LinkedIn'de hepsi kalır.
+            </AppText>
+            <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
+              <Button title="Hashtagleri düzenle" size="small" variant="secondary" onPress={() => setEditing(true)} />
+              <Button title={`İlk ${igMax} kalsın`} size="small" variant="secondary" onPress={() => trimTags().catch(() => {})} />
+            </View>
+          </Card>
+        ) : null}
+
         <Card style={{ gap: t.spacing.md }}>
           {editing ? (
             <>
@@ -504,6 +545,11 @@ export default function PostScreen() {
               {post.hashtags ? (
                 <AppText variant="caption" color="primary" style={{ fontFamily: t.fonts.medium }}>
                   {captionOf(post).slice(post.body.trim().length).trim()}
+                </AppText>
+              ) : null}
+              {tagCount > 0 ? (
+                <AppText variant="caption" color={overIg ? 'warning' : 'textTertiary'}>
+                  {`${tagCount} hashtag${igMax !== null ? ` · Instagram sınırı ${igMax}` : ''}`}
                 </AppText>
               ) : null}
               <Button title="Metni düzenle" variant="secondary" size="small" onPress={() => setEditing(true)} style={{ alignSelf: 'flex-start' }} />
@@ -536,7 +582,7 @@ export default function PostScreen() {
               setTimeout(() => setCopied(false), 2000);
             }}
           />
-          <Button title="Paylaş" icon="share" flex loading={sharing} disabled={sharing} onPress={autoTargets.length > 0 ? autoShare : sharePrimary} />
+          <Button title="Paylaş" icon="share" flex loading={sharing} disabled={sharing} onPress={tagCheck(autoTargets.length > 0 ? autoShare : sharePrimary)} />
         </View>
         {shown.length > 0 ? (
           <Card style={{ gap: t.spacing.md }}>
@@ -589,7 +635,7 @@ export default function PostScreen() {
             ))}
           </Card>
         ) : null}
-        {autoTargets.length > 0 ? <Button title="Elle paylaş (paylaşım menüsü)" variant="ghost" icon="share" onPress={sharePrimary} /> : null}
+        {autoTargets.length > 0 ? <Button title="Elle paylaş (paylaşım menüsü)" variant="ghost" icon="share" onPress={tagCheck(sharePrimary)} /> : null}
         {handles.x || handles.tiktok ? (
           <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
             {handles.x ? <Button title="X'te paylaş" variant="secondary" flex onPress={() => shareTo("X'te paylaş", "X'i", 'X metni 280 karakterle sınırlar; gerekirse kısaltın.')} /> : null}
