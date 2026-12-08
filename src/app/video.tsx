@@ -4,14 +4,14 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Screen, TextField } from '@/components';
+import { AppText, Button, Card, Screen, SegmentedControl, SwitchRow, TextField } from '@/components';
 import { activeTerms, findOccurrence, glossaryOccurrence, loadOccurrences, loadTerms } from '@/features/calendar/occurrences';
 import { MediaThumb } from '@/features/media/MediaThumb';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { loadProducts, planProductContent, PRODUCT_CONFIG, productDayOccurrence } from '@/features/products/productService';
 import { listPastPosts, type PastPost } from '@/features/social/historyService';
 import { getTrends, prepareFromTrend, type StoredTrend } from '@/features/trends/trendService';
-import { addVideoToDay, createTopicDay, isVideoRenderAvailable, makeAiVideo, writeVideoScript, type MadeVideo, type VideoMakeStep } from '@/features/video/videoService';
+import { addVideoToDay, createTopicDay, getVideoStyle, isVideoRenderAvailable, makeAiVideo, saveVideoStyle, writeVideoScript, type MadeVideo, type VideoMakeStep } from '@/features/video/videoService';
 import { estimateVideo, generateModelVideo, getVideoPrefs, vendorReady, type GenStep } from '@/features/video/videoGenService';
 import { costLabel, findVideoModel, VENDOR_NAMES, type VideoModel, type VideoVendor } from '@/lib/videoModels';
 import { findBannedPhrases } from '@/lib/ai/prompts';
@@ -21,6 +21,7 @@ import { deleteMedia, makeVideoThumb, pickVideo } from '@/lib/media';
 import { productOccurrence, topicsOf, topicTitle, type Product, type ProductTopic } from '@/lib/products';
 import { defaultTone } from '@/lib/trends';
 import { HookPicker } from '@/features/hooks/HookPicker';
+import { DEFAULT_VIDEO_STYLE, TRANSITION_LABELS, type VideoStyle, type VideoTransition } from '@/lib/video';
 import { scriptAsText, type VideoScript } from '@/lib/video';
 import { useTheme } from '@/theme';
 
@@ -101,6 +102,12 @@ export default function VideoScreen() {
   const [genStep, setGenStep] = useState<GenStep | null>(null);
   const cancelRef = React.useRef(false);
   const [loaded, setLoaded] = useState(false);
+  const [vstyle, setVstyle] = useState<VideoStyle>(DEFAULT_VIDEO_STYLE);
+  const changeStyle = (patch: Partial<VideoStyle>) => {
+    const next = { ...vstyle, ...patch };
+    setVstyle(next);
+    saveVideoStyle(db, next).catch(() => {});
+  };
   /** Otomatik Reels aşaması: senaryo yazılıyor → video üretiliyor → bitti. */
   const autoStage = React.useRef<'idle' | 'script' | 'done'>('idle');
   const [autoNote, setAutoNote] = useState<string | null>(null);
@@ -122,6 +129,7 @@ export default function VideoScreen() {
         const vp = await getVideoPrefs(db);
         setModels(vp.enabled.map((id) => findVideoModel(id)).filter((m): m is VideoModel => !!m));
         setReady(await vendorReady());
+        setVstyle(await getVideoStyle(db));
         setLoaded(true);
       })().catch(() => setLoaded(true));
     }, [db, params.id, params.start, params.auto]),
@@ -603,7 +611,7 @@ export default function VideoScreen() {
             <AppText variant="caption" color="textSecondary">
               {engine2 === 'free'
                 ? canRender
-                  ? `Her sahne için ücretsiz görsel modelleriyle dikey görsel üretilir; yavaş yakınlaşma efekti ve ekran yazılarıyla yaklaşık ${3 + script.shots.length * 4 + 3.5} saniyelik 9:16 video hazırlanır. Kapanışta acente adınız yazar.`
+                  ? `Her sahne için ücretsiz görsel modelleriyle dikey görsel üretilir; yavaş yakınlaşma, sahne geçişleri ve hareketli ekran yazılarıyla yaklaşık ${3 + script.shots.length * 4 + 3.5} saniyelik 9:16 video hazırlanır. Kapanışta acente adınız yazar.`
                   : 'Ücretsiz video oluşturma TestFlight sürümünde çalışır (Expo Go\'da yok). Ücretli bir model seçebilir ya da istemlerle başka bir araçta üretip aşağıdan ekleyebilirsiniz.'
                 : (() => {
                     const m = findVideoModel(engine2);
@@ -612,6 +620,20 @@ export default function VideoScreen() {
                     return `${m.note} ${m.pricePerSec === 0 ? 'Ücretsiz.' : m.vendor === 'heygen' ? 'Ücret HeyGen kredisinden düşer.' : `≈ ${m.pricePerSec.toLocaleString('tr-TR')} $/sn; üretmeden önce tahmini ücret gösterilir.`} Ekran yazıları bu videolara eklenmez; paylaşım metninde yer alır.${key}`;
                   })()}
             </AppText>
+            {engine2 === 'free' ? (
+              <View style={{ gap: t.spacing.sm }}>
+                <AppText variant="label">Kurgu</AppText>
+                <SegmentedControl
+                  options={(Object.keys(TRANSITION_LABELS) as VideoTransition[]).map((k) => ({ value: k, label: TRANSITION_LABELS[k] }))}
+                  value={vstyle.transition}
+                  onChange={(v) => changeStyle({ transition: v })}
+                  accessibilityLabel="Sahne geçişi"
+                />
+                <SwitchRow title="Marka rengi" subtitle="Yazının üstünde vurgu çizgisi ve ilerleme çubuğu marka renginizle" value={vstyle.brandColor} onValueChange={(v) => changeStyle({ brandColor: v })} />
+                <SwitchRow title="Logo" subtitle="Sağ üst köşede küçük logo (Acente bilgilerindeki logo)" value={vstyle.logo} onValueChange={(v) => changeStyle({ logo: v })} />
+                <SwitchRow title="İlerleme çubuğu" subtitle="Üstte sahne sahne dolan çizgiler (hikâye gibi)" value={vstyle.progress} onValueChange={(v) => changeStyle({ progress: v })} last />
+              </View>
+            ) : null}
             <Button title="Video modelleri ve anahtarlar" variant="ghost" size="small" onPress={() => router.push('/video-modelleri')} />
             {made ? (
               <View style={{ flexDirection: 'row', gap: t.spacing.md, alignItems: 'center' }}>

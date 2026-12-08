@@ -110,3 +110,20 @@ describe('gündem notundan hazır senaryo', () => {
     assert.equal(suggestedHook('yok'), null);
   });
 });
+
+import { DEFAULT_VIDEO_STYLE, parseVideoStyle, slideshowStyleOptions } from '../src/lib/video';
+
+describe('video kurgu stili', () => {
+  it('ayar okunur; bozuk değer varsayılana döner', () => {
+    assert.deepEqual(parseVideoStyle(null), DEFAULT_VIDEO_STYLE);
+    assert.deepEqual(parseVideoStyle('{x'), DEFAULT_VIDEO_STYLE);
+    assert.deepEqual(parseVideoStyle('{"transition":"slide","logo":false,"progress":"evet"}'), { transition: 'slide', brandColor: true, logo: false, progress: true });
+    assert.equal(parseVideoStyle('{"transition":"uçuş"}').transition, 'fade');
+  });
+  it('marka rengi ve logo yalnızca geçerliyse gönderilir', () => {
+    assert.deepEqual(slideshowStyleOptions(DEFAULT_VIDEO_STYLE, { primary: '#2B59C3', logoUri: 'file:///logo.png' }), { transition: 'fade', accent: '#2B59C3', logo: 'file:///logo.png', progress: true });
+    const o = slideshowStyleOptions({ ...DEFAULT_VIDEO_STYLE, brandColor: false }, { primary: 'mavi', logoUri: null });
+    assert.equal(o.accent, undefined);
+    assert.equal(o.logo, undefined);
+  });
+});

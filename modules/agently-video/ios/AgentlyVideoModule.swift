@@ -17,6 +17,14 @@ struct SlideshowOptions: Record {
   @Field var width: Int = 1080
   @Field var height: Int = 1920
   @Field var fps: Int = 30
+  /// Sahne geçişi: "fade" (yumuşak), "slide" (kaydırma), "zoom" (yakınlaşma), "none".
+  @Field var transition: String = "fade"
+  /// Marka rengi (#RRGGBB): yazının üstündeki vurgu çizgisi ve ilerleme çubuğu.
+  @Field var accent: String = ""
+  /// Logo dosyası (file://); sağ üst köşeye küçük çizilir.
+  @Field var logo: String = ""
+  /// Üstte sahne ilerleme çubuğu (Reels/hikâye gibi).
+  @Field var progress: Bool = false
 }
 
 final class AgentlyVideoException: GenericException<String> {
@@ -49,6 +57,24 @@ func agentlyFileURL(_ value: String) -> URL {
 }
 
 enum SlideshowRenderer {
+  static let maxZoom: CGFloat = 1.12
+
+  struct LayerState {
+    var zoom: CGFloat
+    var pan: CGFloat
+    var textAlpha: CGFloat
+  }
+
+  /// Sahnenin belirli bir karedeki hâli: yavaş yakınlaşma/uzaklaşma, kayma ve yazının belirmesi.
+  static func state(index: Int, frame: Int, frameCount: Int, fps: Int32) -> LayerState {
+    let progress = CGFloat(frame) / CGFloat(max(frameCount - 1, 1))
+    let zoomIn = index % 2 == 0
+    let zoom = zoomIn ? 1.0 + (maxZoom - 1.0) * progress : maxZoom - (maxZoom - 1.0) * progress
+    let seconds = Double(frame) / Double(fps)
+    let textAlpha = CGFloat(min(1.0, max(0.0, (seconds - 0.2) / 0.5)))
+    return LayerState(zoom: zoom, pan: zoomIn ? progress : 1 - progress, textAlpha: textAlpha)
+  }
+
   static func render(slides: [VideoSlide], options: SlideshowOptions) throws -> URL {
     if slides.isEmpty {
       throw AgentlyVideoException("Videoda sahne yok.")
@@ -58,6 +84,26 @@ enum SlideshowRenderer {
     let fps = Int32(max(options.fps, 1))
     let outURL = agentlyFileURL(options.output)
     try? FileManager.default.removeItem(at: outURL)
+
+    let canvas = CGSize(width: CGFloat(width), height: CGFloat(height))
+    // Görseller bir kez hazırlanır (aynı görsel birden çok sahnede kullanılabilir).
+    var cache: [String: UIImage] = [:]
+    var prepared: [UIImage] = []
+    for slide in slides {
+      if let hit = cache[slide.uri] {
+        prepared.append(hit)
+        continue
+      }
+      guard let source = UIImage(contentsOfFile: agentlyFileURL(slide.uri).path) else {
+        throw AgentlyVideoException("Sahne görseli açılamadı.")
+      }
+      let image = prepareImage(source, canvas: canvas, zoom: maxZoom)
+      cache[slide.uri] = image
+      prepared.append(image)
+    }
+    let accent = agentlyColor(options.accent)
+    let logo: UIImage? = options.logo.isEmpty ? nil : UIImage(contentsOfFile: agentlyFileURL(options.logo).path)
+    let transition = options.transition
 
     let writer = try AVAssetWriter(outputURL: outURL, fileType: .mp4)
     let compression: [String: Any] = [AVVideoAverageBitRateKey: 6_000_000]
@@ -86,24 +132,21 @@ enum SlideshowRenderer {
     }
     writer.startSession(atSourceTime: CMTime.zero)
 
-    let canvas = CGSize(width: CGFloat(width), height: CGFloat(height))
     var frameIndex: Int64 = 0
+    let count = slides.count
 
     for (index, slide) in slides.enumerated() {
-      guard let source = UIImage(contentsOfFile: agentlyFileURL(slide.uri).path) else {
-        writer.cancelWriting()
-        throw AgentlyVideoException("Sahne görseli açılamadı.")
-      }
-      let maxZoom: CGFloat = 1.12
-      let prepared = prepareImage(source, canvas: canvas, zoom: maxZoom)
       let frameCount = max(Int(slide.duration * Double(fps)), 1)
-      let zoomIn = index % 2 == 0
+      // Sonraki sahneye geçiş bu sahnenin son ~0,5 saniyesinde yapılır (toplam süre değişmez).
+      let transitionFrames = (index < count - 1 && transition != "none") ? min(Int(0.5 * Double(fps)), frameCount / 3) : 0
 
       for frame in 0..<frameCount {
-        let progress = CGFloat(frame) / CGFloat(max(frameCount - 1, 1))
-        let zoom = zoomIn ? 1.0 + (maxZoom - 1.0) * progress : maxZoom - (maxZoom - 1.0) * progress
-        let seconds = Double(frame) / Double(fps)
-        let textAlpha = CGFloat(min(1.0, max(0.0, (seconds - 0.2) / 0.5)))
+        let current = state(index: index, frame: frame, frameCount: frameCount, fps: fps)
+        var t: CGFloat = 0
+        if transitionFrames > 0 && frame >= frameCount - transitionFrames {
+          let raw = CGFloat(frame - (frameCount - transitionFrames) + 1) / CGFloat(transitionFrames + 1)
+          t = raw * raw * (3 - 2 * raw)
+        }
 
         var waited = 0
         while !input.isReadyForMoreMediaData {
@@ -139,17 +182,41 @@ enum SlideshowRenderer {
           context.translateBy(x: 0, y: CGFloat(height))
           context.scaleBy(x: 1, y: -1)
           UIGraphicsPushContext(context)
-          drawFrame(
-            context: context,
-            canvas: canvas,
-            image: prepared,
-            zoom: zoom,
-            maxZoom: maxZoom,
-            pan: zoomIn ? progress : 1 - progress,
-            text: slide.text,
-            subtext: slide.subtext,
-            textAlpha: textAlpha
-          )
+          UIColor.black.setFill()
+          UIRectFill(CGRect(origin: .zero, size: canvas))
+
+          let drawCurrent = { (alpha: CGFloat, offsetX: CGFloat, scale: CGFloat) in
+            SlideshowRenderer.drawLayer(context: context, canvas: canvas, image: prepared[index], state: current, text: slide.text, subtext: slide.subtext, accent: accent, alpha: alpha, offsetX: offsetX, scale: scale)
+          }
+          if t > 0 {
+            let next = slides[index + 1]
+            let nextFrames = max(Int(next.duration * Double(fps)), 1)
+            let nextState = state(index: index + 1, frame: 0, frameCount: nextFrames, fps: fps)
+            let drawNext = { (alpha: CGFloat, offsetX: CGFloat) in
+              SlideshowRenderer.drawLayer(context: context, canvas: canvas, image: prepared[index + 1], state: nextState, text: next.text, subtext: next.subtext, accent: accent, alpha: alpha, offsetX: offsetX, scale: 1)
+            }
+            switch transition {
+            case "slide":
+              drawCurrent(1, -t * canvas.width, 1)
+              drawNext(1, (1 - t) * canvas.width)
+            case "zoom":
+              drawCurrent(1 - t, 0, 1 + 0.25 * t)
+              drawNext(t, 0)
+            default:
+              drawCurrent(1, 0, 1)
+              drawNext(t, 0)
+            }
+          } else {
+            drawCurrent(1, 0, 1)
+          }
+
+          if options.progress {
+            let slideProgress = CGFloat(frame) / CGFloat(max(frameCount - 1, 1))
+            drawProgress(canvas: canvas, count: count, index: index, progress: slideProgress, color: accent ?? UIColor.white)
+          }
+          if let logo = logo {
+            drawLogo(logo, canvas: canvas, top: options.progress)
+          }
           UIGraphicsPopContext()
         }
         CVPixelBufferUnlockBaseAddress(buffer, [])
@@ -197,31 +264,44 @@ enum SlideshowRenderer {
     }
   }
 
-  static func drawFrame(
+  /// Bir sahne katmanı: görsel (yakınlaşma ve kayma), alttan karartma, aşağıdan yükselerek beliren yazı.
+  static func drawLayer(
     context: CGContext,
     canvas: CGSize,
     image: UIImage,
-    zoom: CGFloat,
-    maxZoom: CGFloat,
-    pan: CGFloat,
+    state: LayerState,
     text: String,
     subtext: String,
-    textAlpha: CGFloat
+    accent: UIColor?,
+    alpha: CGFloat,
+    offsetX: CGFloat,
+    scale: CGFloat
   ) {
-    UIColor.black.setFill()
-    UIRectFill(CGRect(origin: .zero, size: canvas))
+    if alpha <= 0 {
+      return
+    }
+    context.saveGState()
+    context.setAlpha(alpha)
+    if scale != 1 {
+      context.translateBy(x: canvas.width / 2, y: canvas.height / 2)
+      context.scaleBy(x: scale, y: scale)
+      context.translateBy(x: -canvas.width / 2, y: -canvas.height / 2)
+    }
+    if offsetX != 0 {
+      context.translateBy(x: offsetX, y: 0)
+    }
 
-    // Yavaş yakınlaşma/uzaklaşma ve hafif yatay kayma.
-    let drawWidth = canvas.width * zoom
-    let drawHeight = canvas.height * zoom
+    let drawWidth = canvas.width * state.zoom
+    let drawHeight = canvas.height * state.zoom
     let extraX = drawWidth - canvas.width
-    let x = -extraX * (0.35 + 0.3 * pan)
+    let x = -extraX * (0.35 + 0.3 * state.pan)
     let y = -(drawHeight - canvas.height) / 2
     image.draw(in: CGRect(x: x, y: y, width: drawWidth, height: drawHeight))
 
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     let trimmedSub = subtext.trimmingCharacters(in: .whitespacesAndNewlines)
     if trimmed.isEmpty && trimmedSub.isEmpty {
+      context.restoreGState()
       return
     }
 
@@ -236,6 +316,11 @@ enum SlideshowRenderer {
       )
     }
 
+    let textAlpha = state.textAlpha
+    // Aşağıdan yükselerek belirme (yumuşak yavaşlama).
+    let eased = 1 - (1 - textAlpha) * (1 - textAlpha)
+    let rise = (1 - eased) * canvas.height * 0.03
+
     let margin = canvas.width * 0.08
     let textWidth = canvas.width - margin * 2
     let paragraph = NSMutableParagraphStyle()
@@ -246,7 +331,7 @@ enum SlideshowRenderer {
     shadow.shadowBlurRadius = 12
     shadow.shadowOffset = CGSize(width: 0, height: 3)
 
-    var bottom = canvas.height * 0.86
+    var bottom = canvas.height * 0.86 + rise
     if !trimmedSub.isEmpty {
       let subAttributes: [NSAttributedString.Key: Any] = [
         .font: UIFont.systemFont(ofSize: canvas.width * 0.036, weight: .semibold),
@@ -272,8 +357,70 @@ enum SlideshowRenderer {
       let box = main.boundingRect(with: CGSize(width: textWidth, height: canvas.height), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
       let rect = CGRect(x: margin, y: bottom - ceil(box.height), width: textWidth, height: ceil(box.height))
       main.draw(with: rect, options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+      if let accent = accent {
+        // Marka rengiyle kısa vurgu çizgisi; soldan sağa uzayarak belirir.
+        let fullWidth = canvas.width * 0.14
+        let barWidth = fullWidth * eased
+        let barHeight = canvas.width * 0.012
+        let bar = CGRect(x: (canvas.width - barWidth) / 2, y: rect.minY - canvas.height * 0.018 - barHeight, width: barWidth, height: barHeight)
+        accent.withAlphaComponent(textAlpha).setFill()
+        UIBezierPath(roundedRect: bar, cornerRadius: barHeight / 2).fill()
+      }
+    }
+    context.restoreGState()
+  }
+
+  /// Üstte sahne sayısı kadar parça: geçmiş sahneler dolu, mevcut sahne ilerledikçe dolar.
+  static func drawProgress(canvas: CGSize, count: Int, index: Int, progress: CGFloat, color: UIColor) {
+    let margin = canvas.width * 0.04
+    let gap = canvas.width * 0.012
+    let height = canvas.width * 0.006
+    let top = canvas.height * 0.035
+    let segment = (canvas.width - margin * 2 - gap * CGFloat(max(count - 1, 0))) / CGFloat(max(count, 1))
+    for i in 0..<count {
+      let rect = CGRect(x: margin + CGFloat(i) * (segment + gap), y: top, width: segment, height: height)
+      UIColor.white.withAlphaComponent(0.35).setFill()
+      UIBezierPath(roundedRect: rect, cornerRadius: height / 2).fill()
+      let fill: CGFloat = i < index ? 1 : (i == index ? progress : 0)
+      if fill > 0 {
+        color.setFill()
+        UIBezierPath(roundedRect: CGRect(x: rect.minX, y: rect.minY, width: rect.width * fill, height: height), cornerRadius: height / 2).fill()
+      }
     }
   }
+
+  /// Logo sağ üst köşede, oranı korunarak (en fazla tuval genişliğinin %18'i).
+  static func drawLogo(_ logo: UIImage, canvas: CGSize, top: Bool) {
+    let size = logo.size
+    if size.width <= 0 || size.height <= 0 {
+      return
+    }
+    let maxWidth = canvas.width * 0.18
+    let maxHeight = canvas.width * 0.09
+    let scale = min(maxWidth / size.width, maxHeight / size.height)
+    let w = size.width * scale
+    let h = size.height * scale
+    let margin = canvas.width * 0.05
+    let y = top ? canvas.height * 0.055 : margin
+    logo.draw(in: CGRect(x: canvas.width - margin - w, y: y, width: w, height: h), blendMode: .normal, alpha: 0.92)
+  }
+}
+
+/// "#2B59C3" → UIColor; geçersizse nil.
+func agentlyColor(_ hex: String) -> UIColor? {
+  var s = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+  if s.hasPrefix("#") {
+    s.removeFirst()
+  }
+  guard s.count == 6, let v = UInt32(s, radix: 16) else {
+    return nil
+  }
+  return UIColor(
+    red: CGFloat((v >> 16) & 0xFF) / 255,
+    green: CGFloat((v >> 8) & 0xFF) / 255,
+    blue: CGFloat(v & 0xFF) / 255,
+    alpha: 1
+  )
 }
 
 enum VideoConcatenator {

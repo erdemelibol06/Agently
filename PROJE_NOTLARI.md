@@ -577,3 +577,9 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 ## Okunabilirlik: açık temada soluk yazı rengi
 - `textTertiary` (açık tema) `#8A94A6` → `#636D80`: küçük yazılarda (beğeni sayısı, "son arama", ipuçları) kontrast 2,7–3,1 idi; WCAG AA küçük yazı için 4,5 ister. Yeni renk arka plan/kart/soluk kutuda 4,8 / 5,2 / 4,6. Koyu tema zaten uygundu (4,2–5,2).
 - Kaynak fikir: github.com/nextlevelbuilder/ui-ux-pro-max-skill (MIT) "pro-rules" kontrol listesi; eklenti kurulmadı.
+
+## Video kurgusu (Remotion olmadan, telefonda)
+- Yerel modül (`modules/agently-video/ios/AgentlyVideoModule.swift`, yalnızca AVFoundation/UIKit): sahne geçişleri (`transition`: fade yumuşak / slide kaydırma / zoom yakınlaşma / none kesme; sahnenin son 0,5 sn'sinde, toplam süre değişmez, yumuşak hızlanma), ekran yazısı aşağıdan yükselerek belirir, marka rengiyle yazının üstünde uzayarak beliren vurgu çizgisi (`accent` #RRGGBB), sağ üst köşede logo (`logo`, oran korunur, en fazla genişliğin %18'i), üstte hikâye gibi sahne ilerleme çubuğu (`progress`, marka rengi yoksa beyaz). Aynı görsel birden çok sahnede tek kez hazırlanır.
+- `src/lib/video.ts`: `VideoStyle`, `DEFAULT_VIDEO_STYLE` (yumuşak, marka rengi, logo, ilerleme çubuğu açık), `parseVideoStyle`, `slideshowStyleOptions` (geçersiz renk ya da logo yoksa gönderilmez; testli). Ayar `video_style` (`getVideoStyle`/`saveVideoStyle`); `makeAiVideo` profildeki ana renk ve logoyu kullanır.
+- Video hazırla > "Ücretsiz · görsellerden" seçiliyken "Kurgu" bölümü: geçiş seçimi, Marka rengi / Logo / İlerleme çubuğu anahtarları.
+- Swift kodu bu ortamda derlenemedi (Xcode yok); ilk TestFlight derlemesinde denenmeli. Eski sürüm yüklü telefonda yeni seçenekler yok sayılır.

@@ -200,3 +200,52 @@ export function slidePlan(script: VideoScript, imageCount: number, agencyName = 
 }
 
 export const planSeconds = (plan: SlidePlan[]) => plan.reduce((n, s) => n + s.duration, 0);
+
+/* ---------- Video kurgu stili (uygulamada oluşturulan video) ---------- */
+
+export type VideoTransition = 'fade' | 'slide' | 'zoom' | 'none';
+
+export const TRANSITION_LABELS: Record<VideoTransition, string> = { fade: 'Yumuşak', slide: 'Kaydırma', zoom: 'Yakınlaşma', none: 'Kesme' };
+
+export interface VideoStyle {
+  transition: VideoTransition;
+  /** Marka rengiyle vurgu çizgisi ve ilerleme çubuğu. */
+  brandColor: boolean;
+  /** Sağ üst köşede logo. */
+  logo: boolean;
+  /** Üstte sahne ilerleme çubuğu. */
+  progress: boolean;
+}
+
+export const DEFAULT_VIDEO_STYLE: VideoStyle = { transition: 'fade', brandColor: true, logo: true, progress: true };
+
+export function parseVideoStyle(raw: string | null | undefined): VideoStyle {
+  try {
+    const j = raw ? JSON.parse(raw) : {};
+    const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+    return {
+      transition: j?.transition in TRANSITION_LABELS ? j.transition : DEFAULT_VIDEO_STYLE.transition,
+      brandColor: bool(j?.brandColor, DEFAULT_VIDEO_STYLE.brandColor),
+      logo: bool(j?.logo, DEFAULT_VIDEO_STYLE.logo),
+      progress: bool(j?.progress, DEFAULT_VIDEO_STYLE.progress),
+    };
+  } catch {
+    return DEFAULT_VIDEO_STYLE;
+  }
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** Yerel video modülüne gidecek kurgu seçenekleri (geçersiz renk ya da logo yoksa o öğe çizilmez). */
+export function slideshowStyleOptions(style: VideoStyle, brand: { primary?: string | null; logoUri?: string | null }) {
+  const color = (brand.primary ?? '').trim();
+  return {
+    transition: style.transition,
+    accent: style.brandColor && HEX.test(color) ? color : undefined,
+    logo: style.logo && brand.logoUri ? brand.logoUri : undefined,
+    progress: style.progress,
+  };
+}
+
+/** Geçişler sahnenin son yarım saniyesinde olur; toplam süre değişmez. */
+export const TRANSITION_SECONDS = 0.5;

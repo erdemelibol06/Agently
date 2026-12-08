@@ -11,7 +11,8 @@ import { cardSourceOf, ensureText } from '@/features/content/contentService';
 import type { IsoDate, Occurrence } from '@/lib/calendar/engine';
 import { keyOf } from '@/lib/pool/plan';
 import { fallbackExtras } from '@/lib/templates/cards';
-import { buildVideoScriptRequest, fallbackVideoScript, imagePromptOf, parseVideoScript, planSeconds, slidePlan, stockQueryOf, type VideoScript, type VideoSource } from '@/lib/video';
+import { buildVideoScriptRequest, fallbackVideoScript, imagePromptOf, parseVideoScript, parseVideoStyle, planSeconds, slidePlan, slideshowStyleOptions, stockQueryOf, type VideoScript, type VideoSource, type VideoStyle } from '@/lib/video';
+import { getSetting, setSetting } from '@/db/repositories';
 import { deleteMedia, makeVideoThumb, mediaUri, newMediaFile } from '@/lib/media';
 import { isVideoRenderAvailable, renderSlideshow } from '../../../modules/agently-video';
 
@@ -105,16 +106,29 @@ export async function makeAiVideo(db: SQLiteDatabase, script: VideoScript, onSte
       images.push(r.value.fileName);
       providers.add(r.used.providerName);
     }
-    const agencyName = (await getProfile(db).catch(() => null))?.title ?? '';
+    const profile = await getProfile(db).catch(() => null);
+    const agencyName = profile?.title ?? '';
+    const style = await getVideoStyle(db);
     const plan = slidePlan({ ...script, shots: script.shots.slice(0, images.length) }, images.length, agencyName);
     onStep?.({ phase: 'render' });
     const out = newMediaFile('vid', 'mp4');
     await renderSlideshow(
       plan.map((p) => ({ uri: mediaUri(images[p.image]), duration: p.duration, text: p.text, subtext: p.subtext })),
-      { output: out.uri },
+      { output: out.uri, ...slideshowStyleOptions(style, { primary: profile?.primaryColor, logoUri: profile?.logoFile ? mediaUri(profile.logoFile) : null }) },
     );
     return { fileName: out.name, thumbFile: await makeVideoThumb(out.name), seconds: planSeconds(plan), providers: [...providers] };
   } finally {
     deleteMedia(images); // Sahne görselleri videoya işlendi; telefonda yer kaplamasın.
   }
+}
+
+const STYLE_KEY = 'video_style';
+
+/** Uygulamada oluşturulan videonun kurgu stili (geçiş, marka rengi, logo, ilerleme çubuğu). */
+export async function getVideoStyle(db: SQLiteDatabase): Promise<VideoStyle> {
+  return parseVideoStyle(await getSetting(db, STYLE_KEY).catch(() => null));
+}
+
+export async function saveVideoStyle(db: SQLiteDatabase, style: VideoStyle): Promise<void> {
+  await setSetting(db, STYLE_KEY, JSON.stringify(style));
 }

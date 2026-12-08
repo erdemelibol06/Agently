@@ -18,6 +18,14 @@ export interface SlideshowOptions {
   width?: number;
   height?: number;
   fps?: number;
+  /** Sahne geçişi (varsayılan yumuşak geçiş). */
+  transition?: 'fade' | 'slide' | 'zoom' | 'none';
+  /** Marka rengi (#RRGGBB): vurgu çizgisi ve ilerleme çubuğu. */
+  accent?: string;
+  /** Logo (file://), sağ üst köşe. */
+  logo?: string;
+  /** Üstte sahne ilerleme çubuğu. */
+  progress?: boolean;
 }
 
 interface NativeAgentlyVideo {
@@ -32,7 +40,9 @@ export const isVideoRenderAvailable = (): boolean => native != null;
 
 export function renderSlideshow(slides: VideoSlide[], options: SlideshowOptions): Promise<string> {
   if (!native) return Promise.reject(new Error('Video oluşturma bu kurulumda yok (TestFlight sürümü gerekir).'));
-  return native.renderSlideshow(slides, { width: 1080, height: 1920, fps: 30, ...options });
+  // Tanımsız alanlar gönderilmez (yerel tarafta varsayılanlar geçerli olur).
+  const clean = Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined && v !== null)) as SlideshowOptions;
+  return native.renderSlideshow(slides, { width: 1080, height: 1920, fps: 30, ...clean });
 }
 
 export function concatVideos(uris: string[], output: string): Promise<string> {
