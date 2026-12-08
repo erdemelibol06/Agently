@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Screen, SegmentedControl, SwitchRow, TextField } from '@/components';
+import { AppText, Button, Card, Screen, SegmentedControl, SwitchRow, TextField, DateField } from '@/components';
 import { activeTerms, findOccurrence, glossaryOccurrence, loadOccurrences, loadTerms } from '@/features/calendar/occurrences';
 import { MediaThumb } from '@/features/media/MediaThumb';
 import { usePoolEngine } from '@/features/pool/PoolContext';
@@ -391,16 +390,11 @@ export default function VideoScreen() {
   const datePicker = (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <AppText variant="label">Paylaşım günü</AppText>
-      <DateTimePicker
+      <DateField
         value={date}
         mode="date"
-        display="compact"
-        locale="tr-TR"
         minimumDate={new Date()}
-        accentColor={t.colors.primary}
-        themeVariant={t.scheme}
-        onChange={(_, d) => {
-          if (!d) return;
+        onChange={(d) => {
           setDate(d);
           // Tarih seçilen konuya da işlensin (ürün ve sözlük içerikleri bu güne planlanır).
           setDraft(null);

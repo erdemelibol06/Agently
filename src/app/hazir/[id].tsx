@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Screen, SegmentedControl, TextField, NotFound } from '@/components';
+import { AppText, Badge, Button, Card, Screen, SegmentedControl, TextField, NotFound, DateField, showActionMenu } from '@/components';
 import { getPost, type Post } from '@/db/contentRepository';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { confirmShared } from '@/features/ready/confirmShared';
@@ -368,15 +367,14 @@ export default function PostScreen() {
       go();
       return;
     }
-    Alert.alert(
+    showActionMenu(
       'Hashtag sayısı fazla',
-      `Instagram gönderi başına en fazla ${igMax} hashtag kabul ediyor; bu içerikte ${tagCount} var.\n\nBöyle paylaşılırsa Instagram metninden sondaki ${tagCount - igMax} hashtag çıkarılır; Facebook ve LinkedIn'de hepsi kalır.`,
       [
-        { text: 'Düzenle', onPress: () => setEditing(true) },
-        { text: `İlk ${igMax} kalsın`, onPress: () => trimTags().catch(() => {}) },
-        { text: 'Böyle paylaş', onPress: go },
-        { text: 'Vazgeç', style: 'cancel' },
+        { label: 'Düzenle', onPress: () => setEditing(true) },
+        { label: `İlk ${igMax} kalsın`, onPress: () => trimTags().catch(() => {}) },
+        { label: 'Böyle paylaş', onPress: go },
       ],
+      `Instagram gönderi başına en fazla ${igMax} hashtag kabul ediyor; bu içerikte ${tagCount} var.\n\nBöyle paylaşılırsa Instagram metninden sondaki ${tagCount - igMax} hashtag çıkarılır; Facebook ve LinkedIn'de hepsi kalır.`,
     );
   };
 
@@ -420,16 +418,11 @@ export default function PostScreen() {
         {!isShared ? (
           <Card style={{ gap: t.spacing.sm }}>
             <AppText variant="label">Paylaşım zamanı (bildirim)</AppText>
-            <DateTimePicker
+            <DateField
               value={at}
               mode="datetime"
-              display="compact"
-              locale="tr-TR"
-              accentColor={t.colors.primary}
-              themeVariant={t.scheme}
               minuteInterval={5}
-              onChange={async (_, d) => {
-                if (!d) return;
+              onChange={async (d) => {
                 await reschedule(db, post.id, d);
                 load();
               }}

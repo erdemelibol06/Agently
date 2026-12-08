@@ -6,7 +6,22 @@ export interface MenuAction {
   onPress: () => void;
 }
 
-/** Alttan açılan seçenek menüsü (iOS'ta yerel eylem sayfası). "Vazgeç" otomatik eklenir. */
+export interface MenuRequest {
+  title?: string;
+  message?: string;
+  actions: MenuAction[];
+}
+
+/** Android'de menüyü çizen bileşen (ActionMenuHost) kendini buraya kaydeder. */
+let host: ((r: MenuRequest) => void) | null = null;
+export function registerActionMenuHost(fn: ((r: MenuRequest) => void) | null): void {
+  host = fn;
+}
+
+/**
+ * Alttan açılan seçenek menüsü. iOS'ta yerel eylem sayfası; Android'de uygulamanın kendi alt menüsü
+ * (Android uyarı penceresi en fazla 3 düğme gösterir, fazlası kaybolur). "Vazgeç" otomatik eklenir.
+ */
 export function showActionMenu(title: string | undefined, actions: MenuAction[], message?: string): void {
   if (Platform.OS === 'ios') {
     const labels = [...actions.map((a) => a.label), 'Vazgeç'];
@@ -17,6 +32,10 @@ export function showActionMenu(title: string | undefined, actions: MenuAction[],
         if (i < actions.length) actions[i].onPress();
       },
     );
+    return;
+  }
+  if (host) {
+    host({ title, message, actions });
     return;
   }
   Alert.alert(title ?? '', message, [

@@ -1,10 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, ScrollView, useWindowDimensions, View } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Screen, TextField } from '@/components';
+import { AppText, Button, Card, Screen, TextField, DateField, NotFound } from '@/components';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { getPastPost, repostPast, rewritePastText, type PastPost } from '@/features/social/historyService';
 import { findBannedPhrases } from '@/lib/ai/prompts';
@@ -22,7 +21,7 @@ function defaultTime(): Date {
 }
 
 /** Geçmiş paylaşımı yeniden paylaş ya da tarih ve saat seçip planla; metni yeniden yazdırabilirsin. */
-export default function RepostScreen() {
+function RepostScreenInner() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const t = useTheme();
@@ -113,16 +112,12 @@ export default function RepostScreen() {
 
         <Card style={{ gap: t.spacing.sm }}>
           <AppText variant="label">Paylaşım zamanı</AppText>
-          <DateTimePicker
+          <DateField
             value={at}
             mode="datetime"
-            display="compact"
-            locale="tr-TR"
-            accentColor={t.colors.primary}
-            themeVariant={t.scheme}
             minuteInterval={5}
             minimumDate={new Date()}
-            onChange={(_, d) => d && setAt(d)}
+            onChange={(d) => setAt(d)}
           />
           <AppText variant="caption" color="textSecondary">
             Bağlı tüm hesaplarda (Facebook, Instagram, LinkedIn) yayınlanır. Facebook seçtiğiniz saatte kendiliğinden yayınlar; Instagram ve LinkedIn o saatte gelen bildirime dokununca ya da uygulamayı açtığınızda yayınlanır (bu ikisi uygulama kapalıyken paylaşıma izin vermiyor).
@@ -167,4 +162,11 @@ export default function RepostScreen() {
       </View>
     </Screen>
   );
+}
+
+/** Bağlantıda paylaşım kimliği yoksa çökmek ya da boş kalmak yerine "bulunamadı" gösterilir. */
+export default function RepostScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  if (!id) return <NotFound />;
+  return <RepostScreenInner />;
 }

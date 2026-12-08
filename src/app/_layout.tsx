@@ -6,6 +6,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Platform } from 'react-native';
+import { ActionMenuHost } from '@/components';
 import { DATABASE_NAME, migrateDatabase } from '@/db/migrations';
 import { LaunchOverlay } from '@/features/launch/LaunchOverlay';
 import { NotificationBridge } from '@/features/notifications/NotificationBridge';
@@ -29,6 +31,7 @@ function RootNavigator() {
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
       {setupDone ? <NotificationBridge /> : null}
       {setupDone ? <StatsAutoRefresh /> : null}
+      {Platform.OS !== 'ios' ? <ActionMenuHost /> : null}
       <Stack
         screenOptions={{
           headerShadowVisible: false,

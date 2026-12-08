@@ -1,9 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Screen, SwitchRow, NotFound } from '@/components';
+import { AppText, Badge, Button, Card, Screen, SwitchRow, NotFound, DateField } from '@/components';
 import { activeTerms, loadTerms } from '@/features/calendar/occurrences';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import {
@@ -137,15 +136,11 @@ export default function ProductScreen() {
                 <View style={{ gap: t.spacing.sm, paddingHorizontal: t.spacing.xs }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <AppText variant="label">Paylaşım günü</AppText>
-                    <DateTimePicker
+                    <DateField
                       value={date}
                       mode="date"
-                      display="compact"
-                      locale="tr-TR"
                       minimumDate={new Date()}
-                      accentColor={t.colors.primary}
-                      themeVariant={t.scheme}
-                      onChange={(_, d) => d && setDate(d)}
+                      onChange={(d) => setDate(d)}
                     />
                   </View>
                   <Button title="Hazırla" onPress={prepare} />

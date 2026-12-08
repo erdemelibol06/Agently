@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { ActivityIndicator, Alert, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, IconButton, Screen, SegmentedControl, showActionMenu, SwitchRow, TextField } from '@/components';
+import { AppText, Button, Card, EmptyState, IconButton, Screen, SegmentedControl, showActionMenu, SwitchRow, TextField, DateField } from '@/components';
 import { AdCanvas, type AdFormat } from '@/features/ads/AdCanvas';
 import {
   adProductInfos,
@@ -485,22 +484,12 @@ export default function AdEditorScreen() {
           <Section title="Paylaşıma hazırla" note="Görsel 1080×1350 olarak kaydedilir, paylaşım metni ve hashtagler yazılır, Paylaşıma hazır listesine eklenir. Facebook bağlıysa o saatte kendiliğinden yayınlanır.">
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing.md }}>
               <AppText variant="label">Paylaşım zamanı</AppText>
-              {Platform.OS === 'ios' ? (
-                <DateTimePicker
-                  value={at}
-                  mode="datetime"
-                  display="compact"
-                  locale="tr-TR"
-                  minimumDate={new Date()}
-                  accentColor={t.colors.primary}
-                  themeVariant={t.scheme}
-                  onChange={(_, d) => d && setAt(d)}
-                />
-              ) : (
-                <AppText variant="callout" color="textSecondary">
-                  {at.toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
-                </AppText>
-              )}
+              <DateField
+                value={at}
+                mode="datetime"
+                minimumDate={new Date()}
+                onChange={(d) => setAt(d)}
+              />
             </View>
             <SwitchRow
               title="Hikâye (9:16) sürümünü de hazırla"

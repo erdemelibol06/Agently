@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, IconButton, Screen, showActionMenu } from '@/components';
+import { AppText, Button, Card, EmptyState, IconButton, Screen, showActionMenu, DateField } from '@/components';
 import { removePoolItem, setItemTemplate, setPoolDayStatus, setShareDate, setShareTime } from '@/db/poolRepository';
 import { approve, ensureCardExtras, headlineOf, regenerateText } from '@/features/content/contentService';
 import { useExporter } from '@/features/templates/ExportProvider';
@@ -697,26 +696,18 @@ export default function PoolDayScreen() {
               <AppText variant="label" style={{ flex: 1 }}>
                 Paylaşım zamanı
               </AppText>
-              <DateTimePicker
+              <DateField
                 value={shareAt}
                 mode="date"
-                display="compact"
-                locale="tr-TR"
-                accentColor={t.colors.primary}
-                themeVariant={t.scheme}
                 minimumDate={today}
                 maximumDate={lastDay}
-                onChange={(_, d) => d && changeShareDate(d)}
+                onChange={(d) => changeShareDate(d)}
               />
-              <DateTimePicker
+              <DateField
                 value={shareAt}
                 mode="time"
-                display="compact"
-                locale="tr-TR"
-                accentColor={t.colors.primary}
-                themeVariant={t.scheme}
                 minuteInterval={5}
-                onChange={(_, d) => d && changeShareTime(d)}
+                onChange={(d) => changeShareTime(d)}
               />
             </View>
             <AppText variant="caption" color="textSecondary">

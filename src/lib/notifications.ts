@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { reminderContent, type OneTap } from './social/reminder';
 
@@ -10,7 +11,21 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
+/** Android bildirim kanalı (Android 8+ kanal ister; Android 13+ kanal yoksa izin penceresi çıkmaz). Gündem push bildirimleri de bu kanala ("default") gelir. */
+export const CHANNEL_ID = 'default';
+let channelReady = false;
+async function ensureChannel(): Promise<void> {
+  if (Platform.OS !== 'android' || channelReady) return;
+  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+    name: 'Paylaşım ve gündem bildirimleri',
+    importance: Notifications.AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 250, 250],
+  }).catch(() => {});
+  channelReady = true;
+}
+
 export async function ensureNotificationPermission(): Promise<boolean> {
+  await ensureChannel();
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
   if (!current.canAskAgain) return false;
@@ -31,7 +46,7 @@ export async function setMonthlySourceReminder(enabled: boolean): Promise<boolea
       body: 'TSB ve SEDDK kaynaklarında yeni bir şey var mı? Uygulamayı açıp tek dokunuşla tarayın.',
       data: { url: '/ayarlar/kaynaklar' },
     },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.MONTHLY, day: 1, hour: 12, minute: 0 },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.MONTHLY, channelId: CHANNEL_ID, day: 1, hour: 12, minute: 0 },
   });
   return true;
 }
@@ -47,7 +62,7 @@ export async function schedulePostReminder(post: { id: number; name: string; at:
   return Notifications.scheduleNotificationAsync({
     identifier: postId(post.id),
     content: { title: c.title, body: c.body, data: { url: c.url } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: post.at },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, channelId: CHANNEL_ID, date: post.at },
   });
 }
 
@@ -71,7 +86,7 @@ export async function scheduleAgendaReminder(post: { id: number; name: string; a
       body: `${post.name}: gündem etiketlerini ekleyip onaylayın.`,
       data: { url: `/hazir/${post.id}` },
     },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, channelId: CHANNEL_ID, date: at },
   });
 }
 
@@ -88,7 +103,7 @@ export async function scheduleWeeklySummary(s: { at: Date; title: string; body: 
   await Notifications.scheduleNotificationAsync({
     identifier: WEEKLY_ID,
     content: { title: s.title, body: s.body, data: { url: s.url } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: s.at },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, channelId: CHANNEL_ID, date: s.at },
   });
 }
 export { Notifications };
