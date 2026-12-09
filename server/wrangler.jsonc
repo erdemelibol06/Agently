@@ -7,14 +7,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
-  // Web uygulaması (npx expo export -p web --output-dir server/web). Dosyalar YALNIZCA oturum açıkken sunulur:
-  // her istek önce Worker'dan geçer (run_worker_first), Worker oturumu denetleyip ASSETS'e iletir.
-  "assets": {
-    "directory": "./web",
-    "binding": "ASSETS",
-    "run_worker_first": true,
-    "not_found_handling": "single-page-application"
-  },
+  "preview_urls": false,
+  // Web uygulaması dosyaları D1'de (scripts/deploy.sh yükler) ve YALNIZCA oturum açıkken sunulur.
   "d1_databases": [{ "binding": "DB", "database_name": "agently", "database_id": "edff34f3-41e0-4e89-a0b6-bbd7e07ac44c", "migrations_dir": "migrations" }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true }

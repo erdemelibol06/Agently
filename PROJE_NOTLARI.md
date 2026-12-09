@@ -647,3 +647,9 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 ## Ürün görsel sahneleri: her ürün en az 30 (Aralık 2026)
 - `sigortaUrunleri.json`'a 524 yeni İngilizce sahne eklendi (23 ürün, her biri 30–31): genel sahneler, teminat sahnelerinin aynı teminat adıyla alternatifleri (yeni teminat uydurulmadı; aynı adın sonuna eklenir), trafik/kasko için ek hasar anı sahneleri (yalnızca bu ikisinde "hasar" konusu var). Kurallar: kişiler arkadan/yandan/uzaktan, yazı-logo-plaka-ülke/şehir adı yok, bayrak/dini öğe yok, konunun ve teminatın dışına çıkılmaz. Yeni kayıtlar `"v": 2` taşır.
 - Düzenlenmiş hazır ürünlere (`user_products`) yeni sahneler bir kez eklenir (`withAddedScenes`, ayar `product_scenes_v2`); kullanıcının sildiği eski sahneler geri gelmez. `MAX_PROMPTS` 12 → 60. "Türkçesini göster" çevirisi 10'arlı parçalarla (önbellek 1500). Test: her ürün ≥30 sahne.
+
+## Web sürümü ve sunucu (Aralık 2026, sürüyor)
+- Sunucu: Cloudflare Worker + D1 (`server/`), adres https://agently.acente-b5bb8c.workers.dev. Kullanıcı D1'i seçti (kartsız); görseller de D1'e.
+- Güvenlik ve yayınlama ayrıntıları: `server/README.md`. Kurulum kodu kullanıcıya sohbette verildi; ilk passkey kaydından sonra geçersiz.
+- Workers Assets yüklemesi ağ aracısı yüzünden 401 verdiği için web dosyaları D1'den sunuluyor.
+- Kalan: uygulamanın web uyarlamaları (Web 2), telefon-web eşitleme (Web 3), sunucudan otomatik paylaşım (Web 4), sunucuda içerik üretimi ve bildirimler (Web 5).

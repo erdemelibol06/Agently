@@ -8,6 +8,7 @@
 import { getSession, handleAuth, handlePairClaim } from './auth';
 import { LOGIN_CSP, LOGIN_CSS, LOGIN_HTML, LOGIN_JS } from './loginPage';
 import { cleanup, sameOriginWrite, withSecurityHeaders } from './security';
+import { serveStatic } from './static';
 import { json, type Env } from './util';
 
 const text = (body: string, type: string, extra: Record<string, string> = {}) =>
@@ -52,11 +53,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
     return json({ error: 'Giriş gerekli' }, 401);
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: 'Yöntem desteklenmiyor' }, 405);
-  const res = await env.ASSETS.fetch(req);
-  const out = new Response(res.body, res);
-  // Paylaşılan önbelleklerde (vekil sunucular) saklanmasın.
-  out.headers.set('Cache-Control', path.startsWith('/_expo/static/') ? 'private, max-age=31536000, immutable' : 'private, no-cache');
-  return out;
+  return serveStatic(env, req, path);
 }
 
 export default {
