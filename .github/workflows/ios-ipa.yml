@@ -34,8 +34,12 @@ jobs:
           cache: npm
       - name: Bağımlılıklar
         run: npm ci
-      - name: Xcode sürümü
-        run: xcodebuild -version
+      - name: En yeni Xcode'u seç
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
       - name: iOS projesini oluştur (prebuild)
         run: npx expo prebuild -p ios --clean
       - name: Ücretsiz Apple kimliğinin desteklemediği yetkileri çıkar
@@ -73,6 +77,13 @@ jobs:
           gh release delete ios-son --yes --cleanup-tag 2>/dev/null || true
           gh release create ios-son Agently.ipa --title "iPhone (imzasız) – $(date -u +%Y-%m-%d)" \
             --notes "SideStore / AltStore ile kurulur. Rehber: IPHONE_KURULUM.md. Kaynak: ${GITHUB_SHA::7}" --prerelease
+      - name: Hata ayrıntısı
+        if: failure()
+        run: |
+          [ -f build/xcodebuild.log ] || exit 0
+          grep -n -E "error|Error|failed" build/xcodebuild.log | grep -v "^.*warning" | head -60
+          echo ----- son satırlar -----
+          tail -120 build/xcodebuild.log
       - name: Derleme günlüğü
         if: failure()
         uses: actions/upload-artifact@v4
