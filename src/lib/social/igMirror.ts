@@ -7,7 +7,7 @@
 
 export const MIRROR_SECRET_NAME = 'INSTAGRAM_AKTARIM';
 /** Bundan eski Facebook gönderileri aktarılmaz (GitHub gecikse de yakalanır, eski gönderiler taşınmaz). */
-export const MIRROR_WINDOW_HOURS = 6;
+export const MIRROR_WINDOW_HOURS = 24;
 /** Facebook'ta yayınlandıktan bu kadar sonra aktarılır: uygulama açıksa Instagram'ı kendisi paylaşmış olur. */
 export const MIRROR_MIN_AGE_MIN = 8;
 

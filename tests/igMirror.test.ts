@@ -21,7 +21,7 @@ describe('Instagram aktarımı', () => {
       { id: 'a', message: 'Metin a uzun', created_time: at(30), application: { id: 'APP' }, attachments: photo('1') },
       { id: 'b', message: 'Metin b', created_time: at(30), application: { id: 'X' }, attachments: photo('2') },
       { id: 'c', message: 'Metin c', created_time: at(3), application: { id: 'APP' }, attachments: photo('3') },
-      { id: 'd', message: 'Metin d', created_time: at(60 * 8), application: { id: 'APP' }, attachments: photo('4') },
+      { id: 'd', message: 'Metin d', created_time: at(60 * 25), application: { id: 'APP' }, attachments: photo('4') },
       { id: 'e', message: 'Metin e', created_time: at(30), application: { id: 'APP' }, attachments: { data: [{ type: 'video_inline' }] } },
       { id: 'f', message: '', created_time: at(30), application: { id: 'APP' }, attachments: photo('6') },
       { id: 'g', message: 'Metin g', created_time: at(40), application: { id: 'APP' }, attachments: photo('7') },

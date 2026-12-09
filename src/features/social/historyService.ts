@@ -399,7 +399,7 @@ export async function repostPast(db: SQLiteDatabase, past: PastPost, opts: { at:
 /** Saati gelmiş yeniden paylaşımlar en fazla bu kadar geriye dönük otomatik gönderilir. */
 const DUE_WINDOW_MS = 48 * 3_600_000;
 /** Normal içeriklerde kaçan Instagram/LinkedIn yayını en fazla bu kadar geç yapılır (GitHub aktarımıyla aynı sınır). */
-const CATCHUP_WINDOW_MS = 6 * 3_600_000;
+const CATCHUP_WINDOW_MS = 24 * 3_600_000;
 let dueRunning = false;
 
 /**
@@ -409,7 +409,7 @@ let dueRunning = false;
  * (hata Hazır ekranında görünür).
  *
  * Normal içeriklerde de: Facebook kendiliğinden yayınlarken Instagram ve LinkedIn yalnızca bildirime dokununca gidiyordu;
- * bildirime dokunulmazsa hiç gitmiyordu. Artık uygulama açılınca/öne gelince saati son 6 saat içinde geçmiş ve
+ * bildirime dokunulmazsa hiç gitmiyordu. Artık uygulama açılınca/öne gelince saati son 24 saat içinde geçmiş ve
  * "tek dokunuşla yayın" açık olan hesaplarda gönderilir. Instagram önce aynı metni arar (GitHub aktarımı paylaştıysa tekrar yok).
  */
 export async function publishDueReposts(db: SQLiteDatabase, now: Date = new Date()): Promise<void> {
