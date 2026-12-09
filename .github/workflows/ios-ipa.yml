@@ -8,16 +8,16 @@ on:
     inputs:
       runner:
         description: 'macOS makinesi (kuyrukta kalırsa başkasını deneyin)'
-        default: macos-15-intel
+        default: macos-26
         type: choice
-        options: [macos-15-intel, macos-15, macos-latest, macos-26]
+        options: [macos-26, macos-15-intel, macos-15, macos-latest]
       xcode:
         description: 'Xcode sürümü (ör. 26.2; boş = en yeni)'
-        default: '26.2'
+        default: ''
         type: string
       swift5:
-        description: 'expo-modules-jsi paketini Swift 5 kipinde derle'
-        default: true
+        description: 'expo-modules-jsi paketini Swift 5 kipinde derle (denendi, işe yaramadı)'
+        default: false
         type: boolean
 
 permissions:
@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 90
     env:
       AGENTLY_EAS: '1'
@@ -45,7 +45,7 @@ jobs:
       - name: expo-modules-jsi Swift 5 dil kipi
         # GitHub'daki Xcode 26.1–26.3 derleyicisi bu paketin Swift 6 kipinde "sending 'slot' risks causing data races"
         # hatası veriyor (paketin kendi kodu). Swift 5 kipinde aynı uyarı hata olmaz; davranış değişmez.
-        if: ${{ inputs.swift5 != false }}
+        if: ${{ inputs.swift5 == true }}
         run: |
           sed -i '' 's/swiftLanguageModes: \[\.v6\]/swiftLanguageModes: [.v5]/' node_modules/expo-modules-jsi/apple/Package.swift
           grep -n swiftLanguageModes node_modules/expo-modules-jsi/apple/Package.swift
