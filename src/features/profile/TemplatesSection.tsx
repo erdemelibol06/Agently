@@ -1,14 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, Switch, useWindowDimensions, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Card, SegmentedControl, SwitchRow } from '@/components';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { AppText, Button, Card, SegmentedControl, SwitchRow } from '@/components';
 import { getAllPoolItems } from '@/db/poolRepository';
 import { sampleDay } from '@/features/ai/samples';
 import { PostCanvas, type Brand } from '@/features/templates/PostCanvas';
 import { StoryCanvas } from '@/features/templates/StoryCanvas';
 import { loadBrand, loadTemplatePrefs, saveTemplatePrefs } from '@/features/templates/useBrand';
+import { loadCustomTemplates } from '@/features/templates/customTemplates';
 import { mediaUri } from '@/lib/media';
-import { dateEyebrow, enabledTemplates, isEnabled, MULTI_PAGE_TEMPLATES, TEMPLATE_GROUPS, TEMPLATES, type Headline, type LogoPlate, type TemplateDef, type TemplateId, type TemplatePrefs } from '@/lib/templates/templates';
+import { allTemplates, DEFAULT_TEMPLATE_PREFS, dateEyebrow, enabledTemplates, isCustomTemplateId, isEnabled, isTemplateId, MULTI_PAGE_TEMPLATES, TEMPLATE_GROUPS, type Headline, type LogoPlate, type TemplateDef, type TemplateId, type TemplatePrefs } from '@/lib/templates/templates';
 import { todayIso } from '@/lib/calendar/engine';
 import { useTheme } from '@/theme';
 import { SectionScaffold, type SectionProps } from './SectionScaffold';
@@ -17,6 +19,8 @@ export function TemplatesSection({ chrome }: SectionProps) {
   const db = useSQLiteContext();
   const t = useTheme();
   const { width } = useWindowDimensions();
+  const router = useRouter();
+  const [customCount, setCustomCount] = useState(0);
   const [brand, setBrand] = useState<Brand | null>(null);
   const [prefs, setPrefs] = useState<TemplatePrefs | null>(null);
   const [sample, setSample] = useState<string | null>(null);
@@ -42,6 +46,25 @@ export function TemplatesSection({ chrome }: SectionProps) {
     })();
   }, [db]);
 
+  // Şablon ekleme ekranından dönünce liste tazelenir; silinen şablon seçiliyse varsayılana dönülür.
+  useFocusEffect(
+    useCallback(() => {
+      loadCustomTemplates(db).then((list) => {
+        setCustomCount(list.length);
+        setPrefs((p) =>
+          p
+            ? {
+                ...p,
+                defaultId: isTemplateId(p.defaultId) ? p.defaultId : DEFAULT_TEMPLATE_PREFS.defaultId,
+                infoId: isTemplateId(p.infoId) ? p.infoId : DEFAULT_TEMPLATE_PREFS.infoId,
+                storyId: isTemplateId(p.storyId) ? p.storyId : DEFAULT_TEMPLATE_PREFS.storyId,
+              }
+            : p,
+        );
+      });
+    }, [db]),
+  );
+
   if (!brand || !prefs) return null;
   const set = (patch: Partial<TemplatePrefs>) => setPrefs({ ...prefs, ...patch });
 
@@ -64,7 +87,7 @@ export function TemplatesSection({ chrome }: SectionProps) {
   };
 
   const setGroup = (group: TemplateDef['group'], on: boolean) => {
-    const ids = TEMPLATES.filter((x) => x.group === group).map((x) => x.id);
+    const ids = allTemplates().filter((x) => x.group === group).map((x) => x.id);
     const keep = group === 'bilgi' ? prefs.infoId : prefs.defaultId;
     const disabled = on ? prefs.disabled.filter((x) => !ids.includes(x)) : [...new Set([...prefs.disabled, ...ids.filter((x) => x !== keep)])];
     setPrefs(fixDefaults({ ...prefs, disabled }));
@@ -88,8 +111,16 @@ export function TemplatesSection({ chrome }: SectionProps) {
         <PostCanvas width={full} imageUri={sample} template={prefs.defaultId} prefs={prefs} brand={brand} headline={headline} />
       </View>
       <AppText variant="caption" color="textSecondary" align="center">
-        {TEMPLATES.length} şablondan {enabledCount} tanesi açık.
+        {allTemplates().length} şablondan {enabledCount} tanesi açık{customCount > 0 ? ` (${customCount} tanesi sizin)` : ''}.
       </AppText>
+
+      <Card style={{ gap: t.spacing.sm }}>
+        <AppText variant="label">Kendi şablonlarınız</AppText>
+        <AppText variant="caption" color="textSecondary">
+          Kendi tasarladığınız çerçeveyi ya da alt bandı (logo, telefon, sosyal medya…) ekleyin; fotoğrafın üzerine konur. PNG, JPG ya da HEIC seçebilirsiniz, uygulama PNG'ye çevirir. İstediğiniz kadar şablon ekleyebilirsiniz.
+        </AppText>
+        <Button title="Kendi şablonunu ekle" icon="plus" variant="secondary" onPress={() => router.push('/sablon-ekle')} />
+      </Card>
 
       <Card padded={false}>
         <SwitchRow
@@ -122,7 +153,7 @@ export function TemplatesSection({ chrome }: SectionProps) {
               </View>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.md }}>
-              {TEMPLATES.filter((tp) => tp.group === group).map((tp) => {
+              {allTemplates().filter((tp) => tp.group === group).map((tp) => {
                 const on = tp.id === selected;
                 const enabled = isEnabled(prefs, tp.id);
                 return (
@@ -154,6 +185,11 @@ export function TemplatesSection({ chrome }: SectionProps) {
                       {tp.description}
                     </AppText>
                   </Pressable>
+                  {isCustomTemplateId(tp.id) ? (
+                    <AppText variant="caption" color="primary" accessibilityRole="button" onPress={() => router.push({ pathname: '/sablon-ekle', params: { id: tp.id } })}>
+                      Düzenle ya da sil
+                    </AppText>
+                  ) : null}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <AppText variant="caption" color={enabled ? 'success' : 'textTertiary'}>
                       {enabled ? 'Kullanılıyor' : 'Kullanılmıyor'}

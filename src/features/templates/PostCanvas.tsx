@@ -5,7 +5,8 @@ import { TrText as Text } from '@/components/trCase';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { FontStyle } from '@/db/repositories';
-import { displayWebsite, formatPhone, lineChunks, readableOn, shade, termOf, titleSize, withAlpha, type Headline, type TemplateId, type TemplatePrefs } from '@/lib/templates/templates';
+import { mediaUri } from '@/lib/media';
+import { displayWebsite, findCustomTemplate, formatPhone, lineChunks, readableOn, shade, termOf, titleSize, withAlpha, type CustomTemplate, type Headline, type TemplateId, type TemplatePrefs } from '@/lib/templates/templates';
 import { CardGlyph, SwipeGlyph, WhatsAppGlyph } from './glyphs';
 import { fonts } from '@/theme';
 
@@ -35,12 +36,11 @@ interface Props {
   brand: Brand;
   headline: Headline;
   onImageLoad?: () => void;
+  /** Önizleme: henüz kaydedilmemiş kullanıcı şablonu. */
+  customOverride?: CustomTemplate;
 }
 
 const INK = '#13233F';
-/** Genel şablonunun alt bandı (acentenin gönderdiği çerçeveden; beyaz alanlar saydam). 956 × 182 px. */
-const GENEL_BAND = require('../../../assets/templates/genel-bant.png');
-const GENEL_BAND_RATIO = 182 / 956;
 const PAPER = '#F6F3EE';
 const H = 1350;
 const SERIF_BOLD = Platform.select({ ios: 'Georgia-Bold', default: 'serif' });
@@ -95,7 +95,7 @@ export function PhoneText({ phone, size, color, k, letterSpacing = 0.3 }: { phon
   );
 }
 
-export function PostCanvas({ width, imageUri, template, prefs, brand, headline, onImageLoad }: Props) {
+export function PostCanvas({ width, imageUri, template, prefs, brand, headline, onImageLoad, customOverride }: Props) {
   const k = width / 1080;
   const height = width * 1.25;
   const tf = titleFont(brand.fontStyle);
@@ -190,24 +190,41 @@ export function PostCanvas({ width, imageUri, template, prefs, brand, headline, 
 
   let body: React.ReactNode;
 
-  if (template === 'genel') {
-    // Genel: acentenin kendi alt bandı (logo, sosyal medya, telefon, web, e-posta) tam ekran görselin altında.
-    // Bant hazır bir görseldir (assets/templates/genel-bant.png); logo/telefon/web ayrıca çizilmez.
-    const bandW = 860;
-    const bandH = Math.round(bandW * GENEL_BAND_RATIO);
+  const custom = customOverride ?? findCustomTemplate(template);
+  if (custom) {
+    // Kullanıcının eklediği şablon: PNG görselin üzerine çerçeve ya da bant olarak konur; logo ve iletişim
+    // PNG'nin içindedir, ayrıca çizilmez. Başlık, bant üstteyse altta, değilse üstte yazılır.
+    const bandH = custom.placement === 'tam' ? H : Math.min(H * 0.6, Math.round(1080 / custom.aspect));
+    const headlineAtBottom = custom.placement === 'ust';
+    const overlay =
+      custom.placement === 'tam'
+        ? { left: 0, top: 0, width, height }
+        : { left: 0, width, height: bandH * k, ...(custom.placement === 'alt' ? { bottom: 0 } : { top: 0 }) };
+    const titleGap = custom.placement === 'tam' ? 64 : 48;
     body = (
       <>
         {image({ left: 0, right: 0, top: 0, bottom: 0 })}
-        {showHeadline ? (
+        {showHeadline && custom.showHeadline ? (
           <>
-            <LinearGradient colors={['rgba(5,10,20,0.62)', 'rgba(5,10,20,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 560 * k }} />
-            <View style={{ position: 'absolute', left: 64 * k, right: 64 * k, top: 64 * k, gap: 24 * k }}>
+            <LinearGradient
+              colors={headlineAtBottom ? ['rgba(5,10,20,0)', 'rgba(5,10,20,0.62)'] : ['rgba(5,10,20,0.62)', 'rgba(5,10,20,0)']}
+              style={{ position: 'absolute', left: 0, right: 0, height: 560 * k, ...(headlineAtBottom ? { bottom: 0 } : { top: 0 }) }}
+            />
+            <View
+              style={{
+                position: 'absolute',
+                left: 64 * k,
+                right: 64 * k,
+                gap: 24 * k,
+                ...(headlineAtBottom ? { bottom: 64 * k } : { top: (custom.placement === 'tam' ? titleGap : 64) * k }),
+              }}
+            >
               {eyebrow('rgba(255,255,255,0.92)', '#FFFFFF')}
               {headlineBlock('#FFFFFF', titleSize(headline.title), 'rgba(255,255,255,0.88)')}
             </View>
           </>
         ) : null}
-        <Image source={GENEL_BAND} style={{ position: 'absolute', left: 0, bottom: 0, width: bandW * k, height: bandH * k }} contentFit="contain" />
+        <Image source={{ uri: mediaUri(custom.fileName) }} style={{ position: 'absolute', ...overlay }} contentFit={custom.placement === 'tam' ? 'fill' : 'contain'} />
       </>
     );
   } else if (template === 'cam') {

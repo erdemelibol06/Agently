@@ -4,13 +4,13 @@ import { useRouter } from 'expo-router';
 import { AppText, Button } from '@/components';
 import { CATEGORY_LABELS } from '@/features/calendar/definitions';
 import { reach, summarize, type StatRow } from '@/lib/social/stats';
-import { TEMPLATES } from '@/lib/templates/templates';
+import { templateName as nameOfTemplate } from '@/lib/templates/templates';
 import { useTheme } from '@/theme';
 import { Panel } from './Panel';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('tr-TR');
 const categoryName = (id: string) => (id === 'kampanya' ? 'Dönemsel kampanya' : id === 'reklam' ? 'Reklam' : id === 'gecmis' ? 'Yeniden paylaşım' : (CATEGORY_LABELS[id] ?? id));
-const templateName = (id: string) => TEMPLATES.find((x) => x.id === id)?.name ?? id;
+const templateName = nameOfTemplate;
 
 /** Paylaşımların performans özeti; ayrıntılar Performans ekranında. */
 export function PerformancePanel({ rows, connected, open, onToggle }: { rows: StatRow[]; connected: boolean; open: boolean; onToggle: () => void }) {

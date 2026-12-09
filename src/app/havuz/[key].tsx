@@ -13,7 +13,7 @@ import { itemSourceLabel } from '@/features/pool/labels';
 import { usePoolData, type PoolEntry } from '@/features/pool/usePoolData';
 import { PostCanvas } from '@/features/templates/PostCanvas';
 import { useBrand } from '@/features/templates/useBrand';
-import { defaultTemplateFor, effectiveTemplate, groupOf, isEnabled, isTemplateId, TEMPLATES } from '@/lib/templates/templates';
+import { defaultTemplateFor, effectiveTemplate, groupOf, isEnabled, isTemplateId, allTemplates as allTemplateDefs, templateName } from '@/lib/templates/templates';
 import { formatRange } from '@/lib/calendar/engine';
 import { nextWaitingKey } from '@/lib/pool/sections';
 import { deleteMedia, mediaUri } from '@/lib/media';
@@ -426,13 +426,13 @@ export default function PoolDayScreen() {
     const current = templateOf(item.template);
     const cat = active.occurrence.category;
     const { top, rest } = quickTemplates({
-      enabled: TEMPLATES.filter((tp) => isEnabled(prefs, tp.id)).map((tp) => tp.id),
+      enabled: allTemplateDefs().filter((tp) => isEnabled(prefs, tp.id)).map((tp) => tp.id),
       current,
       defaults: [defaultTemplateFor(prefs, cat)],
       used: usedTemplates,
       weights: prefs.weights,
     });
-    const nameOf = (id: string) => TEMPLATES.find((tp) => tp.id === id)?.name ?? id;
+    const nameOf = templateName;
     return (
       <View style={{ gap: t.spacing.sm }}>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: t.spacing.xs, flexWrap: 'wrap' }}>

@@ -3,9 +3,11 @@
  * React'ten bağımsız; ölçüler 1080 px genişliğe göre yazılır, çizimde ölçeklenir.
  */
 
+/** Kullanıcının eklediği şablon (PNG çerçeve ya da bant): "ozel-<kimlik>". */
+export type CustomTemplateId = `ozel-${string}`;
+
 export type TemplateId =
-  // Acentenin kendi çerçevesi (varsayılan)
-  | 'genel'
+  | CustomTemplateId
   // Gönderi: özel günler ve gündem
   | 'gradyan'
   | 'cam'
@@ -45,9 +47,8 @@ export interface TemplateDef {
   group: 'gonderi' | 'bilgi';
 }
 
-/** Tüm şablonlar (26). Ayarlarda her biri açılıp kapatılabilir; Havuz'da yalnızca açık olanlar listelenir. */
+/** Hazır şablonlar (25). Ayarlarda her biri açılıp kapatılabilir; Havuz'da yalnızca açık olanlar listelenir. */
 export const TEMPLATES: TemplateDef[] = [
-  { id: 'genel', name: 'Genel', description: 'Acentenin kendi alt bandı: logo, sosyal medya, telefon, web ve e-posta; üstte başlık', group: 'gonderi' },
   { id: 'gradyan', name: 'Gradyan', description: 'Tam ekran görsel, kurumsal renkte derin geçiş ve büyük başlık', group: 'gonderi' },
   { id: 'cam', name: 'Cam panel', description: 'Görselin bulanık hâlinden buzlu cam panelde başlık ve iletişim', group: 'gonderi' },
   { id: 'dinamik', name: 'Dinamik', description: 'Eğik renk bloğu ve vurgu şeridiyle hareketli düzen', group: 'gonderi' },
@@ -74,6 +75,85 @@ export const TEMPLATES: TemplateDef[] = [
   { id: 'biliyor', name: 'Biliyor muydunuz?', description: 'Büyük etiket ve kısa bilgi notu', group: 'bilgi' },
   { id: 'sozlukkart', name: 'Sözlük kartı', description: 'Sözlük maddesi düzeni: terim, tür ve tanım', group: 'bilgi' },
 ];
+
+/* ---------- Kullanıcının eklediği şablonlar ---------- */
+
+/** Eklenen görselin yeri: tüm görselin üzerinde çerçeve, altta ya da üstte bant. */
+export type CustomPlacement = 'tam' | 'alt' | 'ust';
+
+export interface CustomTemplate {
+  id: CustomTemplateId;
+  name: string;
+  /** Medya klasöründeki PNG dosyası. */
+  fileName: string;
+  /** PNG'nin en/boy oranı (genişlik / yükseklik). */
+  aspect: number;
+  placement: CustomPlacement;
+  /** Başlık (gün adı) görselin üzerine yazılsın mı? */
+  showHeadline: boolean;
+  group: TemplateDef['group'];
+}
+
+export const PLACEMENT_LABELS: Record<CustomPlacement, string> = { tam: 'Tam çerçeve', alt: 'Alt bant', ust: 'Üst bant' };
+
+let customTemplates: CustomTemplate[] = [];
+
+/** Kayıtlı kullanıcı şablonlarını tanıtır (açılışta ve her değişiklikte). */
+export function setCustomTemplates(list: CustomTemplate[]): void {
+  customTemplates = list;
+}
+
+export function listCustomTemplates(): CustomTemplate[] {
+  return customTemplates;
+}
+
+export function isCustomTemplateId(v: unknown): v is CustomTemplateId {
+  return typeof v === 'string' && v.startsWith('ozel-');
+}
+
+export function findCustomTemplate(id: string): CustomTemplate | undefined {
+  return customTemplates.find((c) => c.id === id);
+}
+
+function customDef(c: CustomTemplate): TemplateDef {
+  const parts = [PLACEMENT_LABELS[c.placement], c.showHeadline ? 'başlıklı' : 'başlıksız'];
+  return { id: c.id, name: c.name, description: `Sizin şablonunuz · ${parts.join(', ')}`, group: c.group };
+}
+
+/** Kullanıcı şablonları (önce) + hazır şablonlar. */
+export function allTemplates(): TemplateDef[] {
+  return [...customTemplates.map(customDef), ...TEMPLATES];
+}
+
+/** Şablonun görünen adı; kaldırılan ya da silinen şablonlar için açıklayıcı ad. */
+export function templateName(id: string): string {
+  const t = allTemplates().find((x) => x.id === id);
+  if (t) return t.name;
+  if (id === 'genel') return 'Genel (kaldırıldı)';
+  if (isCustomTemplateId(id)) return 'Silinen şablon';
+  return id;
+}
+
+/** Kayıtlı listeyi okur; bozuk kayıtlar atlanır. */
+export function parseCustomTemplates(json: string | null): CustomTemplate[] {
+  try {
+    const j = JSON.parse(json ?? '[]') as unknown;
+    if (!Array.isArray(j)) return [];
+    return j
+      .filter((x): x is CustomTemplate => !!x && typeof x === 'object' && isCustomTemplateId((x as CustomTemplate).id) && typeof (x as CustomTemplate).fileName === 'string')
+      .map((x) => ({
+        id: x.id,
+        name: typeof x.name === 'string' && x.name.trim() ? x.name.trim() : 'Şablonum',
+        fileName: x.fileName,
+        aspect: typeof x.aspect === 'number' && x.aspect > 0 ? x.aspect : 0.8,
+        placement: x.placement === 'alt' || x.placement === 'ust' ? x.placement : 'tam',
+        showHeadline: x.showHeadline !== false,
+        group: x.group === 'bilgi' ? 'bilgi' : 'gonderi',
+      }));
+  } catch {
+    return [];
+  }
+}
 
 export const TEMPLATE_GROUPS: { id: TemplateDef['group']; label: string; hint: string }[] = [
   { id: 'gonderi', label: 'Gönderi', hint: 'Özel günler ve gündem' },
@@ -106,9 +186,9 @@ export interface TemplatePrefs {
 }
 
 export const DEFAULT_TEMPLATE_PREFS: TemplatePrefs = {
-  defaultId: 'genel',
-  infoId: 'genel',
-  storyId: 'genel',
+  defaultId: 'gradyan',
+  infoId: 'soru',
+  storyId: 'gradyan',
   disabled: [],
   variety: false,
   showLogo: true,
@@ -120,7 +200,7 @@ export const DEFAULT_TEMPLATE_PREFS: TemplatePrefs = {
 };
 
 export function isTemplateId(v: unknown): v is TemplateId {
-  return typeof v === 'string' && TEMPLATES.some((t) => t.id === v);
+  return typeof v === 'string' && allTemplates().some((t) => t.id === v);
 }
 
 /** Geçerli şablon kimliği; tanınmıyorsa null. */
@@ -131,13 +211,13 @@ export function normalizeTemplateId(v: unknown): TemplateId | null {
 /** Tarihe bağlı olmayan içerikler (sigorta ürünleri, sözlük): bilgi kartı şablonu ve tarih etiketsiz görsel. */
 export const UNDATED_CATEGORIES = ['urun', 'sozluk'];
 
-export const groupOf = (id: TemplateId): TemplateDef['group'] => TEMPLATES.find((t) => t.id === id)?.group ?? 'gonderi';
+export const groupOf = (id: TemplateId): TemplateDef['group'] => allTemplates().find((t) => t.id === id)?.group ?? 'gonderi';
 
 export const isEnabled = (prefs: TemplatePrefs, id: TemplateId) => !prefs.disabled.includes(id);
 
 /** Ayarı açık şablonlar (isteğe bağlı olarak tek grupta). */
 export function enabledTemplates(prefs: TemplatePrefs, group?: TemplateDef['group']): TemplateDef[] {
-  return TEMPLATES.filter((t) => isEnabled(prefs, t.id) && (!group || t.group === group));
+  return allTemplates().filter((t) => isEnabled(prefs, t.id) && (!group || t.group === group));
 }
 
 /** Basit, kararlı karma (aynı içerik her seferinde aynı şablonu alsın). */
@@ -183,23 +263,23 @@ export function effectiveTemplate(itemTemplate: string | null | undefined, prefs
   return normalizeTemplateId(itemTemplate) ?? defaultTemplateFor(prefs, category, seed);
 }
 
-export const TEMPLATE_PREFS_VERSION = 5;
+export const TEMPLATE_PREFS_VERSION = 6;
 
 export function parseTemplatePrefs(json: string | null): TemplatePrefs {
   try {
     const j = json ? JSON.parse(json) : {};
     // Sürüm 2'den önce kaydedilen tercihlerde (yalnızca klasik şablonlar varken) modern varsayılanlara geçilir.
-    const legacy = ![2, 3, 4, TEMPLATE_PREFS_VERSION].includes(j.v);
+    const legacy = ![2, 3, 4, 5, TEMPLATE_PREFS_VERSION].includes(j.v);
     const pick = (v: unknown, fallback: TemplateId) => (legacy ? fallback : (normalizeTemplateId(v) ?? fallback));
-    // Sürüm 5: "Genel" şablonu eklendi; her görselde ilk olarak o gelsin (bir kez, eski seçimlerin üzerine yazılır).
-    const toGenel = typeof j.v === 'number' && j.v < 5;
-    const disabled = Array.isArray(j.disabled) ? [...new Set(j.disabled.filter(isTemplateId))] as TemplateId[] : [];
+    // Kaldırılan "Genel" şablonu ve silinen kullanıcı şablonları tanınmaz; yerine varsayılan gelir.
+    // Kullanıcı şablonları bu çağrıdan önce `setCustomTemplates` ile tanıtılmış olmalı.
+    const disabled = Array.isArray(j.disabled) ? ([...new Set(j.disabled.filter(isTemplateId))] as TemplateId[]) : [];
     return {
-      defaultId: toGenel ? 'genel' : pick(j.defaultId, DEFAULT_TEMPLATE_PREFS.defaultId),
-      infoId: toGenel ? 'genel' : (normalizeTemplateId(j.infoId) ?? DEFAULT_TEMPLATE_PREFS.infoId),
-      storyId: toGenel ? 'genel' : pick(j.storyId, DEFAULT_TEMPLATE_PREFS.storyId),
-      disabled: toGenel ? disabled.filter((d) => d !== 'genel') : disabled,
-      variety: toGenel ? false : j.variety === true,
+      defaultId: pick(j.defaultId, DEFAULT_TEMPLATE_PREFS.defaultId),
+      infoId: normalizeTemplateId(j.infoId) ?? DEFAULT_TEMPLATE_PREFS.infoId,
+      storyId: pick(j.storyId, DEFAULT_TEMPLATE_PREFS.storyId),
+      disabled,
+      variety: j.variety === true,
       showDate: typeof j.showDate === 'boolean' ? j.showDate : true,
       logoPlate: j.logoPlate === 'light' || j.logoPlate === 'dark' ? j.logoPlate : 'none',
       showLogo: typeof j.showLogo === 'boolean' ? j.showLogo : true,

@@ -7,10 +7,13 @@ import { mediaUri } from '@/lib/media';
 import { parseTemplatePrefs, TEMPLATE_PREFS_VERSION, type TemplatePrefs } from '@/lib/templates/templates';
 import { Image } from 'expo-image';
 import type { Brand } from './PostCanvas';
+import { loadCustomTemplates } from './customTemplates';
 
 const PREFS_KEY = 'template_prefs';
 
 export async function loadTemplatePrefs(db: SQLiteDatabase): Promise<TemplatePrefs> {
+  // Kullanıcı şablonları önce tanıtılır; yoksa onları seçen tercih okunurken düşerdi.
+  await loadCustomTemplates(db).catch(() => []);
   const [raw, weights] = await Promise.all([getSetting(db, PREFS_KEY), loadTemplateWeights(db).catch(() => ({}))]);
   return { ...parseTemplatePrefs(raw), weights };
 }

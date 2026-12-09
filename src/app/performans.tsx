@@ -9,11 +9,11 @@ import { getMetaConfig } from '@/features/social/metaService';
 import { getSmartTemplates, loadStatRows, refreshStats, setSmartTemplates, STATS_DAYS } from '@/features/social/statsService';
 import { MONTH_NAMES } from '@/lib/calendar/month';
 import { engagement, MIN_MEASURED_FOR_WEIGHTS, reach, summarize, templateWeights, type StatRow, type StatsSummary } from '@/lib/social/stats';
-import { TEMPLATES } from '@/lib/templates/templates';
+import { templateName as nameOfTemplate } from '@/lib/templates/templates';
 import { useTheme } from '@/theme';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('tr-TR');
-const templateName = (id: string) => TEMPLATES.find((t) => t.id === id)?.name ?? id;
+const templateName = nameOfTemplate;
 const categoryName = (id: string) => (id === 'kampanya' ? 'Dönemsel kampanya' : id === 'reklam' ? 'Reklam' : id === 'gecmis' ? 'Yeniden paylaşım' : (CATEGORY_LABELS[id] ?? id));
 const monthName = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 
