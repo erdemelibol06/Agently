@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -114,6 +114,7 @@ export default function SettingsScreen() {
             Veri
           </AppText>
           <Card padded={false} style={{ overflow: 'hidden' }}>
+            <ListRow icon="refresh" title="Web ve eşitleme" subtitle={Platform.OS === 'web' ? 'Telefon ekle, eşitleme, giriş ve güvenlik' : 'Telefonu web sürümüne bağlayın; veriler iki tarafta aynı olsun'} onPress={() => router.push('/esitleme')} />
             <ListRow icon="download" title="Yedekleme" subtitle="Yedek alın, yeni telefonda geri yükleyin" onPress={() => router.push('/yedekleme')} />
             <ListRow icon="refresh" title="Kaynak güncelleme" subtitle="TSB ve SEDDK belgelerindeki değişiklikler" onPress={() => openSection('kaynaklar')} last />
           </Card>

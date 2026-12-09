@@ -12,6 +12,7 @@ import { ActionMenuHost } from '@/components';
 import { DATABASE_NAME, migrateDatabase } from '@/db/migrations';
 import { LaunchOverlay } from '@/features/launch/LaunchOverlay';
 import { NotificationBridge } from '@/features/notifications/NotificationBridge';
+import { SyncBridge } from '@/features/sync/SyncBridge';
 import { PoolProvider } from '@/features/pool/PoolContext';
 import { SetupProvider, useSetup } from '@/features/setup/SetupContext';
 import { ExportProvider } from '@/features/templates/ExportProvider';
@@ -33,6 +34,7 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
+      <SyncBridge />
       {setupDone ? <NotificationBridge /> : null}
       {setupDone ? <StatsAutoRefresh /> : null}
       {Platform.OS !== 'ios' ? <ActionMenuHost /> : null}
@@ -54,6 +56,7 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="ayarlar/[section]" options={{ title: '' }} />
           <Stack.Screen name="gunler" options={{ title: 'Önemli günler' }} />
+          <Stack.Screen name="esitleme" options={{ title: '' }} />
           <Stack.Screen name="gun/[id]" options={{ title: '' }} />
           <Stack.Screen name="gun/yeni" options={{ title: 'Özel gün ekle', presentation: 'modal' }} />
           <Stack.Screen name="disaridan-gorsel" options={{ title: '' }} />

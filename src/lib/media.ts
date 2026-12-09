@@ -190,3 +190,10 @@ export async function downloadToMedia(url: string, name: string): Promise<string
   await File.downloadFileAsync(url, new File(mediaDirectory(), name), { idempotent: true });
   return name;
 }
+
+/** Telefondaki medya dosyalarının adları (eşitleme için). */
+export function listLocalMedia(): string[] {
+  const dir = new Directory(Paths.document, MEDIA_DIR);
+  if (!dir.exists) return [];
+  return dir.list().filter((x): x is File => x instanceof File).map((f) => f.name);
+}

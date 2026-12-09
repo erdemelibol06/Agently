@@ -185,3 +185,8 @@ export async function pickGalleryMedia(): Promise<MediaPickResult> {
   }
   return { status: 'ok', files };
 }
+
+/** Web'de yerel medya yok (hepsi sunucuda). */
+export function listLocalMedia(): string[] {
+  return [];
+}

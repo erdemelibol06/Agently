@@ -2,6 +2,7 @@
 import { rateLimit } from './security';
 import { decryptSecret, encryptSecret, json, now, type Env } from './util';
 import type { Session } from './auth';
+import { handleSync } from './sync';
 
 const CHUNK = 1_000_000;
 const MAX_MEDIA = 100 * 1024 * 1024;
@@ -142,6 +143,7 @@ async function proxyRoute(env: Env, req: Request, session: Session): Promise<Res
 export async function handleApi(env: Env, req: Request, path: string, session: Session): Promise<Response | null> {
   if (path === '/api/ping') return json({ ok: true, kind: session.kind });
   if (path === '/api/proxy') return proxyRoute(env, req, session);
+  if (path.startsWith('/api/sync')) return handleSync(env, req, path, session);
   if (path === '/api/media' && req.method === 'GET') {
     const r = await env.DB.prepare('SELECT name, size FROM media_files').all<{ name: string; size: number }>();
     return json({ files: r.results });
