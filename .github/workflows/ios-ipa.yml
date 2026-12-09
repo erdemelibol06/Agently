@@ -15,12 +15,16 @@ on:
         description: 'Xcode sürümü (ör. 26.2; boş = en yeni)'
         default: '26.2'
         type: string
+      swift5:
+        description: 'expo-modules-jsi paketini Swift 5 kipinde derle'
+        default: true
+        type: boolean
 
 permissions:
   contents: write
 
 concurrency:
-  group: ios-ipa-${{ inputs.xcode }}
+  group: ios-ipa-${{ inputs.runner }}-${{ inputs.xcode }}
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +42,13 @@ jobs:
           cache: npm
       - name: Bağımlılıklar
         run: npm ci
+      - name: expo-modules-jsi Swift 5 dil kipi
+        # GitHub'daki Xcode 26.1–26.3 derleyicisi bu paketin Swift 6 kipinde "sending 'slot' risks causing data races"
+        # hatası veriyor (paketin kendi kodu). Swift 5 kipinde aynı uyarı hata olmaz; davranış değişmez.
+        if: ${{ inputs.swift5 != false }}
+        run: |
+          sed -i '' 's/swiftLanguageModes: \[\.v6\]/swiftLanguageModes: [.v5]/' node_modules/expo-modules-jsi/apple/Package.swift
+          grep -n swiftLanguageModes node_modules/expo-modules-jsi/apple/Package.swift
       - name: En yeni Xcode'u seç
         run: |
           ls -d /Applications/Xcode*.app
