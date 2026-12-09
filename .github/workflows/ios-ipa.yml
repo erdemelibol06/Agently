@@ -89,6 +89,8 @@ jobs:
           cp -R build/app.xcarchive/Products/Applications/*.app Payload/
           zip -qry Agently.ipa Payload
           ls -lh Agently.ipa
+          # JS paketi ve uygulama içi video modülü IPA'da olmalı.
+          unzip -l Agently.ipa | grep -E "main.jsbundle" || { echo "main.jsbundle yok"; exit 1; }
       - name: Yayınla (ios-son)
         env:
           GH_TOKEN: ${{ github.token }}
