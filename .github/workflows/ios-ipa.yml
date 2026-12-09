@@ -11,12 +11,16 @@ on:
         default: macos-15-intel
         type: choice
         options: [macos-15-intel, macos-15, macos-latest, macos-26]
+      xcode:
+        description: 'Xcode sürümü (ör. 26.2; boş = en yeni)'
+        default: '26.2'
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: ios-ipa
+  group: ios-ipa-${{ inputs.xcode }}
   cancel-in-progress: true
 
 jobs:
@@ -37,7 +41,9 @@ jobs:
       - name: En yeni Xcode'u seç
         run: |
           ls -d /Applications/Xcode*.app
-          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          X=""
+          [ -n "${{ inputs.xcode }}" ] && [ -d "/Applications/Xcode_${{ inputs.xcode }}.app" ] && X="/Applications/Xcode_${{ inputs.xcode }}.app"
+          [ -n "$X" ] || X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
           sudo xcode-select -s "$X"
           xcodebuild -version
       - name: iOS projesini oluştur (prebuild)
