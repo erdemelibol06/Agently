@@ -15,8 +15,7 @@
     "run_worker_first": true,
     "not_found_handling": "single-page-application"
   },
-  "d1_databases": [{ "binding": "DB", "database_name": "agently", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "agently-files" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "agently", "database_id": "edff34f3-41e0-4e89-a0b6-bbd7e07ac44c", "migrations_dir": "migrations" }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true }
   // Gizli değerler (wrangler secret put): MASTER_KEY (AES-256, base64), SETUP_CODE_HASH (ilk kurulum kodunun SHA-256'sı, hex)

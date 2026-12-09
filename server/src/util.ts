@@ -2,7 +2,6 @@
 
 export interface Env {
   DB: D1Database;
-  FILES: R2Bucket;
   ASSETS: Fetcher;
   /** AES-256-GCM ana anahtarı (base64, 32 bayt). Anahtarlar ve belirteçler bununla şifrelenir. */
   MASTER_KEY: string;
@@ -16,6 +15,8 @@ export const HOUR = 60 * MIN;
 export const DAY = 24 * HOUR;
 
 const enc = new TextEncoder();
+/** Web Crypto, ArrayBuffer tabanlı Uint8Array ister. */
+const ab = (u: Uint8Array): Uint8Array<ArrayBuffer> => new Uint8Array(u);
 
 export function b64url(bytes: ArrayBuffer | Uint8Array): string {
   const u = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
@@ -51,7 +52,7 @@ export function safeEqual(a: string, b: string): boolean {
 async function masterKey(env: Env): Promise<CryptoKey> {
   const raw = fromB64url(env.MASTER_KEY.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
   if (raw.length !== 32) throw new Error('MASTER_KEY 32 bayt olmalı');
-  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  return crypto.subtle.importKey('raw', ab(raw), 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
 /** Gizli değeri AES-256-GCM ile şifreler: "v1.<iv>.<şifreli>" (iv rastgele 12 bayt). `aad` değeri bağlar (başka alana taşınamaz). */
@@ -64,7 +65,7 @@ export async function encryptSecret(env: Env, plain: string, aad: string): Promi
 export async function decryptSecret(env: Env, box: string, aad: string): Promise<string> {
   const [v, iv, ct] = box.split('.');
   if (v !== 'v1' || !iv || !ct) throw new Error('bozuk şifreli değer');
-  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64url(iv), additionalData: enc.encode(aad) }, await masterKey(env), fromB64url(ct));
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ab(fromB64url(iv)), additionalData: enc.encode(aad) }, await masterKey(env), ab(fromB64url(ct)));
   return new TextDecoder().decode(pt);
 }
 
