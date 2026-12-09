@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { AppText, StepProgress } from '@/components';
 import { WIZARD_GROUPS, WIZARD_SECTIONS as SECTIONS } from '@/features/profile/sections';
 import { useTheme } from '@/theme';
+import { RestoreStart } from './RestoreStart';
 import { useSetup } from './SetupContext';
 
 /**
@@ -36,6 +37,7 @@ export function SetupWizard() {
         </AppText>
       </View>
       <StepProgress total={SECTIONS.length} current={step} />
+      {step === 0 ? <RestoreStart /> : null}
     </View>
   );
 
