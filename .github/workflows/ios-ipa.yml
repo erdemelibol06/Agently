@@ -1,0 +1,67 @@
+name: iPhone IPA (imzasız)
+
+# Apple Developer üyeliği olmadan tek iPhone'a kurulum için imzasız .ipa derler.
+# Dosya SideStore / AltStore ile ücretsiz Apple kimliğiyle imzalanıp kurulur. Rehber: IPHONE_KURULUM.md
+# Elle çalıştırılır (Actions > iPhone IPA > Run workflow). Depo herkese açık olduğu için macOS makinesi ücretsizdir.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-ipa
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      AGENTLY_EAS: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Bağımlılıklar
+        run: npm ci
+      - name: Xcode sürümü
+        run: xcodebuild -version
+      - name: iOS projesini oluştur (prebuild)
+        run: npx expo prebuild -p ios --clean
+      - name: Derle (imzasız)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          WS=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WS" .xcworkspace)
+          echo "Çalışma alanı: $WS, şema: $SCHEME"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath build/app.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee build/xcodebuild.log | grep -E "error:|warning: .*Swift|\*\* (ARCHIVE|BUILD)" || true
+          test -d build/app.xcarchive/Products/Applications
+      - name: IPA paketle
+        run: |
+          mkdir -p Payload
+          cp -R build/app.xcarchive/Products/Applications/*.app Payload/
+          zip -qry Agently.ipa Payload
+          ls -lh Agently.ipa
+      - name: Yayınla (ios-son)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-son --yes --cleanup-tag 2>/dev/null || true
+          gh release create ios-son Agently.ipa --title "iPhone (imzasız) – $(date -u +%Y-%m-%d)" \
+            --notes "SideStore / AltStore ile kurulur. Rehber: IPHONE_KURULUM.md. Kaynak: ${GITHUB_SHA::7}" --prerelease
+      - name: Derleme günlüğü
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
