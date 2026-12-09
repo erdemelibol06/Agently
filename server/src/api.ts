@@ -3,6 +3,7 @@ import { rateLimit } from './security';
 import { decryptSecret, encryptSecret, json, now, type Env } from './util';
 import type { Session } from './auth';
 import { handleSync } from './sync';
+import { handleAutomation } from './automation';
 
 const CHUNK = 1_000_000;
 const MAX_MEDIA = 100 * 1024 * 1024;
@@ -69,7 +70,7 @@ async function mediaRoute(env: Env, req: Request, name: string): Promise<Respons
 }
 
 async function secretRoute(env: Env, req: Request, name: string): Promise<Response> {
-  if (!SECRET_RE.test(name)) return json({ error: 'Geçersiz ad' }, 400);
+  if (!SECRET_RE.test(name) || name.startsWith('automation_')) return json({ error: 'Geçersiz ad' }, 400);
   if (req.method === 'GET') {
     const r = await env.DB.prepare('SELECT box FROM secrets WHERE name = ?').bind(name).first<{ box: string }>();
     return json({ value: r ? await decryptSecret(env, r.box, 'secret:' + name) : null });
@@ -144,6 +145,7 @@ export async function handleApi(env: Env, req: Request, path: string, session: S
   if (path === '/api/ping') return json({ ok: true, kind: session.kind });
   if (path === '/api/proxy') return proxyRoute(env, req, session);
   if (path.startsWith('/api/sync')) return handleSync(env, req, path, session);
+  if (path.startsWith('/api/automation/')) return handleAutomation(env, req, path);
   if (path === '/api/media' && req.method === 'GET') {
     const r = await env.DB.prepare('SELECT name, size FROM media_files').all<{ name: string; size: number }>();
     return json({ files: r.results });

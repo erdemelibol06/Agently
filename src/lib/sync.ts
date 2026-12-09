@@ -6,7 +6,7 @@ import { DEVICE_SETTINGS, type BackupFile, type Row } from './backup';
  * Cihaza özel ayarlar (eşitleme durumu, cihaza bağlı bağlantılar) eşitlemeye girmez ve uygulanırken korunur.
  */
 export const SYNC_KEYS = { version: 'sync_version', hash: 'sync_hash', at: 'sync_at', url: 'sync_url', enabled: 'sync_enabled' } as const;
-export const SYNC_LOCAL_SETTINGS: string[] = [...Object.values(SYNC_KEYS), ...DEVICE_SETTINGS, 'backup_last'];
+export const SYNC_LOCAL_SETTINGS: string[] = [...Object.values(SYNC_KEYS), ...DEVICE_SETTINGS, 'backup_last', 'automation_ig_sent'];
 
 /** Eşitlenecek tablolar: cihaza özel ayarlar çıkarılmış, sıralı (aynı veri → aynı metin → aynı özet). */
 export function syncTables(tables: Record<string, Row[]>): Record<string, Row[]> {

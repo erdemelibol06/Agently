@@ -7,6 +7,7 @@ import { AppText, Button, Card, Icon, Screen, TextField } from '@/components';
 import { getSetting } from '@/db/repositories';
 import { getTarget, lastSyncAt, pairPhone, resolveConflict, runSync, serverInfo, unpairPhone, type SyncOutcome } from '@/features/sync/syncService';
 import { useSyncStatus } from '@/features/sync/syncStatus';
+import { automationStatus, syncAutomation, type AutomationStatus } from '@/features/sync/automationService';
 import { SYNC_KEYS } from '@/lib/sync';
 import { account, addPasskey, type AccountInfo } from '@/lib/web/passkey';
 import { useTheme } from '@/theme';
@@ -52,6 +53,7 @@ export default function SyncScreen() {
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [info, setInfo] = useState<{ version: number; device: string | null; updatedAt: number | null } | null>(null);
   const [last, setLast] = useState<string | null>(null);
+  const [auto, setAuto] = useState<AutomationStatus | null>(null);
 
   const load = useCallback(async () => {
     const target = await getTarget(db);
@@ -59,6 +61,10 @@ export default function SyncScreen() {
     if (!WEB) setServerUrl((await getSetting(db, SYNC_KEYS.url).catch(() => null)) ?? '');
     setLast(await lastSyncAt(db));
     if (target) setInfo(await serverInfo(target).catch(() => null));
+    if (target) {
+      await syncAutomation(db).catch(() => {});
+      setAuto(await automationStatus(db).catch(() => null));
+    }
   }, [db]);
 
   useFocusEffect(
@@ -157,6 +163,12 @@ export default function SyncScreen() {
                 {status.error}
               </AppText>
             ) : null}
+            <AppText variant="label">Otomatik Instagram aktarımı</AppText>
+            <AppText variant="caption" color={auto?.last && auto.last.ok === false ? 'danger' : 'textSecondary'}>
+              {auto?.enabled
+                ? `Açık: Facebook'ta yayınlanan gönderiler telefon ve bilgisayar kapalıyken de birkaç dakika içinde Instagram'a aktarılır.${auto.last ? ` Son kontrol ${when(auto.last.at)}: ${auto.last.message}.` : ''}`
+                : 'Kapalı: Ayarlar > Sosyal medya hesapları bölümünden Facebook Sayfanızı ve Instagram işletme hesabınızı bağlayınca kendiliğinden açılır.'}
+            </AppText>
             <Button title="Şimdi eşitle" icon="refresh" onPress={() => run()} loading={busy === 'sync' || status.running} disabled={busy !== null} />
             {!WEB ? <Button title="Web bağlantısını kaldır" variant="ghost" onPress={unpair} disabled={busy !== null} /> : null}
           </Card>

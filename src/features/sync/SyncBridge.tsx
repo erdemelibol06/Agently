@@ -3,6 +3,7 @@ import { Alert, AppState, Platform } from 'react-native';
 import { reloadAppAsync } from 'expo';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useSetup } from '@/features/setup/SetupContext';
+import { syncAutomation } from './automationService';
 import { resolveConflict, runSync, type SyncOutcome } from './syncService';
 import { setSyncStatus } from './syncStatus';
 
@@ -62,7 +63,10 @@ export function SyncBridge() {
       }
     };
 
-    const full = () => act(() => runSync(db, { allowPull: true, fresh: !setupDone }));
+    const full = async () => {
+      await act(() => runSync(db, { allowPull: true, fresh: !setupDone }));
+      if (setupDone) syncAutomation(db).catch(() => {});
+    };
     const pushOnly = () => act(() => runSync(db, { allowPull: false, fresh: !setupDone }));
 
     full();

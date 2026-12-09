@@ -7,6 +7,7 @@
  */
 import { getSession, handleAuth, handlePairClaim } from './auth';
 import { LOGIN_CSP, LOGIN_CSS, LOGIN_HTML, LOGIN_JS } from './loginPage';
+import { mirrorInstagram } from './automation';
 import { cleanup, sameOriginWrite, withSecurityHeaders } from './security';
 import { handleApi } from './api';
 import { serveStatic } from './static';
@@ -71,5 +72,6 @@ export default {
 
   async scheduled(_ev: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(cleanup(env));
+    ctx.waitUntil(mirrorInstagram(env).catch((e) => console.error('instagram aktarımı', e instanceof Error ? e.message : 'hata')));
   },
 } satisfies ExportedHandler<Env>;

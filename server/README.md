@@ -22,3 +22,10 @@ Web dışa aktarımı `server/web`'e yazılır, D1'e 40 KB'lık parçalarla yük
 
 ## Yerel deneme
 `.dev.vars` içine `MASTER_KEY` ve `SETUP_CODE_HASH` yazın; `npx wrangler d1 migrations apply agently --local`; `npx wrangler dev`.
+
+## Eşitleme ve otomatik işler
+- `/api/sync`: uygulama verisinin gzip'li anlık görüntüsü (sürüm numaralı; eski sürüme göre gönderim 409).
+- `/api/media`: görseller ve videolar (D1'de 1 MB'lık parçalar, dosya başına en fazla 100 MB).
+- `/api/secrets/*`: anahtarlar (AES-256-GCM). `automation_*` adları istemciye okunmaz.
+- `/api/proxy`: web'in dış servislere bağlantısı (yalnızca oturumla, yalnızca https, IP/yerel adres yok, çerez iletilmez, hız sınırlı).
+- Cron (5 dk): eski kayıt temizliği + Instagram aktarımı (`src/automation.ts`).

@@ -25,9 +25,10 @@ import {
   type PastPage,
   type RemotePast,
 } from '@/lib/social/history';
-import { getMetaConfig, graphRead, publishFacebookNow, publishInstagram } from './metaService';
+import { confirmInstagramMirror, getMetaConfig, graphRead, publishFacebookNow, publishInstagram } from './metaService';
 import { publishLinkedIn } from './linkedinService';
 import { getLinkedInConnection } from './accountsService';
+import { serverMirrorsInstagram } from '@/features/sync/automationService';
 
 /**
  * Geçmiş paylaşımlar: Meta'dan acentenin kendi Facebook ve Instagram gönderileri alınır, görselleri telefona
@@ -419,6 +420,8 @@ export async function publishDueReposts(db: SQLiteDatabase, now: Date = new Date
     const meta = await getMetaConfig(db);
     const li = await getLinkedInConnection(db);
     const igAuto = !!meta?.igId && meta.autoInstagram;
+    // Sunucu aktarımı açıksa Facebook'a giden gönderileri Instagram'a sunucu taşır (iki kez paylaşılmasın).
+    const serverIg = await serverMirrorsInstagram(db);
     const liAuto = !!li?.sub && li.auto !== false;
     const all = await getPosts(db);
     const due = (p: (typeof all)[number], win: number) => {
@@ -434,11 +437,16 @@ export async function publishDueReposts(db: SQLiteDatabase, now: Date = new Date
         p.kind !== 'video' &&
         !(p.status === 'shared' && p.fbStatus !== 'published' && p.fbStatus !== 'scheduled') &&
         due(p, CATCHUP_WINDOW_MS) &&
-        ((igAuto && p.igStatus == null) || (liAuto && p.liStatus == null)),
+        ((igAuto && p.igStatus == null && !(serverIg && (p.fbStatus === 'published' || p.fbStatus === 'scheduled'))) || (liAuto && p.liStatus == null)),
     );
+    // Sunucunun aktardıkları: Instagram'da bulunanlar "yayınlandı" olarak işaretlenir.
+    if (serverIg && igAuto) {
+      const mirrored = all.filter((p) => p.category !== 'gecmis' && p.kind !== 'video' && p.igStatus == null && p.fbStatus === 'published' && due(p, CATCHUP_WINDOW_MS) && now.getTime() - fromLocalStamp(p.scheduledAt).getTime() > 10 * 60_000);
+      for (const p of mirrored) await confirmInstagramMirror(db, p.id).catch(() => false);
+    }
     for (const p of catchUp) {
       const jobs: Promise<unknown>[] = [];
-      if (igAuto && p.igStatus == null) jobs.push(publishInstagram(db, p.id));
+      if (igAuto && p.igStatus == null && !(serverIg && (p.fbStatus === 'published' || p.fbStatus === 'scheduled'))) jobs.push(publishInstagram(db, p.id));
       if (liAuto && p.liStatus == null) jobs.push(publishLinkedIn(db, p.id));
       await Promise.allSettled(jobs);
       const fresh = await getPost(db, p.id);
