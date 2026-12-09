@@ -32,6 +32,15 @@ jobs:
         run: xcodebuild -version
       - name: iOS projesini oluştur (prebuild)
         run: npx expo prebuild -p ios --clean
+      - name: Ücretsiz Apple kimliğinin desteklemediği yetkileri çıkar
+        # Ücretsiz kimlik uzaktan bildirim (aps-environment) ve uygulama grubu vermez; varsa imzalama başarısız olur.
+        run: |
+          for f in ios/*/*.entitlements; do
+            [ -f "$f" ] || continue
+            /usr/libexec/PlistBuddy -c 'Delete :aps-environment' "$f" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c 'Delete :com.apple.security.application-groups' "$f" 2>/dev/null || true
+            echo "$f:"; cat "$f"
+          done
       - name: Derle (imzasız)
         run: |
           set -o pipefail
