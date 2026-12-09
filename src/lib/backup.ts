@@ -37,10 +37,10 @@ export function mediaRefs(tables: Record<string, Row[]>, available: string[]): s
 
 /**
  * Yedekte sıkıştırılabilecek görsel mi? Fotoğraf ve üretilen görseller JPEG olarak küçültülür.
- * Logo (saydam arka planı bozulmasın diye) ve videolar olduğu gibi kalır.
+ * Logo ve kullanıcı şablonları (saydam arka planı bozulmasın diye) ve videolar olduğu gibi kalır.
  */
 export function isCompressibleImage(name: string): boolean {
-  return /\.(jpe?g|png|webp|heic)$/i.test(name) && !/^logo-/i.test(name);
+  return /\.(jpe?g|png|webp|heic)$/i.test(name) && !/^(logo|sablon)-/i.test(name);
 }
 
 /** Yedekteki görsellerin en uzun kenarı (paylaşım için 1080 px yeterli; albüm fotoğrafları için pay bırakıldı). */

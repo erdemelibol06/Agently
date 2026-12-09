@@ -52,5 +52,6 @@ it('yedekte sıkıştırılacak görseller: logo ve video hariç', () => {
   assert.ok(isCompressibleImage('post-x1.jpg'));
   assert.ok(isCompressibleImage('album-1.HEIC'));
   assert.ok(!isCompressibleImage('logo-abc.png'));
+  assert.ok(!isCompressibleImage('sablon-abc.png'));
   assert.ok(!isCompressibleImage('video-1.mp4'));
 });
