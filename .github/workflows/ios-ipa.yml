@@ -10,7 +10,7 @@ on:
         description: 'macOS makinesi (kuyrukta kalırsa başkasını deneyin)'
         default: macos-15-intel
         type: choice
-        options: [macos-15-intel, macos-15, macos-14, macos-latest, macos-26]
+        options: [macos-15-intel, macos-15, macos-latest, macos-26]
 
 permissions:
   contents: write
