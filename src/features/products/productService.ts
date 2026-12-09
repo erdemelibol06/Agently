@@ -8,6 +8,7 @@ import { todayIso, type IsoDate, type Occurrence } from '@/lib/calendar/engine';
 import { assignTerms, glossarySlots, nextWeekday, parseGlossaryPrefs, samePrefs, type GlossaryPrefs } from '@/lib/glossary';
 import {
   mergeProducts,
+  withAddedScenes,
   parseProductDayId,
   PRODUCT_PREFIX,
   productAlerts,
@@ -49,8 +50,25 @@ export async function loadProducts(db: SQLiteDatabase): Promise<ProductEntry[]> 
       // bozuk kayıt atlanır
     }
   }
+  await addNewScenesOnce(db, user);
   entries = mergeProducts(BUILTIN_PRODUCTS, user, hidden);
   return entries;
+}
+
+/** Hazır ürünlere Aralık 2026'da eklenen görsel sahneleri (her ürün en az 30) düzenlenmiş ürünlere bir kez aktarılır. */
+const SCENES_VERSION = 2;
+const SCENES_KEY = `product_scenes_v${SCENES_VERSION}`;
+async function addNewScenesOnce(db: SQLiteDatabase, user: Product[]): Promise<void> {
+  if (await getSetting(db, SCENES_KEY)) return;
+  for (let i = 0; i < user.length; i++) {
+    const b = BUILTIN_PRODUCTS.find((x) => x.id === user[i].id);
+    if (!b) continue;
+    const next = withAddedScenes(user[i], b, SCENES_VERSION);
+    if (next === user[i]) continue;
+    await db.runAsync("UPDATE user_products SET data = ?, updated_at = datetime('now') WHERE id = ?", JSON.stringify(next), next.id);
+    user[i] = next;
+  }
+  await setSetting(db, SCENES_KEY, '1');
 }
 
 export function productEntries(): ProductEntry[] {

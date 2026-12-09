@@ -5,7 +5,8 @@ import { buildSceneTrRequest, looksTurkish, parseSceneTr } from '@/lib/productPr
 
 const KEY = 'scene_tr_cache';
 /** Önbellek sınırı: en son çevrilenler tutulur. */
-const MAX_CACHE = 600;
+const MAX_CACHE = 1500;
+const BATCH = 10;
 
 export async function loadSceneTr(db: SQLiteDatabase): Promise<Record<string, string>> {
   try {
@@ -21,11 +22,15 @@ export async function translateScenes(db: SQLiteDatabase, scenes: readonly strin
   const cache = await loadSceneTr(db);
   const missing = [...new Set(scenes.map((s) => s.trim()).filter((s) => s && !cache[s] && !looksTurkish(s)))];
   if (missing.length === 0) return cache;
-  const r = await generateText(db, buildSceneTrRequest(missing));
-  if (!r.ok) throw new Error('Çeviri için metin yapay zekâsına ulaşılamadı. Ayarlar > Yapay zekâ modellerinde ücretsiz bir metin anahtarı (ör. Gemini) girin.');
-  const tr = parseSceneTr(r.value.text, missing.length);
-  if (tr.length === 0) throw new Error('Çeviri okunamadı. Biraz sonra yeniden deneyin.');
-  missing.forEach((s, i) => (cache[s] = tr[i]));
+  // Ürün başına 30+ sahne var: yanıt kesilmesin diye parça parça çevrilir.
+  for (let i = 0; i < missing.length; i += BATCH) {
+    const part = missing.slice(i, i + BATCH);
+    const r = await generateText(db, buildSceneTrRequest(part));
+    if (!r.ok) throw new Error('Çeviri için metin yapay zekâsına ulaşılamadı. Ayarlar > Yapay zekâ modellerinde ücretsiz bir metin anahtarı (ör. Gemini) girin.');
+    const tr = parseSceneTr(r.value.text, part.length);
+    if (tr.length === 0) throw new Error('Çeviri okunamadı. Biraz sonra yeniden deneyin.');
+    part.forEach((s, j) => (cache[s] = tr[j]));
+  }
   const entries = Object.entries(cache);
   const trimmed = Object.fromEntries(entries.slice(Math.max(0, entries.length - MAX_CACHE)));
   await setSetting(db, KEY, JSON.stringify(trimmed));

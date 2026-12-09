@@ -190,7 +190,7 @@ describe('sigorta ürünleri', () => {
 });
 
 import { buildPostTextRequest as _bptr } from '../src/lib/ai/prompts';
-import { buildProductTextRequest as _bprod } from '../src/lib/products';
+import { buildProductTextRequest as _bprod, withAddedScenes, type Product } from '../src/lib/products';
 import { parseTone, toneInstruction } from '../src/lib/ai/tone';
 
 describe('metin tonu', () => {
@@ -213,5 +213,41 @@ describe('metin tonu', () => {
     assert.match(toneInstruction('samimi', { solemn: true }), /emoji kullanma/);
     assert.match(toneInstruction('samimi', { religious: true }), /ağırbaşlılığını koru/);
     assert.match(toneInstruction('samimi'), /tek bir emoji/);
+  });
+});
+
+describe('düzenlenmiş ürüne yeni sahneler', () => {
+  it('yalnızca yeni sürüm sahneleri eklenir; silinenler geri gelmez, teminat kendi adının sonuna', () => {
+    const base = { id: 'x', name: 'X', short: 'X', group: 'diger', mandatory: false, source: '', match: '', tagline: '', tags: [], facts: [] };
+    const builtin: any = {
+      ...base,
+      visual: {
+        scene: 'a',
+        stock: 'a',
+        scenes: [{ scene: 'eski', stock: 's' }, { scene: 'yeni1', stock: 's', v: 2 }],
+        coverages: [
+          { name: 'T1', scene: 't1', stock: 's' },
+          { name: 'T2', scene: 't2', stock: 's' },
+          { name: 'T1', scene: 't1b', stock: 's', v: 2 },
+        ],
+      },
+    };
+    const user: any = { ...base, visual: { scene: 'benim', stock: 'a', scenes: [], coverages: [{ name: 'T1', scene: 't1', stock: 's' }, { name: 'T2', scene: 't2', stock: 's' }] } };
+    const out = withAddedScenes(user, builtin, 2);
+    assert.deepEqual(out.visual.scenes!.map((s) => s.scene), ['yeni1']);
+    assert.deepEqual(out.visual.coverages!.map((c) => c.scene), ['t1', 't1b', 't2']);
+    assert.equal((out.visual.scenes![0] as any).v, undefined);
+    assert.equal(withAddedScenes(out, builtin, 2), out);
+  });
+});
+
+describe('ürün görsel sahneleri', () => {
+  it('her hazır ürünün en az 30 sahnesi var', () => {
+    const cfg = JSON.parse(readFileSync('src/config/sigortaUrunleri.json', 'utf8')) as { products: Product[] };
+    for (const p of cfg.products) {
+      const v = p.visual;
+      const list = [v.scene, ...(v.hasarScene ? [v.hasarScene] : []), ...(v.scenes ?? []).map((s) => s.scene), ...(v.hasarScenes ?? []).map((s) => s.scene), ...(v.coverages ?? []).map((c) => c.scene)];
+      assert.ok(list.length >= 30, `${p.id}: ${list.length}`);
+    }
   });
 });

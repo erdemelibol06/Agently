@@ -7,7 +7,7 @@
  */
 import type { Product } from './products';
 
-export const MAX_PROMPTS = 12;
+export const MAX_PROMPTS = 60;
 
 export interface PromptGroups {
   general: string[];

@@ -34,9 +34,9 @@ export interface Product {
     stock: string;
     hasarScene?: string;
     /** Ek hikâyeli sahneler (her alternatif farklı bir an). */
-    scenes?: { scene: string; stock: string }[];
+    scenes?: SceneItem[];
     /** "Hasar anında ne yapmalı?" konusuna özel sahneler. */
-    hasarScenes?: { scene: string; stock: string }[];
+    hasarScenes?: SceneItem[];
     /**
      * Teminat sahneleri: ürünün teminatlarından (genel şart ve bilgiler) birini somut bir hasar anıyla gösterir
      * (ör. kasko: yanma, sel, cam kırılması, yolda kalma). "Neleri kapsar?" konusunda sırayla, diğer konularda
@@ -52,6 +52,49 @@ export interface CoverageScene {
   name: string;
   scene: string;
   stock: string;
+  /** Hazır listeye hangi sürümde eklendi (düzenlenmiş ürünlere bir kez aktarılır). */
+  v?: number;
+}
+
+export interface SceneItem {
+  scene: string;
+  stock: string;
+  /** Hazır listeye hangi sürümde eklendi (düzenlenmiş ürünlere bir kez aktarılır). */
+  v?: number;
+}
+
+/**
+ * Kullanıcının düzenlediği hazır ürüne, hazır listeye sonradan eklenen (`v === version`) sahneleri ekler.
+ * Kullanıcının sildiği eski sahneler geri gelmez; zaten olan sahne tekrar eklenmez. Teminat sahnesi aynı
+ * adlı teminatın sonuna (yoksa listenin sonuna) eklenir. Değişiklik yoksa aynı nesne döner.
+ */
+export function withAddedScenes(user: Product, builtin: Product, version: number): Product {
+  const uv = user.visual;
+  const bv = builtin.visual;
+  const known = new Set([uv.scene, uv.hasarScene ?? '', ...(uv.scenes ?? []), ...(uv.hasarScenes ?? []), ...(uv.coverages ?? [])].map((x) => (typeof x === 'string' ? x : x.scene).trim()));
+  const fresh = <T extends { scene: string; v?: number }>(list: T[] | undefined) =>
+    (list ?? []).filter((x) => x.v === version && !known.has(x.scene.trim())).map(({ v: _v, ...rest }) => rest);
+  const scenes = fresh(bv.scenes);
+  const hasar = fresh(bv.hasarScenes);
+  const covs = fresh(bv.coverages);
+  if (!scenes.length && !hasar.length && !covs.length) return user;
+  const coverages = [...(uv.coverages ?? [])];
+  for (const c of covs) {
+    let at = -1;
+    coverages.forEach((x, i) => {
+      if (x.name === c.name) at = i;
+    });
+    coverages.splice(at >= 0 ? at + 1 : coverages.length, 0, c);
+  }
+  return {
+    ...user,
+    visual: {
+      ...uv,
+      scenes: [...(uv.scenes ?? []), ...scenes],
+      hasarScenes: [...(uv.hasarScenes ?? []), ...hasar],
+      coverages,
+    },
+  };
 }
 
 export interface ProductConfig {

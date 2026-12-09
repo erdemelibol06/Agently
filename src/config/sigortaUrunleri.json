@@ -52,6 +52,41 @@
           {
             "scene": "a tow truck loading a damaged car on a rainy evening road, flashing amber lights, the car owner with an umbrella watching from behind",
             "stock": "tow truck rain night"
+          },
+          {
+            "scene": "a driver seen from behind adjusting the rear-view mirror before pulling out of a residential parking spot on a sunny morning, schoolchildren crossing at a zebra crossing ahead",
+            "stock": "driver mirror morning street",
+            "v": 2
+          },
+          {
+            "scene": "a busy multi-lane city boulevard at blue hour, long rows of cars with glowing headlights and taillights, a calm sense of order and safety",
+            "stock": "city traffic blue hour",
+            "v": 2
+          },
+          {
+            "scene": "a father seen from behind buckling his child into a car seat in the back of a family car parked on a quiet tree-lined street",
+            "stock": "father child car seat",
+            "v": 2
+          },
+          {
+            "scene": "a woman seen from the side checking her car documents in the glove box while parked at a roadside rest area, coffee cup on the dashboard",
+            "stock": "car documents glove box",
+            "v": 2
+          },
+          {
+            "scene": "a line of cars waiting patiently at a red light on a rainy evening, wipers moving, reflections of traffic lights on the wet asphalt",
+            "stock": "cars red light rain",
+            "v": 2
+          },
+          {
+            "scene": "a young driver seen from behind driving a small hatchback on a winding mountain road with autumn trees, both hands on the wheel",
+            "stock": "young driver mountain road",
+            "v": 2
+          },
+          {
+            "scene": "a crowded roundabout seen from above at noon, cars of different colours moving smoothly around a green centre island",
+            "stock": "roundabout aerial traffic",
+            "v": 2
           }
         ],
         "hasarScenes": [
@@ -66,6 +101,21 @@
           {
             "scene": "a tow truck loading a damaged car on a rainy evening road, flashing amber lights, the car owner with an umbrella watching from behind",
             "stock": "tow truck rain night"
+          },
+          {
+            "scene": "two drivers seen from behind exchanging documents beside two cars with light bumper damage on a suburban street, warning triangle placed on the road",
+            "stock": "drivers exchange documents accident",
+            "v": 2
+          },
+          {
+            "scene": "a driver seen from the side calling for help on a phone next to a car with a dented door, hazard lights flashing on a quiet road at dusk",
+            "stock": "driver phone car accident",
+            "v": 2
+          },
+          {
+            "scene": "a reflective warning triangle placed on the asphalt behind two stopped cars after a small collision, evening light, drivers blurred in the background",
+            "stock": "warning triangle road accident",
+            "v": 2
           }
         ],
         "coverages": [
@@ -75,9 +125,21 @@
             "stock": "rear end collision cars"
           },
           {
+            "name": "Üçüncü kişinin aracına çarpma (maddi zarar)",
+            "scene": "a compact car that has bumped into the rear of an SUV in slow city traffic, a small dent on the SUV's tailgate, drivers stepping out seen from behind",
+            "stock": "car bumped suv traffic",
+            "v": 2
+          },
+          {
             "name": "Park hâlindeki araca çarpma",
             "scene": "a car that has scraped and dented the side doors of a parked car on a quiet residential street, the long scratch and crushed mirror clearly visible, the driver standing next to it looking at the damage, morning light",
             "stock": "car hit parked car"
+          },
+          {
+            "name": "Park hâlindeki araca çarpma",
+            "scene": "a car reversing out of a supermarket parking space has scraped the front corner of a parked car, the driver seen from behind inspecting the scratch",
+            "stock": "parking lot scratch car",
+            "v": 2
           },
           {
             "name": "Üçüncü kişinin malına zarar (duvar, bahçe)",
@@ -85,9 +147,21 @@
             "stock": "car crashed into wall"
           },
           {
+            "name": "Üçüncü kişinin malına zarar (duvar, bahçe)",
+            "scene": "a car that has knocked over a section of a low garden fence and a flower bed at the edge of a residential street, morning light, the driver seen from behind",
+            "stock": "car damaged garden fence",
+            "v": 2
+          },
+          {
             "name": "Kavşakta çarpışma",
             "scene": "a side-impact collision between two cars in the middle of an intersection, one car's front door caved in, broken headlight glass on the asphalt, a traffic police officer placing cones, daylight",
             "stock": "car accident intersection"
+          },
+          {
+            "name": "Kavşakta çarpışma",
+            "scene": "two cars stopped at an angle in the middle of a suburban intersection after a side impact, crumpled front fender and door, traffic lights above, drivers seen from afar",
+            "stock": "intersection side collision",
+            "v": 2
           },
           {
             "name": "Motosiklet ile çarpışma (bedeni ve maddi zarar)",
@@ -95,9 +169,21 @@
             "stock": "scooter car accident"
           },
           {
+            "name": "Motosiklet ile çarpışma (bedeni ve maddi zarar)",
+            "scene": "a scooter lying on its side next to a car with a dented door at a city junction, the rider in a helmet sitting on the curb being helped by a passer-by, seen from behind",
+            "stock": "scooter car collision",
+            "v": 2
+          },
+          {
             "name": "Bedeni zarar: olay yerinde ambulans",
             "scene": "an ambulance and paramedics at a roadside accident scene at dusk, two damaged cars behind them, emergency lights reflecting on the wet road, a stretcher ready next to the ambulance",
             "stock": "ambulance accident scene"
+          },
+          {
+            "name": "Bedeni zarar: olay yerinde ambulans",
+            "scene": "paramedics seen from behind wheeling a stretcher towards an ambulance with flashing lights beside two damaged cars on an evening road",
+            "stock": "paramedics ambulance road accident",
+            "v": 2
           }
         ]
       },
@@ -173,6 +259,26 @@
           {
             "scene": "a family seen from behind loading luggage into a shiny SUV in front of their home at golden hour, ready for a road trip",
             "stock": "family car road trip"
+          },
+          {
+            "scene": "a shiny new car parked in front of a modern house at sunset, the owner seen from behind walking towards it with keys in hand",
+            "stock": "new car owner sunset",
+            "v": 2
+          },
+          {
+            "scene": "a car driving along a coastal road with the sea on one side and green hills on the other, summer afternoon, a feeling of freedom and security",
+            "stock": "car coastal road summer",
+            "v": 2
+          },
+          {
+            "scene": "a car parked under a carport during a heavy rainstorm at night, raindrops bouncing on the roof, warm light from the house windows",
+            "stock": "car carport rain night",
+            "v": 2
+          },
+          {
+            "scene": "a family loading suitcases into the boot of their car in front of their home on a holiday morning, seen from behind",
+            "stock": "family loading car trip",
+            "v": 2
           }
         ],
         "hasarScenes": [
@@ -183,6 +289,16 @@
           {
             "scene": "an insurance expert seen from behind inspecting a dented car door with a tablet in a body shop",
             "stock": "insurance adjuster car"
+          },
+          {
+            "scene": "a car owner seen from behind photographing a dented front bumper with a smartphone in a parking garage, the camera flash lighting the damage",
+            "stock": "photographing car damage",
+            "v": 2
+          },
+          {
+            "scene": "a damaged car lifted on a hydraulic ramp in a clean, bright car service workshop, a mechanic seen from behind inspecting the underside",
+            "stock": "car service workshop damage",
+            "v": 2
           }
         ],
         "coverages": [
@@ -190,6 +306,12 @@
             "name": "Çarpma / çarpışma",
             "scene": "a modern car with its front end crushed against a metal lamp post on a rainy night street, the hood buckled, airbags visible through the windshield, hazard lights reflecting on the wet asphalt",
             "stock": "car crashed lamp post"
+          },
+          {
+            "name": "Çarpma / çarpışma",
+            "scene": "a car that has hit a concrete bollard in a parking lot, the front grille and bumper cracked, early morning light, the driver seen from behind",
+            "stock": "car hit bollard",
+            "v": 2
           },
           {
             "name": "Devrilme",
@@ -200,6 +322,12 @@
             "name": "Yanma",
             "scene": "a car with smoke and flames coming from under its open hood on a highway shoulder, a firefighter spraying foam, the owner watching from a safe distance, dusk",
             "stock": "car engine fire firefighter"
+          },
+          {
+            "name": "Yanma",
+            "scene": "firefighters seen from behind spraying foam on a car engine fire on the shoulder of a road at night, smoke rising, fire truck lights flashing",
+            "stock": "car fire firefighters",
+            "v": 2
           },
           {
             "name": "Çalınma",
@@ -217,6 +345,12 @@
             "stock": "cracked windshield car"
           },
           {
+            "name": "Cam kırılması",
+            "scene": "close-up of a car windscreen with a spiderweb crack spreading from a stone chip, a highway blurred behind, daylight",
+            "stock": "cracked windscreen",
+            "v": 2
+          },
+          {
             "name": "Sel (ek teminat)",
             "scene": "a car half submerged on a flooded street after a heavy storm, muddy water up to the doors, rain still falling, streetlights reflecting on the water",
             "stock": "flooded car street"
@@ -232,9 +366,21 @@
             "stock": "hail damage car"
           },
           {
+            "name": "Dolu",
+            "scene": "a car roof and bonnet covered with small dents after a hailstorm, hailstones melting on the paint, grey sky clearing",
+            "stock": "hail damage car roof",
+            "v": 2
+          },
+          {
             "name": "Kötü niyetli hareketler",
             "scene": "the side of a dark car deeply keyed with long scratches and a smashed side mirror on a city street, the owner seen from behind looking at the damage, morning",
             "stock": "car vandalism scratched paint"
+          },
+          {
+            "name": "Kötü niyetli hareketler",
+            "scene": "a parked car with a long key scratch along its side door and a flat tyre on a city street at night, under a streetlight",
+            "stock": "vandalized car scratch",
+            "v": 2
           },
           {
             "name": "Yolda kalma (çekici ve yardım, poliçeye göre)",
@@ -302,6 +448,56 @@
           {
             "scene": "a delivery van that has scraped the side of a parked premium car in a parking lot, the van driver seen from behind inspecting the long scratch",
             "stock": "car scratch parking lot"
+          },
+          {
+            "scene": "a premium sports car and a family sedan parked side by side in a city parking lot, a reminder of how costly a small accident can be",
+            "stock": "luxury car parking",
+            "v": 2
+          },
+          {
+            "scene": "a driver seen from behind on a busy highway surrounded by expensive cars, trucks and buses, late afternoon sunlight",
+            "stock": "highway expensive cars",
+            "v": 2
+          },
+          {
+            "scene": "a narrow old-town street lined with parked luxury cars, a small car carefully squeezing through, seen from behind",
+            "stock": "narrow street luxury cars",
+            "v": 2
+          },
+          {
+            "scene": "a modern glass storefront along a city street with cars passing very close to it, evening reflections on the glass",
+            "stock": "glass storefront street cars",
+            "v": 2
+          },
+          {
+            "scene": "a long queue of cars and a city bus in rush-hour traffic on a bridge at dusk, headlights glowing",
+            "stock": "rush hour bridge traffic",
+            "v": 2
+          },
+          {
+            "scene": "a driver seen from behind manoeuvring into a tight parking space between two shiny new cars in an underground garage",
+            "stock": "tight parking luxury cars",
+            "v": 2
+          },
+          {
+            "scene": "a motorway service area at night with trucks, campers and luxury cars parked under bright lights",
+            "stock": "motorway service area night",
+            "v": 2
+          },
+          {
+            "scene": "an electric luxury car charging at a street charging station, a regular car passing by slowly, soft morning light",
+            "stock": "electric car charging street",
+            "v": 2
+          },
+          {
+            "scene": "a crowded car showroom-style street with high-end cars parked in front of boutiques, pedestrians blurred",
+            "stock": "high end cars boutiques",
+            "v": 2
+          },
+          {
+            "scene": "a calm suburban road with a family car following a premium SUV at a safe distance, autumn leaves on the roadside",
+            "stock": "safe distance driving",
+            "v": 2
           }
         ],
         "hasarScenes": [
@@ -317,9 +513,33 @@
             "stock": "car crash luxury car"
           },
           {
+            "name": "Lüks araca çarpma",
+            "scene": "a hatchback that has scraped the rear bumper of a luxury sports car while parking on a city street, the hatchback driver seen from behind looking at the damage",
+            "stock": "scraped luxury car",
+            "v": 2
+          },
+          {
+            "name": "Lüks araca çarpma",
+            "scene": "a dented door on an expensive black sedan after a low-speed collision in a hotel driveway, the other car stopped behind, evening lights",
+            "stock": "dented luxury sedan",
+            "v": 2
+          },
+          {
             "name": "Zincirleme kaza (birden fazla araç)",
             "scene": "a multi-vehicle pileup of five cars on a foggy highway, crumpled bumpers and hoods in a chain, hazard lights glowing through the fog, emergency vehicles arriving",
             "stock": "highway pileup fog"
+          },
+          {
+            "name": "Zincirleme kaza (birden fazla araç)",
+            "scene": "four cars in a row with crumpled bumpers after a chain collision on a foggy highway, hazard lights blinking, drivers standing behind the guardrail",
+            "stock": "chain collision fog highway",
+            "v": 2
+          },
+          {
+            "name": "Zincirleme kaza (birden fazla araç)",
+            "scene": "an aerial view of several cars stopped close together after a pile-up on a wet ring road, a tow truck arriving",
+            "stock": "pile up aerial wet road",
+            "v": 2
           },
           {
             "name": "Birden fazla park hâlindeki araca hasar",
@@ -327,14 +547,50 @@
             "stock": "car slid ice parked cars"
           },
           {
+            "name": "Birden fazla park hâlindeki araca hasar",
+            "scene": "a car that rolled down a sloping street and hit two parked cars, dented doors and a broken side mirror, residents seen from behind looking on",
+            "stock": "car hit parked cars",
+            "v": 2
+          },
+          {
+            "name": "Birden fazla park hâlindeki araca hasar",
+            "scene": "a van that clipped a row of parked cars while turning in a narrow street, scratches along three car doors, morning light",
+            "stock": "van scratched parked cars",
+            "v": 2
+          },
+          {
             "name": "Pahalı mülke zarar",
             "scene": "a car that has crashed through the glass front of a luxury car showroom, shattered glass and a damaged display car inside, early morning, staff standing at a distance",
             "stock": "car crashed into showroom"
           },
           {
+            "name": "Pahalı mülke zarar",
+            "scene": "a car that has crashed into the glass window of a jewellery shop at night, shattered glass on the pavement, the driver seen from behind",
+            "stock": "car crashed shop window",
+            "v": 2
+          },
+          {
+            "name": "Pahalı mülke zarar",
+            "scene": "a car that has knocked down an ornate street lamp and a public bench in a city square, early morning",
+            "stock": "car damaged street lamp",
+            "v": 2
+          },
+          {
             "name": "Trafik limitini aşan büyük hasar",
             "scene": "a car that has hit a city bus at an intersection, the bus side panel heavily dented, passengers safely standing on the sidewalk, police and tow truck present, daylight",
             "stock": "car bus collision"
+          },
+          {
+            "name": "Trafik limitini aşan büyük hasar",
+            "scene": "a car that has collided with a delivery truck at a junction, the truck's cargo boxes spilled across the road, drivers seen from afar",
+            "stock": "car truck collision cargo",
+            "v": 2
+          },
+          {
+            "name": "Trafik limitini aşan büyük hasar",
+            "scene": "a heavily damaged electric luxury car being lifted onto a flatbed tow truck after a highway collision, other damaged cars behind",
+            "stock": "damaged luxury car tow",
+            "v": 2
           }
         ]
       },
@@ -390,6 +646,56 @@
           {
             "scene": "a modern earthquake-resistant residential building at dusk with warm glowing windows, a family seen from behind returning home",
             "stock": "modern apartment building dusk"
+          },
+          {
+            "scene": "a modern reinforced apartment building with balconies and plants on a calm sunny morning, residents seen from behind walking out of the entrance",
+            "stock": "apartment building morning",
+            "v": 2
+          },
+          {
+            "scene": "a family seen from behind standing in front of their apartment block, the father holding house keys, warm evening light",
+            "stock": "family apartment keys",
+            "v": 2
+          },
+          {
+            "scene": "an engineer in a hard hat seen from behind inspecting the concrete columns of a building's ground floor with a clipboard",
+            "stock": "engineer inspecting building columns",
+            "v": 2
+          },
+          {
+            "scene": "a neighbourhood of mid-rise residential buildings seen from a hill at sunset, lights coming on in the windows",
+            "stock": "residential buildings sunset",
+            "v": 2
+          },
+          {
+            "scene": "a family seen from behind practising an earthquake drill, crouched under a sturdy dining table, a prepared emergency bag by the door",
+            "stock": "earthquake drill family table",
+            "v": 2
+          },
+          {
+            "scene": "an emergency backpack with water bottles, a torch, a first aid kit and a whistle placed by an apartment door",
+            "stock": "emergency kit backpack",
+            "v": 2
+          },
+          {
+            "scene": "a bookshelf and a wardrobe secured to the wall with metal brackets in a bright living room, a hand tightening a screw",
+            "stock": "furniture wall anchor",
+            "v": 2
+          },
+          {
+            "scene": "a gathering area in a park with residents seen from behind after a drill, trees and a playground around",
+            "stock": "assembly area park",
+            "v": 2
+          },
+          {
+            "scene": "a newly built residential complex with earthquake-resistant steel frames visible on one block under construction, blue sky",
+            "stock": "construction steel frame building",
+            "v": 2
+          },
+          {
+            "scene": "a couple seen from behind reviewing home documents at a kitchen table, a tablet and a folder in front of them, morning light",
+            "stock": "couple home documents",
+            "v": 2
           }
         ],
         "hasarScenes": [
@@ -405,9 +711,33 @@
             "stock": "earthquake damaged building"
           },
           {
+            "name": "Deprem: binada hasar",
+            "scene": "an apartment building facade with diagonal cracks in the plaster and fallen tiles on the pavement after an earthquake, residents seen from behind at a distance",
+            "stock": "earthquake cracked facade",
+            "v": 2
+          },
+          {
+            "name": "Deprem: binada hasar",
+            "scene": "rescue workers in helmets seen from behind assessing a damaged building with cracked walls, safety tape around the entrance, dusk",
+            "stock": "earthquake damaged building rescue",
+            "v": 2
+          },
+          {
             "name": "Depremin neden olduğu yangın",
             "scene": "smoke rising from a partially damaged residential building after an earthquake, firefighters with hoses at work, dust and debris in the street, dusk",
             "stock": "earthquake fire building firefighters"
+          },
+          {
+            "name": "Depremin neden olduğu yangın",
+            "scene": "smoke rising from the window of a cracked residential building after an earthquake, firefighters seen from behind with a hose, evening sky",
+            "stock": "earthquake fire building",
+            "v": 2
+          },
+          {
+            "name": "Depremin neden olduğu yangın",
+            "scene": "a fire truck parked in front of a damaged apartment block at night, firefighters seen from behind, debris on the street",
+            "stock": "fire truck damaged building",
+            "v": 2
           },
           {
             "name": "Yer kayması",
@@ -415,14 +745,50 @@
             "stock": "landslide damaged house"
           },
           {
+            "name": "Yer kayması",
+            "scene": "a hillside road split by a landslide with a house on the slope tilted and its garden wall collapsed, grey sky",
+            "stock": "landslide house hillside",
+            "v": 2
+          },
+          {
+            "name": "Yer kayması",
+            "scene": "a retaining wall collapsed after ground movement, soil spilled onto a residential street, residents seen from behind looking on",
+            "stock": "collapsed retaining wall",
+            "v": 2
+          },
+          {
             "name": "Tsunami",
             "scene": "a coastal town street after a sea surge, seawater and debris flooding the ground floors of seaside houses, overturned boats on the quay, grey sky",
             "stock": "coastal flooding houses"
           },
           {
+            "name": "Tsunami",
+            "scene": "a coastal promenade flooded by a sudden surge of seawater, benches and boats pushed onto the street, empty of people, stormy light",
+            "stock": "coastal flooding surge",
+            "v": 2
+          },
+          {
+            "name": "Tsunami",
+            "scene": "seaside buildings with ground floors flooded by seawater and debris after a wave, seen from an elevated position",
+            "stock": "seaside flood debris",
+            "v": 2
+          },
+          {
             "name": "İç mekânda deprem hasarı",
             "scene": "the inside of an apartment after an earthquake, a large crack running across the living room wall, fallen ceiling plaster on the floor, light coming through the window",
             "stock": "earthquake crack wall interior"
+          },
+          {
+            "name": "İç mekânda deprem hasarı",
+            "scene": "a kitchen after an earthquake with cabinet doors open, broken plates on the floor and a cracked wall, soft daylight through the window",
+            "stock": "earthquake kitchen damage",
+            "v": 2
+          },
+          {
+            "name": "İç mekânda deprem hasarı",
+            "scene": "a bedroom with a fallen wardrobe, books scattered and a crack running across the ceiling after an earthquake, quiet morning light",
+            "stock": "earthquake bedroom damage",
+            "v": 2
           }
         ]
       },
@@ -482,6 +848,46 @@
           {
             "scene": "a cozy family living room at evening, a child reading on the sofa under a warm lamp, rain streaking the window outside",
             "stock": "cozy home rainy evening"
+          },
+          {
+            "scene": "a cosy living room in the evening with a family seen from behind on the sofa, warm lamp light, a cat curled up on a cushion",
+            "stock": "cozy living room family",
+            "v": 2
+          },
+          {
+            "scene": "a homeowner seen from behind locking the front door of a house with a garden before leaving for work, morning sun",
+            "stock": "locking front door",
+            "v": 2
+          },
+          {
+            "scene": "a bright modern kitchen with fresh fruit on the counter and morning light streaming in through large windows",
+            "stock": "bright modern kitchen",
+            "v": 2
+          },
+          {
+            "scene": "a row of colourful terraced houses on a quiet street after rain, puddles reflecting the sky",
+            "stock": "terraced houses street",
+            "v": 2
+          },
+          {
+            "scene": "a child's bedroom with toys, a bunk bed and fairy lights, peaceful evening atmosphere",
+            "stock": "child bedroom evening",
+            "v": 2
+          },
+          {
+            "scene": "a smoke detector being tested on a living room ceiling, a hand pressing the test button",
+            "stock": "smoke detector test",
+            "v": 2
+          },
+          {
+            "scene": "a balcony with potted plants and a small table overlooking a city at sunset, a woman seen from behind with a cup of tea",
+            "stock": "balcony sunset tea",
+            "v": 2
+          },
+          {
+            "scene": "a house with a security camera and a video doorbell next to the front door, evening lights on",
+            "stock": "home security camera door",
+            "v": 2
           }
         ],
         "hasarScenes": [
@@ -501,9 +907,33 @@
             "stock": "kitchen fire damage"
           },
           {
+            "name": "Yangın",
+            "scene": "a kitchen fire starting on a stove with flames rising from a pan, smoke filling the room, a fire extinguisher on the wall",
+            "stock": "kitchen fire stove",
+            "v": 2
+          },
+          {
+            "name": "Yangın",
+            "scene": "firefighters seen from behind spraying water on smoke coming out of an apartment window at night, ladder truck extended",
+            "stock": "apartment fire firefighters",
+            "v": 2
+          },
+          {
             "name": "Hırsızlık",
             "scene": "a forced front door with a broken lock and splintered frame, a ransacked living room behind it with open drawers and scattered items, night",
             "stock": "burglary home ransacked"
+          },
+          {
+            "name": "Hırsızlık",
+            "scene": "a living room left in disarray after a burglary, drawers pulled out, a forced balcony door, the homeowner seen from behind in the doorway",
+            "stock": "burglary living room",
+            "v": 2
+          },
+          {
+            "name": "Hırsızlık",
+            "scene": "a broken door lock and splintered frame of an apartment entrance in a dim stairwell",
+            "stock": "broken door lock burglary",
+            "v": 2
           },
           {
             "name": "Su baskını / boru patlaması",
@@ -511,14 +941,50 @@
             "stock": "burst pipe flooded room"
           },
           {
+            "name": "Su baskını / boru patlaması",
+            "scene": "water spraying from a burst pipe under a kitchen sink, the floor flooded, a homeowner seen from behind turning off the main valve",
+            "stock": "burst pipe kitchen",
+            "v": 2
+          },
+          {
+            "name": "Su baskını / boru patlaması",
+            "scene": "a ceiling stain and water dripping into buckets in a living room after a leak from the upstairs flat",
+            "stock": "ceiling water leak buckets",
+            "v": 2
+          },
+          {
             "name": "Deprem (ek teminat)",
             "scene": "an apartment interior after an earthquake, a fallen bookshelf and broken vases on the floor, a crack in the wall behind, morning light",
             "stock": "earthquake damage home interior"
           },
           {
+            "name": "Deprem (ek teminat)",
+            "scene": "a living room after a moderate earthquake, a cracked wall, a tilted picture frame and a fallen lamp, morning light",
+            "stock": "earthquake living room crack",
+            "v": 2
+          },
+          {
+            "name": "Deprem (ek teminat)",
+            "scene": "a house facade with cracked plaster and a damaged chimney after an earthquake, the owner seen from behind in the garden",
+            "stock": "earthquake house facade",
+            "v": 2
+          },
+          {
             "name": "Fırtına",
             "scene": "a house roof with missing tiles and a fallen tree branch on it after a storm, broken gutter hanging, grey sky clearing",
             "stock": "storm damaged roof"
+          },
+          {
+            "name": "Fırtına",
+            "scene": "a tree branch fallen onto the roof of a house after a storm, broken tiles scattered in the garden, grey clouds clearing",
+            "stock": "storm tree roof damage",
+            "v": 2
+          },
+          {
+            "name": "Fırtına",
+            "scene": "a balcony window shattered by strong wind during a storm, curtains blowing, rain pouring outside at night",
+            "stock": "storm broken window",
+            "v": 2
           }
         ]
       },
@@ -577,6 +1043,56 @@
           {
             "scene": "an office electrical panel with sparks and a thin wisp of smoke, an employee seen from behind reaching for a fire extinguisher",
             "stock": "electrical fire office"
+          },
+          {
+            "scene": "a small bakery at dawn with fresh bread on the shelves, the baker seen from behind opening the shutters",
+            "stock": "bakery dawn shutters",
+            "v": 2
+          },
+          {
+            "scene": "a modern office with desks, computers and plants, employees seen from behind working, afternoon light",
+            "stock": "modern office employees",
+            "v": 2
+          },
+          {
+            "scene": "a hardware store with neatly arranged shelves of tools, the owner seen from behind arranging products",
+            "stock": "hardware store shelves",
+            "v": 2
+          },
+          {
+            "scene": "a cafe with a coffee machine, pastries in a glass display and customers seen from behind at the counter",
+            "stock": "cafe counter customers",
+            "v": 2
+          },
+          {
+            "scene": "a small textile workshop with sewing machines and fabric rolls, workers seen from behind",
+            "stock": "textile workshop sewing",
+            "v": 2
+          },
+          {
+            "scene": "a shop owner seen from behind pulling down the metal shutter of a boutique at closing time, evening street lights",
+            "stock": "shop shutter closing",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacy-style retail shop interior with bright shelves and a cash register, early morning before opening",
+            "stock": "retail shop interior",
+            "v": 2
+          },
+          {
+            "scene": "a car repair workshop with a car on a lift and tools on the wall, the mechanic seen from behind",
+            "stock": "car repair workshop",
+            "v": 2
+          },
+          {
+            "scene": "a warehouse with stacked boxes and a forklift, a worker seen from behind checking stock on a tablet",
+            "stock": "warehouse forklift stock",
+            "v": 2
+          },
+          {
+            "scene": "a restaurant kitchen with stainless steel counters and a chef seen from behind preparing dishes, warm lighting",
+            "stock": "restaurant kitchen chef",
+            "v": 2
           }
         ],
         "hasarScenes": [
@@ -592,9 +1108,33 @@
             "stock": "warehouse fire firefighters"
           },
           {
+            "name": "Yangın",
+            "scene": "smoke pouring out of a small shop at night, firefighters seen from behind breaking the shutter open, fire truck lights flashing",
+            "stock": "shop fire night",
+            "v": 2
+          },
+          {
+            "name": "Yangın",
+            "scene": "the charred interior of a cafe after a fire, blackened walls and melted chairs, daylight through the broken window",
+            "stock": "cafe after fire",
+            "v": 2
+          },
+          {
             "name": "Hırsızlık",
             "scene": "a shop front at night with a smashed glass door, empty display shelves inside and scattered products on the floor, a police car outside",
             "stock": "shop burglary smashed door"
+          },
+          {
+            "name": "Hırsızlık",
+            "scene": "a shop with a forced metal shutter and a broken glass door at dawn, empty display shelves inside",
+            "stock": "shop burglary shutter",
+            "v": 2
+          },
+          {
+            "name": "Hırsızlık",
+            "scene": "an empty cash drawer and scattered papers behind a shop counter after a break-in, the owner seen from behind",
+            "stock": "shop break in cash register",
+            "v": 2
           },
           {
             "name": "Su baskını",
@@ -602,14 +1142,50 @@
             "stock": "flooded shop"
           },
           {
+            "name": "Su baskını",
+            "scene": "a basement storeroom flooded with water, cardboard boxes floating, the shop owner seen from behind on the stairs",
+            "stock": "flooded storeroom boxes",
+            "v": 2
+          },
+          {
+            "name": "Su baskını",
+            "scene": "a ground-floor office flooded after heavy rain, water covering the floor between desks and chairs",
+            "stock": "flooded office",
+            "v": 2
+          },
+          {
             "name": "Makine ve demirbaş hasarı",
             "scene": "a production workshop with a fire-damaged industrial machine, blackened metal and melted cables, technicians examining it, daylight",
             "stock": "damaged industrial machine fire"
           },
           {
+            "name": "Makine ve demirbaş hasarı",
+            "scene": "a large industrial machine in a workshop with smoke coming from its motor, a technician seen from behind switching off the power",
+            "stock": "machine breakdown workshop",
+            "v": 2
+          },
+          {
+            "name": "Makine ve demirbaş hasarı",
+            "scene": "a broken commercial refrigerator in a grocery shop with its door open and a technician seen from behind repairing it",
+            "stock": "broken commercial fridge",
+            "v": 2
+          },
+          {
             "name": "İş durması (kâr kaybı, ek teminat)",
             "scene": "a shop with its metal shutter half down during repairs after a fire, workers inside cleaning blackened walls, the owner standing outside looking in, daylight",
             "stock": "shop closed for repairs"
+          },
+          {
+            "name": "İş durması (kâr kaybı, ek teminat)",
+            "scene": "a restaurant with chairs on the tables and an empty, idle atmosphere after damage, renovation tools on the floor, the owner seen from behind",
+            "stock": "closed restaurant renovation",
+            "v": 2
+          },
+          {
+            "name": "İş durması (kâr kaybı, ek teminat)",
+            "scene": "a factory production line standing still with workers seen from behind waiting next to a damaged machine",
+            "stock": "factory production stopped",
+            "v": 2
           }
         ]
       },
@@ -665,6 +1241,61 @@
           {
             "scene": "an elderly man getting a routine check-up, a nurse measuring his blood pressure in a calm clinic, faces not in focus",
             "stock": "nurse blood pressure elderly"
+          },
+          {
+            "scene": "a bright, modern private hospital lobby with plants and comfortable seating, a family seen from behind walking towards the reception",
+            "stock": "hospital lobby family",
+            "v": 2
+          },
+          {
+            "scene": "a doctor in a white coat seen from behind talking with a patient in a calm consultation room, a stethoscope on the desk",
+            "stock": "doctor consultation room",
+            "v": 2
+          },
+          {
+            "scene": "a woman seen from behind holding her health card at a clinic reception desk, morning light",
+            "stock": "clinic reception patient",
+            "v": 2
+          },
+          {
+            "scene": "an employee seen from behind at an office desk reviewing health benefits on a laptop, a coffee mug and plant nearby",
+            "stock": "employee health benefits laptop",
+            "v": 2
+          },
+          {
+            "scene": "a young family seen from behind walking out of a clinic entrance, the child holding a balloon, sunny day",
+            "stock": "family leaving clinic",
+            "v": 2
+          },
+          {
+            "scene": "a calm hospital corridor with soft light and a nurse seen from behind walking with a file",
+            "stock": "hospital corridor nurse",
+            "v": 2
+          },
+          {
+            "scene": "a middle-aged couple seen from behind sitting in a modern clinic waiting area, a large window with trees outside",
+            "stock": "clinic waiting area couple",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacist seen from behind handing a prescription bag across a bright counter",
+            "stock": "pharmacy counter prescription",
+            "v": 2
+          },
+          {
+            "scene": "a doctor seen from behind showing a patient an x-ray on a lightbox in a modern office",
+            "stock": "doctor xray patient",
+            "v": 2
+          },
+          {
+            "scene": "a hospital room with a neatly made bed, flowers on the table and sunlight through the window",
+            "stock": "private hospital room",
+            "v": 2
+          },
+          {
+            "scene": "a man seen from behind jogging in a park at sunrise, a sense of health and wellbeing",
+            "stock": "jogging park sunrise",
+            "v": 2
           }
         ],
         "coverages": [
@@ -674,9 +1305,45 @@
             "stock": "private hospital room patient"
           },
           {
+            "name": "Yatarak tedavi",
+            "scene": "a patient seen from behind resting in a private hospital room, a family member sitting beside the bed, soft afternoon light",
+            "stock": "hospital stay family",
+            "v": 2
+          },
+          {
+            "name": "Yatarak tedavi",
+            "scene": "a nurse seen from behind adjusting an IV drip next to a hospital bed in a calm modern ward",
+            "stock": "nurse iv hospital bed",
+            "v": 2
+          },
+          {
+            "name": "Yatarak tedavi",
+            "scene": "a hospital bed being wheeled along a bright corridor by two nurses seen from behind",
+            "stock": "hospital bed corridor",
+            "v": 2
+          },
+          {
             "name": "Ayakta tedavi (poliçeye göre)",
             "scene": "a doctor in a white coat explaining a scan on a screen to a patient in a modern clinic consultation room, both seen from the side, warm light",
             "stock": "doctor consultation clinic"
+          },
+          {
+            "name": "Ayakta tedavi (poliçeye göre)",
+            "scene": "a doctor seen from behind examining a child's throat in a cheerful paediatric clinic, the mother beside",
+            "stock": "pediatric clinic exam",
+            "v": 2
+          },
+          {
+            "name": "Ayakta tedavi (poliçeye göre)",
+            "scene": "a patient seen from behind having blood pressure measured by a nurse in an outpatient clinic",
+            "stock": "blood pressure outpatient",
+            "v": 2
+          },
+          {
+            "name": "Ayakta tedavi (poliçeye göre)",
+            "scene": "a woman seen from behind leaving a doctor's office with a prescription in hand, a bright corridor ahead",
+            "stock": "patient leaving doctor office",
+            "v": 2
           },
           {
             "name": "Tahlil ve görüntüleme",
@@ -684,9 +1351,45 @@
             "stock": "mri scan hospital"
           },
           {
+            "name": "Tahlil ve görüntüleme",
+            "scene": "an MRI scanner in a clean imaging room, a technician seen from behind at the control screen",
+            "stock": "mri scanner technician",
+            "v": 2
+          },
+          {
+            "name": "Tahlil ve görüntüleme",
+            "scene": "a lab technician seen from behind placing blood sample tubes into an analyser in a modern laboratory",
+            "stock": "lab blood samples",
+            "v": 2
+          },
+          {
+            "name": "Tahlil ve görüntüleme",
+            "scene": "an ultrasound room with a monitor showing a scan and a doctor seen from behind",
+            "stock": "ultrasound room doctor",
+            "v": 2
+          },
+          {
             "name": "Ameliyat",
             "scene": "a modern operating room with surgeons in blue scrubs seen from behind, bright surgical lights, monitors showing vital signs",
             "stock": "surgery operating room"
+          },
+          {
+            "name": "Ameliyat",
+            "scene": "a modern operating room with surgical lights and a team seen from behind preparing instruments",
+            "stock": "operating room team",
+            "v": 2
+          },
+          {
+            "name": "Ameliyat",
+            "scene": "a surgeon seen from behind washing hands at a scrub sink before an operation, soft blue light",
+            "stock": "surgeon scrub sink",
+            "v": 2
+          },
+          {
+            "name": "Ameliyat",
+            "scene": "a recovery room with a patient resting after surgery, a nurse seen from behind checking monitors",
+            "stock": "recovery room nurse",
+            "v": 2
           }
         ]
       },
@@ -741,6 +1444,61 @@
           {
             "scene": "a patient resting in a premium private hospital room with a view of the city, flowers on the table, a nurse adjusting the bed",
             "stock": "private hospital room"
+          },
+          {
+            "scene": "a family of four seen from behind walking along a beach at sunset, healthy and carefree",
+            "stock": "family beach sunset",
+            "v": 2
+          },
+          {
+            "scene": "a private clinic with glass walls and greenery, a patient seen from behind being welcomed by a nurse",
+            "stock": "private clinic welcome",
+            "v": 2
+          },
+          {
+            "scene": "a doctor seen from behind using a tablet to explain test results to a couple in a modern office",
+            "stock": "doctor tablet results",
+            "v": 2
+          },
+          {
+            "scene": "a woman seen from behind doing yoga on a balcony in the morning sun, plants around",
+            "stock": "yoga balcony morning",
+            "v": 2
+          },
+          {
+            "scene": "a check-up appointment: a patient seen from behind on an examination bed while a doctor reviews notes",
+            "stock": "health checkup doctor",
+            "v": 2
+          },
+          {
+            "scene": "a modern hospital building with a landscaped entrance and people walking in, blue sky",
+            "stock": "modern hospital building",
+            "v": 2
+          },
+          {
+            "scene": "an elderly man seen from behind walking with his granddaughter in a park, autumn leaves",
+            "stock": "grandfather granddaughter park",
+            "v": 2
+          },
+          {
+            "scene": "a mother seen from behind holding her baby in a paediatric clinic waiting room with colourful decor",
+            "stock": "mother baby clinic",
+            "v": 2
+          },
+          {
+            "scene": "a nurse seen from behind preparing a vaccination in a bright clinic room",
+            "stock": "nurse vaccination clinic",
+            "v": 2
+          },
+          {
+            "scene": "a couple seen from behind cycling on a coastal path on a sunny weekend",
+            "stock": "couple cycling coast",
+            "v": 2
+          },
+          {
+            "scene": "a cardiologist seen from behind reviewing an ECG printout with a patient",
+            "stock": "cardiologist ecg",
+            "v": 2
           }
         ],
         "coverages": [
@@ -750,9 +1508,45 @@
             "stock": "hospital room doctor patient"
           },
           {
+            "name": "Yatarak tedavi",
+            "scene": "a spacious private hospital suite with a sofa for a companion and a patient resting in bed, seen from the side",
+            "stock": "private hospital suite",
+            "v": 2
+          },
+          {
+            "name": "Yatarak tedavi",
+            "scene": "a doctor seen from behind visiting a patient in a hospital room during morning rounds",
+            "stock": "doctor hospital rounds",
+            "v": 2
+          },
+          {
+            "name": "Yatarak tedavi",
+            "scene": "a family member seen from behind holding the hand of a patient in a hospital bed, soft light",
+            "stock": "family hospital bed hand",
+            "v": 2
+          },
+          {
             "name": "Ayakta tedavi",
             "scene": "a pediatric doctor examining a child with a stethoscope in a cheerful clinic, the parent seen from behind holding the child's hand",
             "stock": "pediatrician child clinic"
+          },
+          {
+            "name": "Ayakta tedavi",
+            "scene": "a dermatologist seen from behind examining a patient's arm with a magnifier in a bright clinic",
+            "stock": "dermatologist exam",
+            "v": 2
+          },
+          {
+            "name": "Ayakta tedavi",
+            "scene": "an eye doctor seen from behind testing a patient's vision with modern equipment",
+            "stock": "eye exam clinic",
+            "v": 2
+          },
+          {
+            "name": "Ayakta tedavi",
+            "scene": "a patient seen from behind sitting with a doctor at a desk in a calm outpatient clinic",
+            "stock": "outpatient consultation",
+            "v": 2
           },
           {
             "name": "Fizik tedavi",
@@ -760,9 +1554,45 @@
             "stock": "physiotherapy session"
           },
           {
+            "name": "Fizik tedavi",
+            "scene": "a physiotherapist seen from behind guiding a patient through knee exercises on a treatment table",
+            "stock": "physiotherapy knee",
+            "v": 2
+          },
+          {
+            "name": "Fizik tedavi",
+            "scene": "a patient seen from behind walking between parallel bars with a therapist's help in a rehab centre",
+            "stock": "rehabilitation parallel bars",
+            "v": 2
+          },
+          {
+            "name": "Fizik tedavi",
+            "scene": "a physiotherapy room with exercise balls, resistance bands and a patient seen from behind doing shoulder exercises",
+            "stock": "physiotherapy shoulder exercise",
+            "v": 2
+          },
+          {
             "name": "Diş tedavisi (poliçeye göre)",
             "scene": "a dentist treating a patient in a modern dental clinic, bright lamp, dental tools on the tray, seen from the side",
             "stock": "dentist treatment clinic"
+          },
+          {
+            "name": "Diş tedavisi (poliçeye göre)",
+            "scene": "a modern dental clinic with a patient seen from behind in the chair and a dentist preparing tools",
+            "stock": "dental clinic patient",
+            "v": 2
+          },
+          {
+            "name": "Diş tedavisi (poliçeye göre)",
+            "scene": "a dentist seen from behind showing a patient a dental x-ray on a screen",
+            "stock": "dentist xray screen",
+            "v": 2
+          },
+          {
+            "name": "Diş tedavisi (poliçeye göre)",
+            "scene": "a child seen from behind sitting in a colourful dental chair while a dentist explains brushing with a model",
+            "stock": "child dentist",
+            "v": 2
           }
         ]
       },
@@ -821,6 +1651,51 @@
           {
             "scene": "a couple with backpacks seen from behind at a mountain viewpoint at sunrise, a valley covered in mist below",
             "stock": "travel couple mountain sunrise"
+          },
+          {
+            "scene": "a traveller seen from behind pulling a suitcase through a bright airport terminal, departure boards glowing",
+            "stock": "traveller airport terminal",
+            "v": 2
+          },
+          {
+            "scene": "a passport, boarding pass and travel documents on a hotel bed next to an open suitcase",
+            "stock": "passport travel documents",
+            "v": 2
+          },
+          {
+            "scene": "a couple seen from behind looking at a mountain lake view from a viewpoint on a sunny day",
+            "stock": "couple mountain lake travel",
+            "v": 2
+          },
+          {
+            "scene": "a student seen from behind with a backpack in front of a European-style old town street, morning light",
+            "stock": "student backpack old town",
+            "v": 2
+          },
+          {
+            "scene": "a business traveller seen from behind working on a laptop in an airport lounge, planes visible outside",
+            "stock": "business traveller lounge",
+            "v": 2
+          },
+          {
+            "scene": "a family seen from behind walking through a busy airport with luggage carts",
+            "stock": "family airport luggage",
+            "v": 2
+          },
+          {
+            "scene": "an airplane wing seen through a window above the clouds at sunrise",
+            "stock": "airplane window clouds",
+            "v": 2
+          },
+          {
+            "scene": "a traveller seen from behind checking a map on a phone on a cobbled street abroad",
+            "stock": "traveller phone map street",
+            "v": 2
+          },
+          {
+            "scene": "a train passing through snowy mountains with a passenger seen from behind looking out the window",
+            "stock": "train snowy mountains",
+            "v": 2
           }
         ],
         "hasarScenes": [
@@ -836,9 +1711,45 @@
             "stock": "tourist hospital abroad"
           },
           {
+            "name": "Yurt dışında ani hastalık",
+            "scene": "a tourist seen from behind sitting on a hotel bed feeling unwell, a doctor with a medical bag arriving at the door",
+            "stock": "tourist sick hotel doctor",
+            "v": 2
+          },
+          {
+            "name": "Yurt dışında ani hastalık",
+            "scene": "a traveller seen from behind being examined at an international clinic, a suitcase beside the chair",
+            "stock": "traveller clinic abroad",
+            "v": 2
+          },
+          {
+            "name": "Yurt dışında ani hastalık",
+            "scene": "an ambulance outside a foreign hotel at night with a traveller being helped in, seen from behind",
+            "stock": "ambulance hotel night",
+            "v": 2
+          },
+          {
             "name": "Seyahatte kaza",
             "scene": "a tourist having a sprained ankle bandaged by a medic on a cobblestone street of a European old town, a map and camera on the bench",
             "stock": "tourist ankle injury medic"
+          },
+          {
+            "name": "Seyahatte kaza",
+            "scene": "a skier seen from behind sitting in the snow with an injured knee while a ski patrol member helps",
+            "stock": "ski accident patrol",
+            "v": 2
+          },
+          {
+            "name": "Seyahatte kaza",
+            "scene": "a tourist seen from behind with a sprained ankle sitting on stone steps of an old town, a friend calling for help",
+            "stock": "tourist sprained ankle",
+            "v": 2
+          },
+          {
+            "name": "Seyahatte kaza",
+            "scene": "a rental scooter lying on a seaside road with a tourist seen from behind being helped by passers-by",
+            "stock": "tourist scooter accident",
+            "v": 2
           },
           {
             "name": "Bagaj kaybı (ek teminat)",
@@ -846,9 +1757,45 @@
             "stock": "empty baggage carousel"
           },
           {
+            "name": "Bagaj kaybı (ek teminat)",
+            "scene": "an empty airport baggage carousel with one traveller seen from behind waiting alone, late at night",
+            "stock": "empty baggage carousel",
+            "v": 2
+          },
+          {
+            "name": "Bagaj kaybı (ek teminat)",
+            "scene": "a traveller seen from behind at a lost baggage desk filling in a form, an airport hall behind",
+            "stock": "lost baggage desk",
+            "v": 2
+          },
+          {
+            "name": "Bagaj kaybı (ek teminat)",
+            "scene": "a damaged suitcase with a broken handle and torn side on a baggage carousel",
+            "stock": "damaged suitcase carousel",
+            "v": 2
+          },
+          {
             "name": "Uçuş gecikmesi (ek teminat)",
             "scene": "travelers waiting with their luggage at an airport gate at night, airplanes outside the large window on a rainy apron, a tired traveler seen from behind",
             "stock": "airport waiting delay"
+          },
+          {
+            "name": "Uçuş gecikmesi (ek teminat)",
+            "scene": "travellers seen from behind sitting on the floor of a crowded gate area at night, a departure board showing many delays",
+            "stock": "flight delay gate",
+            "v": 2
+          },
+          {
+            "name": "Uçuş gecikmesi (ek teminat)",
+            "scene": "a traveller seen from behind looking out at a snowy runway with grounded planes through the terminal window",
+            "stock": "snow grounded planes",
+            "v": 2
+          },
+          {
+            "name": "Uçuş gecikmesi (ek teminat)",
+            "scene": "a tired family seen from behind waiting with luggage on airport benches at dawn",
+            "stock": "family waiting airport",
+            "v": 2
           }
         ]
       },
@@ -899,6 +1846,61 @@
           {
             "scene": "a person seen from behind slipping on a wet staircase at home, a laundry basket tumbling, motion blur",
             "stock": "fall stairs accident"
+          },
+          {
+            "scene": "a cyclist seen from behind riding along a city bike lane on a sunny morning, helmet on",
+            "stock": "cyclist bike lane",
+            "v": 2
+          },
+          {
+            "scene": "a construction worker seen from behind wearing a hard hat and harness on a scaffold, blue sky",
+            "stock": "construction worker harness",
+            "v": 2
+          },
+          {
+            "scene": "a young family seen from behind hiking a forest trail on a weekend",
+            "stock": "family hiking forest",
+            "v": 2
+          },
+          {
+            "scene": "a woman seen from behind walking down a staircase in an apartment building holding the handrail",
+            "stock": "staircase handrail",
+            "v": 2
+          },
+          {
+            "scene": "a delivery courier seen from behind on a motorbike in city traffic, wearing protective gear",
+            "stock": "courier motorbike traffic",
+            "v": 2
+          },
+          {
+            "scene": "children seen from behind playing on a playground with soft safety flooring, parents watching",
+            "stock": "playground children safety",
+            "v": 2
+          },
+          {
+            "scene": "a runner seen from behind tying shoelaces before a morning run in a park",
+            "stock": "runner park morning",
+            "v": 2
+          },
+          {
+            "scene": "a man seen from behind on a ladder cleaning gutters of a house, a partner holding the ladder",
+            "stock": "ladder gutter cleaning",
+            "v": 2
+          },
+          {
+            "scene": "a commuter seen from behind crossing a busy street at a pedestrian crossing in the rain",
+            "stock": "pedestrian crossing rain",
+            "v": 2
+          },
+          {
+            "scene": "a kitchen with a freshly mopped shiny floor, a yellow caution cone and a person seen from behind with a mop",
+            "stock": "wet floor kitchen",
+            "v": 2
+          },
+          {
+            "scene": "an office worker seen from behind cycling home along a riverside path at sunset",
+            "stock": "cycling riverside sunset",
+            "v": 2
           }
         ],
         "coverages": [
@@ -908,9 +1910,45 @@
             "stock": "man crutches leg cast hospital"
           },
           {
+            "name": "Kaza sonucu tedavi masrafları",
+            "scene": "a patient seen from behind with an arm in a cast at a hospital discharge desk",
+            "stock": "arm cast hospital",
+            "v": 2
+          },
+          {
+            "name": "Kaza sonucu tedavi masrafları",
+            "scene": "an emergency room with a doctor seen from behind treating a patient's injured leg",
+            "stock": "emergency room leg injury",
+            "v": 2
+          },
+          {
+            "name": "Kaza sonucu tedavi masrafları",
+            "scene": "a nurse seen from behind bandaging a man's hand after a workplace accident in a clinic",
+            "stock": "bandaging hand clinic",
+            "v": 2
+          },
+          {
             "name": "Ev kazası",
             "scene": "a fallen stepladder and a toppled paint bucket on a living room floor, a person with an arm sling seen from behind sitting on the sofa",
             "stock": "home accident ladder"
+          },
+          {
+            "name": "Ev kazası",
+            "scene": "a person seen from behind sitting on a kitchen floor holding an ankle next to a fallen step ladder",
+            "stock": "home accident ladder",
+            "v": 2
+          },
+          {
+            "name": "Ev kazası",
+            "scene": "a bathroom with a slippery wet floor and a person seen from behind being helped up by a family member",
+            "stock": "bathroom slip fall",
+            "v": 2
+          },
+          {
+            "name": "Ev kazası",
+            "scene": "a kitchen with a spilled pot and a person seen from behind running a burned hand under cold water",
+            "stock": "kitchen burn accident",
+            "v": 2
           },
           {
             "name": "Spor kazası",
@@ -918,9 +1956,45 @@
             "stock": "cyclist accident roadside"
           },
           {
+            "name": "Spor kazası",
+            "scene": "a football player seen from behind sitting on the grass holding a knee while teammates gather around",
+            "stock": "football knee injury",
+            "v": 2
+          },
+          {
+            "name": "Spor kazası",
+            "scene": "a basketball player seen from behind being helped off the court with an ankle injury",
+            "stock": "basketball ankle injury",
+            "v": 2
+          },
+          {
+            "name": "Spor kazası",
+            "scene": "a mountain biker seen from behind sitting next to a fallen bike on a forest trail, a friend checking on him",
+            "stock": "mountain bike fall",
+            "v": 2
+          },
+          {
             "name": "Fizik tedavi ve iyileşme",
             "scene": "a physiotherapist helping a patient walk between parallel bars in a rehabilitation center, sunlit room",
             "stock": "rehabilitation parallel bars"
+          },
+          {
+            "name": "Fizik tedavi ve iyileşme",
+            "scene": "a patient seen from behind using crutches in a bright rehab clinic corridor with a therapist beside",
+            "stock": "crutches rehab",
+            "v": 2
+          },
+          {
+            "name": "Fizik tedavi ve iyileşme",
+            "scene": "a physiotherapist seen from behind applying a support tape to a patient's ankle",
+            "stock": "physiotherapy ankle tape",
+            "v": 2
+          },
+          {
+            "name": "Fizik tedavi ve iyileşme",
+            "scene": "a man seen from behind walking again in a park with a cane, sunny afternoon, sense of recovery",
+            "stock": "recovery walking cane",
+            "v": 2
           }
         ]
       },
@@ -971,6 +2045,141 @@
           {
             "scene": "a family gathered around a dinner table laughing, warm pendant lights, faces softly out of focus",
             "stock": "family dinner table"
+          },
+          {
+            "scene": "a father seen from behind carrying his daughter on his shoulders on a beach at sunset",
+            "stock": "father daughter shoulders beach",
+            "v": 2
+          },
+          {
+            "scene": "a young couple seen from behind sitting on the steps of their new home holding hands",
+            "stock": "couple new home steps",
+            "v": 2
+          },
+          {
+            "scene": "three generations of a family seen from behind walking together through a park in autumn",
+            "stock": "three generations family park",
+            "v": 2
+          },
+          {
+            "scene": "a mother seen from behind reading a bedtime story to her children in a cosy bedroom",
+            "stock": "mother bedtime story",
+            "v": 2
+          },
+          {
+            "scene": "a family seen from behind having dinner together at a garden table under string lights",
+            "stock": "family garden dinner",
+            "v": 2
+          },
+          {
+            "scene": "a newborn's tiny hand holding a parent's finger, soft natural light",
+            "stock": "baby hand parent finger",
+            "v": 2
+          },
+          {
+            "scene": "a couple seen from behind planning their future at a kitchen table with papers and a laptop",
+            "stock": "couple planning future",
+            "v": 2
+          },
+          {
+            "scene": "a graduate in a gown seen from behind hugging a parent outside a university building",
+            "stock": "graduate hugging parent",
+            "v": 2
+          },
+          {
+            "scene": "an elderly couple seen from behind sitting on a bench overlooking the sea",
+            "stock": "elderly couple bench sea",
+            "v": 2
+          },
+          {
+            "scene": "a father seen from behind teaching his son to ride a bicycle in a quiet street",
+            "stock": "father son bicycle",
+            "v": 2
+          },
+          {
+            "scene": "a family seen from behind carrying moving boxes into their new house, a new beginning",
+            "stock": "family new house",
+            "v": 2
+          },
+          {
+            "scene": "a mother seen from behind walking her child to school on a sunny morning, holding hands",
+            "stock": "mother child school walk",
+            "v": 2
+          },
+          {
+            "scene": "a wedding couple seen from behind walking down a garden path, guests blurred",
+            "stock": "wedding couple garden",
+            "v": 2
+          },
+          {
+            "scene": "a family photo album open on a coffee table with old and new pictures",
+            "stock": "family photo album",
+            "v": 2
+          },
+          {
+            "scene": "a young professional seen from behind looking at the city skyline from an office window, thinking about the future",
+            "stock": "professional skyline future",
+            "v": 2
+          },
+          {
+            "scene": "a parent seen from behind tucking a child into bed with a night light glowing",
+            "stock": "parent tucking child",
+            "v": 2
+          },
+          {
+            "scene": "a family seen from behind flying a kite on a windy hill",
+            "stock": "family kite hill",
+            "v": 2
+          },
+          {
+            "scene": "a grandmother seen from behind baking with her grandchildren in a warm kitchen",
+            "stock": "grandmother baking grandchildren",
+            "v": 2
+          },
+          {
+            "scene": "a couple seen from behind watching their children play in the garden from the porch",
+            "stock": "parents porch children garden",
+            "v": 2
+          },
+          {
+            "scene": "a single mother seen from behind helping her son with homework at the dining table",
+            "stock": "mother homework son",
+            "v": 2
+          },
+          {
+            "scene": "a family seen from behind walking through a forest path with sunlight filtering through",
+            "stock": "family forest sunlight",
+            "v": 2
+          },
+          {
+            "scene": "a father seen from behind holding an umbrella over his child on a rainy day, a sense of protection",
+            "stock": "father umbrella child rain",
+            "v": 2
+          },
+          {
+            "scene": "a couple seen from behind looking at a baby ultrasound picture together",
+            "stock": "couple ultrasound picture",
+            "v": 2
+          },
+          {
+            "scene": "a teenager seen from behind leaving home with a backpack, parents waving from the door",
+            "stock": "teenager leaving home",
+            "v": 2
+          },
+          {
+            "scene": "a family seen from behind at a lakeside picnic with a dog",
+            "stock": "family lakeside picnic",
+            "v": 2
+          },
+          {
+            "scene": "an older man seen from behind writing in a notebook at a desk with family photos",
+            "stock": "man notebook family photos",
+            "v": 2
+          },
+          {
+            "scene": "a sunrise over a quiet neighbourhood with a family seen from behind on a balcony",
+            "stock": "family balcony sunrise",
+            "v": 2
           }
         ]
       },
@@ -1022,6 +2231,141 @@
           {
             "scene": "a young professional seen from behind at a home desk planning the future, a notebook and a laptop, city lights at dusk",
             "stock": "young professional planning"
+          },
+          {
+            "scene": "a retired couple seen from behind walking along a seaside promenade at sunset",
+            "stock": "retired couple seaside",
+            "v": 2
+          },
+          {
+            "scene": "a young professional seen from behind putting coins into a glass jar on a desk, a small plant growing beside it",
+            "stock": "saving coins jar plant",
+            "v": 2
+          },
+          {
+            "scene": "a stack of coins growing in height from left to right with a small seedling on top, soft light",
+            "stock": "coins growing seedling",
+            "v": 2
+          },
+          {
+            "scene": "a woman seen from behind reviewing a savings plan on a tablet in a bright home office",
+            "stock": "savings plan tablet",
+            "v": 2
+          },
+          {
+            "scene": "an elderly man seen from behind tending a vegetable garden on a sunny morning",
+            "stock": "retired man garden",
+            "v": 2
+          },
+          {
+            "scene": "a couple seen from behind sitting at a cafe by the sea with coffee, relaxed and carefree",
+            "stock": "couple cafe sea",
+            "v": 2
+          },
+          {
+            "scene": "a calendar and a notebook with a hand drawing a long upward arrow, a coffee cup nearby",
+            "stock": "planning future notebook",
+            "v": 2
+          },
+          {
+            "scene": "a grandfather seen from behind fishing on a pier at sunrise",
+            "stock": "grandfather fishing pier",
+            "v": 2
+          },
+          {
+            "scene": "a young employee seen from behind at an office desk looking at a growth chart on a monitor",
+            "stock": "employee growth chart",
+            "v": 2
+          },
+          {
+            "scene": "a retired woman seen from behind painting on an easel in a sunlit studio",
+            "stock": "retired woman painting",
+            "v": 2
+          },
+          {
+            "scene": "an older couple seen from behind riding bicycles along a country road",
+            "stock": "older couple cycling",
+            "v": 2
+          },
+          {
+            "scene": "a piggy bank on a bookshelf next to family photos and a small plant",
+            "stock": "piggy bank shelf",
+            "v": 2
+          },
+          {
+            "scene": "a couple seen from behind dancing in their living room in the evening",
+            "stock": "older couple dancing",
+            "v": 2
+          },
+          {
+            "scene": "a hand placing a coin into a ceramic jar labelled only with a drawing of a house",
+            "stock": "coin jar house",
+            "v": 2
+          },
+          {
+            "scene": "a retired couple seen from behind with suitcases at a train station, going on a trip",
+            "stock": "retired couple travel train",
+            "v": 2
+          },
+          {
+            "scene": "a young woman seen from behind at her first job, looking out of a window over the city",
+            "stock": "young woman first job",
+            "v": 2
+          },
+          {
+            "scene": "an hourglass on a desk with sand flowing, a notebook and pen beside it",
+            "stock": "hourglass desk time",
+            "v": 2
+          },
+          {
+            "scene": "a grandmother seen from behind knitting on a porch with a view of hills",
+            "stock": "grandmother knitting porch",
+            "v": 2
+          },
+          {
+            "scene": "a couple seen from behind planting a young tree in their garden together",
+            "stock": "couple planting tree",
+            "v": 2
+          },
+          {
+            "scene": "an older man seen from behind reading a newspaper on a park bench in the morning",
+            "stock": "older man park bench",
+            "v": 2
+          },
+          {
+            "scene": "a sailboat on a calm sea at golden hour, a retired couple seen from behind on deck",
+            "stock": "retired couple sailboat",
+            "v": 2
+          },
+          {
+            "scene": "a middle-aged woman seen from behind walking up a gentle hill path towards a sunrise",
+            "stock": "woman hill sunrise",
+            "v": 2
+          },
+          {
+            "scene": "a wooden table with a jar of coins, a small house model and a plant, soft morning light",
+            "stock": "coins house model plant",
+            "v": 2
+          },
+          {
+            "scene": "an elderly couple seen from behind playing with their grandchildren in a garden",
+            "stock": "grandparents grandchildren garden",
+            "v": 2
+          },
+          {
+            "scene": "a young couple seen from behind discussing finances at a kitchen table with a laptop",
+            "stock": "young couple finances",
+            "v": 2
+          },
+          {
+            "scene": "a retired man seen from behind playing chess in a park with friends",
+            "stock": "retired men chess park",
+            "v": 2
+          },
+          {
+            "scene": "a woman seen from behind watering a row of small plants of increasing size on a windowsill",
+            "stock": "plants growing windowsill",
+            "v": 2
           }
         ]
       },
@@ -1072,6 +2416,56 @@
           {
             "scene": "warehouse workers seen from behind carefully loading fragile wooden crates into a truck, forklift in the background",
             "stock": "warehouse loading truck"
+          },
+          {
+            "scene": "a long-haul truck driving along a highway through wide plains at sunrise, its trailer gleaming",
+            "stock": "truck highway sunrise",
+            "v": 2
+          },
+          {
+            "scene": "a busy logistics warehouse with pallets of goods and forklifts, workers seen from behind in safety vests",
+            "stock": "logistics warehouse pallets",
+            "v": 2
+          },
+          {
+            "scene": "a container port at dusk with cranes loading colourful containers onto a cargo ship",
+            "stock": "container port cranes",
+            "v": 2
+          },
+          {
+            "scene": "a cargo plane being loaded with pallets on an airport apron at night, ground crew seen from behind",
+            "stock": "cargo plane loading",
+            "v": 2
+          },
+          {
+            "scene": "a delivery van being loaded with parcels in front of a small business, the driver seen from behind",
+            "stock": "delivery van parcels",
+            "v": 2
+          },
+          {
+            "scene": "a train carrying freight containers through green countryside, aerial view",
+            "stock": "freight train countryside",
+            "v": 2
+          },
+          {
+            "scene": "a warehouse worker seen from behind scanning a barcode on a large shipping box with a handheld scanner",
+            "stock": "scanning shipping box",
+            "v": 2
+          },
+          {
+            "scene": "a truck driver seen from behind securing cargo with straps on a flatbed trailer at a loading dock",
+            "stock": "securing cargo straps",
+            "v": 2
+          },
+          {
+            "scene": "an aerial view of a logistics centre with dozens of trucks parked at loading docks",
+            "stock": "logistics centre trucks aerial",
+            "v": 2
+          },
+          {
+            "scene": "a business owner seen from behind checking shipment documents next to stacked crates in a depot",
+            "stock": "shipment documents crates",
+            "v": 2
           }
         ],
         "hasarScenes": [
@@ -1087,9 +2481,45 @@
             "stock": "overturned truck cargo spilled"
           },
           {
+            "name": "Kara yolu taşımacılığı",
+            "scene": "a truck that has overturned on a highway curve, its cargo of boxes scattered on the roadside, emergency vehicles arriving",
+            "stock": "overturned truck cargo",
+            "v": 2
+          },
+          {
+            "name": "Kara yolu taşımacılığı",
+            "scene": "a truck trailer with its side curtain torn and goods damaged after a road accident, the driver seen from behind",
+            "stock": "truck cargo damaged",
+            "v": 2
+          },
+          {
+            "name": "Kara yolu taşımacılığı",
+            "scene": "a lorry stuck on a muddy rural road with wet cargo boxes visible through the open rear doors, rainy afternoon",
+            "stock": "lorry stuck mud cargo",
+            "v": 2
+          },
+          {
             "name": "Deniz yolu taşımacılığı",
             "scene": "a container ship in a heavy storm at sea, several containers fallen and tilted on the deck, huge waves, dark sky",
             "stock": "container ship storm"
+          },
+          {
+            "name": "Deniz yolu taşımacılığı",
+            "scene": "a cargo ship rolling in heavy seas during a storm, containers stacked high on deck, dark clouds",
+            "stock": "cargo ship storm",
+            "v": 2
+          },
+          {
+            "name": "Deniz yolu taşımacılığı",
+            "scene": "damaged and dented shipping containers being unloaded at a port after a rough voyage, a crane lifting one",
+            "stock": "damaged containers port",
+            "v": 2
+          },
+          {
+            "name": "Deniz yolu taşımacılığı",
+            "scene": "containers fallen from a ship's deck floating in grey water, a tugboat nearby, overcast sky",
+            "stock": "containers lost at sea",
+            "v": 2
           },
           {
             "name": "Hava yolu taşımacılığı",
@@ -1097,9 +2527,45 @@
             "stock": "air cargo damaged boxes"
           },
           {
+            "name": "Hava yolu taşımacılığı",
+            "scene": "air cargo pallets on an airport apron being checked by ground staff seen from behind, a cargo plane behind them at dusk",
+            "stock": "air cargo pallets",
+            "v": 2
+          },
+          {
+            "name": "Hava yolu taşımacılığı",
+            "scene": "a damaged air freight box with a crushed corner being inspected in an airport cargo terminal",
+            "stock": "damaged air freight box",
+            "v": 2
+          },
+          {
+            "name": "Hava yolu taşımacılığı",
+            "scene": "an air cargo terminal with conveyor belts and packages, a worker seen from behind sorting them",
+            "stock": "air cargo terminal",
+            "v": 2
+          },
+          {
             "name": "Yükleme ve boşaltma",
             "scene": "a forklift that has dropped a pallet of goods in a warehouse loading dock, broken crates on the floor, workers seen from behind",
             "stock": "forklift dropped pallet warehouse"
+          },
+          {
+            "name": "Yükleme ve boşaltma",
+            "scene": "a forklift dropping a pallet of boxes at a loading dock, goods spilling onto the floor, a worker seen from behind",
+            "stock": "forklift dropped pallet",
+            "v": 2
+          },
+          {
+            "name": "Yükleme ve boşaltma",
+            "scene": "a crate swinging from a crane hook while being unloaded from a truck, workers seen from behind guiding it",
+            "stock": "crane unloading crate",
+            "v": 2
+          },
+          {
+            "name": "Yükleme ve boşaltma",
+            "scene": "workers seen from behind carefully unloading fragile glass panels from a truck at a construction site",
+            "stock": "unloading fragile cargo",
+            "v": 2
           }
         ]
       },
@@ -1146,6 +2612,86 @@
           {
             "scene": "a client and a professional seen from behind in a tense meeting across a glass table, documents spread out",
             "stock": "business meeting tension"
+          },
+          {
+            "scene": "a professional seen from behind at a desk reviewing documents with a client across the table in a bright office",
+            "stock": "professional client meeting",
+            "v": 2
+          },
+          {
+            "scene": "a consultant seen from behind presenting a report to a small team in a glass meeting room",
+            "stock": "consultant presentation team",
+            "v": 2
+          },
+          {
+            "scene": "a desk with signed contracts, a fountain pen and a laptop in a modern office, morning light",
+            "stock": "contracts pen desk",
+            "v": 2
+          },
+          {
+            "scene": "an architect seen from behind sketching plans on a large drafting table",
+            "stock": "architect drafting table",
+            "v": 2
+          },
+          {
+            "scene": "an IT specialist seen from behind working on multiple monitors in a server room",
+            "stock": "it specialist server room",
+            "v": 2
+          },
+          {
+            "scene": "a business advisor seen from behind shaking hands with a client in front of an office window, faces not visible",
+            "stock": "advisor client office",
+            "v": 2
+          },
+          {
+            "scene": "a translator seen from behind working on documents with dictionaries and a laptop",
+            "stock": "translator documents laptop",
+            "v": 2
+          },
+          {
+            "scene": "a real estate consultant seen from behind showing an apartment to a couple",
+            "stock": "real estate showing apartment",
+            "v": 2
+          },
+          {
+            "scene": "a team of professionals seen from behind walking through a modern office corridor",
+            "stock": "professionals office corridor",
+            "v": 2
+          },
+          {
+            "scene": "a laptop screen with a video call and a professional seen from behind taking notes",
+            "stock": "video call professional notes",
+            "v": 2
+          },
+          {
+            "scene": "a stack of files and folders on a busy desk with a calendar showing a deadline circled",
+            "stock": "files deadline desk",
+            "v": 2
+          },
+          {
+            "scene": "a professional seen from behind looking out of a high-rise office window at dusk, city lights below",
+            "stock": "professional office window dusk",
+            "v": 2
+          },
+          {
+            "scene": "an auditor seen from behind checking ledgers and receipts at a client's office",
+            "stock": "auditor ledgers",
+            "v": 2
+          },
+          {
+            "scene": "a consultant seen from behind on the phone at a standing desk, notes pinned on a board",
+            "stock": "consultant phone desk",
+            "v": 2
+          },
+          {
+            "scene": "a small business owner seen from behind receiving advice from a consultant at a cafe table",
+            "stock": "business owner consultant cafe",
+            "v": 2
+          },
+          {
+            "scene": "a professional seen from behind signing a service agreement, the client's hands on the table",
+            "stock": "signing service agreement",
+            "v": 2
           }
         ],
         "coverages": [
@@ -1155,9 +2701,69 @@
             "stock": "business meeting problem documents"
           },
           {
+            "name": "Mesleki hata sonucu üçüncü kişiye zarar",
+            "scene": "a client seen from behind looking at a flawed report spread across a conference table, the consultant standing beside",
+            "stock": "flawed report client",
+            "v": 2
+          },
+          {
+            "name": "Mesleki hata sonucu üçüncü kişiye zarar",
+            "scene": "a software dashboard on a large screen showing a system outage, an IT team seen from behind scrambling",
+            "stock": "system outage it team",
+            "v": 2
+          },
+          {
+            "name": "Mesleki hata sonucu üçüncü kişiye zarar",
+            "scene": "a renovation with a wrongly installed staircase, the homeowner and the contractor seen from behind looking at it",
+            "stock": "faulty renovation staircase",
+            "v": 2
+          },
+          {
+            "name": "Mesleki hata sonucu üçüncü kişiye zarar",
+            "scene": "a business owner seen from behind holding an incorrect invoice and a damaged product delivery",
+            "stock": "incorrect invoice business",
+            "v": 2
+          },
+          {
+            "name": "Mesleki hata sonucu üçüncü kişiye zarar",
+            "scene": "a meeting room with a tense atmosphere, a client seen from behind pointing at a mistake in a contract",
+            "stock": "contract mistake meeting",
+            "v": 2
+          },
+          {
             "name": "İhmal sonucu zarar",
             "scene": "a technician seen from behind looking at a water leak he caused under a client's sink, water on the kitchen floor, tools around",
             "stock": "plumber water leak kitchen"
+          },
+          {
+            "name": "İhmal sonucu zarar",
+            "scene": "a missed deadline: an office with a calendar showing an overdue date and a professional seen from behind with head in hands",
+            "stock": "missed deadline office",
+            "v": 2
+          },
+          {
+            "name": "İhmal sonucu zarar",
+            "scene": "an unattended open laptop with confidential documents on a cafe table, a person walking away seen from behind",
+            "stock": "unattended laptop documents",
+            "v": 2
+          },
+          {
+            "name": "İhmal sonucu zarar",
+            "scene": "a wet floor without a warning sign in an office lobby and a visitor seen from behind slipping",
+            "stock": "wet floor no sign",
+            "v": 2
+          },
+          {
+            "name": "İhmal sonucu zarar",
+            "scene": "a forgotten email draft on a screen and a phone ringing on the desk, the professional seen from behind rushing in",
+            "stock": "forgotten email deadline",
+            "v": 2
+          },
+          {
+            "name": "İhmal sonucu zarar",
+            "scene": "a broken handrail on an office staircase left unrepaired, a visitor seen from behind holding the wall",
+            "stock": "broken handrail stairs",
+            "v": 2
           }
         ]
       },
@@ -1209,6 +2815,66 @@
           {
             "scene": "a dentist seen from behind treating a patient in a bright modern dental clinic",
             "stock": "dentist clinic"
+          },
+          {
+            "scene": "a doctor seen from behind in a white coat walking down a modern hospital corridor with a tablet",
+            "stock": "doctor hospital corridor",
+            "v": 2
+          },
+          {
+            "scene": "a doctor seen from behind consulting with a patient in a bright clinic office, a stethoscope on the desk",
+            "stock": "doctor patient consultation",
+            "v": 2
+          },
+          {
+            "scene": "a surgical team seen from behind in an operating room under bright lights",
+            "stock": "surgical team operating room",
+            "v": 2
+          },
+          {
+            "scene": "a family physician seen from behind examining a child in a friendly clinic",
+            "stock": "family doctor child",
+            "v": 2
+          },
+          {
+            "scene": "a doctor seen from behind writing patient notes at a desk late in the evening",
+            "stock": "doctor notes evening",
+            "v": 2
+          },
+          {
+            "scene": "a dentist seen from behind adjusting the lamp above a dental chair in a modern clinic",
+            "stock": "dentist clinic lamp",
+            "v": 2
+          },
+          {
+            "scene": "a doctor seen from behind reviewing an MRI scan on a large monitor",
+            "stock": "doctor mri scan",
+            "v": 2
+          },
+          {
+            "scene": "a nurse and doctor seen from behind discussing a patient chart at a nurses' station",
+            "stock": "doctor nurse chart",
+            "v": 2
+          },
+          {
+            "scene": "a young resident doctor seen from behind walking into a hospital at dawn",
+            "stock": "resident doctor dawn",
+            "v": 2
+          },
+          {
+            "scene": "a doctor's desk with a stethoscope, a laptop and medical books, soft light",
+            "stock": "doctor desk stethoscope",
+            "v": 2
+          },
+          {
+            "scene": "a doctor seen from behind explaining a treatment plan to an elderly patient and her daughter",
+            "stock": "doctor treatment plan",
+            "v": 2
+          },
+          {
+            "scene": "a private medical practice entrance with a doctor seen from behind unlocking the door in the morning",
+            "stock": "medical practice morning",
+            "v": 2
           }
         ],
         "coverages": [
@@ -1218,14 +2884,86 @@
             "stock": "surgeon hospital corridor"
           },
           {
+            "name": "Tıbbi uygulama",
+            "scene": "a surgeon seen from behind reviewing surgical notes after an operation, a concerned atmosphere in the corridor",
+            "stock": "surgeon notes corridor",
+            "v": 2
+          },
+          {
+            "name": "Tıbbi uygulama",
+            "scene": "a doctor seen from behind preparing an injection in a treatment room, medication vials on a tray",
+            "stock": "doctor preparing injection",
+            "v": 2
+          },
+          {
+            "name": "Tıbbi uygulama",
+            "scene": "a medical team seen from behind gathered around a patient bed discussing a complication",
+            "stock": "medical team complication",
+            "v": 2
+          },
+          {
+            "name": "Tıbbi uygulama",
+            "scene": "a hospital meeting room with doctors seen from behind reviewing a case file",
+            "stock": "doctors case review",
+            "v": 2
+          },
+          {
             "name": "Muayene ve tedavi",
             "scene": "a doctor examining a patient's x-ray on a light board in a clinic, the patient seated, calm light",
             "stock": "doctor x-ray clinic"
           },
           {
+            "name": "Muayene ve tedavi",
+            "scene": "a doctor seen from behind examining a patient's back with a stethoscope in an examination room",
+            "stock": "doctor examination",
+            "v": 2
+          },
+          {
+            "name": "Muayene ve tedavi",
+            "scene": "a doctor seen from behind looking at blood test results with a patient",
+            "stock": "doctor test results",
+            "v": 2
+          },
+          {
+            "name": "Muayene ve tedavi",
+            "scene": "a patient seen from behind receiving a prescription from a doctor across a desk",
+            "stock": "doctor prescription patient",
+            "v": 2
+          },
+          {
+            "name": "Muayene ve tedavi",
+            "scene": "a doctor seen from behind checking a patient's blood pressure in a calm clinic",
+            "stock": "doctor blood pressure",
+            "v": 2
+          },
+          {
             "name": "Diş hekimliği uygulaması",
             "scene": "a dentist preparing instruments next to a dental chair in a modern clinic, bright lamp, patient seen from behind",
             "stock": "dentist clinic instruments"
+          },
+          {
+            "name": "Diş hekimliği uygulaması",
+            "scene": "a dentist seen from behind performing a procedure on a patient in a dental chair, an assistant beside",
+            "stock": "dentist procedure",
+            "v": 2
+          },
+          {
+            "name": "Diş hekimliği uygulaması",
+            "scene": "a dentist seen from behind showing a dental implant model to a patient",
+            "stock": "dental implant model",
+            "v": 2
+          },
+          {
+            "name": "Diş hekimliği uygulaması",
+            "scene": "a dental x-ray on a screen with a dentist seen from behind pointing at a tooth",
+            "stock": "dental xray dentist",
+            "v": 2
+          },
+          {
+            "name": "Diş hekimliği uygulaması",
+            "scene": "a dental clinic treatment room with instruments on a tray and a dentist seen from behind preparing",
+            "stock": "dental instruments tray",
+            "v": 2
           }
         ]
       },
@@ -1273,6 +3011,86 @@
           {
             "scene": "a lawyer late at night surrounded by stacks of case files and law books, desk lamp glowing, city lights outside",
             "stock": "lawyer working late"
+          },
+          {
+            "scene": "a lawyer seen from behind walking up the steps of a courthouse with a briefcase on a sunny morning",
+            "stock": "lawyer courthouse steps",
+            "v": 2
+          },
+          {
+            "scene": "a law office with bookshelves full of legal volumes and a lawyer seen from behind at the desk",
+            "stock": "law office bookshelves",
+            "v": 2
+          },
+          {
+            "scene": "a lawyer seen from behind meeting a client in a modern conference room, documents on the table",
+            "stock": "lawyer client meeting",
+            "v": 2
+          },
+          {
+            "scene": "a gavel and legal books on a wooden desk, soft light",
+            "stock": "gavel legal books",
+            "v": 2
+          },
+          {
+            "scene": "a lawyer seen from behind reading case files late at night under a desk lamp",
+            "stock": "lawyer case files night",
+            "v": 2
+          },
+          {
+            "scene": "a courtroom with empty benches and a lawyer seen from behind preparing at the counsel table",
+            "stock": "courtroom lawyer preparing",
+            "v": 2
+          },
+          {
+            "scene": "a lawyer seen from behind on a phone call in front of an office window with a city view",
+            "stock": "lawyer phone city view",
+            "v": 2
+          },
+          {
+            "scene": "a stack of legal documents with sticky notes and a pen on a desk",
+            "stock": "legal documents notes",
+            "v": 2
+          },
+          {
+            "scene": "two lawyers seen from behind discussing a case while walking down a corridor",
+            "stock": "lawyers corridor discussion",
+            "v": 2
+          },
+          {
+            "scene": "a lawyer seen from behind signing a document with a fountain pen",
+            "stock": "lawyer signing document",
+            "v": 2
+          },
+          {
+            "scene": "a legal library with tall shelves and a lawyer seen from behind searching for a book",
+            "stock": "legal library",
+            "v": 2
+          },
+          {
+            "scene": "a lawyer seen from behind presenting documents to a client family at a round table",
+            "stock": "lawyer family documents",
+            "v": 2
+          },
+          {
+            "scene": "a laptop with a digital case management screen and a lawyer seen from behind taking notes",
+            "stock": "lawyer laptop notes",
+            "v": 2
+          },
+          {
+            "scene": "scales of justice statue on a lawyer's desk next to a laptop and files",
+            "stock": "scales of justice desk",
+            "v": 2
+          },
+          {
+            "scene": "a lawyer seen from behind leaving the office at dusk with a briefcase",
+            "stock": "lawyer leaving office dusk",
+            "v": 2
+          },
+          {
+            "scene": "a young lawyer seen from behind organising files in a busy law firm",
+            "stock": "young lawyer files",
+            "v": 2
           }
         ],
         "coverages": [
@@ -1282,9 +3100,69 @@
             "stock": "lawyer desk files night"
           },
           {
+            "name": "Süre kaçırma",
+            "scene": "a desk calendar with a deadline date circled and crossed, an hourglass empty beside legal files",
+            "stock": "missed legal deadline",
+            "v": 2
+          },
+          {
+            "name": "Süre kaçırma",
+            "scene": "a lawyer seen from behind looking at a wall clock past midnight with unfinished files on the desk",
+            "stock": "lawyer clock deadline",
+            "v": 2
+          },
+          {
+            "name": "Süre kaçırma",
+            "scene": "an envelope with a court notice lying unopened under a pile of mail on a law office desk",
+            "stock": "unopened court notice",
+            "v": 2
+          },
+          {
+            "name": "Süre kaçırma",
+            "scene": "a lawyer seen from behind rushing up courthouse steps as the doors close at the end of the day",
+            "stock": "lawyer rushing courthouse",
+            "v": 2
+          },
+          {
+            "name": "Süre kaçırma",
+            "scene": "a client seen from behind receiving bad news at a lawyer's desk, a file marked with a red sticker",
+            "stock": "client bad news lawyer",
+            "v": 2
+          },
+          {
             "name": "Hatalı belge",
             "scene": "a lawyer seen from behind reviewing contract pages with a red pen in a classic law office, bookshelves of legal books",
             "stock": "lawyer reviewing contract"
+          },
+          {
+            "name": "Hatalı belge",
+            "scene": "a contract with a highlighted error and a red pen mark on a lawyer's desk",
+            "stock": "contract error red pen",
+            "v": 2
+          },
+          {
+            "name": "Hatalı belge",
+            "scene": "a lawyer seen from behind comparing two versions of a document side by side on screens",
+            "stock": "comparing documents screens",
+            "v": 2
+          },
+          {
+            "name": "Hatalı belge",
+            "scene": "a client seen from behind pointing at a wrong clause in a printed agreement",
+            "stock": "wrong clause agreement",
+            "v": 2
+          },
+          {
+            "name": "Hatalı belge",
+            "scene": "a misplaced signature page and scattered documents on a conference table",
+            "stock": "documents signature page",
+            "v": 2
+          },
+          {
+            "name": "Hatalı belge",
+            "scene": "a lawyer seen from behind rewriting a petition at night under a desk lamp",
+            "stock": "lawyer rewriting petition",
+            "v": 2
           }
         ]
       },
@@ -1332,6 +3210,86 @@
           {
             "scene": "an accountant and a small business owner seen from behind reviewing documents together in a bright office",
             "stock": "accountant client meeting"
+          },
+          {
+            "scene": "an accountant seen from behind working with spreadsheets on two monitors in a bright office",
+            "stock": "accountant spreadsheets",
+            "v": 2
+          },
+          {
+            "scene": "a calculator, receipts and a ledger on a wooden desk with a cup of coffee",
+            "stock": "calculator receipts ledger",
+            "v": 2
+          },
+          {
+            "scene": "an accountant seen from behind meeting a small business owner and reviewing invoices",
+            "stock": "accountant business owner invoices",
+            "v": 2
+          },
+          {
+            "scene": "a filing cabinet with neatly labelled folders and an accountant seen from behind pulling one out",
+            "stock": "filing cabinet accountant",
+            "v": 2
+          },
+          {
+            "scene": "an accounting office at the end of the month with a team seen from behind working late",
+            "stock": "accounting office late",
+            "v": 2
+          },
+          {
+            "scene": "an accountant seen from behind explaining a financial chart to a client",
+            "stock": "accountant financial chart",
+            "v": 2
+          },
+          {
+            "scene": "a laptop with a tax filing screen and an accountant seen from behind entering data",
+            "stock": "tax filing laptop",
+            "v": 2
+          },
+          {
+            "scene": "stacks of documents and binders on a desk during tax season, a calendar with dates marked",
+            "stock": "tax season documents",
+            "v": 2
+          },
+          {
+            "scene": "an accountant seen from behind on a video call with a client, a spreadsheet open",
+            "stock": "accountant video call",
+            "v": 2
+          },
+          {
+            "scene": "a shop owner seen from behind handing a folder of receipts to an accountant",
+            "stock": "receipts folder accountant",
+            "v": 2
+          },
+          {
+            "scene": "an office whiteboard with a monthly schedule and an accountant seen from behind updating it",
+            "stock": "accountant schedule whiteboard",
+            "v": 2
+          },
+          {
+            "scene": "a desk with a printed balance sheet, a pen and glasses",
+            "stock": "balance sheet desk",
+            "v": 2
+          },
+          {
+            "scene": "an accountant seen from behind scanning invoices with a document scanner",
+            "stock": "scanning invoices",
+            "v": 2
+          },
+          {
+            "scene": "a modern accounting firm reception with plants and a client seen from behind arriving",
+            "stock": "accounting firm reception",
+            "v": 2
+          },
+          {
+            "scene": "an accountant seen from behind reviewing payroll documents for a small company",
+            "stock": "payroll documents",
+            "v": 2
+          },
+          {
+            "scene": "an accountant seen from behind closing the laptop at the end of a productive day, sunset through the window",
+            "stock": "accountant end of day",
+            "v": 2
           }
         ],
         "coverages": [
@@ -1341,9 +3299,69 @@
             "stock": "accountant desk receipts"
           },
           {
+            "name": "Beyanname ve kayıt hatası",
+            "scene": "a tax return form on a screen with a highlighted incorrect figure, an accountant seen from behind leaning closer",
+            "stock": "tax return error",
+            "v": 2
+          },
+          {
+            "name": "Beyanname ve kayıt hatası",
+            "scene": "an accountant seen from behind comparing receipts with a ledger and finding a mismatch",
+            "stock": "ledger mismatch",
+            "v": 2
+          },
+          {
+            "name": "Beyanname ve kayıt hatası",
+            "scene": "a stack of invoices with one mis-entered page flagged with a red sticky note",
+            "stock": "invoice error flagged",
+            "v": 2
+          },
+          {
+            "name": "Beyanname ve kayıt hatası",
+            "scene": "a missed filing date circled on a wall calendar in an accounting office",
+            "stock": "missed filing date",
+            "v": 2
+          },
+          {
+            "name": "Beyanname ve kayıt hatası",
+            "scene": "an accountant seen from behind on the phone, worried, with a corrected declaration on the screen",
+            "stock": "accountant correcting declaration",
+            "v": 2
+          },
+          {
             "name": "Müşteri zararı",
             "scene": "a business owner and an accountant seen from the side discussing blurred financial papers in an office, serious mood",
             "stock": "accountant client meeting"
+          },
+          {
+            "name": "Müşteri zararı",
+            "scene": "a small business owner seen from behind reading an official penalty letter at the counter of their shop",
+            "stock": "business owner penalty letter",
+            "v": 2
+          },
+          {
+            "name": "Müşteri zararı",
+            "scene": "a business owner seen from behind sitting with an accountant reviewing a large unexpected tax bill",
+            "stock": "unexpected tax bill",
+            "v": 2
+          },
+          {
+            "name": "Müşteri zararı",
+            "scene": "a client seen from behind in an accounting office pointing at a wrong amount on a financial statement",
+            "stock": "wrong financial statement",
+            "v": 2
+          },
+          {
+            "name": "Müşteri zararı",
+            "scene": "a shop with a worried owner seen from behind looking at a bank statement on a tablet",
+            "stock": "worried owner bank statement",
+            "v": 2
+          },
+          {
+            "name": "Müşteri zararı",
+            "scene": "an accountant and client seen from behind discussing a costly mistake at a conference table",
+            "stock": "costly mistake meeting",
+            "v": 2
           }
         ]
       },
@@ -1391,6 +3409,86 @@
           {
             "scene": "an engineer seen from behind examining cracks in a newly built concrete wall with a flashlight",
             "stock": "engineer inspecting wall"
+          },
+          {
+            "scene": "an engineer in a hard hat seen from behind reviewing blueprints at a construction site at sunrise",
+            "stock": "engineer blueprints site",
+            "v": 2
+          },
+          {
+            "scene": "an architect seen from behind working on a 3D building model on a large monitor",
+            "stock": "architect 3d model",
+            "v": 2
+          },
+          {
+            "scene": "a construction crane over a rising building against a blue sky, workers seen from afar",
+            "stock": "construction crane building",
+            "v": 2
+          },
+          {
+            "scene": "an architect's desk with a scale model of a house, sketches and drawing tools",
+            "stock": "architect model desk",
+            "v": 2
+          },
+          {
+            "scene": "engineers seen from behind discussing plans next to steel beams on a construction site",
+            "stock": "engineers steel beams",
+            "v": 2
+          },
+          {
+            "scene": "a structural engineer seen from behind checking calculations on a laptop in a site office",
+            "stock": "structural engineer laptop",
+            "v": 2
+          },
+          {
+            "scene": "a modern bridge under construction over a river, engineers seen from behind on the bank",
+            "stock": "bridge construction engineers",
+            "v": 2
+          },
+          {
+            "scene": "an architect seen from behind presenting a building design to clients in a meeting room",
+            "stock": "architect presenting design",
+            "v": 2
+          },
+          {
+            "scene": "a surveyor seen from behind using a total station on a building plot",
+            "stock": "surveyor total station",
+            "v": 2
+          },
+          {
+            "scene": "a newly completed residential building with an architect seen from behind admiring it",
+            "stock": "completed building architect",
+            "v": 2
+          },
+          {
+            "scene": "a drafting table with technical drawings, a ruler and a pencil",
+            "stock": "technical drawings table",
+            "v": 2
+          },
+          {
+            "scene": "an electrical engineer seen from behind inspecting a control panel in a new building",
+            "stock": "electrical engineer panel",
+            "v": 2
+          },
+          {
+            "scene": "a construction site at dusk with work lights on and an engineer seen from behind with a tablet",
+            "stock": "construction site dusk",
+            "v": 2
+          },
+          {
+            "scene": "an interior architect seen from behind choosing material samples at a table",
+            "stock": "interior architect samples",
+            "v": 2
+          },
+          {
+            "scene": "a mechanical engineer seen from behind checking ventilation ducts in a building under construction",
+            "stock": "engineer ventilation ducts",
+            "v": 2
+          },
+          {
+            "scene": "an aerial view of a building site with foundations being laid",
+            "stock": "building foundations aerial",
+            "v": 2
           }
         ],
         "coverages": [
@@ -1400,9 +3498,69 @@
             "stock": "structural crack construction engineer"
           },
           {
+            "name": "Proje / hesap hatası",
+            "scene": "an engineer seen from behind looking at a structural drawing with a red circle around a miscalculated beam",
+            "stock": "structural calculation error",
+            "v": 2
+          },
+          {
+            "name": "Proje / hesap hatası",
+            "scene": "a cracked concrete beam in a newly built structure, an engineer seen from behind measuring it",
+            "stock": "cracked concrete beam",
+            "v": 2
+          },
+          {
+            "name": "Proje / hesap hatası",
+            "scene": "architects seen from behind reviewing a plan where a staircase does not fit the floor opening",
+            "stock": "design error plan",
+            "v": 2
+          },
+          {
+            "name": "Proje / hesap hatası",
+            "scene": "a building model with a highlighted design flaw on a screen, a team seen from behind",
+            "stock": "design flaw screen",
+            "v": 2
+          },
+          {
+            "name": "Proje / hesap hatası",
+            "scene": "an engineer seen from behind recalculating loads on a laptop with blueprints spread out",
+            "stock": "engineer recalculating",
+            "v": 2
+          },
+          {
             "name": "Uygulama hatası",
             "scene": "an architect and site engineer seen from behind looking at a partly collapsed scaffolding at a building site, tape barrier, overcast sky",
             "stock": "construction site problem engineers"
+          },
+          {
+            "name": "Uygulama hatası",
+            "scene": "a wall built out of alignment on a construction site, an engineer seen from behind checking it with a level",
+            "stock": "wall misaligned construction",
+            "v": 2
+          },
+          {
+            "name": "Uygulama hatası",
+            "scene": "water leaking through a newly finished ceiling, the client and engineer seen from behind looking up",
+            "stock": "new building leak",
+            "v": 2
+          },
+          {
+            "name": "Uygulama hatası",
+            "scene": "a balcony railing installed incorrectly with a gap, an inspector seen from behind pointing at it",
+            "stock": "faulty railing installation",
+            "v": 2
+          },
+          {
+            "name": "Uygulama hatası",
+            "scene": "cracks appearing in the tiles of a newly renovated floor, the homeowner seen from behind",
+            "stock": "cracked new tiles",
+            "v": 2
+          },
+          {
+            "name": "Uygulama hatası",
+            "scene": "a site meeting with workers and an engineer seen from behind beside a section of demolished faulty work",
+            "stock": "faulty work demolished",
+            "v": 2
           }
         ]
       },
@@ -1446,6 +3604,96 @@
           {
             "scene": "a pharmacist handing a medicine box to an elderly customer across the counter of a modern pharmacy, faces not in focus",
             "stock": "pharmacist customer"
+          },
+          {
+            "scene": "a pharmacist seen from behind arranging medicine boxes on shelves in a bright modern pharmacy",
+            "stock": "pharmacist shelves",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacist seen from behind explaining dosage to a customer at the counter",
+            "stock": "pharmacist explaining dosage",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacy interior with neat shelves, soft lighting and a green cross sign glowing outside at night",
+            "stock": "pharmacy night",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacist seen from behind reading a prescription on a computer screen",
+            "stock": "pharmacist prescription screen",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacist seen from behind preparing a compounded medicine with a mortar and pestle",
+            "stock": "pharmacist mortar pestle",
+            "v": 2
+          },
+          {
+            "scene": "an elderly customer seen from behind receiving medicines from a pharmacist",
+            "stock": "elderly customer pharmacy",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacy counter with a blood pressure monitor and a pharmacist seen from behind measuring a customer's pressure",
+            "stock": "pharmacy blood pressure",
+            "v": 2
+          },
+          {
+            "scene": "medicine boxes being scanned with a barcode scanner at a pharmacy counter",
+            "stock": "pharmacy barcode scanner",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacist seen from behind checking expiry dates on medicine boxes in a storeroom",
+            "stock": "checking expiry dates",
+            "v": 2
+          },
+          {
+            "scene": "a mother seen from behind asking a pharmacist about children's medicine",
+            "stock": "mother pharmacist children medicine",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacy on a quiet street in the morning with a pharmacist seen from behind opening the door",
+            "stock": "pharmacy morning opening",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacist seen from behind on the phone with a doctor, a prescription in hand",
+            "stock": "pharmacist phone doctor",
+            "v": 2
+          },
+          {
+            "scene": "a well-organised medicine drawer system in a pharmacy back room",
+            "stock": "pharmacy drawers",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacist seen from behind counting tablets on a tray",
+            "stock": "counting tablets",
+            "v": 2
+          },
+          {
+            "scene": "a refrigerator with vaccines and insulin in a pharmacy, a pharmacist seen from behind",
+            "stock": "pharmacy refrigerator vaccines",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacist seen from behind giving advice to a young man at the counter",
+            "stock": "pharmacist advice",
+            "v": 2
+          },
+          {
+            "scene": "a duty pharmacy at night with a pharmacist seen from behind serving a customer through the window",
+            "stock": "duty pharmacy night",
+            "v": 2
+          },
+          {
+            "scene": "a pharmacist seen from behind labelling a medicine bag",
+            "stock": "pharmacist labelling bag",
+            "v": 2
           }
         ],
         "coverages": [
@@ -1453,6 +3701,66 @@
             "name": "Hatalı ilaç verilmesi",
             "scene": "a pharmacist seen from the side carefully checking a prescription and medicine boxes at the counter of a modern pharmacy, shelves of medicine behind",
             "stock": "pharmacist checking prescription"
+          },
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "two similar-looking medicine boxes side by side on a pharmacy counter, one being picked by mistake, the pharmacist seen from behind",
+            "stock": "similar medicine boxes",
+            "v": 2
+          },
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "a customer seen from behind returning to a pharmacy holding a medicine box and the prescription, looking concerned",
+            "stock": "customer returning medicine",
+            "v": 2
+          },
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "a prescription with a dosage circled in red next to a medicine bottle on a counter",
+            "stock": "prescription dosage error",
+            "v": 2
+          },
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "a pharmacist seen from behind double-checking a prescription against the medicine on the screen",
+            "stock": "pharmacist double check",
+            "v": 2
+          },
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "a doctor and a pharmacist seen from behind discussing a prescription mix-up at the counter",
+            "stock": "prescription mix up",
+            "v": 2
+          },
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "a patient seen from behind sitting on a sofa at home reading a medicine leaflet, head slightly bowed",
+            "stock": "patient medicine leaflet",
+            "v": 2
+          },
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "a pharmacy shelf with look-alike medicine packages in the same colour",
+            "stock": "look alike medicines",
+            "v": 2
+          },
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "a pharmacist seen from behind calling a customer on the phone after noticing a dispensing error",
+            "stock": "pharmacist calling customer",
+            "v": 2
+          },
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "a medicine bag with the wrong label being compared to a prescription on the counter",
+            "stock": "wrong medicine label",
+            "v": 2
+          },
+          {
+            "name": "Hatalı ilaç verilmesi",
+            "scene": "a family member seen from behind bringing a medicine back to a pharmacy at night",
+            "stock": "medicine returned pharmacy",
+            "v": 2
           }
         ]
       },
@@ -1504,6 +3812,51 @@
           {
             "scene": "a herd of cows grazing in a lush green pasture at sunset, a farmer seen from behind leaning on a fence",
             "stock": "cows pasture farmer"
+          },
+          {
+            "scene": "a farmer seen from behind walking through a golden wheat field at sunset, running a hand over the ears of grain",
+            "stock": "farmer wheat field sunset",
+            "v": 2
+          },
+          {
+            "scene": "a tractor ploughing a field in spring with birds following behind, morning light",
+            "stock": "tractor ploughing spring",
+            "v": 2
+          },
+          {
+            "scene": "rows of apple trees in blossom in an orchard, a farmer seen from behind checking the branches",
+            "stock": "apple orchard blossom",
+            "v": 2
+          },
+          {
+            "scene": "a greenhouse full of tomato plants with a farmer seen from behind watering them",
+            "stock": "greenhouse tomatoes farmer",
+            "v": 2
+          },
+          {
+            "scene": "cows grazing in a green meadow next to a barn under a blue sky",
+            "stock": "cows meadow barn",
+            "v": 2
+          },
+          {
+            "scene": "a vineyard on rolling hills at harvest time, workers seen from behind picking grapes",
+            "stock": "vineyard harvest",
+            "v": 2
+          },
+          {
+            "scene": "a combine harvester working in a large field at dusk, dust glowing in the light",
+            "stock": "combine harvester dusk",
+            "v": 2
+          },
+          {
+            "scene": "a farmer seen from behind looking at the sky over a cornfield as storm clouds gather in the distance",
+            "stock": "farmer storm clouds field",
+            "v": 2
+          },
+          {
+            "scene": "a flock of sheep with a shepherd seen from behind on a hillside pasture in the morning mist",
+            "stock": "sheep shepherd hillside",
+            "v": 2
           }
         ],
         "coverages": [
@@ -1513,9 +3866,33 @@
             "stock": "hail damaged crops"
           },
           {
+            "name": "Dolu",
+            "scene": "hailstones lying among shredded lettuce and cabbage leaves in a vegetable field after a storm",
+            "stock": "hail damaged vegetables",
+            "v": 2
+          },
+          {
+            "name": "Dolu",
+            "scene": "an apple orchard after a hailstorm with bruised fruit on the ground and torn leaves, the farmer seen from behind",
+            "stock": "hail damage orchard",
+            "v": 2
+          },
+          {
             "name": "Fırtına / hortum",
             "scene": "a greenhouse with torn plastic covers and bent metal frames after a strong storm, damaged tomato plants inside, grey sky",
             "stock": "storm damaged greenhouse"
+          },
+          {
+            "name": "Fırtına / hortum",
+            "scene": "a greenhouse with its plastic cover torn and frames bent after a strong storm, plants exposed, grey sky",
+            "stock": "storm damaged greenhouse",
+            "v": 2
+          },
+          {
+            "name": "Fırtına / hortum",
+            "scene": "a tornado funnel touching down over distant farmland, a barn and fields in the foreground, dramatic sky",
+            "stock": "tornado farmland",
+            "v": 2
           },
           {
             "name": "Sel",
@@ -1523,9 +3900,33 @@
             "stock": "flooded farmland"
           },
           {
+            "name": "Sel",
+            "scene": "a flooded cornfield with muddy water covering the rows, a tractor stranded at the field edge",
+            "stock": "flooded cornfield",
+            "v": 2
+          },
+          {
+            "name": "Sel",
+            "scene": "a farm road and fields under brown floodwater after heavy rain, a farmer seen from behind in boots",
+            "stock": "farm flood",
+            "v": 2
+          },
+          {
             "name": "Don",
             "scene": "frost-covered apricot blossoms in an orchard at sunrise, ice crystals on the petals and branches, a farmer seen from behind in the distance",
             "stock": "frost orchard blossoms"
+          },
+          {
+            "name": "Don",
+            "scene": "frost covering young fruit blossoms in an orchard at dawn, ice crystals on the petals",
+            "stock": "frost fruit blossoms",
+            "v": 2
+          },
+          {
+            "name": "Don",
+            "scene": "a field of young plants covered in white frost on a cold spring morning, the farmer seen from behind",
+            "stock": "frost crops morning",
+            "v": 2
           },
           {
             "name": "Yangın",
@@ -1533,9 +3934,33 @@
             "stock": "wheat field fire"
           },
           {
+            "name": "Yangın",
+            "scene": "a wheat field on fire with smoke rising and a tractor ploughing a firebreak, farmers seen from behind",
+            "stock": "wheat field fire",
+            "v": 2
+          },
+          {
+            "name": "Yangın",
+            "scene": "a burnt hay barn and blackened bales after a fire, smoke still rising, early morning",
+            "stock": "burnt hay barn",
+            "v": 2
+          },
+          {
             "name": "Hayvan hayat (büyükbaş / küçükbaş)",
             "scene": "a herd of cattle in a barn being examined by a veterinarian, the farmer seen from behind, warm morning light",
             "stock": "veterinarian cattle barn"
+          },
+          {
+            "name": "Hayvan hayat (büyükbaş / küçükbaş)",
+            "scene": "a veterinarian seen from behind examining a cow in a barn, a farmer holding the halter",
+            "stock": "veterinarian cow barn",
+            "v": 2
+          },
+          {
+            "name": "Hayvan hayat (büyükbaş / küçükbaş)",
+            "scene": "a farmer seen from behind feeding a herd of goats in a pen on a winter morning, breath visible in the cold air",
+            "stock": "farmer goats winter",
+            "v": 2
           }
         ]
       },
@@ -1586,6 +4011,71 @@
           {
             "scene": "a cat curled up asleep on a sofa, its owner's hand gently petting it, warm afternoon light",
             "stock": "cat sofa owner"
+          },
+          {
+            "scene": "a dog and its owner seen from behind walking along a forest path in autumn",
+            "stock": "dog owner forest walk",
+            "v": 2
+          },
+          {
+            "scene": "a cat curled up on a sunny windowsill next to potted plants",
+            "stock": "cat sunny windowsill",
+            "v": 2
+          },
+          {
+            "scene": "a child seen from behind hugging a golden retriever in a garden",
+            "stock": "child hugging dog",
+            "v": 2
+          },
+          {
+            "scene": "a woman seen from behind playing with her cat using a feather toy in a bright living room",
+            "stock": "woman playing cat",
+            "v": 2
+          },
+          {
+            "scene": "a dog running happily on a beach with waves behind, its owner seen from behind throwing a ball",
+            "stock": "dog beach ball",
+            "v": 2
+          },
+          {
+            "scene": "a puppy sleeping in a cosy dog bed next to a sofa",
+            "stock": "puppy sleeping bed",
+            "v": 2
+          },
+          {
+            "scene": "a man seen from behind jogging with his dog in a city park at sunrise",
+            "stock": "jogging with dog",
+            "v": 2
+          },
+          {
+            "scene": "two cats sitting on a balcony looking at the city at dusk",
+            "stock": "cats balcony city",
+            "v": 2
+          },
+          {
+            "scene": "a family seen from behind on a picnic blanket with their dog in a meadow",
+            "stock": "family picnic dog",
+            "v": 2
+          },
+          {
+            "scene": "a dog in a car with its head out of the window on a country road, owner driving seen from behind",
+            "stock": "dog car window",
+            "v": 2
+          },
+          {
+            "scene": "a kitten playing with a ball of yarn on a wooden floor",
+            "stock": "kitten yarn",
+            "v": 2
+          },
+          {
+            "scene": "an owner seen from behind brushing a long-haired cat on a sofa",
+            "stock": "brushing cat",
+            "v": 2
+          },
+          {
+            "scene": "a dog waiting by the front door holding its leash in its mouth",
+            "stock": "dog leash door",
+            "v": 2
           }
         ],
         "coverages": [
@@ -1595,14 +4085,86 @@
             "stock": "veterinarian dog clinic"
           },
           {
+            "name": "Veteriner tedavisi",
+            "scene": "a veterinarian seen from behind listening to a dog's heart with a stethoscope on an examination table",
+            "stock": "vet stethoscope dog",
+            "v": 2
+          },
+          {
+            "name": "Veteriner tedavisi",
+            "scene": "a cat in a carrier on a vet clinic counter, the owner seen from behind talking to the receptionist",
+            "stock": "cat carrier vet clinic",
+            "v": 2
+          },
+          {
+            "name": "Veteriner tedavisi",
+            "scene": "a vet seen from behind giving a vaccine to a puppy held by its owner",
+            "stock": "vet vaccine puppy",
+            "v": 2
+          },
+          {
+            "name": "Veteriner tedavisi",
+            "scene": "a dog lying calmly while a vet seen from behind checks its ears in a bright clinic",
+            "stock": "vet checking dog ears",
+            "v": 2
+          },
+          {
             "name": "Kaza sonrası tedavi",
             "scene": "a cat with a small bandage on its leg resting in a soft bed at a vet clinic, a vet nurse seen from behind",
             "stock": "cat bandage vet"
           },
           {
+            "name": "Kaza sonrası tedavi",
+            "scene": "a dog with a bandaged leg resting on a blanket in a vet clinic, the owner seen from behind stroking it",
+            "stock": "dog bandaged leg",
+            "v": 2
+          },
+          {
+            "name": "Kaza sonrası tedavi",
+            "scene": "a cat wearing a protective cone after treatment, resting on a cushion at home",
+            "stock": "cat cone recovery",
+            "v": 2
+          },
+          {
+            "name": "Kaza sonrası tedavi",
+            "scene": "a vet seen from behind examining an x-ray of a dog's leg on a screen",
+            "stock": "vet xray dog",
+            "v": 2
+          },
+          {
+            "name": "Kaza sonrası tedavi",
+            "scene": "an owner seen from behind carrying an injured dog into a vet clinic in their arms",
+            "stock": "carrying injured dog",
+            "v": 2
+          },
+          {
             "name": "Üçüncü kişiye zarar (sorumluluk)",
             "scene": "a playful dog that has knocked over and broken a neighbor's large flower pot in a garden, soil scattered, the owner seen from behind apologizing",
             "stock": "dog broke flower pot"
+          },
+          {
+            "name": "Üçüncü kişiye zarar (sorumluluk)",
+            "scene": "a dog that has knocked over a cafe table on a terrace, spilled coffee and broken cups, the owner seen from behind apologising",
+            "stock": "dog knocked cafe table",
+            "v": 2
+          },
+          {
+            "name": "Üçüncü kişiye zarar (sorumluluk)",
+            "scene": "a dog pulling on its leash toward a cyclist who has fallen on a park path, the owner seen from behind",
+            "stock": "dog cyclist fall",
+            "v": 2
+          },
+          {
+            "name": "Üçüncü kişiye zarar (sorumluluk)",
+            "scene": "a dog that has chewed a neighbour's garden furniture cushion, the owner seen from behind at the fence",
+            "stock": "dog damaged neighbour garden",
+            "v": 2
+          },
+          {
+            "name": "Üçüncü kişiye zarar (sorumluluk)",
+            "scene": "a large dog jumping up on a passer-by and tearing a shopping bag on a sidewalk, the owner seen from behind",
+            "stock": "dog jumping passerby",
+            "v": 2
           }
         ]
       },
@@ -1650,6 +4212,66 @@
           {
             "scene": "a white yacht moored in a calm marina at night, soft lights reflecting on the water",
             "stock": "yacht marina night"
+          },
+          {
+            "scene": "a sailing yacht gliding over turquoise water near a rocky coast on a sunny day, sails full",
+            "stock": "sailing yacht turquoise",
+            "v": 2
+          },
+          {
+            "scene": "a marina at sunset with rows of moored boats and masts reflecting in calm water",
+            "stock": "marina sunset boats",
+            "v": 2
+          },
+          {
+            "scene": "a boat owner seen from behind polishing the deck of a motorboat at the pier, morning light",
+            "stock": "boat owner polishing deck",
+            "v": 2
+          },
+          {
+            "scene": "a family seen from behind enjoying a day trip on a small motorboat, a bay with green hills ahead",
+            "stock": "family motorboat bay",
+            "v": 2
+          },
+          {
+            "scene": "a fishing boat returning to a small harbour at dawn, seagulls following",
+            "stock": "fishing boat harbour dawn",
+            "v": 2
+          },
+          {
+            "scene": "a yacht anchored in a secluded cove with clear water, a dinghy tied to its stern",
+            "stock": "yacht anchored cove",
+            "v": 2
+          },
+          {
+            "scene": "a boat being lifted out of the water by a travel lift in a boatyard for winter maintenance",
+            "stock": "boat travel lift boatyard",
+            "v": 2
+          },
+          {
+            "scene": "a skipper seen from behind at the helm of a sailboat checking the navigation screen, open sea ahead",
+            "stock": "skipper helm sailboat",
+            "v": 2
+          },
+          {
+            "scene": "a gulet-style wooden boat sailing along a coastline at golden hour",
+            "stock": "wooden boat coastline",
+            "v": 2
+          },
+          {
+            "scene": "life jackets, a first aid kit and a fire extinguisher neatly stored on a boat deck",
+            "stock": "boat safety equipment",
+            "v": 2
+          },
+          {
+            "scene": "a speedboat cutting through blue water leaving a white wake, aerial view",
+            "stock": "speedboat aerial wake",
+            "v": 2
+          },
+          {
+            "scene": "boats in a marina secured with extra lines as storm clouds approach, the harbour master seen from behind",
+            "stock": "marina storm preparation",
+            "v": 2
           }
         ],
         "coverages": [
@@ -1659,9 +4281,45 @@
             "stock": "boat hull damage rocks"
           },
           {
+            "name": "Gövde hasarı",
+            "scene": "a motorboat with a scraped and cracked hull lifted on a boatyard stand, a technician seen from behind inspecting it",
+            "stock": "damaged boat hull",
+            "v": 2
+          },
+          {
+            "name": "Gövde hasarı",
+            "scene": "a sailboat run aground on rocks near the shore at low tide, its hull tilted, the owner seen from behind on the beach",
+            "stock": "sailboat aground rocks",
+            "v": 2
+          },
+          {
+            "name": "Gövde hasarı",
+            "scene": "a boat hull with a hole near the waterline being repaired with fibreglass in a workshop",
+            "stock": "boat hull repair",
+            "v": 2
+          },
+          {
             "name": "Makine arızası",
             "scene": "a mechanic repairing the smoking engine of a motor boat at a marina, the engine cover open, tools around",
             "stock": "boat engine repair marina"
+          },
+          {
+            "name": "Makine arızası",
+            "scene": "a boat engine compartment open with smoke rising, the skipper seen from behind looking inside, calm sea around",
+            "stock": "boat engine smoke",
+            "v": 2
+          },
+          {
+            "name": "Makine arızası",
+            "scene": "a mechanic seen from behind repairing an outboard motor on a workbench in a marina workshop",
+            "stock": "outboard motor repair",
+            "v": 2
+          },
+          {
+            "name": "Makine arızası",
+            "scene": "a motorboat drifting with its engine cover off, a rescue boat approaching across the water",
+            "stock": "boat engine failure rescue",
+            "v": 2
           },
           {
             "name": "Fırtına",
@@ -1669,9 +4327,45 @@
             "stock": "storm marina yachts"
           },
           {
+            "name": "Fırtına",
+            "scene": "a sailboat heeling in rough sea with large waves and dark storm clouds, rain pouring",
+            "stock": "sailboat storm waves",
+            "v": 2
+          },
+          {
+            "name": "Fırtına",
+            "scene": "boats damaged and tossed against the pier in a marina after a storm, broken masts and tangled lines",
+            "stock": "marina storm damage",
+            "v": 2
+          },
+          {
+            "name": "Fırtına",
+            "scene": "waves crashing over a harbour wall with moored yachts rocking violently at dusk",
+            "stock": "harbour storm waves",
+            "v": 2
+          },
+          {
             "name": "Çatışma (sorumluluk)",
             "scene": "two motor boats that have collided at a marina pier, scratched hulls touching, owners seen from behind looking at the damage",
             "stock": "boat collision marina"
+          },
+          {
+            "name": "Çatışma (sorumluluk)",
+            "scene": "two motorboats that have collided near a busy marina entrance, a dented bow and scratched side, skippers seen from behind",
+            "stock": "boat collision marina",
+            "v": 2
+          },
+          {
+            "name": "Çatışma (sorumluluk)",
+            "scene": "a yacht that has hit a moored fishing boat while docking, the fishing boat's side damaged, harbour staff seen from behind",
+            "stock": "yacht hit boat docking",
+            "v": 2
+          },
+          {
+            "name": "Çatışma (sorumluluk)",
+            "scene": "a small boat with a damaged side after being struck by a larger vessel, the coast guard boat approaching",
+            "stock": "boat collision coast guard",
+            "v": 2
           }
         ]
       },
@@ -1710,6 +4404,81 @@
           {
             "scene": "passengers seen from behind boarding a modern intercity coach at a clean bus terminal in the early morning, luggage being loaded",
             "stock": "bus terminal passengers"
+          },
+          {
+            "scene": "passengers seen from behind boarding an intercity coach at a bus terminal on a bright morning, luggage being loaded into the side compartment",
+            "stock": "passengers boarding coach",
+            "v": 2
+          },
+          {
+            "scene": "the interior of a modern coach with rows of comfortable seats, passengers seen from behind looking out of the windows at passing hills",
+            "stock": "coach interior passengers",
+            "v": 2
+          },
+          {
+            "scene": "a city bus pulling into a stop on a rainy evening, commuters with umbrellas waiting under the shelter",
+            "stock": "city bus stop rain",
+            "v": 2
+          },
+          {
+            "scene": "a minibus driving along a winding rural road through green fields, morning mist, seen from a distance",
+            "stock": "minibus rural road",
+            "v": 2
+          },
+          {
+            "scene": "a bus driver seen from behind at the wheel of a coach, the long highway ahead at sunrise",
+            "stock": "bus driver highway sunrise",
+            "v": 2
+          },
+          {
+            "scene": "students seen from behind getting on a school shuttle in front of a school on an autumn morning",
+            "stock": "students school shuttle",
+            "v": 2
+          },
+          {
+            "scene": "a coach parked at a highway rest stop at dusk, passengers stretching their legs, warm lights of the cafe",
+            "stock": "coach rest stop dusk",
+            "v": 2
+          },
+          {
+            "scene": "a passenger seen from behind fastening the seat belt on a coach seat, the aisle stretching ahead",
+            "stock": "passenger seat belt bus",
+            "v": 2
+          },
+          {
+            "scene": "a row of yellow taxis waiting at a taxi rank next to a busy square, passengers getting in",
+            "stock": "taxi rank passengers",
+            "v": 2
+          },
+          {
+            "scene": "an airport shuttle bus driving along an airport road with planes taking off in the background, late afternoon",
+            "stock": "airport shuttle bus",
+            "v": 2
+          },
+          {
+            "scene": "a crowded city bus seen from inside at rush hour, standing passengers holding the handrails, seen from behind",
+            "stock": "crowded bus handrails",
+            "v": 2
+          },
+          {
+            "scene": "commuters seen from behind waiting at a minibus stop on a city street, a minibus approaching in the morning light",
+            "stock": "minibus stop commuters",
+            "v": 2
+          },
+          {
+            "scene": "a tour bus driving along a scenic coastal road on a sunny day, the sea sparkling below",
+            "stock": "tour bus coastal road",
+            "v": 2
+          },
+          {
+            "scene": "a bus terminal platform at night with several coaches lined up, travellers with suitcases seen from behind",
+            "stock": "bus terminal night",
+            "v": 2
+          },
+          {
+            "scene": "an elderly couple seen from behind sitting side by side on a coach, looking at the landscape through the window",
+            "stock": "elderly couple bus window",
+            "v": 2
           }
         ],
         "coverages": [
@@ -1719,9 +4488,81 @@
             "stock": "bus accident highway passengers"
           },
           {
+            "name": "Yolcu otobüsü kazası",
+            "scene": "an intercity coach stopped on the hard shoulder of a highway with a damaged front end, hazard lights on, passengers seen from behind standing safely behind the guardrail",
+            "stock": "coach accident highway",
+            "v": 2
+          },
+          {
+            "name": "Yolcu otobüsü kazası",
+            "scene": "emergency teams seen from behind helping passengers out of a coach that slid into a ditch on a snowy road, ambulance lights flashing",
+            "stock": "coach ditch snow rescue",
+            "v": 2
+          },
+          {
+            "name": "Yolcu otobüsü kazası",
+            "scene": "a coach with a cracked windscreen and dented bumper after a collision with a truck at dawn, police lights in the distance",
+            "stock": "coach truck collision",
+            "v": 2
+          },
+          {
+            "name": "Yolcu otobüsü kazası",
+            "scene": "paramedics seen from behind checking passengers sitting on blankets next to a stopped coach on a rural road",
+            "stock": "paramedics bus passengers",
+            "v": 2
+          },
+          {
+            "name": "Yolcu otobüsü kazası",
+            "scene": "a tow truck preparing to pull a damaged coach off a wet road at night, reflective cones on the asphalt",
+            "stock": "tow truck coach night",
+            "v": 2
+          },
+          {
+            "name": "Yolcu otobüsü kazası",
+            "scene": "a coach stopped at an angle after skidding on an icy mountain road, passengers gathered at a safe distance, seen from afar",
+            "stock": "coach skid icy road",
+            "v": 2
+          },
+          {
             "name": "Minibüs kazası",
             "scene": "a city minibus with a dented front stopped at the roadside, passengers seen from behind waiting on the sidewalk, police officer present",
             "stock": "minibus accident city"
+          },
+          {
+            "name": "Minibüs kazası",
+            "scene": "a city minibus with a dented side after a collision with a car at a junction, passengers seen from behind standing on the pavement",
+            "stock": "minibus collision junction",
+            "v": 2
+          },
+          {
+            "name": "Minibüs kazası",
+            "scene": "a minibus that has bumped into a lamp post on a rainy street, passengers being helped out by a passer-by, seen from behind",
+            "stock": "minibus lamp post rain",
+            "v": 2
+          },
+          {
+            "name": "Minibüs kazası",
+            "scene": "an ambulance parked next to a minibus with a broken headlight on a suburban road, paramedics seen from behind",
+            "stock": "ambulance minibus accident",
+            "v": 2
+          },
+          {
+            "name": "Minibüs kazası",
+            "scene": "a rural minibus stopped on the roadside with a flat tyre and scraped side after sliding off the road, passengers waiting nearby",
+            "stock": "rural minibus accident",
+            "v": 2
+          },
+          {
+            "name": "Minibüs kazası",
+            "scene": "a shared city minibus and a car stopped close together after a rear-end collision in traffic, drivers seen from behind talking",
+            "stock": "minibus rear end",
+            "v": 2
+          },
+          {
+            "name": "Minibüs kazası",
+            "scene": "passengers seen from behind sitting on a bench next to a damaged minibus as a police car arrives, evening light",
+            "stock": "minibus passengers police",
+            "v": 2
           }
         ]
       },
