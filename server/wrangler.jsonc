@@ -1,0 +1,23 @@
+{
+  // Agently sunucusu: web uygulaması + güvenli giriş + veri eşitleme + otomatik paylaşım.
+  // Kurulum ve güvenlik notları: server/README.md
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agently",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // Web uygulaması (npx expo export -p web --output-dir server/web). Dosyalar YALNIZCA oturum açıkken sunulur:
+  // her istek önce Worker'dan geçer (run_worker_first), Worker oturumu denetleyip ASSETS'e iletir.
+  "assets": {
+    "directory": "./web",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "agently", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "agently-files" }],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": true }
+  // Gizli değerler (wrangler secret put): MASTER_KEY (AES-256, base64), SETUP_CODE_HASH (ilk kurulum kodunun SHA-256'sı, hex)
+}
