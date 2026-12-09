@@ -14,6 +14,6 @@ if s.count(a) != 1 or s.count(b) != 1:
     print('beklenen satırlar bulunamadı; yama atlandı', s.count(a), s.count(b)); sys.exit(0)
 s = s.replace(a, a + '    let slotBox = _AgentlySendablePointer(pointer: slot)\n')
 s = s.replace(b, '        try encode(JavaScriptValue.Slot(slotBox.pointer), runtime)\n')
-s += '\nprivate struct _AgentlySendablePointer<T>: @unchecked Sendable {\n  let pointer: UnsafeMutablePointer<T>\n}\n'
+s += '\nprivate struct _AgentlySendablePointer: @unchecked Sendable {\n  let pointer: UnsafeMutablePointer<facebook.jsi.Value>\n}\n'
 p.write_text(s)
 print('expo-modules-jsi yamalandı')
