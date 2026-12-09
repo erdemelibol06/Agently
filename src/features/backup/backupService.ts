@@ -5,6 +5,7 @@ import { getSecret } from '@/lib/secrets';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { BACKUP_APP, BACKUP_FORMAT, BACKUP_IMAGE_MAX, BACKUP_IMAGE_QUALITY, backupFileName, isCompressibleImage, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
 import { isZip, readBackupZip, writeBackupZip } from '@/lib/backupZip';
+import { exclusiveTx } from '@/db/tx';
 
 const MEDIA_DIR = 'media';
 const LAST_KEY = 'backup_last';
@@ -216,7 +217,7 @@ export async function restoreBackup(
   // Facebook bağlantısı cihaza bağlıdır; sayfa anahtarı bu telefonda yoksa bağlantı ayarı korunur ya da boş kalır.
   const keepMeta = (await getSecret('meta_page_token').catch(() => null)) ? await getSetting(db, 'social_meta').catch(() => null) : null;
 
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await exclusiveTx(db, async (txn) => {
     for (const p of [...plan].reverse()) await txn.runAsync(`DELETE FROM "${p.table}"`);
     for (const p of plan) {
       if (p.cols.length === 0) continue;

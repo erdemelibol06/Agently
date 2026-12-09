@@ -1,10 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { File } from 'expo-file-system';
 import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { getKeys, getSecret, setSecret } from '@/lib/secrets';
 import { findProvider } from '@/features/ai/aiService';
 import { monthOf } from '@/lib/ai/spend';
-import { deleteMedia, makeVideoThumb, mediaUri, newMediaFile } from '@/lib/media';
+import { deleteMedia, makeVideoThumb, mediaUri, downloadToMedia, newMediaFile } from '@/lib/media';
 import { sceneOf, type VideoScript } from '@/lib/video';
 import {
   falBody,
@@ -218,9 +217,7 @@ async function heygenRun(key: string, body: Record<string, unknown>, isCancelled
 /* ---------- Ortak ---------- */
 
 async function download(url: string): Promise<string> {
-  const out = newMediaFile('vid', 'mp4');
-  await File.downloadFileAsync(url, new File(out.uri), { idempotent: true });
-  return out.name;
+  return downloadToMedia(url, newMediaFile('vid', 'mp4').name);
 }
 
 export type GenStep = { phase: 'part'; index: number; total: number } | { phase: 'join' } | { phase: 'download' };

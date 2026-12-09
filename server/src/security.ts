@@ -9,7 +9,7 @@ const APP_CSP = [
   "img-src 'self' blob: data: https:",
   "media-src 'self' blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' blob: data:",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

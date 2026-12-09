@@ -179,3 +179,14 @@ export async function pickGalleryMedia(): Promise<MediaPickResult> {
   }
   return { status: 'ok', files };
 }
+
+/** Medya dosyasının baytları (paylaşım yüklemeleri için). */
+export async function readMediaBytes(fileName: string): Promise<Uint8Array> {
+  return new File(Paths.document, MEDIA_DIR, fileName).bytes();
+}
+
+/** Bir adresteki dosyayı (ör. üretilen video) belirtilen adla medya klasörüne indirir. */
+export async function downloadToMedia(url: string, name: string): Promise<string> {
+  await File.downloadFileAsync(url, new File(mediaDirectory(), name), { idempotent: true });
+  return name;
+}

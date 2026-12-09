@@ -8,6 +8,7 @@
 import { getSession, handleAuth, handlePairClaim } from './auth';
 import { LOGIN_CSP, LOGIN_CSS, LOGIN_HTML, LOGIN_JS } from './loginPage';
 import { cleanup, sameOriginWrite, withSecurityHeaders } from './security';
+import { handleApi } from './api';
 import { serveStatic } from './static';
 import { json, type Env } from './util';
 
@@ -41,8 +42,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
 
   if (path.startsWith('/api/')) {
     if (!session || session.kind === 'recovery') return json({ error: 'Giriş gerekli' }, 401);
-    if (path === '/api/ping') return json({ ok: true, kind: session.kind });
-    return json({ error: 'Bulunamadı' }, 404);
+    return (await handleApi(env, req, path, session)) ?? json({ error: 'Bulunamadı' }, 404);
   }
 
   // Web uygulaması: yalnızca tam web oturumuyla.

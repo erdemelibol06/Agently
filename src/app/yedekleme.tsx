@@ -1,5 +1,7 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
+
+const WEB = Platform.OS === 'web';
 import { reloadAppAsync } from 'expo';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -106,7 +108,9 @@ export default function BackupScreen() {
             Yedekleme
           </AppText>
           <AppText color="textSecondary">
-            Uygulamadaki her şey yalnızca bu telefonda durur. Telefon değişir ya da uygulama silinirse kaybolmaması için düzenli yedek alın.
+            {WEB
+              ? 'Telefonda aldığınız yedeği buradan geri yükleyerek verilerinizi web sürümüne taşıyabilirsiniz. Web\'deki verilerin yedeği bilgisayarınıza indirilir.'
+              : 'Uygulamadaki her şey yalnızca bu telefonda durur. Telefon değişir ya da uygulama silinirse kaybolmaması için düzenli yedek alın.'}
           </AppText>
         </View>
 
@@ -119,7 +123,9 @@ export default function BackupScreen() {
             {lastText(last)}
           </AppText>
           <AppText variant="caption" color="textSecondary">
-            Acente bilgileri, ürünler, şablon ayarları, özel günler, sahneler ve hazır paylaşımlar tek bir ZIP dosyasına yazılır. Düğmeye basınca Dosyalar penceresi açılır: iCloud Drive'da bir klasör seçip "Aç"a basın, yedek doğrudan oraya kaydedilir.
+            {WEB
+              ? 'Acente bilgileri, ürünler, şablon ayarları, özel günler, sahneler ve hazır paylaşımlar tek bir ZIP dosyasına yazılır ve bilgisayarınızın İndirilenler klasörüne iner.'
+              : 'Acente bilgileri, ürünler, şablon ayarları, özel günler, sahneler ve hazır paylaşımlar tek bir ZIP dosyasına yazılır. Düğmeye basınca Dosyalar penceresi açılır: iCloud Drive\'da bir klasör seçip "Aç"a basın, yedek doğrudan oraya kaydedilir.'}
           </AppText>
           <SwitchRow
             title="Görselleri ve fotoğrafları da ekle"
@@ -143,7 +149,9 @@ export default function BackupScreen() {
             <AppText variant="heading">Yedekten geri yükle</AppText>
           </View>
           <AppText variant="caption" color="textSecondary">
-            Yeni telefonda uygulamayı kurduktan sonra yedek dosyasını (agently-yedek-….zip) seçin. Önceki sürümlerle alınmış .json yedekler de açılır.
+            {WEB
+              ? 'Telefonda "Yedek al ve kaydet" ile aldığınız dosyayı (agently-yedek-….zip) bilgisayara aktarıp burada seçin. Görseller sunucuya yüklenir.'
+              : 'Yeni telefonda uygulamayı kurduktan sonra yedek dosyasını (agently-yedek-….zip) seçin. Önceki sürümlerle alınmış .json yedekler de açılır.'}
           </AppText>
           {picked ? (
             <View style={{ gap: t.spacing.sm, padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceMuted }}>

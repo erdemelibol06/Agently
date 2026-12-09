@@ -21,6 +21,7 @@ import {
   type ProductTopic,
   type SourceItemLike,
 } from '@/lib/products';
+import { exclusiveTx } from '@/db/tx';
 
 export const PRODUCT_CONFIG = config as unknown as ProductConfig;
 /** Uygulamayla gelen hazır ürünler. */
@@ -289,7 +290,7 @@ export async function moveProductContent(db: SQLiteDatabase, dayId: string, from
   if (from === to) return 'ok';
   const clash = await db.getFirstAsync<{ x: number }>('SELECT 1 AS x FROM product_slots WHERE day_id = ? AND date = ? AND skipped = 0', dayId, to);
   if (clash) return 'exists';
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await exclusiveTx(db, async (txn) => {
     await txn.runAsync(
       "INSERT INTO product_slots (date, day_id, origin, skipped) VALUES (?, ?, 'manual', 0) ON CONFLICT(date, day_id) DO UPDATE SET skipped = 0, origin = 'manual'",
       to,

@@ -1,10 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { File } from 'expo-file-system';
 import { getPost, updatePost } from '@/db/contentRepository';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { captionOf } from '@/lib/caption';
 import { getCaptionContact } from '@/features/content/captionContact';
-import { mediaUri } from '@/lib/media';
+import { readMediaBytes } from '@/lib/media';
 import { dedupeFiles } from '@/features/media/dedupeImages';
 import { linkedinCommentary, linkedinErrorText, linkedinPostUrl, linkedinVersion } from '@/lib/social/linkedin';
 import { getLinkedInConnection, linkedInToken } from './accountsService';
@@ -65,7 +64,7 @@ async function uploadImage(token: string, owner: string, file: string): Promise<
   const url = json.value?.uploadUrl;
   const image = json.value?.image;
   if (!url || !image) throw new LiError('LinkedIn görsel yükleme adresi vermedi.');
-  const bytes = await new File(mediaUri(file)).bytes();
+  const bytes = await readMediaBytes(file);
   let put: Response;
   try {
     put = await fetch(url, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'image/jpeg' }, body: bytes as unknown as BodyInit });

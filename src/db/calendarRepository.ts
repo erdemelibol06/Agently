@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { exclusiveTx } from '@/db/tx';
 
 export interface CustomDay {
   id: number;
@@ -48,7 +49,7 @@ export async function addCustomDay(db: SQLiteDatabase, day: Omit<CustomDay, 'id'
 }
 
 export async function deleteCustomDay(db: SQLiteDatabase, id: number): Promise<void> {
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await exclusiveTx(db, async (txn) => {
     await txn.runAsync('DELETE FROM custom_days WHERE id = ?', id);
     await txn.runAsync('DELETE FROM day_prefs WHERE day_id = ?', `ozel-${id}`);
   });

@@ -1,14 +1,10 @@
-import * as SecureStore from 'expo-secure-store';
+import { secureDelete, secureGet, secureSet } from './secureStore';
 import type { ProviderConfig } from '@/lib/ai/types';
 
 /**
  * Yapay zekâ ve stok sitesi anahtarları veri tabanında değil, iPhone'un
  * güvenli anahtar deposunda (Keychain) tutulur ve yalnızca bu cihazda kalır.
  */
-
-const options: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-};
 
 const clean = (s: string) => s.replace(/[^a-z0-9_]/gi, '');
 
@@ -18,13 +14,13 @@ function storeKey(providerId: string, fieldId: string): string {
 }
 
 export async function getKey(providerId: string, fieldId: string): Promise<string | null> {
-  return SecureStore.getItemAsync(storeKey(providerId, fieldId), options);
+  return secureGet(storeKey(providerId, fieldId));
 }
 
 export async function setKey(providerId: string, fieldId: string, value: string): Promise<void> {
   const v = value.trim();
-  if (v) await SecureStore.setItemAsync(storeKey(providerId, fieldId), v, options);
-  else await SecureStore.deleteItemAsync(storeKey(providerId, fieldId), options);
+  if (v) await secureSet(storeKey(providerId, fieldId), v);
+  else await secureDelete(storeKey(providerId, fieldId));
 }
 
 /** Anahtarların saklandığı sağlayıcı kimliği (ortak anahtarlı modellerde ana sağlayıcı). */
@@ -53,11 +49,11 @@ export function isConfiguredWith(provider: ProviderConfig, keys: Record<string, 
 /* ---------- Diğer gizli anahtarlar (ör. Meta Sayfa anahtarı) ---------- */
 
 export async function getSecret(name: string): Promise<string | null> {
-  return SecureStore.getItemAsync(`secret_${clean(name)}`, options);
+  return secureGet(`secret_${clean(name)}`);
 }
 
 export async function setSecret(name: string, value: string | null): Promise<void> {
   const v = (value ?? '').trim();
-  if (v) await SecureStore.setItemAsync(`secret_${clean(name)}`, v, options);
-  else await SecureStore.deleteItemAsync(`secret_${clean(name)}`, options);
+  if (v) await secureSet(`secret_${clean(name)}`, v);
+  else await secureDelete(`secret_${clean(name)}`);
 }

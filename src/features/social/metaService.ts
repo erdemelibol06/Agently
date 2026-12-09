@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { File } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getPost, getPosts, updatePost, type Post } from '@/db/contentRepository';
@@ -5,7 +6,7 @@ import { getSetting, setSetting } from '@/db/repositories';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { captionOf } from '@/lib/caption';
 import { getCaptionContact } from '@/features/content/captionContact';
-import { mediaUri } from '@/lib/media';
+import { mediaUri, readMediaBytes } from '@/lib/media';
 import { dedupeFiles } from '@/features/media/dedupeImages';
 import { fromLocalStamp } from '@/lib/schedule';
 import { getSecret, setSecret } from '@/lib/secrets';
@@ -125,10 +126,24 @@ function upload(url: string, file: string, fields: Record<string, string | undef
   form.append('access_token', token);
   // Expo'nun fetch'i (SDK 58'de varsayılan) { uri } biçimindeki dosyayı desteklemez ve istek telefonda düşer
   // ("Meta'ya bağlanılamadı"). Dosya içeriği bytes() ile verilir; ad ve tür Facebook'un beklediği gibi yazılır.
+  const name = mime === 'video/mp4' ? 'video.mp4' : 'gorsel.jpg';
+  const timeout = mime === 'video/mp4' ? 300_000 : 90_000;
+  if (Platform.OS === 'web') {
+    // Web: dosya sunucudan okunup gerçek Blob olarak eklenir.
+    return readMediaBytes(file).then(
+      (bytes) => {
+        form.append('source', new Blob([bytes as BlobPart], { type: mime }), name);
+        return request(url, { method: 'POST', body: form }, timeout);
+      },
+      () => {
+        throw new MetaError('Paylaşılacak görsel dosyası bulunamadı. İçeriği yeniden hazırlayın.');
+      },
+    );
+  }
   const source = new File(mediaUri(file));
   if (!source.exists) throw new MetaError('Paylaşılacak görsel dosyası bulunamadı. İçeriği yeniden hazırlayın.');
-  form.append('source', { name: mime === 'video/mp4' ? 'video.mp4' : 'gorsel.jpg', type: mime, bytes: () => source.bytes() } as unknown as Blob);
-  return request(url, { method: 'POST', body: form }, mime === 'video/mp4' ? 300_000 : 90_000);
+  form.append('source', { name, type: mime, bytes: () => source.bytes() } as unknown as Blob);
+  return request(url, { method: 'POST', body: form }, timeout);
 }
 
 /** Uzun süreli kullanıcı anahtarıyla yönetilen Sayfalar (ve bağlı Instagram işletme hesapları). */

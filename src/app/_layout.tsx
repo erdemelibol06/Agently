@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { installWeb } from '@/lib/web/installWeb';
 import { StatsAutoRefresh } from '@/features/social/StatsAutoRefresh';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import { Stack } from 'expo-router';
@@ -15,6 +16,9 @@ import { PoolProvider } from '@/features/pool/PoolContext';
 import { SetupProvider, useSetup } from '@/features/setup/SetupContext';
 import { ExportProvider } from '@/features/templates/ExportProvider';
 import { ThemeProvider, useTheme } from '@/theme';
+
+// Web sürümü: dış bağlantılar sunucu aracısından geçer (telefonda bir şey yapmaz).
+installWeb();
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 

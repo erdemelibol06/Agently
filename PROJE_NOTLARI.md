@@ -653,3 +653,6 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Güvenlik ve yayınlama ayrıntıları: `server/README.md`. Kurulum kodu kullanıcıya sohbette verildi; ilk passkey kaydından sonra geçersiz.
 - Workers Assets yüklemesi ağ aracısı yüzünden 401 verdiği için web dosyaları D1'den sunuluyor.
 - Kalan: uygulamanın web uyarlamaları (Web 2), telefon-web eşitleme (Web 3), sunucudan otomatik paylaşım (Web 4), sunucuda içerik üretimi ve bildirimler (Web 5).
+- Web 2 (yapıldı): `*.web.ts` dosyaları Metro'da web için seçilir: `media.web.ts` (görseller sunucuda, /api/media), `secureStore.web.ts` (anahtarlar sunucuda AES-GCM), `notifications.web.ts` (sessiz), `backupService.web.ts` (yedek ZIP indir / telefondan alınan yedeği yükle). `src/lib/web/parity.check.ts` dışa aktarımların telefondakiyle aynı olduğunu derlemede denetler.
+- Web'de dış adreslere giden her fetch `/api/proxy`'den geçer (`installWeb.web.ts`); CSP connect-src yalnızca 'self'. Alert.alert web'de tarayıcı pencereleriyle gösterilir. `exclusiveTx` (src/db/tx.ts) web'de olağan işlem kullanır.
+- Web'de uygulama veri tabanı (SQLite) şimdilik tarayıcıda (OPFS); sunucu eşitlemesi Web 3'te.

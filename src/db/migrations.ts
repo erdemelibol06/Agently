@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { exclusiveTx } from '@/db/tx';
 
 /**
  * Veri tabanı şeması. Her eleman bir sürümdür; sıra asla değiştirilmez,
@@ -392,7 +393,7 @@ export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
   while (version < MIGRATIONS.length) {
     const sql = MIGRATIONS[version];
     const next = version + 1;
-    await db.withExclusiveTransactionAsync(async (txn) => {
+    await exclusiveTx(db, async (txn) => {
       await txn.execAsync(sql);
       await txn.execAsync(`PRAGMA user_version = ${next}`);
     });

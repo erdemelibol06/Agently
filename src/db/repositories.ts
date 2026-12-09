@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { exclusiveTx } from '@/db/tx';
 
 /* ---------- Tipler ---------- */
 
@@ -119,7 +120,7 @@ export async function getBranches(db: SQLiteDatabase): Promise<Branch[]> {
 
 /** Şube listesini tek seferde kaydeder (eskiler silinip yenileri yazılır). */
 export async function replaceBranches(db: SQLiteDatabase, branches: Branch[]): Promise<void> {
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await exclusiveTx(db, async (txn) => {
     await txn.runAsync('DELETE FROM branches');
     for (const [i, b] of branches.entries()) {
       await txn.runAsync('INSERT INTO branches (name, phone, address, sort) VALUES (?, ?, ?, ?)', b.name, b.phone, b.address, i);
@@ -134,7 +135,7 @@ export async function getSocialAccounts(db: SQLiteDatabase): Promise<SocialAccou
 }
 
 export async function replaceSocialAccounts(db: SQLiteDatabase, accounts: SocialAccount[]): Promise<void> {
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await exclusiveTx(db, async (txn) => {
     await txn.runAsync('DELETE FROM social_accounts');
     for (const [i, a] of accounts.entries()) {
       await txn.runAsync(
@@ -183,7 +184,7 @@ export async function getAlbumPhotos(db: SQLiteDatabase, albumId: number): Promi
 }
 
 export async function addAlbumPhotos(db: SQLiteDatabase, albumId: number, fileNames: string[]): Promise<void> {
-  await db.withExclusiveTransactionAsync(async (txn) => {
+  await exclusiveTx(db, async (txn) => {
     for (const f of fileNames) {
       await txn.runAsync('INSERT INTO album_photos (album_id, file_name) VALUES (?, ?)', albumId, f);
     }
