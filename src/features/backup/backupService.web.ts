@@ -1,3 +1,5 @@
+import { applyDeviceSecrets, sealDeviceSecrets } from './secretsBackup';
+import type { SecretsPayload } from '@/lib/secretsBox';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '@/db/repositories';
 import { exclusiveTx } from '@/db/tx';
@@ -69,12 +71,13 @@ export type BackupResult = { status: 'saved'; folder: string; fileName: string }
 /** Web: yedek ZIP olarak bilgisayarın İndirilenler klasörüne indirilir. */
 export async function createBackup(
   db: SQLiteDatabase,
-  opts: { includeMedia: boolean; compress?: boolean; onProgress?: (done: number, total: number) => void; onFolder?: () => void },
+  opts: { includeMedia: boolean; compress?: boolean; password?: string; onProgress?: (done: number, total: number) => void; onFolder?: () => void },
 ): Promise<BackupResult> {
   opts.onFolder?.();
   const tables = await dumpTables(db);
   const now = new Date();
-  const json = JSON.stringify(await snapshot(db, tables, now));
+  const secrets = opts.password ? await sealDeviceSecrets(db, opts.password) : null;
+  const json = JSON.stringify({ ...(await snapshot(db, tables, now)), ...(secrets ? { secrets } : {}) });
   const names = opts.includeMedia ? mediaRefs(tables, [...(await serverMedia()).keys()]) : [];
   const chunks: Uint8Array[] = [];
   await writeBackupZip(
@@ -169,6 +172,7 @@ export async function restoreBackup(
   db: SQLiteDatabase,
   picked: { backup: BackupFile; source?: unknown; zip?: boolean },
   onProgress?: (done: number) => void,
+  secrets?: SecretsPayload | null,
 ): Promise<void> {
   const { backup } = picked;
   const tables = await tableNames(db);
@@ -206,6 +210,7 @@ export async function restoreBackup(
       for (const v of p.values) await txn.runAsync(sql, v);
     }
   });
-  if (keepMeta) await setSetting(db, 'social_meta', keepMeta);
+  if (secrets) await applyDeviceSecrets(db, secrets);
+  else if (keepMeta) await setSetting(db, 'social_meta', keepMeta);
   await setSetting(db, LAST_KEY, backup.createdAt);
 }

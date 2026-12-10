@@ -57,3 +57,36 @@ export async function setSecret(name: string, value: string | null): Promise<voi
   if (v) await secureSet(`secret_${clean(name)}`, v);
   else await secureDelete(`secret_${clean(name)}`);
 }
+
+/* ---------- Yedekleme ---------- */
+
+/** Gizli anahtarlar (getSecret/setSecret adları): sosyal medya ve video anahtarları. Eşitleme anahtarı cihaza özeldir, yedeğe girmez. */
+export const BACKUP_SECRET_NAMES = ['meta_page_token', 'linkedin_token', 'video_fal_key', 'video_heygen_key'];
+
+/** Yedeğe girebilecek tüm anahtar deposu kayıtlarının adları. */
+export function backupStoreKeys(providers: ProviderConfig[]): string[] {
+  const keys = new Set<string>();
+  for (const p of providers) for (const f of p.keyFields) keys.add(storeKey(keyOwner(p), f.id));
+  for (const n of BACKUP_SECRET_NAMES) keys.add(`secret_${clean(n)}`);
+  return [...keys];
+}
+
+/** Ad listede olmayan kayıtlar yazılmaz (bozuk ya da değiştirilmiş yedeğe karşı). */
+export async function readStoreKeys(names: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const n of names) {
+    const v = await secureGet(n).catch(() => null);
+    if (v) out[n] = v;
+  }
+  return out;
+}
+
+export async function writeStoreKeys(values: Record<string, string>, allowed: string[]): Promise<number> {
+  let n = 0;
+  for (const [k, v] of Object.entries(values)) {
+    if (!allowed.includes(k) || !v) continue;
+    await secureSet(k, v);
+    n++;
+  }
+  return n;
+}

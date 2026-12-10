@@ -5,7 +5,9 @@ const WEB = Platform.OS === 'web';
 import { reloadAppAsync } from 'expo';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Icon, Screen, SwitchRow } from '@/components';
+import { AppText, Button, Card, Icon, Screen, SwitchRow, TextField } from '@/components';
+import { openBackupSecrets } from '@/features/backup/secretsBackup';
+import { MIN_PASSWORD } from '@/lib/secretsBox';
 import { adoptOrphanMedia, createBackup, lastBackupAt, pickBackup, previewBackup, restoreBackup, type BackupPreview, type PickedBackup } from '@/features/backup/backupService';
 import { daysSince, formatBytes } from '@/lib/backup';
 import { useTheme } from '@/theme';
@@ -28,6 +30,13 @@ export default function BackupScreen() {
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Extract<PickedBackup, { status: 'ok' }> | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
+  const [withKeys, setWithKeys] = useState(false);
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [restorePw, setRestorePw] = useState('');
+  const pwError = withKeys ? (pw.length > 0 && pw.length < MIN_PASSWORD ? `En az ${MIN_PASSWORD} karakter` : pw2.length > 0 && pw !== pw2 ? 'Parolalar aynı değil' : null) : null;
+  const pwReady = !withKeys || (pw.length >= MIN_PASSWORD && pw === pw2);
+  const yieldUi = () => new Promise((r) => setTimeout(r, 60));
 
   const load = useCallback(async () => {
     setLast(await lastBackupAt(db));
@@ -58,11 +67,20 @@ export default function BackupScreen() {
     setError(null);
     setBusy('backup');
     try {
+      if (withKeys) {
+        setProgress('Anahtarlar şifreleniyor…');
+        await yieldUi();
+      }
       const r = await createBackup(db, {
         includeMedia,
+        password: withKeys ? pw : undefined,
         onFolder: () => setProgress('Yedek hazırlanıyor…'),
         onProgress: (d, total) => setProgress(`Görseller ekleniyor · ${d + 1}/${total}`),
       });
+      if (r.status !== 'cancelled') {
+        setPw('');
+        setPw2('');
+      }
       if (r.status === 'saved') Alert.alert('Yedek kaydedildi', `${r.fileName}${r.folder ? `\n\nKlasör: ${r.folder}` : ''}`);
       if (r.status === 'shared') Alert.alert('Yedek hazır', `${r.fileName}\n\nMenüden "Dosyalara Kaydet"i seçtiyseniz yedek seçtiğiniz klasördedir.`);
       await load();
@@ -93,7 +111,13 @@ export default function BackupScreen() {
     if (!picked) return;
     setBusy('restore');
     try {
-      await restoreBackup(db, picked, (n) => setProgress(`Görseller yükleniyor · ${n}/${picked.summary.media}`));
+      let secrets = null;
+      if (picked.backup.secrets && restorePw) {
+        setProgress('Parola doğrulanıyor…');
+        await yieldUi();
+        secrets = openBackupSecrets(picked.backup.secrets, restorePw);
+      }
+      await restoreBackup(db, picked, (n) => setProgress(`Görseller yükleniyor · ${n}/${picked.summary.media}`), secrets);
       // Tüm ekranlar ve bildirimler yedekteki verilerle yeniden kurulsun.
       await reloadAppAsync('Yedek geri yüklendi').catch(() => {
         setPicked(null);
@@ -153,9 +177,24 @@ export default function BackupScreen() {
             }
             value={includeMedia}
             onValueChange={setIncludeMedia}
+          />
+          <SwitchRow
+            title="Anahtarları ve bağlantıları da ekle"
+            subtitle="Yapay zekâ anahtarları, Facebook/Instagram ve LinkedIn bağlantısı; belirlediğiniz parolayla şifrelenir"
+            value={withKeys}
+            onValueChange={setWithKeys}
             last
           />
-          <Button title="Yedek al ve kaydet" icon="download" onPress={backup} loading={busy === 'backup'} disabled={busy !== null} />
+          {withKeys ? (
+            <View style={{ gap: t.spacing.sm }}>
+              <TextField label="Yedek parolası" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoCorrect={false} textContentType="newPassword" placeholder={`En az ${MIN_PASSWORD} karakter`} />
+              <TextField label="Parolayı tekrar yazın" value={pw2} onChangeText={setPw2} secureTextEntry autoCapitalize="none" autoCorrect={false} textContentType="newPassword" error={pwError} />
+              <AppText variant="caption" color="warning">
+                Bu parolayı unutmayın: geri yüklerken sorulur. Parola dosyada yoktur, bilmeyen kimse anahtarlarınızı okuyamaz; unutursanız anahtarlar geri getirilemez (diğer veriler yine yüklenir).
+              </AppText>
+            </View>
+          ) : null}
+          <Button title="Yedek al ve kaydet" icon="download" onPress={backup} loading={busy === 'backup'} disabled={busy !== null || !pwReady} />
         </Card>
 
         {preview && preview.orphanCount > 0 ? (
@@ -188,6 +227,17 @@ export default function BackupScreen() {
                 {picked.summary.posts} paylaşım · {picked.summary.albums} albüm ({picked.summary.photos} fotoğraf) · {picked.summary.products} eklenen ürün ·{' '}
                 {picked.summary.media > 0 ? `${picked.summary.media} görsel dosyası` : 'görsel dosyası yok'}
               </AppText>
+              {picked.backup.secrets ? (
+                <TextField
+                  label="Yedek parolası (anahtarlar için)"
+                  value={restorePw}
+                  onChangeText={setRestorePw}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  hint="Bu yedekte şifreli anahtarlar ve bağlantılar var. Parolayı yazarsanız onlar da geri gelir; boş bırakırsanız yalnızca diğer veriler yüklenir."
+                />
+              ) : null}
               {picked.summary.media === 0 ? (
                 <AppText variant="caption" color="warning">
                   Bu yedekte görseller yok; hazır paylaşımların ve albümlerin görselleri bu telefonda görünmeyebilir.
@@ -214,12 +264,12 @@ export default function BackupScreen() {
         <View style={{ flexDirection: 'row', gap: t.spacing.md, padding: t.spacing.md + 2, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceMuted }}>
           <Icon name="key" size={20} color={t.colors.textSecondary} strokeWidth={2} />
           <AppText variant="caption" color="textSecondary" style={{ flex: 1 }}>
-            Güvenliğiniz için yapay zekâ ve stok sitesi anahtarları ile Facebook bağlantısı yedeğe girmez. Yeni telefonda bunları yeniden girmeniz gerekir. Yedek dosyasında müşteri bilgisi yoktur.
+            Yapay zekâ anahtarları ve sosyal medya bağlantıları yalnızca "Anahtarları ve bağlantıları da ekle" açıkken, sizin parolanızla şifrelenerek yedeğe girer. Yedek dosyasında müşteri bilgisi yoktur.
           </AppText>
         </View>
       </View>
       <AppText variant="caption" color="textSecondary" style={{ textAlign: 'center' }}>
-        Yedekleme sürümü: 10 Aralık · 4
+        Yedekleme sürümü: 10 Aralık · 5
       </AppText>
     </Screen>
   );

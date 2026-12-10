@@ -1,3 +1,5 @@
+import { applyDeviceSecrets, sealDeviceSecrets } from './secretsBackup';
+import type { SecretsPayload } from '@/lib/secretsBox';
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '@/db/repositories';
@@ -141,7 +143,7 @@ function freeTarget(dir: Directory, name: string, now: Date): File {
  */
 export async function createBackup(
   db: SQLiteDatabase,
-  opts: { includeMedia: boolean; compress?: boolean; onProgress?: (done: number, total: number) => void; onFolder?: () => void },
+  opts: { includeMedia: boolean; compress?: boolean; password?: string; onProgress?: (done: number, total: number) => void; onFolder?: () => void },
 ): Promise<BackupResult> {
   let dir: Directory;
   try {
@@ -154,7 +156,8 @@ export async function createBackup(
   opts.onFolder?.();
   const tables = await dumpTables(db);
   const now = new Date();
-  const json = JSON.stringify(await snapshot(db, tables, now));
+  const secrets = opts.password ? await sealDeviceSecrets(db, opts.password) : null;
+  const json = JSON.stringify({ ...(await snapshot(db, tables, now)), ...(secrets ? { secrets } : {}) });
   const names = opts.includeMedia ? mediaRefs(tables, mediaFiles()) : [];
   clearOldBackups();
   const file = new File(Paths.cache, backupFileName(now));
@@ -244,6 +247,7 @@ export async function restoreBackup(
   db: SQLiteDatabase,
   picked: { backup: BackupFile; source?: File; zip?: boolean },
   onProgress?: (done: number) => void,
+  secrets?: SecretsPayload | null,
 ): Promise<void> {
   const { backup } = picked;
   const tables = await tableNames(db);
@@ -287,6 +291,7 @@ export async function restoreBackup(
   } else {
     for (const [name, data] of Object.entries(backup.media)) await put(name, data);
   }
-  if (keepMeta) await setSetting(db, 'social_meta', keepMeta);
+  if (secrets) await applyDeviceSecrets(db, secrets);
+  else if (keepMeta) await setSetting(db, 'social_meta', keepMeta);
   await setSetting(db, LAST_KEY, backup.createdAt);
 }

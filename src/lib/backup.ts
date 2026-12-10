@@ -1,3 +1,4 @@
+import { isSecretsBox, type SecretsBox } from './secretsBox';
 /**
  * Yedek dosyası biçimi (saf mantık; dosya ve veri tabanı işleri features/backup içinde).
  *
@@ -22,6 +23,8 @@ export interface BackupFile {
   tables: Record<string, Row[]>;
   /** Dosya adı → base64 içerik. */
   media: Record<string, string>;
+  /** Parolayla şifrelenmiş anahtarlar ve bağlantılar (isteğe bağlı). */
+  secrets?: SecretsBox;
 }
 
 /** Cihaza bağlı olduğu için geri yüklenmeyen ayarlar (yeni telefonda yeniden kurulur). */
@@ -82,7 +85,8 @@ export function checkBackup(parsed: unknown, currentSchema: number): BackupCheck
   for (const name of Object.keys(media)) {
     if (!isSafeMediaName(name)) return { ok: false, error: 'Yedek dosyası bozuk: geçersiz dosya adı.' };
   }
-  return { ok: true, backup: { ...(b as BackupFile), media } };
+  const secrets = isSecretsBox(b.secrets) ? b.secrets : undefined;
+  return { ok: true, backup: { ...(b as BackupFile), media, secrets } };
 }
 
 /** Geri yüklenecek satırları mevcut tablonun sütunlarına göre süzer (eski yedeklerde olmayan sütunlar varsayılanını alır). */
