@@ -145,7 +145,7 @@ export async function createBackup(
   handle.close();
   const target = freeTarget(dir, file.name, now);
   try {
-    file.copy(target);
+    await file.copy(target);
   } finally {
     // Önbellekteki kopya yüzlerce MB olabilir; klasöre kaydedildikten (ya da hata verdikten) sonra silinir.
     try {
