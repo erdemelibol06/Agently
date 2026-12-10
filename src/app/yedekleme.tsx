@@ -50,6 +50,7 @@ export default function BackupScreen() {
         onProgress: (d, total) => setProgress(`Görseller ekleniyor · ${d + 1}/${total}`),
       });
       if (r.status === 'saved') Alert.alert('Yedek kaydedildi', `${r.fileName}${r.folder ? `\n\nKlasör: ${r.folder}` : ''}`);
+      if (r.status === 'shared') Alert.alert('Yedek hazır', `${r.fileName}\n\nMenüden "Dosyalara Kaydet"i seçtiyseniz yedek seçtiğiniz klasördedir.`);
       await load();
     } catch (e) {
       setError(`Yedek hazırlanamadı: ${e instanceof Error ? e.message : String(e)}`);

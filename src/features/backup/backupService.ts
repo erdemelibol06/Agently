@@ -4,6 +4,7 @@ import { getSetting, setSetting } from '@/db/repositories';
 import { getSecret } from '@/lib/secrets';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { BACKUP_APP, BACKUP_FORMAT, BACKUP_IMAGE_MAX, BACKUP_IMAGE_QUALITY, backupFileName, isCompressibleImage, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
+import * as Sharing from 'expo-sharing';
 import { isZip, readBackupZip, writeBackupZip } from '@/lib/backupZip';
 import { exclusiveTx } from '@/db/tx';
 
@@ -92,7 +93,10 @@ async function backupBytes(name: string, compress: boolean): Promise<Uint8Array>
   }
 }
 
-export type BackupResult = { status: 'saved'; folder: string; fileName: string } | { status: 'cancelled' };
+export type BackupResult =
+  | { status: 'saved'; folder: string; fileName: string }
+  | { status: 'shared'; fileName: string }
+  | { status: 'cancelled' };
 
 const isCancel = (e: unknown) => /cancel/i.test(e instanceof Error ? e.message : String(e));
 
@@ -144,10 +148,19 @@ export async function createBackup(
   }
   handle.close();
   const target = freeTarget(dir, file.name, now);
+  let saved: BackupResult;
   try {
-    await file.copy(target);
+    try {
+      await file.copy(target);
+      saved = { status: 'saved', folder: decodeURIComponent(dir.name || ''), fileName: target.name };
+    } catch (e) {
+      // Seçilen klasöre yazılamazsa (iCloud klasör izni vb.) iPhone'un paylaşım menüsü açılır: "Dosyalara Kaydet".
+      if (!(await Sharing.isAvailableAsync())) throw e;
+      await Sharing.shareAsync(file.uri, { mimeType: 'application/zip', UTI: 'public.zip-archive', dialogTitle: 'Yedeği kaydet' });
+      saved = { status: 'shared', fileName: file.name };
+    }
   } finally {
-    // Önbellekteki kopya yüzlerce MB olabilir; klasöre kaydedildikten (ya da hata verdikten) sonra silinir.
+    // Önbellekteki kopya yüzlerce MB olabilir; kaydedildikten (ya da hata verdikten) sonra silinir.
     try {
       file.delete();
     } catch {
@@ -155,7 +168,7 @@ export async function createBackup(
     }
   }
   await setSetting(db, LAST_KEY, now.toISOString());
-  return { status: 'saved', folder: decodeURIComponent(dir.name || ''), fileName: target.name };
+  return saved;
 }
 
 export async function lastBackupAt(db: SQLiteDatabase): Promise<string | null> {
