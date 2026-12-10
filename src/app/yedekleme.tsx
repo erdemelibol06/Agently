@@ -191,6 +191,9 @@ export default function BackupScreen() {
           </AppText>
         </View>
       </View>
+      <AppText variant="caption" color="textSecondary" style={{ textAlign: 'center' }}>
+        Yedekleme sürümü: 10 Aralık · 3
+      </AppText>
     </Screen>
   );
 }
