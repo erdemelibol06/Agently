@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { BACKUP_APP, backupFileName, isCompressibleImage, checkBackup, daysSince, formatBytes, mediaRefs, rowsForTable, summarize } from '../src/lib/backup';
+import { BACKUP_APP, backupFileName, isCompressibleImage, checkBackup, daysSince, formatBytes, mediaRefs, orphanMedia, rowsForTable, summarize } from '../src/lib/backup';
 
 const good = { app: BACKUP_APP, format: 1, schema: 21, createdAt: '2026-12-01T10:00:00.000Z', tables: { posts: [{ id: 1 }], albums: [] }, media: { 'logo-abc-def.png': 'AAAA' } };
 
@@ -54,4 +54,9 @@ it('yedekte sıkıştırılacak görseller: logo ve video hariç', () => {
   assert.ok(!isCompressibleImage('logo-abc.png'));
   assert.ok(!isCompressibleImage('sablon-abc.png'));
   assert.ok(!isCompressibleImage('video-1.mp4'));
+});
+
+it('orphanMedia: kayda bağlı olmayan görsel/videoları bulur, küçük resim/logo/şablonu atlar', () => {
+  const all = ['ai-a.jpg', 'gecmis-b.jpg', 'thumb-c.jpg', 'galthumb-d.jpg', 'logo-e.png', 'sablon-f.png', 'vid-g.mp4', 'post-h.jpg', 'x.txt'];
+  assert.deepEqual(orphanMedia(all, ['post-h.jpg']), ['ai-a.jpg', 'gecmis-b.jpg', 'vid-g.mp4']);
 });

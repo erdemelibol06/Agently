@@ -49,12 +49,19 @@ export async function snapshot(db: SQLiteDatabase, tables?: Record<string, Row[]
 export interface BackupPreview {
   mediaCount: number;
   mediaBytes: number;
+  orphanCount: number;
+  orphanBytes: number;
 }
 
 export async function previewBackup(db: SQLiteDatabase): Promise<BackupPreview> {
   const files = await serverMedia();
   const names = mediaRefs(await dumpTables(db), [...files.keys()]);
-  return { mediaCount: names.length, mediaBytes: names.reduce((s, n) => s + (files.get(n) ?? 0), 0) };
+  return { mediaCount: names.length, mediaBytes: names.reduce((s, n) => s + (files.get(n) ?? 0), 0), orphanCount: 0, orphanBytes: 0 };
+}
+
+/** Web'de kayda bağlı olmayan dosya tutulmaz (yalnızca telefonda anlamlı). */
+export async function adoptOrphanMedia(_db: SQLiteDatabase): Promise<number> {
+  return 0;
 }
 
 export type BackupResult = { status: 'saved'; folder: string; fileName: string } | { status: 'cancelled' };

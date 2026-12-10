@@ -3,7 +3,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '@/db/repositories';
 import { getSecret } from '@/lib/secrets';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { BACKUP_APP, BACKUP_FORMAT, BACKUP_IMAGE_MAX, BACKUP_IMAGE_QUALITY, backupFileName, isCompressibleImage, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
+import { insertGalleryItem } from '@/db/galleryRepository';
+import { orphanMedia, BACKUP_APP, BACKUP_FORMAT, BACKUP_IMAGE_MAX, BACKUP_IMAGE_QUALITY, backupFileName, isCompressibleImage, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
 import * as Sharing from 'expo-sharing';
 import { isZip, readBackupZip, writeBackupZip } from '@/lib/backupZip';
 import { exclusiveTx } from '@/db/tx';
@@ -47,14 +48,39 @@ export async function snapshot(db: SQLiteDatabase, tables?: Record<string, Row[]
 export interface BackupPreview {
   mediaCount: number;
   mediaBytes: number;
+  /** Hiçbir kayda bağlı olmadığı için yedeğe girmeyen görsel/video sayısı ve boyutu. */
+  orphanCount: number;
+  orphanBytes: number;
 }
 
 /** Yedek alınmadan önce: medya dosyalarının sayısı ve toplam boyutu. */
 export async function previewBackup(db: SQLiteDatabase): Promise<BackupPreview> {
-  const names = mediaRefs(await dumpTables(db), mediaFiles());
-  let bytes = 0;
-  for (const n of names) bytes += new File(Paths.document, MEDIA_DIR, n).size ?? 0;
-  return { mediaCount: names.length, mediaBytes: bytes };
+  const all = mediaFiles();
+  const names = mediaRefs(await dumpTables(db), all);
+  const size = (list: string[]) => list.reduce((sum, n) => sum + (new File(Paths.document, MEDIA_DIR, n).size ?? 0), 0);
+  const orphans = orphanMedia(all, names);
+  return { mediaCount: names.length, mediaBytes: size(names), orphanCount: orphans.length, orphanBytes: size(orphans) };
+}
+
+/**
+ * Kayda bağlı olmayan eski görselleri Galeri'ye ekler: uygulamada görünür, yedeğe ve eşitlemeye girer.
+ * Eklenen sayıyı döndürür.
+ */
+export async function adoptOrphanMedia(db: SQLiteDatabase): Promise<number> {
+  const all = mediaFiles();
+  const orphans = orphanMedia(all, mediaRefs(await dumpTables(db), all));
+  let added = 0;
+  for (const name of orphans) {
+    const id = await insertGalleryItem(db, {
+      fileName: name,
+      kind: /\.(mp4|mov)$/i.test(name) ? 'video' : 'image',
+      origin: /^(gecmis|album|ext|disaridan|yuklenen|gal-up)/i.test(name) ? 'uploaded' : 'generated',
+      topic: 'Eski görsel (geri getirildi)',
+      ref: `eski:${name}`,
+    });
+    if (id !== null) added++;
+  }
+  return added;
 }
 
 /** Önbellekte kalan eski yedek dosyaları silinir (her biri yüzlerce MB olabilir). */

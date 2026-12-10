@@ -36,6 +36,15 @@ export function mediaRefs(tables: Record<string, Row[]>, available: string[]): s
 }
 
 /**
+ * Telefonda duran ama hiçbir kayda bağlı olmayan görsel ve videolar (eski/silinmiş içeriklerden kalanlar).
+ * Küçük resimler (thumb-), logo ve şablon dosyaları hariç.
+ */
+export function orphanMedia(available: string[], referenced: string[]): string[] {
+  const used = new Set(referenced);
+  return available.filter((n) => !used.has(n) && isSafeMediaName(n) && /\.(jpe?g|png|webp|heic|mp4|mov)$/i.test(n) && !/^(thumb|galthumb|logo|sablon)-/i.test(n)).sort();
+}
+
+/**
  * Yedekte sıkıştırılabilecek görsel mi? Fotoğraf ve üretilen görseller JPEG olarak küçültülür.
  * Logo ve kullanıcı şablonları (saydam arka planı bozulmasın diye) ve videolar olduğu gibi kalır.
  */

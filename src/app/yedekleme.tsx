@@ -6,7 +6,7 @@ import { reloadAppAsync } from 'expo';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, Icon, Screen, SwitchRow } from '@/components';
-import { createBackup, lastBackupAt, pickBackup, previewBackup, restoreBackup, type BackupPreview, type PickedBackup } from '@/features/backup/backupService';
+import { adoptOrphanMedia, createBackup, lastBackupAt, pickBackup, previewBackup, restoreBackup, type BackupPreview, type PickedBackup } from '@/features/backup/backupService';
 import { daysSince, formatBytes } from '@/lib/backup';
 import { useTheme } from '@/theme';
 
@@ -24,7 +24,7 @@ export default function BackupScreen() {
   const [last, setLast] = useState<string | null>(null);
   const [preview, setPreview] = useState<BackupPreview | null>(null);
   const [includeMedia, setIncludeMedia] = useState(true);
-  const [busy, setBusy] = useState<'backup' | 'pick' | 'restore' | null>(null);
+  const [busy, setBusy] = useState<'backup' | 'pick' | 'restore' | 'adopt' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Extract<PickedBackup, { status: 'ok' }> | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
@@ -39,6 +39,20 @@ export default function BackupScreen() {
       load();
     }, [load]),
   );
+
+  const adopt = async () => {
+    setError(null);
+    setBusy('adopt');
+    try {
+      const n = await adoptOrphanMedia(db);
+      Alert.alert('Galeriye eklendi', `${n} eski görsel Galeri'ye eklendi. Artık yedeğe ve web'e de girer.`);
+      await load();
+    } catch (e) {
+      setError(`Eklenemedi: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const backup = async () => {
     setError(null);
@@ -144,6 +158,19 @@ export default function BackupScreen() {
           <Button title="Yedek al ve kaydet" icon="download" onPress={backup} loading={busy === 'backup'} disabled={busy !== null} />
         </Card>
 
+        {preview && preview.orphanCount > 0 ? (
+          <Card style={{ gap: t.spacing.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
+              <Icon name="image" size={20} color={t.colors.primary} strokeWidth={2} />
+              <AppText variant="heading">Telefonda kalan eski görseller</AppText>
+            </View>
+            <AppText variant="caption" color="textSecondary">
+              {`Telefonda hiçbir içeriğe bağlı olmayan ${preview.orphanCount} görsel/video var (${formatBytes(preview.orphanBytes)}). Silinmiş, değiştirilmiş ya da tarihi geçmiş içeriklerden kalmış olabilirler. Uygulamada görünmedikleri için yedeğe girmiyorlar. Galeri'ye eklerseniz görünür olurlar, yedeğe ve web'e de girerler.`}
+            </AppText>
+            <Button title="Galeriye ekle" icon="image" variant="secondary" onPress={adopt} loading={busy === 'adopt'} disabled={busy !== null} />
+          </Card>
+        ) : null}
+
         <Card style={{ gap: t.spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
             <Icon name="refresh" size={20} color={t.colors.primary} strokeWidth={2} />
@@ -192,7 +219,7 @@ export default function BackupScreen() {
         </View>
       </View>
       <AppText variant="caption" color="textSecondary" style={{ textAlign: 'center' }}>
-        Yedekleme sürümü: 10 Aralık · 3
+        Yedekleme sürümü: 10 Aralık · 4
       </AppText>
     </Screen>
   );
