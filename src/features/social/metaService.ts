@@ -174,6 +174,16 @@ export async function exchangeToken(appId: string, appSecret: string, shortToken
   return token;
 }
 
+/** Anahtarın hangi uygulamaya ait olduğu ve ne zaman biteceği (saniye; 0 = süresiz). */
+export async function tokenInfo(token: string): Promise<{ appId: string | null; expiresAt: number; valid: boolean }> {
+  const json = await get('debug_token', { input_token: token.trim() }, token.trim());
+  const d = (json.data ?? {}) as { app_id?: string; expires_at?: number; is_valid?: boolean };
+  return { appId: d.app_id ?? null, expiresAt: Number(d.expires_at ?? 0), valid: d.is_valid !== false };
+}
+
+/** Bu anahtardan alınan Sayfa anahtarı birkaç gün içinde biter mi? (Uzun süreli kullanıcı anahtarı ~60 gün, Sayfa anahtarı süresiz.) */
+export const isShortLived = (expiresAt: number, nowSec = Math.floor(Date.now() / 1000)) => expiresAt > 0 && expiresAt - nowSec < 7 * 24 * 3600;
+
 const APP_ID_KEY = 'meta_app_id';
 /** Kolay kurulumda bulunan uygulama kimliği (gizli değildir; kurulum yarıda kalırsa kaldığı yerden devam için). */
 export const getMetaAppId = async (db: SQLiteDatabase) => (await getSetting(db, APP_ID_KEY)) || null;

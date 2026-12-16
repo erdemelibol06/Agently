@@ -1,12 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, Linking, Platform, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, ListRow, SegmentedControl, SwitchRow, TextField } from '@/components';
 import { resyncReminders } from '@/features/ready/postService';
 import { getHandle, setHandle } from './accountsService';
-import { checkConnection, connectPage, disconnectMeta, fetchPages, fetchPermissions, getMetaConfig, mirrorSecretText, saveMetaConfig } from '@/features/social/metaService';
+import { checkConnection, connectPage, disconnectMeta, exchangeToken, fetchPages, fetchPermissions, getMetaConfig, isShortLived, mirrorSecretText, saveMetaConfig, setMetaAppId, tokenInfo } from '@/features/social/metaService';
 import { MIRROR_SECRET_NAME } from '@/lib/social/igMirror';
 import { IG_TAG_LIMIT_OPTIONS, META_PERMISSIONS, missingPermissions, permissionText, type MetaConfig, type MetaPage } from '@/lib/social/meta';
 import { useTheme } from '@/theme';
@@ -46,11 +46,14 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
   const t = useTheme();
   const [cfg, setCfg] = useState<MetaConfig | null | undefined>(undefined);
   const [token, setToken] = useState('');
+  const [appSecret, setAppSecret] = useState(''); // yalnızca bellekte; kaydedilmez
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pages, setPages] = useState<MetaPage[] | null>(null);
   const [status, setStatus] = useState<string | null>(null);
-  const [manual, setManual] = useState(false);
+  // Web'de uygulama içi tarayıcı yok: kolay kurulum yerine elle kurulum açık gelir.
+  const WEB = Platform.OS === 'web';
+  const [manual, setManual] = useState(WEB);
   const [mirrorMsg, setMirrorMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const router = useRouter();
 
@@ -119,13 +122,24 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
     setBusy(true);
     setError(null);
     try {
-      const perms = await fetchPermissions(token).catch(() => null);
+      // Kısa süreli anahtardan alınan Sayfa anahtarı birkaç saatte biter: gizli kod varsa uzun süreliye çevrilir.
+      let tok = token;
+      const info = await tokenInfo(tok).catch(() => null);
+      if (info && isShortLived(info.expiresAt)) {
+        if (!appSecret || !info.appId) {
+          setError('Bu anahtar kısa süreli (birkaç saat içinde biter); bağlarsanız paylaşımlar bir süre sonra durur. 6. adımdaki "Extend Access Token" ile uzun süreli anahtar alın ya da aşağıya uygulamanın gizli kodunu (App secret) yazın, uygulama kendisi uzatsın.');
+          return;
+        }
+        tok = await exchangeToken(info.appId, appSecret, tok);
+        await setMetaAppId(db, info.appId).catch(() => {});
+      }
+      const perms = await fetchPermissions(tok).catch(() => null);
       const miss = perms ? missingPermissions(perms).required : [];
       if (miss.length) {
         setError(`Anahtarda şu izinler yok: ${miss.map(permissionText).join(', ')}. Gezginde bu izinleri de ekleyip yeni anahtar alın ya da Kolay kurulumu kullanın.`);
         return;
       }
-      const list = await fetchPages(token);
+      const list = await fetchPages(tok);
       if (list.length === 1) {
         setBusy(false);
         await connect(list[0]);
@@ -299,6 +313,11 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
               </View>
             </Card>
 
+            {WEB ? (
+              <AppText variant="caption" color="textSecondary">
+                Web'de bağlantı aşağıdaki adımlarla yapılır: sayfalar yeni sekmede açılır. Daha önce Meta uygulaması oluşturduysanız 5. adımdan başlayın. Uygulamanın gizli kodunu (App secret) da yazarsanız anahtar otomatik uzatılır ve bağlantının süresi dolmaz.
+              </AppText>
+            ) : (
             <Card style={{ gap: t.spacing.md }}>
               <AppText variant="heading">Kolay kurulum</AppText>
               <AppText variant="caption" color="textSecondary">
@@ -306,6 +325,7 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
               </AppText>
               <Button title="Kolay kurulumu başlat" icon="sparkle" onPress={() => router.push('/sosyal/meta-kurulum')} />
             </Card>
+            )}
 
             <Button title={manual ? 'Elle kurulumu gizle' : 'Elle kurulum (gelişmiş)'} variant="ghost" size="small" onPress={() => setManual((v) => !v)} />
             {manual ? (
@@ -368,6 +388,15 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
                 autoCorrect={false}
                 secureTextEntry
                 error={error}
+              />
+              <TextField
+                label="Uygulama gizli kodu (isteğe bağlı)"
+                hint="App secret: Meta uygulama panelinde App settings > Basic. Yazarsanız kısa süreli anahtar otomatik uzatılır; kod saklanmaz."
+                value={appSecret}
+                onChangeText={(v) => setAppSecret(v.trim())}
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry
               />
               <Button title="Bağlan" icon="key" loading={busy} disabled={!token} onPress={lookup} />
             </Card>
