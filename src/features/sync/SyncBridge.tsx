@@ -4,7 +4,8 @@ import { reloadAppAsync } from 'expo';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useSetup } from '@/features/setup/SetupContext';
 import { syncAutomation } from './automationService';
-import { resolveConflict, runSync, type SyncOutcome } from './syncService';
+import { reportError, setErrorTarget } from '@/lib/errorLog';
+import { getTarget, resolveConflict, runSync, type SyncOutcome } from './syncService';
 import { setSyncStatus } from './syncStatus';
 
 const PUSH_EVERY_MS = 45_000;
@@ -58,10 +59,15 @@ export function SyncBridge() {
         else if (o.kind === 'pushed') asked.current = false;
       } catch (e) {
         setSyncStatus({ running: false, error: e instanceof Error ? e.message : String(e) });
+        reportError('Eşitleme', e);
       } finally {
         busy.current = false;
       }
     };
+
+    getTarget(db)
+      .then((t) => setErrorTarget(t, Platform.OS === 'web' ? 'Web' : 'Telefon'))
+      .catch(() => {});
 
     const full = async () => {
       await act(() => runSync(db, { allowPull: true, fresh: !setupDone }));
@@ -84,6 +90,28 @@ export function SyncBridge() {
       if (Platform.OS === 'web') document.removeEventListener('visibilitychange', onVis);
     };
   }, [db, ready, setupDone]);
+
+  // Yakalanmayan hatalar Durum ekranındaki "Son hatalar"a düşer (sunucuya bağlıysa).
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      const onErr = (e: ErrorEvent) => reportError('Ekran', e.error ?? e.message);
+      const onRej = (e: PromiseRejectionEvent) => reportError('İşlem', e.reason);
+      window.addEventListener('error', onErr);
+      window.addEventListener('unhandledrejection', onRej);
+      return () => {
+        window.removeEventListener('error', onErr);
+        window.removeEventListener('unhandledrejection', onRej);
+      };
+    }
+    const eu = (globalThis as { ErrorUtils?: { getGlobalHandler(): (e: unknown, fatal?: boolean) => void; setGlobalHandler(h: (e: unknown, fatal?: boolean) => void): void } }).ErrorUtils;
+    if (!eu) return;
+    const prev = eu.getGlobalHandler();
+    eu.setGlobalHandler((e, fatal) => {
+      reportError(fatal ? 'Çökme' : 'Ekran', e);
+      prev(e, fatal);
+    });
+    return () => eu.setGlobalHandler(prev);
+  }, []);
 
   return null;
 }

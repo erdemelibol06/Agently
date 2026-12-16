@@ -81,6 +81,16 @@ export default function SettingsScreen() {
 
         <View style={{ gap: t.spacing.sm }}>
           <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
+            Yardım
+          </AppText>
+          <Card padded={false} style={{ overflow: 'hidden' }}>
+            <ListRow icon="check" title="Durum ve sorun giderme" subtitle="Her şey yolunda mı? Sorun varsa nedeni ve tek dokunuşla çözüm" onPress={() => router.push('/durum' as never)} />
+            <ListRow icon="info" title="Yardım ve sık sorulanlar" subtitle="Adım adım nasıl yapılır, sorun çıkarsa ne yapılır" onPress={() => router.push('/yardim' as never)} last />
+          </Card>
+        </View>
+
+        <View style={{ gap: t.spacing.sm }}>
+          <AppText variant="overline" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
             Hesaplar
           </AppText>
           <Card padded={false} style={{ overflow: 'hidden' }}>

@@ -10,6 +10,7 @@ import { LOGIN_CSP, LOGIN_CSS, LOGIN_HTML, LOGIN_JS } from './loginPage';
 import { mirrorInstagram } from './automation';
 import { pushCron } from './push';
 import { backupCron } from './backup';
+import { healthCron } from './health';
 import { cleanup, sameOriginWrite, withSecurityHeaders } from './security';
 import { handleApi } from './api';
 import { serveStatic } from './static';
@@ -79,6 +80,7 @@ export default {
 
   async scheduled(_ev: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(cleanup(env));
+    ctx.waitUntil(healthCron(env).catch(() => {}));
     // Önce Instagram aktarımı (sonucu bildirimlere yansısın), sonra bildirimler; yedek ayrı.
     ctx.waitUntil(
       mirrorInstagram(env)

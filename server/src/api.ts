@@ -6,6 +6,7 @@ import { handleSync } from './sync';
 import { handleAutomation } from './automation';
 import { handlePush } from './push';
 import { handleBackups } from './backup';
+import { handleHealth } from './health';
 
 const CHUNK = 1_000_000;
 const MAX_MEDIA = 100 * 1024 * 1024;
@@ -151,6 +152,7 @@ export async function handleApi(env: Env, req: Request, path: string, session: S
   if (path.startsWith('/api/automation/')) return handleAutomation(env, req, path);
   if (path.startsWith('/api/push/')) return handlePush(env, req, path);
   if (path.startsWith('/api/backups')) return handleBackups(env, req, path);
+  if (path === '/api/log' || path.startsWith('/api/health')) return handleHealth(env, req, path, session);
   if (path === '/api/media' && req.method === 'GET') {
     const r = await env.DB.prepare('SELECT name, size FROM media_files WHERE deleted_at IS NULL').all<{ name: string; size: number }>();
     return json({ files: r.results });

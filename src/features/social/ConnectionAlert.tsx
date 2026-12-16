@@ -3,59 +3,49 @@ import { Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Icon } from '@/components';
-import { automationStatus } from '@/features/sync/automationService';
-import { checkConnection, getMetaConfig } from '@/features/social/metaService';
+import { runHealthChecks } from '@/features/health/healthService';
+import type { HealthCheck } from '@/lib/health';
 import { useTheme } from '@/theme';
 
-/** Bağlantı hatası Meta'nın "anahtar geçersiz/süresi dolmuş" hatası mı? */
-export function isExpiredText(s: string): boolean {
-  return /süresi dolmuş|expired|Error validating access token|invalid oauth|session has been invalidated|code\W*190/i.test(s);
-}
+export { isExpiredText } from '@/lib/health';
 
 let lastCheck = 0;
-let lastResult: string | null = null;
+let lastResult: HealthCheck[] = [];
 const EVERY = 30 * 60 * 1000;
 
 /**
- * Anasayfa uyarısı: Facebook bağlantısının süresi dolmuşsa (bu cihazda ya da sunucudaki otomatik Instagram
- * aktarımında) paylaşımlar gitmez; kullanıcı yeniden bağlamaya yönlendirilir. Yarım saatte bir denetlenir.
+ * Anasayfa uyarısı: Durum denetimlerinde "Sorun" çıkarsa (Facebook süresi doldu, Instagram aktarımı durdu,
+ * sunucu çalışmıyor, yedek alınamadı...) kırmızı kart gösterilir. Tek sorun varsa doğrudan çözüm ekranına,
+ * birden çoksa Durum ekranına gider. Yarım saatte bir denetlenir.
  */
 export function ConnectionAlert() {
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
-  const [problem, setProblem] = useState<string | null>(lastResult);
+  const [errors, setErrors] = useState<HealthCheck[]>(lastResult);
 
   useFocusEffect(
     useCallback(() => {
       if (Date.now() - lastCheck < EVERY) {
-        setProblem(lastResult);
+        setErrors(lastResult);
         return;
       }
       lastCheck = Date.now();
-      (async () => {
-        let msg: string | null = null;
-        const cfg = await getMetaConfig(db).catch(() => null);
-        if (cfg) {
-          const r = await checkConnection(db).catch(() => null);
-          if (r && !r.ok && isExpiredText(r.message)) msg = 'Facebook bağlantısının süresi dolmuş. Paylaşımlar Facebook ve Instagram\'a gitmiyor.';
-        }
-        if (!msg) {
-          const s = await automationStatus(db).catch(() => null);
-          if (s?.enabled && s.last && s.last.ok === false && isExpiredText(s.last.message)) {
-            msg = 'Sunucudaki otomatik Instagram aktarımı çalışmıyor: Facebook bağlantısının süresi dolmuş.';
-          }
-        }
-        lastResult = msg;
-        setProblem(msg);
-      })();
+      runHealthChecks(db)
+        .then((r) => {
+          lastResult = r.checks.filter((c) => c.level === 'error');
+          setErrors(lastResult);
+        })
+        .catch(() => {});
     }, [db]),
   );
 
-  if (!problem) return null;
+  if (errors.length === 0) return null;
+  const one = errors.length === 1 ? errors[0] : null;
+  const route = one?.action?.route ?? '/durum';
   return (
     <Pressable
-      onPress={() => router.push('/sosyal/facebook')}
+      onPress={() => router.push(route as never)}
       accessibilityRole="button"
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -70,10 +60,10 @@ export function ConnectionAlert() {
       <Icon name="info" size={22} color={t.colors.danger} strokeWidth={2} />
       <View style={{ flex: 1, gap: 2 }}>
         <AppText variant="label" color="danger">
-          {problem}
+          {one ? `${one.title}: sorun var` : `${errors.length} sorun var: ${errors.map((e) => e.title).join(', ')}`}
         </AppText>
         <AppText variant="caption" color="textSecondary">
-          Dokunun ve Facebook'u yeniden bağlayın. Yeni bağlantı sunucuya da otomatik gönderilir.
+          {one ? `${one.detail} Dokunun ve çözün.` : 'Dokunun; Durum ekranı her sorunun nedenini ve çözüm düğmesini gösterir.'}
         </AppText>
       </View>
       <Icon name="chevronRight" size={18} color={t.colors.textSecondary} />
