@@ -22,10 +22,10 @@ async function getConfig(env: Env): Promise<MirrorConfig | null> {
   }
 }
 
-async function setMeta(env: Env, key: string, value: unknown) {
+export async function setMeta(env: Env, key: string, value: unknown) {
   await env.DB.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(key, JSON.stringify(value)).run();
 }
-async function getMeta<T>(env: Env, key: string): Promise<T | null> {
+export async function getMeta<T>(env: Env, key: string): Promise<T | null> {
   const r = await env.DB.prepare('SELECT value FROM meta WHERE key = ?').bind(key).first<{ value: string }>();
   try {
     return r ? (JSON.parse(r.value) as T) : null;

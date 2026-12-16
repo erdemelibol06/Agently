@@ -8,6 +8,8 @@
 import { getSession, handleAuth, handlePairClaim } from './auth';
 import { LOGIN_CSP, LOGIN_CSS, LOGIN_HTML, LOGIN_JS } from './loginPage';
 import { mirrorInstagram } from './automation';
+import { pushCron } from './push';
+import { backupCron } from './backup';
 import { cleanup, sameOriginWrite, withSecurityHeaders } from './security';
 import { handleApi } from './api';
 import { serveStatic } from './static';
@@ -15,6 +17,8 @@ import { json, type Env } from './util';
 
 const text = (body: string, type: string, extra: Record<string, string> = {}) =>
   new Response(body, { headers: { 'Content-Type': type, 'Cache-Control': 'no-store', ...extra } });
+
+const PUBLIC_FILES = /^\/(manifest\.webmanifest|sw\.js|favicon\.ico|icons\/(icon-192|icon-512|maskable-512|apple-touch-icon)\.png)$/;
 
 async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(req.url);
@@ -29,6 +33,9 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   if (path === '/giris') return withSecurityHeaders(text(LOGIN_HTML, 'text/html; charset=utf-8'), { csp: LOGIN_CSP, isolate: false });
   if (path === '/giris.js') return withSecurityHeaders(text(LOGIN_JS, 'text/javascript; charset=utf-8'), { csp: LOGIN_CSP, isolate: false });
   if (path === '/giris.css') return withSecurityHeaders(text(LOGIN_CSS, 'text/css; charset=utf-8'), { csp: LOGIN_CSP, isolate: false });
+
+  // Ana ekran uygulaması dosyaları: tarayıcı bunları çerezsiz ister (manifest) ya da giriş sayfasında gerekir; gizli bilgi içermez.
+  if (req.method === 'GET' && PUBLIC_FILES.test(path)) return serveStatic(env, req, path);
 
   // Telefon eşleştirme: tarayıcı çerezi kullanılmaz (CSRF söz konusu değil), kod tek kullanımlık ve hız sınırlı.
   if (path === '/auth/pair/claim' && req.method === 'POST') return handlePairClaim(env, req, ctx);
@@ -72,6 +79,13 @@ export default {
 
   async scheduled(_ev: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(cleanup(env));
-    ctx.waitUntil(mirrorInstagram(env).catch((e) => console.error('instagram aktarımı', e instanceof Error ? e.message : 'hata')));
+    // Önce Instagram aktarımı (sonucu bildirimlere yansısın), sonra bildirimler; yedek ayrı.
+    ctx.waitUntil(
+      mirrorInstagram(env)
+        .catch((e) => console.error('instagram aktarımı', e instanceof Error ? e.message : 'hata'))
+        .then(() => pushCron(env, env.PUBLIC_ORIGIN ?? 'https://agently.workers.dev'))
+        .catch((e) => console.error('bildirimler', e instanceof Error ? e.message : 'hata')),
+    );
+    ctx.waitUntil(backupCron(env).catch((e) => console.error('yedek', e instanceof Error ? e.message : 'hata')));
   },
 } satisfies ExportedHandler<Env>;

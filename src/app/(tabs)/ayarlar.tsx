@@ -114,8 +114,11 @@ export default function SettingsScreen() {
             Veri
           </AppText>
           <Card padded={false} style={{ overflow: 'hidden' }}>
+            {Platform.OS === 'web' ? (
+              <ListRow icon="info" title="Ana ekran ve bildirimler" subtitle="Uygulama gibi kullanın, paylaşım saatinde ve sorun olunca haber alın" onPress={() => router.push('/bildirimler' as never)} />
+            ) : null}
             <ListRow icon="refresh" title="Web ve eşitleme" subtitle={Platform.OS === 'web' ? 'Telefon ekle, eşitleme, giriş ve güvenlik' : 'Telefonu web sürümüne bağlayın; veriler iki tarafta aynı olsun'} onPress={() => router.push('/esitleme')} />
-            <ListRow icon="download" title="Yedekleme" subtitle="Yedek alın, yeni telefonda geri yükleyin" onPress={() => router.push('/yedekleme')} />
+            <ListRow icon="download" title="Yedekleme" subtitle={Platform.OS === 'web' ? 'Haftalık sunucu yedekleri, yedek dosyası alma ve geri yükleme' : 'Yedek alın, yeni telefonda geri yükleyin'} onPress={() => router.push('/yedekleme')} />
             <ListRow icon="refresh" title="Kaynak güncelleme" subtitle="TSB ve SEDDK belgelerindeki değişiklikler" onPress={() => openSection('kaynaklar')} last />
           </Card>
         </View>

@@ -10,6 +10,7 @@ import { openBackupSecrets } from '@/features/backup/secretsBackup';
 import { MIN_PASSWORD } from '@/lib/secretsBox';
 import { adoptOrphanMedia, createBackup, lastBackupAt, pickBackup, previewBackup, restoreBackup, type BackupPreview, type PickedBackup } from '@/features/backup/backupService';
 import { daysSince, formatBytes } from '@/lib/backup';
+import { ServerBackups } from '@/features/backup/ServerBackups';
 import { useTheme } from '@/theme';
 
 function lastText(iso: string | null): string {
@@ -153,6 +154,8 @@ export default function BackupScreen() {
           </AppText>
         </View>
 
+        <ServerBackups />
+
         <Card style={{ gap: t.spacing.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm }}>
             <Icon name="download" size={20} color={t.colors.primary} strokeWidth={2} />
@@ -269,7 +272,7 @@ export default function BackupScreen() {
         </View>
       </View>
       <AppText variant="caption" color="textSecondary" style={{ textAlign: 'center' }}>
-        Yedekleme sürümü: 10 Aralık · 5
+        Yedekleme sürümü: 16 Aralık · 6
       </AppText>
     </Screen>
   );

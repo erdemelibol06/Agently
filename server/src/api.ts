@@ -4,6 +4,8 @@ import { decryptSecret, encryptSecret, json, now, type Env } from './util';
 import type { Session } from './auth';
 import { handleSync } from './sync';
 import { handleAutomation } from './automation';
+import { handlePush } from './push';
+import { handleBackups } from './backup';
 
 const CHUNK = 1_000_000;
 const MAX_MEDIA = 100 * 1024 * 1024;
@@ -22,7 +24,7 @@ function typeFor(name: string, given: string | null): string {
 async function mediaRoute(env: Env, req: Request, name: string): Promise<Response> {
   if (!NAME_RE.test(name) || name.includes('..')) return json({ error: 'Geçersiz ad' }, 400);
   if (req.method === 'GET' || req.method === 'HEAD') {
-    const meta = await env.DB.prepare('SELECT content_type, size, chunks FROM media_files WHERE name = ?').bind(name).first<{ content_type: string; size: number; chunks: number }>();
+    const meta = await env.DB.prepare('SELECT content_type, size, chunks FROM media_files WHERE name = ? AND deleted_at IS NULL').bind(name).first<{ content_type: string; size: number; chunks: number }>();
     if (!meta) return json({ error: 'Bulunamadı' }, 404);
     const etag = `"${name}-${meta.size}"`;
     const headers: Record<string, string> = {
@@ -63,14 +65,15 @@ async function mediaRoute(env: Env, req: Request, name: string): Promise<Respons
     return json({ ok: true, size: buf.length });
   }
   if (req.method === 'DELETE') {
-    await env.DB.batch([env.DB.prepare('DELETE FROM media_chunks WHERE name = ?').bind(name), env.DB.prepare('DELETE FROM media_files WHERE name = ?').bind(name)]);
+    // Hemen silinmez: sunucu yedekleri geri yüklenebilsin diye 70 gün saklanır (backup.ts temizler).
+    await env.DB.prepare('UPDATE media_files SET deleted_at = ? WHERE name = ? AND deleted_at IS NULL').bind(now(), name).run();
     return json({ ok: true });
   }
   return json({ error: 'Yöntem desteklenmiyor' }, 405);
 }
 
 async function secretRoute(env: Env, req: Request, name: string): Promise<Response> {
-  if (!SECRET_RE.test(name) || name.startsWith('automation_')) return json({ error: 'Geçersiz ad' }, 400);
+  if (!SECRET_RE.test(name) || name.startsWith('automation_') || name.startsWith('push_')) return json({ error: 'Geçersiz ad' }, 400);
   if (req.method === 'GET') {
     const r = await env.DB.prepare('SELECT box FROM secrets WHERE name = ?').bind(name).first<{ box: string }>();
     return json({ value: r ? await decryptSecret(env, r.box, 'secret:' + name) : null });
@@ -146,8 +149,10 @@ export async function handleApi(env: Env, req: Request, path: string, session: S
   if (path === '/api/proxy') return proxyRoute(env, req, session);
   if (path.startsWith('/api/sync')) return handleSync(env, req, path, session);
   if (path.startsWith('/api/automation/')) return handleAutomation(env, req, path);
+  if (path.startsWith('/api/push/')) return handlePush(env, req, path);
+  if (path.startsWith('/api/backups')) return handleBackups(env, req, path);
   if (path === '/api/media' && req.method === 'GET') {
-    const r = await env.DB.prepare('SELECT name, size FROM media_files').all<{ name: string; size: number }>();
+    const r = await env.DB.prepare('SELECT name, size FROM media_files WHERE deleted_at IS NULL').all<{ name: string; size: number }>();
     return json({ files: r.results });
   }
   if (path.startsWith('/api/media/')) return mediaRoute(env, req, decodeURIComponent(path.slice(11)));

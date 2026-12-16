@@ -11,6 +11,7 @@
   // Web uygulaması dosyaları D1'de (scripts/deploy.sh yükler) ve YALNIZCA oturum açıkken sunulur.
   "d1_databases": [{ "binding": "DB", "database_name": "agently", "database_id": "edff34f3-41e0-4e89-a0b6-bbd7e07ac44c", "migrations_dir": "migrations" }],
   "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": { "PUBLIC_ORIGIN": "https://agently.acente-b5bb8c.workers.dev" },
   "observability": { "enabled": true }
   // Gizli değerler (wrangler secret put): MASTER_KEY (AES-256, base64), SETUP_CODE_HASH (ilk kurulum kodunun SHA-256'sı, hex)
 }

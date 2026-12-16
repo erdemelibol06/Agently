@@ -6,6 +6,8 @@ export interface Env {
   MASTER_KEY: string;
   /** İlk kurulum kodunun SHA-256 özeti (hex). Kod yalnızca hiç passkey yokken işe yarar. */
   SETUP_CODE_HASH: string;
+  /** Sunucunun adresi (bildirim imzasında iletişim bilgisi olarak). */
+  PUBLIC_ORIGIN?: string;
 }
 
 export const now = () => Date.now();
