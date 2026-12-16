@@ -7,7 +7,7 @@ import { daysLeft, expiryText, LINKEDIN_TOKEN_DAYS } from '@/lib/social/platform
 import { useTheme } from '@/theme';
 import { resyncReminders } from '@/features/ready/postService';
 import { checkLinkedIn, connectLinkedIn, disconnectLinkedIn, getLinkedInConnection, setLinkedInAuto, type Connection } from './accountsService';
-import { GuideStep, GuideText } from './GuideStep';
+import { Checklist, GuideBullets, GuideStep, GuideText } from './GuideStep';
 
 const LI_APPS = 'https://www.linkedin.com/developers/apps';
 const LI_TOKEN = 'https://www.linkedin.com/developers/tools/oauth/token-generator';
@@ -135,7 +135,7 @@ export function LinkedInConnect() {
         <ConnectedCard
           title="LinkedIn hesabı"
           conn={conn}
-          note={`${expiryText(left)} LinkedIn anahtarları ${LINKEDIN_TOKEN_DAYS} gün geçerlidir; süre dolunca bağlantıyı kaldırıp Token Generator'dan aldığınız yeni anahtarla bağlayın.`}
+          note={`${expiryText(left)} LinkedIn anahtarları ${LINKEDIN_TOKEN_DAYS} gün geçerlidir. Süre dolunca: Bağlantıyı kaldır > Token Generator'dan yeni anahtar al (4. adım) > yapıştırıp Bağlan.`}
           onCheck={() => checkLinkedIn(db)}
           onRemove={() => confirmRemove('LinkedIn', async () => (await disconnectLinkedIn(db), setConn(null), await resyncReminders(db).catch(() => {})))}
         />
@@ -158,32 +158,55 @@ export function LinkedInConnect() {
         <AppText variant="label" color="textSecondary">
           Bir kerelik kurulum (bilgisayardan daha kolay)
         </AppText>
+        <Checklist
+          title="Başlamadan önce"
+          items={[
+            'Acentenizin bir **LinkedIn şirket sayfası** olmalı (LinkedIn uygulaması bir Sayfaya bağlanmak zorunda). Yoksa LinkedIn\'de ücretsiz açabilirsiniz.',
+            'Paylaşımlar **kişisel profilinizde** yayınlanır.',
+            'Yaklaşık 10 dakika. Bilgisayardan yapmak daha kolaydır.',
+          ]}
+        />
         <GuideStep n={1} title="Uygulama oluşturun">
-          <GuideText>
-            LinkedIn Developers'ta Create app'e basın. Uygulama adı (ör. "Acente Paylaşım"), acentenizin LinkedIn Sayfası ve bir logo girin. Uygulama bir LinkedIn Sayfasına bağlanmak zorundadır; Sayfanız yoksa önce LinkedIn'de ücretsiz bir şirket sayfası açın.
-          </GuideText>
+          <GuideBullets
+            items={[
+              "LinkedIn Developers'ı açıp **Create app**'e basın.",
+              'Uygulama adı (ör. "Acente Paylaşım"), acentenizin **LinkedIn Sayfası** ve bir **logo** girin.',
+              'Koşulları onaylayıp **Create app**\'e basın.',
+            ]}
+          />
           <Button title="LinkedIn Developers'ı aç" variant="ghost" size="small" icon="external" onPress={ext(LI_APPS)} style={{ alignSelf: 'flex-start' }} />
         </GuideStep>
         <GuideStep n={2} title="İki ürünü ekleyin">
-          <GuideText>Uygulamanın Products sekmesinde "Sign In with LinkedIn using OpenID Connect" ve "Share on LinkedIn" için Request access'e basın; ikisi de genellikle hemen açılır.</GuideText>
+          <GuideBullets
+            items={[
+              'Uygulamanın **Products** sekmesine girin.',
+              '**Sign In with LinkedIn using OpenID Connect** için **Request access**\'e basın.',
+              '**Share on LinkedIn** için de **Request access**\'e basın. İkisi de genellikle hemen açılır.',
+            ]}
+          />
         </GuideStep>
         <GuideStep n={3} title="Yönlendirme adresini ekleyin">
-          <GuideText>Auth sekmesinde Authorized redirect URLs for your app bölümüne aşağıdaki adresi ekleyip kaydedin:</GuideText>
+          <GuideBullets items={['**Auth** sekmesine girin.', '**Authorized redirect URLs for your app** bölümünde kalem simgesine basıp aşağıdaki adresi ekleyin ve **Update** deyin.']} />
           <AppText variant="caption" color="primary" selectable>
             {LI_REDIRECT}
           </AppText>
           <Button title="Adresi kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(LI_REDIRECT)} style={{ alignSelf: 'flex-start' }} />
         </GuideStep>
         <GuideStep n={4} title="Anahtar oluşturun">
-          <GuideText>
-            OAuth Token Generator'da uygulamanızı seçin; openid, profile ve w_member_social izinlerini işaretleyip Request access token'a basın. LinkedIn hesabınızla onaylayın ve çıkan Access token'ı kopyalayın.
-          </GuideText>
+          <GuideBullets
+            items={[
+              "**OAuth Token Generator**'ı açın ve uygulamanızı seçin.",
+              '**openid**, **profile** ve **w_member_social** izinlerini işaretleyin.',
+              '**Request access token**\'a basıp LinkedIn hesabınızla onaylayın.',
+              'Çıkan **Access token**\'ı kopyalayın (AQ ile başlar).',
+            ]}
+          />
           <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
             <Button title="Token Generator'ı aç" variant="ghost" size="small" icon="external" onPress={ext(LI_TOKEN)} />
             <Button title="İzinleri kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(LI_SCOPES)} />
           </View>
         </GuideStep>
-        <GuideStep n={5} title="Anahtarı buraya yapıştırın" />
+        <GuideStep n={5} title="Anahtarı buraya yapıştırıp Bağlan'a basın" />
         <TextField
           label="Access token"
           value={token}
@@ -217,7 +240,7 @@ export function LinkedInConnect() {
           }}
         />
         <AppText variant="caption" color="textTertiary">
-          Bu izinlerle kişisel profilinizde paylaşım yapılır. Şirket sayfasında paylaşım için LinkedIn'in Community Management API onayı gerekir; bu, LinkedIn'e ayrıca başvuru ister.
+          Şirket sayfasında paylaşım için LinkedIn'in ayrıca onaylaması gerekir (Community Management API başvurusu).
         </AppText>
       </Card>
     </View>
@@ -232,7 +255,7 @@ export function TikTokGuide() {
     <View style={{ gap: t.spacing.lg }}>
       <Card style={{ gap: t.spacing.md }}>
         <AppText variant="callout">
-          TikTok'ta otomatik paylaşım, TikTok'un denetiminden geçmiş bir geliştirici uygulaması ve sunucu üzerinden giriş ister; denetimden geçmemiş uygulamalar yalnızca "Yalnızca ben" görünürlüğünde paylaşabilir. Agently sunucusuz çalıştığı için TikTok'ta paylaşım tıklayarak, TikTok uygulamasıyla yapılır.
+          TikTok'ta otomatik paylaşım, TikTok'un denetiminden geçmiş bir geliştirici uygulaması ve sunucu üzerinden giriş ister; denetimden geçmemiş uygulamalar yalnızca "Yalnızca ben" görünürlüğünde paylaşabilir. Bu onay süreci uzun olduğu için TikTok'ta paylaşım tıklayarak, TikTok uygulamasıyla yapılır.
         </AppText>
         <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
           <Badge label="Tıklayarak paylaşım" tone="info" />

@@ -6,39 +6,22 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, ListRow, SegmentedControl, SwitchRow, TextField } from '@/components';
 import { resyncReminders } from '@/features/ready/postService';
 import { getHandle, setHandle } from './accountsService';
-import { checkConnection, connectPage, disconnectMeta, exchangeToken, fetchPages, fetchPermissions, getMetaConfig, isShortLived, mirrorSecretText, saveMetaConfig, setMetaAppId, tokenInfo } from '@/features/social/metaService';
+import { checkConnection, connectPage, disconnectMeta, exchangeToken, fetchPages, fetchPermissions, getMetaAppId, getMetaConfig, isShortLived, mirrorSecretText, saveMetaConfig, setMetaAppId, tokenInfo } from '@/features/social/metaService';
 import { MIRROR_SECRET_NAME } from '@/lib/social/igMirror';
 import { IG_TAG_LIMIT_OPTIONS, META_PERMISSIONS, missingPermissions, permissionText, type MetaConfig, type MetaPage } from '@/lib/social/meta';
 import { useTheme } from '@/theme';
+import { automationStatus, serverMirrorsInstagram } from '@/features/sync/automationService';
+import { Checklist, GuideBullets, GuideStep as Step, GuideText } from './GuideStep';
 
 const EXPLORER_URL = 'https://developers.facebook.com/tools/explorer/';
 const DEBUGGER_URL = 'https://developers.facebook.com/tools/debug/accesstoken/';
 const HOME_URL = 'https://developers.facebook.com/';
+const APPS_URL = 'https://developers.facebook.com/apps/';
 
 /**
  * Facebook ve Instagram bağlantısı (tek Meta bağlantısı): Facebook Sayfası planlı ve kendiliğinden,
  * Instagram işletme hesabı bildirimden tek dokunuşla. Sosyal medya hesapları > Facebook / Instagram ekranlarında açılır.
  */
-
-/** Kurulum adımı (numara + başlık + içerik). */
-function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
-  const t = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
-      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: t.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-        <AppText variant="caption" style={{ color: t.colors.onPrimary, fontFamily: t.fonts.semibold }}>
-          {n}
-        </AppText>
-      </View>
-      <View style={{ flex: 1, gap: t.spacing.xs }}>
-        <AppText variant="callout" style={{ fontFamily: t.fonts.semibold }}>
-          {title}
-        </AppText>
-        {children}
-      </View>
-    </View>
-  );
-}
 
 export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
   const ig = focus === 'instagram';
@@ -55,10 +38,19 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
   const WEB = Platform.OS === 'web';
   const [manual, setManual] = useState(WEB);
   const [mirrorMsg, setMirrorMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  // 'renew': daha önce kurulmuş (Meta uygulaması hazır), yalnızca yeni anahtar alınır.
+  const [mode, setMode] = useState<'new' | 'renew'>('new');
+  const [renewing, setRenewing] = useState(false);
+  const [server, setServer] = useState<{ on: boolean; ok: boolean | null; msg: string } | null>(null);
+  const [showGithub, setShowGithub] = useState(false);
   const router = useRouter();
 
   const load = useCallback(async () => {
     setCfg(await getMetaConfig(db));
+    if (await getMetaAppId(db).catch(() => null)) setMode('renew');
+    const on = await serverMirrorsInstagram(db).catch(() => false);
+    const st = on ? await automationStatus(db).catch(() => null) : null;
+    setServer({ on: on || !!st?.enabled, ok: st?.last?.ok ?? null, msg: st?.last?.message ?? '' });
   }, [db]);
 
   useFocusEffect(
@@ -104,6 +96,8 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
       if (next.igUsername && !(await getHandle(db, 'instagram'))) await setHandle(db, 'instagram', next.igUsername);
       setPages(null);
       setToken('');
+      setAppSecret('');
+      setRenewing(false);
       await afterChange(next);
       Alert.alert(
         'Bağlandı',
@@ -127,7 +121,7 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
       const info = await tokenInfo(tok).catch(() => null);
       if (info && isShortLived(info.expiresAt)) {
         if (!appSecret || !info.appId) {
-          setError('Bu anahtar kısa süreli (birkaç saat içinde biter); bağlarsanız paylaşımlar bir süre sonra durur. 6. adımdaki "Extend Access Token" ile uzun süreli anahtar alın ya da aşağıya uygulamanın gizli kodunu (App secret) yazın, uygulama kendisi uzatsın.');
+          setError('Bu anahtar kısa süreli: birkaç saat sonra biter ve paylaşımlar durur. Aşağıdaki "Uygulama gizli kodu" kutusunu doldurun, uygulama anahtarı kendisi uzatsın.');
           return;
         }
         tok = await exchangeToken(info.appId, appSecret, tok);
@@ -136,7 +130,7 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
       const perms = await fetchPermissions(tok).catch(() => null);
       const miss = perms ? missingPermissions(perms).required : [];
       if (miss.length) {
-        setError(`Anahtarda şu izinler yok: ${miss.map(permissionText).join(', ')}. Gezginde bu izinleri de ekleyip yeni anahtar alın ya da Kolay kurulumu kullanın.`);
+        setError(`Anahtarda şu izinler yok: ${miss.map(permissionText).join(', ')}. Gezginde bu izinleri de ekleyip yeni anahtar alın.`);
         return;
       }
       const list = await fetchPages(tok);
@@ -187,6 +181,140 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
       },
     ]);
   };
+
+  /** Bağlantıyı açma + adresi kopyalama düğmeleri (telefonda Safari'de, web'de yeni sekmede açılır). */
+  const links = (items: { title: string; url?: string; copy?: string }[]) => (
+    <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
+      {items.map((it) =>
+        it.url ? (
+          <Button key={it.title} title={it.title} variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(it.url!)} />
+        ) : (
+          <Button key={it.title} title={it.title} variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(it.copy ?? '')} />
+        ),
+      )}
+    </View>
+  );
+
+  // Meta uygulaması hazırsa: yeni anahtar + gizli kod (3 adım). İlk kurulumda 5. adımdan itibaren aynısı.
+  const tokenSteps = (from: number) => (
+    <>
+      <Step n={from} title="Graph API Gezgini'nde anahtar alın">
+        <GuideBullets
+          items={[
+            'Gezgini açın (Facebook\'a giriş yapmış olmalısınız).',
+            'Sağ tarafta **Meta App** listesinden kendi uygulamanızı seçin. **User or Page** listesinde **User Token** seçili kalsın.',
+            '**Permissions** bölümüne aşağıdaki izinleri tek tek ekleyin (**Add a Permission**).',
+            '**Generate Access Token**\'a basın. Açılan pencerede Sayfanızı ve Instagram hesabınızı seçip onaylayın.',
+            'Üstteki **Access Token** kutusunda **EAA** ile başlayan uzun metni kopyalayın.',
+          ]}
+        />
+        <AppText variant="caption" color="textTertiary" selectable>
+          {`İzinler: ${META_PERMISSIONS.join(', ')}`}
+        </AppText>
+        {links([
+          { title: 'Gezgini aç', url: EXPLORER_URL },
+          { title: 'İzinleri kopyala', copy: META_PERMISSIONS.join(',') },
+        ])}
+      </Step>
+      <Step n={from + 1} title="Uygulamanın gizli kodunu alın">
+        <GuideBullets
+          items={[
+            '**Uygulamalarım** sayfasında uygulamanızı açın.',
+            'Sol menüden **App settings > Basic**\'e girin.',
+            '**App secret** yanındaki **Show**\'a basın (Facebook şifrenizi sorabilir) ve kodu kopyalayın.',
+            'Bu kod anahtarı **süresiz** yapar; böylece bağlantı bir daha kendiliğinden kopmaz. Agently kodu saklamaz.',
+          ]}
+        />
+        {links([{ title: 'Uygulamalarımı aç', url: APPS_URL }])}
+      </Step>
+      <Step n={from + 2} title="İkisini aşağıya yapıştırıp Bağlan'a basın">
+        <GuideText>Birden fazla Sayfanız varsa hangisinin bağlanacağı sorulur.</GuideText>
+      </Step>
+    </>
+  );
+  const renewSteps = (
+    <>
+      <AppText variant="caption" color="textSecondary">
+        Meta uygulamanız zaten var; yalnızca yeni bir anahtar alacaksınız. Yaklaşık 3 dakika.
+      </AppText>
+      {tokenSteps(1)}
+    </>
+  );
+  const newSteps = (
+    <>
+      <Step n={1} title="Instagram'ı işletme hesabı yapıp Sayfaya bağlayın">
+        <GuideBullets
+          items={[
+            'Instagram uygulamasında: **Profil > ☰ > Hesap türü ve araçlar > Profesyonel hesaba geç** ve **İşletme**\'yi seçin.',
+            'Facebook\'ta Sayfanıza geçin: **Ayarlar > Bağlı hesaplar > Instagram > Bağla**.',
+            'Zaten bağlıysa bu adımı geçin.',
+          ]}
+        />
+      </Step>
+      <Step n={2} title="Meta geliştirici hesabı açın (ücretsiz)">
+        <GuideBullets
+          items={[
+            'Meta for Developers\'ı açıp sağ üstte **Log in** ile Sayfanızı yöneten Facebook hesabıyla girin.',
+            'İlk kez giriyorsanız **Get Started**\'a basın: koşulları kabul edin, telefonunuzu doğrulayın, rol olarak **Developer** seçin.',
+            'Giriş yapmadan uygulama sayfalarını açarsanız Meta "link broken" der; önce giriş yapın.',
+          ]}
+        />
+        {links([{ title: "Meta for Developers'ı aç", url: HOME_URL }])}
+      </Step>
+      <Step n={3} title="Uygulama oluşturun">
+        <GuideBullets
+          items={[
+            '**My Apps > Create App**\'e basın.',
+            'Uygulama adı (ör. "Acente Paylaşım") ve e-postanızı yazıp **Next**.',
+            'Kullanım alanlarında **Manage everything on your Page** ve **Manage messaging & content on Instagram**\'ı işaretleyip **Next**.',
+            'İşletme portföyü sorulursa portföyünüzü seçin ya da bağlamadan geçin, sonra **Create app**.',
+            'Uygulama "Development" modunda kalabilir: kendi Sayfanız için Meta onayı gerekmez.',
+          ]}
+        />
+      </Step>
+      <Step n={4} title="İzinleri uygulamaya ekleyin">
+        <GuideBullets
+          items={[
+            'Uygulama panelinde **Use cases**\'e girin.',
+            'İki kullanım alanında da **Customize**\'a basın ve aşağıdaki izinlerin yanındaki **Add**\'e dokunun.',
+            'Burada eklenmeyen izinler bir sonraki adımda listede çıkmaz.',
+          ]}
+        />
+      </Step>
+      {tokenSteps(5)}
+    </>
+  );
+  const tokenForm = (
+    <View style={{ gap: t.spacing.md }}>
+      <TextField
+        label="Erişim anahtarı (Access Token)"
+        value={token}
+        onChangeText={(v) => {
+          setToken(v.trim());
+          setError(null);
+        }}
+        placeholder="EAA…"
+        autoCapitalize="none"
+        autoCorrect={false}
+        secureTextEntry
+        error={error}
+      />
+      <TextField
+        label="Uygulama gizli kodu (App secret)"
+        hint="Anahtarı süresiz yapmak için. Agently bu kodu saklamaz."
+        value={appSecret}
+        onChangeText={(v) => setAppSecret(v.trim())}
+        autoCapitalize="none"
+        autoCorrect={false}
+        secureTextEntry
+      />
+      <Button title="Bağlan" icon="key" loading={busy} disabled={!token} onPress={lookup} />
+      <AppText variant="caption" color="textTertiary">
+        Gizli kodu girmek istemezseniz: anahtarı Hata Ayıklayıcı'ya yapıştırıp Debug'a, sonra en alttaki Extend Access Token'a basın ve çıkan yeni anahtarı yukarıya yapıştırın.
+      </AppText>
+      {links([{ title: 'Hata ayıklayıcıyı aç', url: DEBUGGER_URL }])}
+    </View>
+  );
 
   if (cfg === undefined) return null;
 
@@ -251,25 +379,55 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
                   accessibilityLabel="Instagram hashtag sınırı"
                 />
                 <AppText variant="caption" color="textSecondary">
-                  Instagram gönderi başına hashtag sayısını Aralık 2025'te 30'dan 5'e indirdiğini duyurdu. Sınırı aşan içerikte paylaşmadan önce uyarılırsınız; düzenlemezseniz fazlası (sondakiler) yalnızca Instagram metninden çıkarılır. Değiştirirseniz GitHub aktarımı için anahtarı yeniden kopyalayın.
+                  Instagram gönderi başına hashtag sayısını Aralık 2025'te 30'dan 5'e indirdiğini duyurdu. Sınırı aşan içerikte paylaşmadan önce uyarılırsınız; düzenlemezseniz fazlası (sondakiler) yalnızca Instagram metninden çıkarılır.
                 </AppText>
               </Card>
             ) : null}
             {ig && cfg.igId ? (
               <Card style={{ gap: t.spacing.sm }}>
                 <AppText variant="heading">Uygulama kapalıyken Instagram</AppText>
-                <AppText variant="caption" color="textSecondary">
-                  Instagram planlı paylaşımı desteklemez. GitHub'daki ücretsiz görev 10 dakikada bir Facebook Sayfanıza bakar; Agently'nin planladığı gönderi Facebook'ta yayınlanınca aynı görsel ve metinle Instagram'da da yayınlar (uygulama hiç açılmasa da). Instagram'da zaten paylaşılmışsa yeniden paylaşmaz. Videolar ve hikâyeler aktarılmaz. "Facebook'ta kendiliğinden yayınla" açık olmalıdır.
-                </AppText>
-                <AppText variant="caption" color="textSecondary">
-                  {`Kurulum (bir kez): 1) Aşağıdaki düğmeyle anahtarı kopyalayın. 2) GitHub'da Agently deposunda Settings > Secrets and variables > Actions > New repository secret. 3) Ad: ${MIRROR_SECRET_NAME}, değer: kopyaladığınız metin, Add secret. 4) Actions sekmesinde "Instagram aktarımı" görevini bir kez "Run workflow" ile deneyin.`}
-                </AppText>
-                <Button title="Aktarım anahtarını kopyala" variant="secondary" icon="key" onPress={copyMirror} />
-                {mirrorMsg ? (
-                  <AppText variant="caption" color={mirrorMsg.ok ? 'success' : 'danger'}>
-                    {mirrorMsg.text}
-                  </AppText>
-                ) : null}
+                {server?.on ? (
+                  <>
+                    <Badge label={server.ok === false ? 'Sunucu aktarımı çalışmıyor' : 'Sunucu aktarıyor'} tone={server.ok === false ? 'danger' : 'success'} />
+                    <AppText variant="caption" color="textSecondary">
+                      Agently sunucusu 5 dakikada bir Facebook Sayfanıza bakar. Agently'nin planladığı gönderi Facebook'ta yayınlanınca aynısını Instagram'da da yayınlar; telefon ve bilgisayar kapalı olsa da çalışır. Videolar ve hikâyeler aktarılmaz.
+                    </AppText>
+                    {server.ok === false && server.msg ? (
+                      <AppText variant="caption" color="danger">
+                        {`Son deneme: ${server.msg} Aşağıdaki "Anahtarı yenile" ile yeniden bağlayın.`}
+                      </AppText>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <AppText variant="caption" color="textSecondary">
+                      Instagram ileri tarihli paylaşımı kabul etmez. Uygulama kapalıyken de Instagram'a gitmesi için bu cihazı web'e bağlayın: Agently sunucusu Facebook'ta yayınlanan gönderiyi Instagram'a kendisi aktarır.
+                    </AppText>
+                    <GuideBullets items={['**Ayarlar > Web ve eşitleme**\'yi açın ve cihazı bağlayın.', 'Bağlanınca aktarım kendiliğinden kurulur; bu kartta "Sunucu aktarıyor" yazar.', '**Facebook\'ta kendiliğinden yayınla** açık olmalıdır.']} />
+                    <Button title="Web ve eşitlemeyi aç" variant="secondary" icon="refresh" onPress={() => router.push('/esitleme')} />
+                    {WEB ? null : (
+                      <Button title={showGithub ? 'GitHub yöntemini gizle' : 'Eski yöntem: GitHub ile aktarım'} variant="ghost" size="small" onPress={() => setShowGithub((v) => !v)} />
+                    )}
+                    {showGithub ? (
+                      <>
+                        <GuideBullets
+                          items={[
+                            'Aşağıdaki **Aktarım anahtarını kopyala** düğmesine basın.',
+                            "GitHub'da Agently deposunu açın: **Settings > Secrets and variables > Actions > New repository secret**.",
+                            `Name: **${MIRROR_SECRET_NAME}**, Secret: kopyaladığınız metin. **Add secret**'e basın.`,
+                            '**Actions** sekmesinde "Instagram aktarımı" görevini bir kez **Run workflow** ile deneyin.',
+                          ]}
+                        />
+                        <Button title="Aktarım anahtarını kopyala" variant="secondary" icon="key" onPress={copyMirror} />
+                        {mirrorMsg ? (
+                          <AppText variant="caption" color={mirrorMsg.ok ? 'success' : 'danger'}>
+                            {mirrorMsg.text}
+                          </AppText>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </>
+                )}
               </Card>
             ) : null}
             <AppText variant="caption" color="textSecondary">
@@ -277,18 +435,26 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
             </AppText>
 
             <View style={{ gap: t.spacing.sm }}>
-              <Button title="Bağlantıyı kontrol et" variant="secondary" icon="refresh" loading={busy} onPress={check} />
+              <Button title="Bağlantıyı kontrol et" variant="secondary" icon="refresh" loading={busy && !renewing} onPress={check} />
               {status ? (
                 <AppText variant="caption" color="textSecondary" align="center">
                   {status}
                 </AppText>
               ) : null}
+              <Button title={renewing ? 'Yenilemekten vazgeç' : 'Anahtarı yenile (süresi dolduysa)'} variant="secondary" icon="key" onPress={() => setRenewing((v) => !v)} />
+              {renewing ? (
+                <Card style={{ gap: t.spacing.lg }}>
+                  {renewSteps}
+                  {tokenForm}
+                </Card>
+              ) : null}
               <Button title="Bağlantıyı kaldır" variant="ghost" onPress={disconnect} />
             </View>
 
             <AppText variant="caption" color="textSecondary">
-              Uygulama yalnızca hazırladığınız görseli ve metni doğrudan Meta'ya gönderir. Anahtar bu iPhone'un güvenli deposunda (Keychain) tutulur; Instagram aktarımını kurarsanız bir kopyası da GitHub deponuzun gizli değerinde durur.
-              Aktarım kurulu değilse Instagram'da yayın, bildirime dokunduğunuz an ya da uygulamayı açtığınızda yapılır.
+              {WEB
+                ? "Uygulama yalnızca hazırladığınız görseli ve metni doğrudan Meta'ya gönderir. Anahtar Agently sunucusunda şifreli tutulur."
+                : "Uygulama yalnızca hazırladığınız görseli ve metni doğrudan Meta'ya gönderir. Anahtar bu cihazın güvenli deposunda tutulur; web'e bağlıysanız sunucuya da şifreli gönderilir."}
             </AppText>
           </>
         ) : pages ? (
@@ -304,102 +470,50 @@ export function MetaConnect({ focus }: { focus: 'facebook' | 'instagram' }) {
             <Card style={{ gap: t.spacing.md }}>
               <AppText variant="callout">
                 {ig
-                  ? "Instagram, Facebook Sayfanız üzerinden (Meta) bağlanır; Facebook ile tek bağlantıdır. Bağlandıktan sonra paylaşım saatinde bildirim gelir, dokununca içerik Instagram'da yayınlanır. Ücretsizdir."
-                  : "Bir kez bağlarsınız: onayladığınız içerikler Facebook Sayfanızda saatinde kendiliğinden yayınlanır. Aynı bağlantı Instagram'da tek dokunuşla paylaşımı da açar. Ücretsizdir."}
+                  ? "Instagram, Facebook Sayfanız üzerinden bağlanır: Facebook ve Instagram tek bağlantıdır. Bağlandıktan sonra içerikleriniz Instagram'da da yayınlanır. Ücretsizdir."
+                  : 'Bir kez bağlarsınız: onayladığınız içerikler Facebook Sayfanızda saatinde kendiliğinden yayınlanır. Aynı bağlantı Instagram paylaşımını da açar. Ücretsizdir.'}
               </AppText>
               <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
                 <Badge label="Facebook: tam otomatik" tone="success" />
-                <Badge label="Instagram: tek dokunuş" tone="info" />
+                <Badge label="Instagram: otomatik" tone="info" />
               </View>
+              <Checklist
+                title="Başlamadan önce"
+                items={[
+                  'Acentenizin bir **Facebook Sayfası** olmalı ve Facebook hesabınız o Sayfanın yöneticisi olmalı.',
+                  "Instagram hesabınız **işletme hesabı** olmalı ve Facebook Sayfanıza bağlı olmalı (aşağıda 1. adım).",
+                  WEB ? 'Bilgisayardan yapmak en kolayı. İlk kurulum yaklaşık 15 dakika, yenileme 3 dakika sürer.' : 'Elle kurulumda bağlantılar Safari\'de açılır; Facebook\'a Safari\'de giriş yapın. Bilgisayardan yapmak daha kolaydır.',
+                ]}
+              />
             </Card>
 
-            {WEB ? (
-              <AppText variant="caption" color="textSecondary">
-                Web'de bağlantı aşağıdaki adımlarla yapılır: sayfalar yeni sekmede açılır. Daha önce Meta uygulaması oluşturduysanız 5. adımdan başlayın. Uygulamanın gizli kodunu (App secret) da yazarsanız anahtar otomatik uzatılır ve bağlantının süresi dolmaz.
-              </AppText>
-            ) : (
-            <Card style={{ gap: t.spacing.md }}>
-              <AppText variant="heading">Kolay kurulum</AppText>
-              <AppText variant="caption" color="textSecondary">
-                Adım adım ilerleyen sihirbaz: sayfalar uygulamanın içinde açılır, siz yalnızca giriş yapıp birkaç düğmeye basarsınız. Uygulama kimliğini ve anahtarları uygulama kendisi alır, uzun süreli hale getirir ve Sayfanızı bağlar. Yaklaşık 5 dakika.
-              </AppText>
-              <Button title="Kolay kurulumu başlat" icon="sparkle" onPress={() => router.push('/sosyal/meta-kurulum')} />
-            </Card>
+            {WEB ? null : (
+              <Card style={{ gap: t.spacing.md }}>
+                <AppText variant="heading">Kolay kurulum (önerilen)</AppText>
+                <AppText variant="caption" color="textSecondary">
+                  Sayfalar uygulamanın içinde açılır; siz yalnızca giriş yapıp birkaç düğmeye basarsınız. Anahtarları uygulama kendisi alır ve uzatır. Yaklaşık 5 dakika.
+                </AppText>
+                <Button title="Kolay kurulumu başlat" icon="sparkle" onPress={() => router.push('/sosyal/meta-kurulum')} />
+              </Card>
             )}
 
-            <Button title={manual ? 'Elle kurulumu gizle' : 'Elle kurulum (gelişmiş)'} variant="ghost" size="small" onPress={() => setManual((v) => !v)} />
+            {WEB ? null : (
+              <Button title={manual ? 'Elle kurulumu gizle' : 'Elle kurulum'} variant="ghost" size="small" onPress={() => setManual((v) => !v)} />
+            )}
             {manual ? (
-            <Card style={{ gap: t.spacing.lg }}>
-              <AppText variant="label" color="textSecondary">
-                Elle kurulum
-              </AppText>
-              <AppText variant="caption" color="textSecondary">
-                Telefondan yapıyorsanız bağlantıları Safari'de açın ve Facebook'a Safari'de giriş yapın; Facebook uygulamasının içinde açılırsa sağ üstteki menüden "Tarayıcıda aç"ı seçin. Bilgisayarda "Adresi kopyala" ile aldığınız adresi açabilirsiniz.
-              </AppText>
-              <Step n={1} title="Instagram'ı işletme hesabı yapıp Sayfaya bağlayın">
-                <AppText variant="caption" color="textSecondary">
-                  Instagram: Ayarlar {'>'} Hesap türü ve araçlar {'>'} Profesyonel hesaba geç (İşletme). Ardından Facebook Sayfanızın ayarlarından Bağlı hesaplar {'>'} Instagram ile bağlayın.
-                </AppText>
-              </Step>
-              <Step n={2} title="Meta geliştirici hesabı açın (ücretsiz)">
-                <AppText variant="caption" color="textSecondary">
-                  Meta for Developers ana sayfasında sağ üstteki Log in (Giriş) ile Sayfanızı yöneten Facebook hesabıyla giriş yapın. İlk kez giriyorsanız Get Started (Başlayın) ile geliştirici kaydını tamamlayın: koşulları kabul edin, telefon numaranızı doğrulayın, rol olarak "Developer" seçin. Giriş yapmadan uygulama sayfalarını açarsanız Meta "link broken" hatası gösterir.
-                </AppText>
-                <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
-                  <Button title="Meta for Developers'ı aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(HOME_URL)} />
-                  <Button title="Adresi kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(HOME_URL)} />
-                </View>
-              </Step>
-              <Step n={3} title="Uygulama oluşturun">
-                <AppText variant="caption" color="textSecondary">
-                  Giriş yaptıktan sonra My Apps (Uygulamalarım) {'>'} Create App (Uygulama oluştur). Uygulama adı (ör. "Acente Paylaşım") ve e-postanızı yazıp Next. Kullanım alanlarında Content management başlığı altından "Manage everything on your Page" ve "Manage messaging & content on Instagram" seçeneklerini işaretleyin. İşletme portföyü sorulursa portföyünüzü seçin ya da "şimdilik bağlama" seçeneğiyle geçin; Create app'e basın. Uygulama geliştirme modunda kalabilir: kendi Sayfanız ve hesabınız için Meta onayı gerekmez.
-                </AppText>
-              </Step>
-              <Step n={4} title="İzinleri uygulamaya ekleyin">
-                <AppText variant="caption" color="textSecondary">
-                  Uygulama panelinde Use cases (Kullanım alanları) bölümünde her iki kullanım alanında Customize'a basın ve şu izinlerin yanındaki Add'e dokunun: {META_PERMISSIONS.join(', ')}. Eklenmeyen izinler bir sonraki adımdaki listede çıkmaz.
-                </AppText>
-              </Step>
-              <Step n={5} title="Graph API Gezgini'nde anahtar alın">
-                <AppText variant="caption" color="textSecondary">
-                  Gezginde sağdaki Meta App listesinden uygulamanızı, User or Page listesinden User Token'ı seçin. Permissions bölümüne yukarıdaki izinleri ekleyin ve Generate Access Token'a basın; açılan pencerede Sayfanızı ve Instagram hesabınızı seçip onaylayın. Oluşan anahtarı kopyalayın.
-                </AppText>
-                <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap' }}>
-                  <Button title="Gezgini aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(EXPLORER_URL)} />
-                  <Button title="İzinleri kopyala" variant="ghost" size="small" onPress={() => Clipboard.setStringAsync(META_PERMISSIONS.join(','))} />
-                </View>
-              </Step>
-              <Step n={6} title="Anahtarı uzun süreli yapın">
-                <AppText variant="caption" color="textSecondary">
-                  Anahtarı Erişim Anahtarı Hata Ayıklayıcısı'na yapıştırıp Debug'a basın; en altta Extend Access Token'a basın ve çıkan yeni anahtarı kopyalayın. Bu anahtardan alınan Sayfa anahtarı süresizdir.
-                </AppText>
-                <Button title="Hata ayıklayıcıyı aç" variant="ghost" size="small" icon="external" onPress={() => Linking.openURL(DEBUGGER_URL)} style={{ alignSelf: 'flex-start' }} />
-              </Step>
-              <Step n={7} title="Anahtarı buraya yapıştırın" />
-              <TextField
-                label="Uzun süreli kullanıcı anahtarı"
-                value={token}
-                onChangeText={(v) => {
-                  setToken(v.trim());
-                  setError(null);
-                }}
-                placeholder="EAA…"
-                autoCapitalize="none"
-                autoCorrect={false}
-                secureTextEntry
-                error={error}
-              />
-              <TextField
-                label="Uygulama gizli kodu (isteğe bağlı)"
-                hint="App secret: Meta uygulama panelinde App settings > Basic. Yazarsanız kısa süreli anahtar otomatik uzatılır; kod saklanmaz."
-                value={appSecret}
-                onChangeText={(v) => setAppSecret(v.trim())}
-                autoCapitalize="none"
-                autoCorrect={false}
-                secureTextEntry
-              />
-              <Button title="Bağlan" icon="key" loading={busy} disabled={!token} onPress={lookup} />
-            </Card>
+              <Card style={{ gap: t.spacing.lg }}>
+                <SegmentedControl
+                  options={[
+                    { value: 'new', label: 'İlk kez kuruyorum' },
+                    { value: 'renew', label: 'Daha önce kurdum' },
+                  ]}
+                  value={mode}
+                  onChange={(v) => setMode(v as 'new' | 'renew')}
+                  accessibilityLabel="Kurulum türü"
+                />
+                {mode === 'renew' ? renewSteps : newSteps}
+                {tokenForm}
+              </Card>
             ) : null}
           </>
         )}

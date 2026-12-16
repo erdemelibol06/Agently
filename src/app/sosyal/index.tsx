@@ -65,7 +65,7 @@ export default function SocialAccountsScreen() {
           ))}
         </Card>
         <AppText variant="caption" color="textSecondary">
-          Her platforma dokunup hesap adresinizi yazabilir ve bağlantıyı adım adım kurabilirsiniz. Anahtarlar yalnızca bu iPhone'un güvenli deposunda (Keychain) tutulur; arada sunucu yoktur.
+          Bir platforma dokunun: hesap adresinizi yazın ve bağlantıyı adım adım kurun. Facebook ve Instagram tek bağlantıdır; birini kurmanız ikisi için yeterli. Anahtarlar cihazın güvenli deposunda, web'e bağlıysanız Agently sunucusunda şifreli tutulur.
         </AppText>
         {others.length > 0 ? (
           <AppText variant="caption" color="textTertiary">

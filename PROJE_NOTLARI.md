@@ -663,3 +663,9 @@ Erdem'in kararı: "Alakasız görselle uğraşmaktansa hiç olmaması daha iyi."
 - Yedekleme > "Anahtarları ve bağlantıları da ekle": yapay zekâ anahtarları, Meta sayfa anahtarı + `social_meta`, LinkedIn, video (fal/HeyGen) anahtarları kullanıcının parolasıyla şifrelenip yedeğin `secrets` alanına yazılır (`src/lib/secretsBox.ts`: PBKDF2-SHA256 150 bin tur + AES-256-GCM, @noble). Parola dosyada yok; yanlış parola/değiştirilmiş dosya açılmaz.
 - Geri yüklerken parola sorulur (Yedekleme ve kurulumdaki "Yedekten devam et"); boş bırakılırsa anahtarlar hariç yüklenir. Yalnızca bilinen anahtar adları yazılır (`backupStoreKeys`). Eşitleme (sync) anahtar taşımaz.
 - Yedekleme ekranı: içeriğe bağlı olmayan eski görseller sayılır, "Galeriye ekle" ile görünür olur ve yedeğe girer.
+
+## Sosyal medya kurulum ekranları sadeleştirildi (16 Aralık 2026)
+- Facebook/Instagram: "Başlamadan önce" listesi; elle kurulumda "İlk kez kuruyorum" (7 adım) / "Daha önce kurdum" (3 adım: Gezgin anahtarı + App secret + Bağlan) seçimi. Meta uygulama kimliği kayıtlıysa "Daha önce kurdum" açık gelir. Adımlar madde madde, basılacak düğme adları kalın (`GuideBullets`, `Checklist` → `src/features/social/GuideStep.tsx`).
+- Bağlıyken "Anahtarı yenile (süresi dolduysa)": bağlantıyı kaldırmadan yeni anahtar girilir.
+- "Uygulama kapalıyken Instagram" kartı artık sunucu aktarımını anlatır (durum rozeti, son hata); GitHub yöntemi yalnızca telefonda, "Eski yöntem" altında.
+- Web'de Kolay kurulum gizli, elle kurulum açık gelir. LinkedIn adımları da madde madde.
