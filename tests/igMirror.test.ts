@@ -9,7 +9,7 @@ const photo = (id: string) => ({ data: [{ type: 'photo', target: { id } }] });
 
 describe('Instagram aktarımı', () => {
   it('gizli değer gidip gelir', () => {
-    const c = { pageId: '1', igId: '2', token: 'T', appId: '9', maxTags: 10 };
+    const c = { pageId: '1', igId: '2', token: 'T', appId: '9', maxTags: 10, fbStory: false, igStory: false };
     assert.deepEqual(parseMirrorConfig(serializeMirrorConfig(c)), c);
     // Eski anahtar (maxTags yok): Instagram sınırı 5 sayılır.
     assert.equal(parseMirrorConfig('{"pageId":"1","igId":"2","token":"T"}')?.maxTags, 5);

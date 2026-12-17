@@ -70,6 +70,8 @@ export async function getMetaConfig(db: SQLiteDatabase): Promise<MetaConfig | nu
 export async function saveMetaConfig(db: SQLiteDatabase, cfg: MetaConfig): Promise<void> {
   await setSetting(db, CONFIG_KEY, JSON.stringify(cfg));
   if (Platform.OS === 'web') await setSecret(WEB_CONFIG_SECRET, JSON.stringify(cfg)).catch(() => {});
+  // Hikâye ve hashtag ayarları sunucudaki otomatik paylaşıma da geçsin (yalnızca değişince gönderilir).
+  import('@/features/sync/automationService').then((m) => m.syncAutomation(db)).catch(() => {});
 }
 
 let restoring: Promise<MetaConfig | null> | null = null;
@@ -262,8 +264,6 @@ export async function connectPage(db: SQLiteDatabase, page: MetaPage): Promise<M
     igMaxTags: prev?.igMaxTags ?? defaults.igMaxTags,
   };
   await saveMetaConfig(db, cfg);
-  // Sunucudaki otomatik Instagram aktarımı yeni anahtarı hemen kullansın.
-  import('@/features/sync/automationService').then((m) => m.syncAutomation(db)).catch(() => {});
   return cfg;
 }
 
@@ -305,7 +305,7 @@ export async function mirrorSecretText(db: SQLiteDatabase): Promise<{ ok: true; 
   } catch {
     appId = await getMetaAppId(db);
   }
-  return { ok: true, text: serializeMirrorConfig({ pageId: cfg.pageId, igId: cfg.igId, token, appId, maxTags: cfg.igMaxTags }) };
+  return { ok: true, text: serializeMirrorConfig({ pageId: cfg.pageId, igId: cfg.igId, token, appId, maxTags: cfg.igMaxTags, fbStory: !!cfg.fbStory, igStory: !!cfg.igStory }) };
 }
 
 /** Instagram'daki son gönderiler arasında bu metinle paylaşılmış olan (aktarım ya da başka cihaz paylaşmışsa). */
@@ -552,9 +552,15 @@ export async function shareFacebookStory(db: SQLiteDatabase, postId: number): Pr
  * Uygulama açılınca / öne gelince: son 6 saatte Facebook'ta yayınlanan (ya da planlı saati geçen) gönderilerin
  * hikâyesi henüz paylaşılmadıysa paylaşılır.
  */
+/** Sunucu otomasyonu açıksa Facebook'un planlayıp yayınladığı gönderilerin hikâyelerini sunucu paylaşır (iki kez çıkmasın). */
+async function serverSharesStories(db: SQLiteDatabase): Promise<boolean> {
+  return !!(await getSetting(db, 'automation_ig_sent').catch(() => null));
+}
+
 export async function catchUpFacebookStories(db: SQLiteDatabase): Promise<void> {
   const cfg = await getMetaConfig(db);
   if (!cfg?.fbStory) return;
+  if (await serverSharesStories(db)) return;
   const now = Date.now();
   const limit = FB_STORY_MAX_DELAY_HOURS * 3600_000;
   for (const p of await getPosts(db)) {
@@ -585,7 +591,7 @@ export async function confirmScheduledFacebook(db: SQLiteDatabase, postId: numbe
     if (!hit) return 'pending';
     await updatePost(db, p.id, { fbPostId: hit.id, fbStatus: 'published', fbError: null, fbAt: fbTime(hit.created_time) ?? at.toISOString() });
     // Facebook planlı gönderiyi yayınladı: hikâyesi (API ile planlanamadığı için) şimdi paylaşılır.
-    void shareFacebookStory(db, p.id).catch(() => {});
+    if (!(await serverSharesStories(db))) void shareFacebookStory(db, p.id).catch(() => {});
     return 'published';
   } catch {
     return 'unknown';
