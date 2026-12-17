@@ -7,7 +7,7 @@ import { getPosts, type Post } from '@/db/contentRepository';
 import { isGlossaryDay, loadOccurrences } from '@/features/calendar/occurrences';
 import { productOf } from '@/features/products/productService';
 import { listPastPosts, type PastPost } from '@/features/social/historyService';
-import { pastLocalDay, yearsAgo } from '@/lib/social/history';
+import { groupPastPosts, pastLocalDay, yearsAgo } from '@/lib/social/history';
 import { PRODUCTION_DAYS } from '@/lib/pool/plan';
 import { addDays, formatLong, todayIso, type Occurrence } from '@/lib/calendar/engine';
 import { crowdedDays, daysInMonth, EMPTY_MARKS, emptyDays, isoOf, MONTH_NAMES, monthGrid, monthMarks, shiftMonth, WEEKDAY_SHORT } from '@/lib/calendar/month';
@@ -204,13 +204,17 @@ export default function MonthScreen() {
                   ...sel.planned.map((p) => ({ key: `p${p.id}`, title: p.name, sub: `Planlı · ${p.scheduledAt.slice(11, 16)}`, color: t.colors.primary, onPress: () => router.push({ pathname: '/hazir/[id]', params: { id: String(p.id) } }) })),
                   ...sel.shared.map((p) => ({ key: `s${p.id}`, title: p.name, sub: 'Paylaşıldı', color: t.colors.success, onPress: () => router.push({ pathname: '/hazir/[id]', params: { id: String(p.id) } }) })),
                   ...sel.days.map((d) => ({ key: `d${d.dayId}`, title: d.name, sub: 'Henüz hazırlanmadı', color: t.colors.textSecondary, onPress: () => openDay(d) })),
-                  ...[...pastOn(selected), ...pastYears(selected)].map((p) => ({
-                    key: `h${p.id}`,
-                    title: (p.body.split('\n').find((l) => l.trim()) ?? '').slice(0, 60) || 'Görsel paylaşım',
-                    sub: `${p.platform === 'instagram' ? 'Instagram' : 'Facebook'} · ${pastLocalDay(p.createdAt) === selected ? 'geçmiş paylaşım' : `${yearsAgo(p.createdAt, selected)} bugün`}${p.isVideo ? '' : ' · yeniden paylaşılabilir'}`,
-                    color: t.colors.history,
-                    onPress: () => router.push({ pathname: '/gecmis/[id]', params: { id: p.id } }),
-                  })),
+                  // Aynı paylaşımın Facebook ve Instagram kayıtları tek satırda.
+                  ...groupPastPosts([...pastOn(selected), ...pastYears(selected)]).map((g) => {
+                    const p = g.primary;
+                    return {
+                      key: `h${g.key}`,
+                      title: (p.body.split('\n').find((l) => l.trim()) ?? '').slice(0, 60) || 'Görsel paylaşım',
+                      sub: `${g.platforms.map((pl) => (pl === 'instagram' ? 'Instagram' : 'Facebook')).join(' · ')} · ${pastLocalDay(p.createdAt) === selected ? 'geçmiş paylaşım' : `${yearsAgo(p.createdAt, selected)} bugün`}${p.isVideo ? '' : ' · yeniden paylaşılabilir'}`,
+                      color: t.colors.history,
+                      onPress: () => router.push({ pathname: '/gecmis/[id]', params: { id: p.id } }),
+                    };
+                  }),
                 ].map((r, i, all) => (
                   <Pressable
                     key={r.key}

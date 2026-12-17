@@ -53,7 +53,7 @@ export async function createTopicDay(db: SQLiteDatabase, topic: string, date: Is
 }
 
 /** Videoyu güne ekler; günün paylaşım metni ve hashtagleri yoksa hazırlanır. Havuz anahtarını döndürür. */
-export async function addVideoToDay(db: SQLiteDatabase, o: Occurrence, fileName: string, thumbFile: string | null, onlyVideo = false): Promise<string> {
+export async function addVideoToDay(db: SQLiteDatabase, o: Occurrence, fileName: string, thumbFile: string | null, onlyVideo = false, origin: 'uploaded' | 'generated' = 'uploaded'): Promise<string> {
   // Yalnızca video için açılan konularda ayrıca görsel üretilmez (kota harcanmaz).
   if (onlyVideo) await setPoolDayStatus(db, { dayId: o.dayId, occStart: o.start, occEnd: o.end, status: 'done' });
   else await ensurePoolDay(db, o.dayId, o.start, o.end);
@@ -70,7 +70,7 @@ export async function addVideoToDay(db: SQLiteDatabase, o: Occurrence, fileName:
     kind: 'video',
     thumbFile,
   });
-  await saveToGallery(db, { fileName, kind: 'video', thumbFile, origin: 'uploaded', topic: o.name, ref: `pool:${poolId}` });
+  await saveToGallery(db, { fileName, kind: 'video', thumbFile, origin, topic: o.name, ref: `pool:${poolId}` });
   await ensureText(db, o);
   return keyOf(o.dayId, o.start);
 }
@@ -91,7 +91,7 @@ export interface MadeVideo {
  * sürümünde çalışır (Expo Go'da yerel modül yok).
  */
 export async function makeAiVideo(db: SQLiteDatabase, script: VideoScript, onStep?: (s: VideoMakeStep) => void): Promise<MadeVideo> {
-  if (!isVideoRenderAvailable()) throw new Error('Video oluşturma bu kurulumda yok. Uygulamanın TestFlight sürümünde çalışır.');
+  if (!isVideoRenderAvailable()) throw new Error('Video oluşturma bu cihazda yapılamıyor. iPhone uygulamasında ya da web sürümünde (Chrome, Edge veya Safari) deneyin.');
   const images: string[] = [];
   const providers = new Set<string>();
   try {
@@ -138,7 +138,7 @@ export async function saveVideoStyle(db: SQLiteDatabase, style: VideoStyle): Pro
  * seçilip onaylanırsa görselin yerine Reels olarak paylaşılır. Görsel olduğu gibi kalır.
  */
 export async function animateImage(db: SQLiteDatabase, o: Occurrence, imageFile: string, headline: { title: string; subtitle?: string }): Promise<number> {
-  if (!isVideoRenderAvailable()) throw new Error('Animasyon bu kurulumda yapılamaz. Uygulamanın TestFlight sürümünde çalışır.');
+  if (!isVideoRenderAvailable()) throw new Error('Animasyon bu cihazda yapılamıyor. iPhone uygulamasında ya da web sürümünde (Chrome, Edge veya Safari) deneyin.');
   const profile = await getProfile(db).catch(() => null);
   const style = await getVideoStyle(db);
   const quiet = o.tone === 'solemn' || o.category === 'dini' || o.category === 'milli';
@@ -149,7 +149,7 @@ export async function animateImage(db: SQLiteDatabase, o: Occurrence, imageFile:
     { output: out.uri, ...slideshowStyleOptions(style, { primary: profile?.primaryColor, logoUri: profile?.logoFile ? mediaUri(profile.logoFile) : null }) },
   );
   const thumbFile = await makeVideoThumb(out.name);
-  return addPoolItem(db, {
+  const id = await addPoolItem(db, {
     dayId: o.dayId,
     occStart: o.start,
     fileName: out.name,
@@ -162,4 +162,6 @@ export async function animateImage(db: SQLiteDatabase, o: Occurrence, imageFile:
     kind: 'video',
     thumbFile,
   });
+  await saveToGallery(db, { fileName: out.name, kind: 'video', thumbFile, origin: 'generated', topic: o.name, ref: `pool:${id}` });
+  return id;
 }

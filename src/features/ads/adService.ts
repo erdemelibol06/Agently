@@ -31,6 +31,7 @@ import {
 import { BACKGROUND_PRESETS, type BackgroundPreset } from '@/lib/ads/scenes';
 import { buildHashtags, suggestLocalTags } from '@/lib/hashtags';
 import { deleteMedia } from '@/lib/media';
+import { saveToGallery } from '@/features/gallery/galleryService';
 import { toLocalStamp } from '@/lib/schedule';
 
 /**
@@ -178,7 +179,11 @@ export async function generateAdImage(db: SQLiteDatabase, sceneTr: string, kind:
   if (!sceneTr.trim()) return { ok: false, message: 'Önce görselde ne olacağını yazın.' };
   const en = await englishScene(db, sceneTr, kind);
   const r = await generateImage(db, { prompt: adImagePrompt(en, kind), stockQuery: stockQueryOf(en) }, { demote: demote ?? null });
-  if (r.ok) return { ok: true, fileName: r.value.fileName, providerName: r.used.providerName };
+  if (r.ok) {
+    // Üretilen her görsel galeriye de kaydedilir (başka konularda yeniden kullanılabilir).
+    await saveToGallery(db, { fileName: r.value.fileName, kind: 'image', thumbFile: null, origin: 'generated', topic: sceneTr.trim().slice(0, 80), ref: `ad:${r.value.fileName}` }).catch(() => null);
+    return { ok: true, fileName: r.value.fileName, providerName: r.used.providerName };
+  }
   return {
     ok: false,
     message:

@@ -7,6 +7,7 @@ import { reach, summarize, type StatRow } from '@/lib/social/stats';
 import { templateName as nameOfTemplate } from '@/lib/templates/templates';
 import { useTheme } from '@/theme';
 import { Panel } from './Panel';
+import { MediaThumb } from '@/features/media/MediaThumb';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('tr-TR');
 const categoryName = (id: string) => (id === 'kampanya' ? 'Dönemsel kampanya' : id === 'reklam' ? 'Reklam' : id === 'gecmis' ? 'Yeniden paylaşım' : (CATEGORY_LABELS[id] ?? id));
@@ -62,6 +63,9 @@ export function PerformancePanel({ rows, connected, open, onToggle }: { rows: St
                   <AppText variant="label" color="textSecondary" style={{ width: 16 }}>
                     {i + 1}
                   </AppText>
+                  {r.media ? (
+                    <MediaThumb fileName={r.media.fileName} kind={r.media.kind} thumbFile={r.media.thumbFile} style={{ width: 36, height: 45, borderRadius: 6, backgroundColor: t.colors.surfaceMuted }} />
+                  ) : null}
                   <View style={{ flex: 1 }}>
                     <AppText variant="label" numberOfLines={1}>
                       {r.name}

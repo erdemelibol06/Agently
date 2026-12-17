@@ -74,7 +74,7 @@ export function ProduceCard({ resolve, note }: { resolve: () => Promise<Occurren
       </View>
       <AppText variant="caption" color="textTertiary">
         Görsel: Havuz'da bu gün için görseller üretilir (varsa açılır). Animasyon: görselden ücretsiz, yaklaşık 7 saniyelik hareketli Reels
-        {isVideoRenderAvailable() ? '' : " (uygulamanın yüklü iPhone sürümünde çalışır; Expo Go'da ve Android'de yok)"}. Video: Reels senaryosu ve yapay zekâ videosu; ücretli modellerde önce tahmini ücret sorulur. Tarih uzak olsa da şimdiden üretilir; Havuz'da onaylayınca o güne planlanır.
+        {isVideoRenderAvailable() ? '' : " (iPhone uygulamasında ve web'de çalışır; Expo Go'da ve Android'de yok)"}. Video: Reels senaryosu ve yapay zekâ videosu; ücretli modellerde önce tahmini ücret sorulur. Tarih uzak olsa da şimdiden üretilir; Havuz'da onaylayınca o güne planlanır.
         {note ? ` ${note}` : ''}
       </AppText>
     </Card>

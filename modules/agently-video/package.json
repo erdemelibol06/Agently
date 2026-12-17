@@ -2,7 +2,7 @@
   "name": "agently-video",
   "version": "1.0.0",
   "description": "Agently: sahne görsellerinden dikey video üretme ve video parçalarını birleştirme (iOS, AVFoundation).",
-  "main": "index.ts",
+  "main": "index",
   "license": "MIT",
   "private": true
 }

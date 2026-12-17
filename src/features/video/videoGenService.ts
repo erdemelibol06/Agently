@@ -24,7 +24,7 @@ import {
   type VideoVendor,
   VENDOR_NAMES,
 } from '@/lib/videoModels';
-import { concatVideos, isVideoRenderAvailable } from '../../../modules/agently-video';
+import { concatVideos, isConcatAvailable } from '../../../modules/agently-video';
 
 /**
  * Ücretli yapay zekâ video modelleri (fal.ai, HeyGen). Anahtarlar Keychain'de, ayarlar `video_models` ayarında.
@@ -237,7 +237,7 @@ export async function estimateVideo(db: SQLiteDatabase, m: VideoModel, script: V
     const s = speechSeconds(narrationOf(script, agency));
     return { seconds: s, cost: Math.round(s * m.pricePerSec * 100) / 100, parts: 1 };
   }
-  const plan = planVideo(m, script.shots.map(sceneOf), isVideoRenderAvailable());
+  const plan = planVideo(m, script.shots.map(sceneOf), isConcatAvailable());
   return { seconds: plan.totalSeconds, cost: plan.estimatedCost, parts: plan.parts.length };
 }
 
@@ -280,7 +280,7 @@ export async function generateModelVideo(
     return { fileName, thumbFile: await makeVideoThumb(fileName), seconds, estimatedCost: Math.round(seconds * m.pricePerSec * 100) / 100, modelName: m.name };
   }
 
-  const canJoin = isVideoRenderAvailable();
+  const canJoin = isConcatAvailable();
   const plan = planVideo(m, script.shots.map(sceneOf), canJoin);
   const parts: string[] = [];
   try {

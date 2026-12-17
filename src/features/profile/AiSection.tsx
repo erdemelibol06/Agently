@@ -241,7 +241,7 @@ export function AiSection({ chrome }: SectionProps) {
           title="Konuya göre en iyi modeli seç"
           subtitle={
             smart
-              ? 'Açık: denetimden en sık geçen model, o konu türünde (sözlük, ürün, özel gün) önce denenir. Yeterli geçmişi olmayanlar sizin sıranızda kalır.'
+              ? 'Açık: en üstteki modeliniz hep ilk denenir; ondan sonrakiler arasında denetimden en sık geçen, o konu türünde (sözlük, ürün, özel gün) önce gelir. Yeterli geçmişi olmayanlar sizin sıranızda kalır.'
               : 'Kapalı: görseller yukarıdaki sıranızla üretilir.'
           }
           value={smart}

@@ -639,7 +639,7 @@ export default function PoolDayScreen() {
                 </View>
                 <AppText variant="caption" color="textTertiary">
                   Görsel: mevcut alternatiflerin yerine 3 yeni görsel. Animasyon: seçili görselden ücretsiz, yaklaşık 7 saniyelik hareketli Reels
-                  {isVideoRenderAvailable() ? '' : " (uygulamanın yüklü sürümünde çalışır; Expo Go'da ve Android'de yok)"}. Video: bu konu için Reels senaryosu ve yapay zekâ videosu; ücretli modellerde önce tahmini ücret sorulur. Animasyon ve video alternatiflere eklenir.
+                  {isVideoRenderAvailable() ? '' : " (iPhone uygulamasında ve web'de çalışır; Expo Go'da ve Android'de yok)"}. Video: bu konu için Reels senaryosu ve yapay zekâ videosu; ücretli modellerde önce tahmini ücret sorulur. Animasyon ve video alternatiflere eklenir.
                 </AppText>
               </Card>
             </View>

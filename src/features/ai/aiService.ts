@@ -182,7 +182,8 @@ async function buildCandidates(db: SQLiteDatabase, kind: ModelKind, opts: RunOpt
   const prefs = await loadPrefs(db);
   let ids = opts.only ? [opts.only] : prefs.order[kind].filter((id) => prefs.enabled[id]);
   if (!opts.only && kind === 'image' && opts.topicGroup && (await getSmartImageOrder(db))) {
-    ids = smartOrder(ids, await getImageStats(db), opts.topicGroup);
+    // Kullanıcının en üste koyduğu model hep ilk denenir; akıllı sıralama yalnızca sonrakileri düzenler.
+    if (ids.length > 1) ids = [ids[0], ...smartOrder(ids.slice(1), await getImageStats(db), opts.topicGroup)];
   }
   // Aylık harcama sınırına ulaşıldıysa ücretli modeller atlanır (yalnızca kullanıcının elle denediği tek model hariç).
   if (!opts.only && ids.some((id) => findProvider(id)?.paid)) {

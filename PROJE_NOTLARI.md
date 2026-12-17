@@ -715,3 +715,13 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Web'de bağlantı bilgisi sunucuda da şifreli saklanır (`secret_meta_config`); yerelde yoksa oradan, o da yoksa sunucudaki Sayfa anahtarından (`me?fields=…`) yeniden kurulur.
 - Bağlanınca aktarım ayarı hemen sunucuya gönderilir (`connectPage` → `syncAutomation`); sunucu yeni ayarı alınca eski "süresi doldu" önbelleğini siler.
 - Web'de "İlk yedeği al" adımı sunucudaki yedekleri de sayar (`lastBackupAt`).
+
+## 17 Aralık 2026 — Geriye dönük denetim düzeltmeleri
+- Web'de animasyon: `modules/agently-video/index.web.ts` (canvas + MediaRecorder ile MP4, 1080×1920; sunucuya PUT). `package.json` main `index` (uzantısız) olmalı, yoksa web'de yerel modül paketlenir. Web'de parça birleştirme yok: `isConcatAvailable()` (videoGenService buna bakar).
+- Anasayfa performans panelinde ilk 3 paylaşımın küçük resmi; "Geçmişte bu hafta" her açılışta kapalı.
+- Hazır içerikler: paylaşılanlar listesi 10 ile sınırlı değil; Meta bağlıysa "Paylaş" otomatik paylaşım ekranını açar; web'de bildirim ayarı /bildirimler.
+- Takvim: geçmiş paylaşımlar FB+IG tek satır (groupPastPosts).
+- Gündem: Expo bildirim kartı web'de gizli.
+- Reklam görselleri, animasyonlar ve üretilen videolar galeriye "üretildi" olarak kaydedilir.
+- Akıllı sıralama kullanıcının ilk modelini her zaman ilk dener.
+- Açık kalan: sunucunun Instagram'a aktardığı gönderilerde hikâye paylaşımı yok.

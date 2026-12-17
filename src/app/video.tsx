@@ -302,11 +302,11 @@ export default function VideoScreen() {
   }, [script, busy]);
 
   /** Videoyu (oluşturulan ya da telefondan seçilen) konunun gününe ekler. */
-  const addToDay = async (fileName: string, thumbFile: string | null) => {
+  const addToDay = async (fileName: string, thumbFile: string | null, origin: 'uploaded' | 'generated' = 'uploaded') => {
     if (!draft) return;
     const occ = await draft.persist();
     if (!occ) throw new Error('İçerik takvime eklenemedi. Yeniden deneyin.');
-    const key = await addVideoToDay(db, occ, fileName, thumbFile, draft.onlyVideo);
+    const key = await addVideoToDay(db, occ, fileName, thumbFile, draft.onlyVideo, origin);
     engine.touch();
     setMade(null);
     router.push({ pathname: '/havuz/[key]', params: { key } });
@@ -316,7 +316,7 @@ export default function VideoScreen() {
     if (!made) return;
     setAdding(true);
     try {
-      await addToDay(made.fileName, made.thumbFile);
+      await addToDay(made.fileName, made.thumbFile, 'generated');
     } catch (e) {
       Alert.alert('Eklenemedi', (e as Error).message);
     } finally {

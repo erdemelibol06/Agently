@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, LayoutAnimation, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, LayoutAnimation, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, EmptyState, Icon } from '@/components';
@@ -51,6 +51,7 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
   const [platforms, setPlatforms] = useState<string>('');
   // Instagram hashtag sınırı (Instagram bağlıysa); fazlası olan içerikte uyarı gösterilir.
   const [igMax, setIgMax] = useState<number | null>(null);
+  const [metaOn, setMetaOn] = useState(false);
   const [notifOff, setNotifOff] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
 
@@ -58,6 +59,7 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
     const [p, accounts, perm, meta] = await Promise.all([getPosts(db), getSocialAccounts(db), Notifications.getPermissionsAsync(), getMetaConfig(db).catch(() => null)]);
     setPosts(p);
     setIgMax(meta?.igId ? meta.igMaxTags : null);
+    setMetaOn(!!meta);
     const names = PLATFORMS.filter((pl) => accounts.some((a) => a.platform === pl.id && a.value.trim())).map((pl) => pl.label);
     setPlatforms(names.join(', '));
     setNotifOff(!perm.granted && p.some((x) => x.status === 'ready'));
@@ -79,11 +81,16 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
     return n > igMax ? ` · ${n} hashtag (Instagram en fazla ${igMax})` : '';
   };
   const ready = (posts ?? []).filter((p) => p.status === 'ready');
-  const shared = (posts ?? []).filter((p) => p.status === 'shared').reverse().slice(0, 10);
+  const shared = (posts ?? []).filter((p) => p.status === 'shared').reverse();
   const next = ready[0];
   const later = ready.slice(1);
 
   const share = async (p: Post) => {
+    // Facebook/Instagram bağlıysa içerik ekranında otomatik paylaşılır ve her platformun sonucu altında gösterilir.
+    if (metaOn) {
+      router.push({ pathname: '/hazir/[id]', params: { id: String(p.id), paylas: '1' } });
+      return;
+    }
     const r = await sharePost(db, p);
     if (r === 'unavailable') {
       Alert.alert('Paylaşım açılamadı', 'Metin panoya kopyalandı. Görseli içeriğin detayından kaydedip paylaşabilirsiniz.');
@@ -144,7 +151,7 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
               <AppText variant="caption" style={{ flex: 1 }}>
                 Bildirim izni kapalı; paylaşım zamanında hatırlatma gelmez.
               </AppText>
-              <Button title="Ayarlar" size="small" variant="secondary" onPress={() => Linking.openSettings()} />
+              <Button title="Ayarlar" size="small" variant="secondary" onPress={() => (Platform.OS === 'web' ? router.push('/bildirimler' as never) : Linking.openSettings())} />
             </View>
           ) : null}
 

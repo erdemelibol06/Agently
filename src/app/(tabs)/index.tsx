@@ -58,7 +58,7 @@ export default function HomeScreen() {
     setStats(s);
     setConnected(!!cfg);
     setSpend(sp);
-    setPanels(parsePanels(raw));
+    setPanels({ ...parsePanels(raw), gecmis: false });
   }, [db]);
 
   useFocusEffect(
@@ -75,7 +75,8 @@ export default function HomeScreen() {
     if (!panels) return;
     const next = { ...panels, [id]: !panels[id] };
     setPanels(next);
-    setSetting(db, PANELS_KEY, JSON.stringify(next)).catch(() => {});
+    // "Geçmişte bu hafta" her açılışta kapalı gelir; açık/kapalı durumu saklanmaz.
+    setSetting(db, PANELS_KEY, JSON.stringify({ ...next, gecmis: false })).catch(() => {});
   };
 
   const counts = useMemo(

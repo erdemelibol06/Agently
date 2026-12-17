@@ -37,6 +37,8 @@ interface NativeAgentlyVideo {
 const native = requireOptionalNativeModule<NativeAgentlyVideo>('AgentlyVideo');
 
 export const isVideoRenderAvailable = (): boolean => native != null;
+/** Parça videoları tek videoda birleştirme (yalnızca yerel modülde). */
+export const isConcatAvailable = (): boolean => native != null;
 
 export function renderSlideshow(slides: VideoSlide[], options: SlideshowOptions): Promise<string> {
   if (!native) return Promise.reject(new Error('Video oluşturma bu kurulumda yok (TestFlight sürümü gerekir).'));

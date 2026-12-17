@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -639,6 +639,8 @@ export default function TrendsScreen() {
           }}
         />
 
+        {/* Gündem bildirimleri telefona (Expo) gider; web'de bu kurulum yapılamaz. */}
+        {Platform.OS !== 'web' ? (
         <Card style={{ gap: t.spacing.sm }}>
           <AppText variant="heading">Otomatik bildirim</AppText>
           <AppText variant="caption" color="textSecondary">
@@ -651,6 +653,7 @@ export default function TrendsScreen() {
             </AppText>
           ) : null}
         </Card>
+        ) : null}
       </View>
     </Screen>
   );

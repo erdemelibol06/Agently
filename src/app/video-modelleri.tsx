@@ -5,7 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Screen, SwitchRow, TextField } from '@/components';
 import { getVideoPrefs, getVideoUsage, hasOwnVideoKey, loadHeygenChoices, saveVideoPrefs, setVideoKey, testVideoKey, vendorReady } from '@/features/video/videoGenService';
 import { parseLimitInput } from '@/lib/ai/limits';
-import { isVideoRenderAvailable } from '../../modules/agently-video';
+import { isConcatAvailable } from '../../modules/agently-video';
 import { costLabel, DEFAULT_VIDEO_PREFS, turkishVoices, VENDOR_NAMES, VIDEO_MODELS, type HeygenAvatar, type HeygenVoice, type VideoModelPrefs, type VideoUsage, type VideoVendor } from '@/lib/videoModels';
 
 type KeyVendor = 'fal' | 'heygen';
@@ -128,7 +128,7 @@ export default function VideoModelsScreen() {
             Bu modeller ücretlidir; ücret, anahtarını girdiğiniz hesaptan kullandıkça düşer. Her videodan önce tahmini ücret gösterilir ve onayınız istenir. Ücretsiz seçenek (görsellerden video) her zaman kullanılabilir. Gönderilen tek şey senaryodur; müşteri bilgisi gönderilmez.
           </AppText>
           <AppText variant="caption" color="textSecondary">
-            {isVideoRenderAvailable()
+            {isConcatAvailable()
               ? 'Bu sürümde sahneler ayrı ayrı üretilip tek videoda birleştirilir.'
               : 'Bu kurulumda (Expo Go) birleştirme yok: tüm senaryo tek parça (çok sahneli) video olarak üretilir. TestFlight sürümünde sahneler ayrı üretilip birleştirilir.'}
           </AppText>
