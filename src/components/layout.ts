@@ -13,7 +13,13 @@ const WIDE_FROM = 900;
  * genişliği. Görsel boyutu hesaplayan ekranlar pencere yerine bunu kullanır.
  */
 export function useLayout() {
-  const { width: windowWidth, height } = useWindowDimensions();
+  const dims = useWindowDimensions();
+  // iPhone ana ekran uygulamasında pencere genişliği zaman zaman gerçek ekrandan büyük gelir; görünen genişliği esas al.
+  const windowWidth =
+    Platform.OS === 'web' && typeof document !== 'undefined'
+      ? Math.min(dims.width, document.documentElement.clientWidth || dims.width)
+      : dims.width;
+  const height = dims.height;
   const wide = Platform.OS === 'web' && windowWidth >= WIDE_FROM;
   // Sol menü yalnızca sekme ekranlarında var; sütun (iç boşluklar dahil) CONTENT_MAX + iki kenar boşluğu genişliğinde.
   const inTabs = useSegments()[0] === '(tabs)';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Icon, SIDEBAR_WIDTH, useLayout, type IconName } from '@/components';
 import { usePoolData } from '@/features/pool/usePoolData';
@@ -11,6 +11,8 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'studyo', title: 'İçerik', icon: 'studio' },
   { name: 'ayarlar', title: 'Ayarlar', icon: 'settings' },
 ];
+
+const WEB_TAB_BAR = { height: 'calc(68px + env(safe-area-inset-bottom))', paddingTop: 4, paddingBottom: 'calc(4px + env(safe-area-inset-bottom))' };
 
 export default function TabsLayout() {
   const t = useTheme();
@@ -46,8 +48,10 @@ export default function TabsLayout() {
                 backgroundColor: t.colors.surface,
                 borderTopColor: t.colors.border,
                 borderTopWidth: StyleSheet.hairlineWidth,
+                // Web (iPhone ana ekran uygulaması): yazılar kesilmesin, alttaki ev çizgisinin altında kalmasın.
+                ...(Platform.OS === 'web' ? (WEB_TAB_BAR as object) : null),
               },
-              tabBarLabelStyle: { fontFamily: t.fonts.medium, fontSize: 11 },
+              tabBarLabelStyle: { fontFamily: t.fonts.medium, fontSize: 11, ...(Platform.OS === 'web' ? { lineHeight: 14, marginTop: 2 } : null) },
             }),
         sceneStyle: { backgroundColor: t.colors.background },
       }}

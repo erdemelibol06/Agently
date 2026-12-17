@@ -726,3 +726,14 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Akıllı sıralama kullanıcının ilk modelini her zaman ilk dener.
 - Açık kalan: sunucunun Instagram'a aktardığı gönderilerde hikâye paylaşımı yok.
 - 18 Aralık 2026: Access açıldı. Uygulama `agently` (id 68bef02c-…, AUD af8bb112…), WEO paneliyle aynı yeniden kullanılabilir kural ("Yalnizca izinli e-postalar") ve aynı giriş (Google, otomatik yönlendirme), oturum 24 saat. `serverFetch` `redirect: 'manual'`: Access oturumu bitince sayfa yenilenir. Giriş sırası: Google (Access) → passkey.
+
+## 17 Aralık 2026 — Sunucu işleri: hikâye, LinkedIn, görsel üretimi
+- **Hikâye (FB/IG):** Facebook'un kendi takviminden yayınladığı gönderilerin hikâyesini sunucu paylaşır (`server/src/stories.ts`, `automation.ts`). IG hikâyesi yalnızca gönderiyi sunucu Instagram'a aktardıysa. Kayıt: `automation_done` kind `fbstory`/`igstory`. Ayar `MirrorConfig.fbStory/igStory`; sunucu paylaşıyorsa uygulama kendi hikâye paylaşımını atlar (`serverSharesStories`).
+- **LinkedIn:** Uygulama önümüzdeki 120 günün kuyruğunu şifreli gönderir (`automation_li`); sunucu zamanı gelince paylaşır. Çift paylaşıma karşı `/api/automation/linkedin/claim` (atomik). Dosyalar: `src/lib/social/linkedinQueue.ts`, `server/src/linkedin.ts`, `src/features/sync/linkedinQueue.ts`.
+- **Görsel üretimi:** Uygulama üretim planını (model sırası, uygunluk kontrolcüleri, işler) sunucuya yollar (`src/lib/pool/serverPlan.ts`); sunucu her çalışmada bir işi üretir, `server_pool` tablosuna koyar; uygulama açılınca Havuz'a alır (`serverProduction.ts`). Uygunluk kontrolcüsü (görüntü modeli anahtarı) yoksa üretmez. Ücretsiz modeller önce, gerekirse ücretli (kullanıcı izni).
+
+## 17 Aralık 2026 — iPhone web düzeltmeleri
+- Tarih/saat alanı web'de çalışır: `src/components/DateField.web.tsx` (tarayıcının kendi seçicisi).
+- Beyaz ekran: güncellemeden sonra açık kalan eski sürüm silinmiş sayfa parçasını istiyordu (`AsyncRequireError`). Web'de sayfa bölme kapatıldı (`app.json` expo-router `asyncRoutes.web: false`); yine de parça yüklenemezse sayfa bir kez yenilenir (`SyncBridge`).
+- Taşma: viewport `maximum-scale=1` (iOS'ta yazı alanına dokununca yakınlaşıp kalmıyor), `#root` yatay taşmaz, `useLayout` web'de görünen genişliği kullanır, başlık satırı kırılır.
+- Alt sekme çubuğu web'de 68px + güvenli alan; Geri düğmesi büyütüldü.

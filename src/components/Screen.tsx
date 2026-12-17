@@ -52,7 +52,7 @@ export function Screen({
         ) : null}
         {title ? (
           <View style={styles.titleRow}>
-            <AppText variant="display" accessibilityRole="header" style={styles.flex}>
+            <AppText variant="display" accessibilityRole="header" style={styles.title}>
               {title}
             </AppText>
             {headerRight}
@@ -77,7 +77,7 @@ export function Screen({
       {scroll ? (
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={[column, { paddingHorizontal: pad, paddingTop: topPad, paddingBottom: t.spacing.xxxl }]}
+          contentContainerStyle={[column, { minWidth: 0 }, { paddingHorizontal: pad, paddingTop: topPad, paddingBottom: t.spacing.xxxl }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
@@ -108,5 +108,6 @@ export function Screen({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  title: { flex: 1, flexShrink: 1, minWidth: 0 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

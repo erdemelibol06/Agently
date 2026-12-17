@@ -110,8 +110,22 @@ export function SyncBridge() {
   // Yakalanmayan hatalar Durum ekranındaki "Son hatalar"a düşer (sunucuya bağlıysa).
   useEffect(() => {
     if (Platform.OS === 'web') {
-      const onErr = (e: ErrorEvent) => reportError('Ekran', e.error ?? e.message);
-      const onRej = (e: PromiseRejectionEvent) => reportError('İşlem', e.reason);
+      // Uygulama güncellendiyse eski sürümün istediği sayfa parçası sunucuda artık yoktur: sayfa bir kez yenilenir.
+      const staleChunk = (x: unknown) => {
+        const m = String((x as { message?: string })?.message ?? x ?? '');
+        if (!/AsyncRequireError|Loading module .* failed|ChunkLoadError/i.test(m)) return false;
+        const last = Number(sessionStorage.getItem('agently_chunk_reload') || 0);
+        if (Date.now() - last < 60_000) return false;
+        sessionStorage.setItem('agently_chunk_reload', String(Date.now()));
+        location.reload();
+        return true;
+      };
+      const onErr = (e: ErrorEvent) => {
+        if (!staleChunk(e.error ?? e.message)) reportError('Ekran', e.error ?? e.message);
+      };
+      const onRej = (e: PromiseRejectionEvent) => {
+        if (!staleChunk(e.reason)) reportError('İşlem', e.reason);
+      };
       window.addEventListener('error', onErr);
       window.addEventListener('unhandledrejection', onRej);
       return () => {
