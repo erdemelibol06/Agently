@@ -15,6 +15,10 @@ import { NotificationBridge } from '@/features/notifications/NotificationBridge'
 import { SyncBridge } from '@/features/sync/SyncBridge';
 import { PwaBridge } from '@/features/web/PwaBridge';
 import { WebBack } from '@/features/web/WebBack';
+import { AppErrorBoundary } from '@/features/web/AppErrorBoundary';
+
+/** Ekran hatası: eski sürüm parçasıysa sayfa yenilenir, değilse kaydedilip seçenek sunulur. */
+export const ErrorBoundary = AppErrorBoundary;
 import { PoolProvider } from '@/features/pool/PoolContext';
 import { SetupProvider, useSetup } from '@/features/setup/SetupContext';
 import { ExportProvider } from '@/features/templates/ExportProvider';

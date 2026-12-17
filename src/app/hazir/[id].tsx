@@ -673,3 +673,5 @@ export default function PostScreen() {
     </Screen>
   );
 }
+
+export { AppErrorBoundary as ErrorBoundary } from '@/features/web/AppErrorBoundary';

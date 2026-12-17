@@ -321,3 +321,5 @@ export default function PastPostsScreen() {
     </Screen>
   );
 }
+
+export { AppErrorBoundary as ErrorBoundary } from '@/features/web/AppErrorBoundary';

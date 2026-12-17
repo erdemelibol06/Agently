@@ -26,11 +26,16 @@ export default function PastPostScreen() {
   useFocusEffect(
     useCallback(() => {
       (async () => {
-        const [p, all] = await Promise.all([getPastPost(db, String(id)), listPastPosts(db)]);
-        setPost(p);
-        setMissing(!p);
-        const g = groupPastPosts(all).find((x) => x.posts.some((o) => o.id === String(id)));
-        setSiblings(g ? g.posts : p ? [p] : []);
+        try {
+          const [p, all] = await Promise.all([getPastPost(db, String(id)), listPastPosts(db)]);
+          setPost(p);
+          setMissing(!p);
+          const g = groupPastPosts(all).find((x) => x.posts.some((o) => o.id === String(id)));
+          setSiblings(g ? g.posts : p ? [p] : []);
+        } catch {
+          // Kayıt okunamazsa boş ekran yerine "bulunamadı" gösterilir.
+          setMissing(true);
+        }
       })();
     }, [db, id]),
   );
@@ -161,3 +166,5 @@ export default function PastPostScreen() {
     </Screen>
   );
 }
+
+export { AppErrorBoundary as ErrorBoundary } from '@/features/web/AppErrorBoundary';
