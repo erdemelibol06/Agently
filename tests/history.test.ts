@@ -106,9 +106,20 @@ describe('geçmiş paylaşımları birleştirme', () => {
       mk('instagram:1', 'instagram', '2025-12-01T10:00:00+0000', 'Yeni yılınız kutlu olsun dostlar'),
       mk('facebook:2', 'facebook', '2026-12-01T09:00:00+0000', 'Yeni yılınız kutlu olsun dostlar'),
       mk('facebook:3', 'facebook', '2026-12-02T10:00:00+0000', 'Merhaba'),
-      mk('instagram:3', 'instagram', '2026-12-02T10:00:00+0000', 'Merhaba'),
+      mk('instagram:3', 'instagram', '2026-12-02T11:00:00+0000', 'Merhaba'),
     ]);
     assert.equal(g.length, 5);
+  });
+  it('metinsiz paylaşım: birkaç saniye arayla Facebook ve Instagram tek kart; saatler arayla ayrı', () => {
+    const g = groupPastPosts([
+      mk('facebook:1', 'facebook', '2022-01-09T23:25:30+0000', ''),
+      mk('instagram:1', 'instagram', '2022-01-09T23:25:27+0000', ''),
+      mk('instagram:2', 'instagram', '2022-01-09T20:00:00+0000', ''),
+      mk('facebook:3', 'facebook', '2022-01-09T21:00:00+0000', '#mtv'),
+    ]);
+    assert.equal(g.length, 3);
+    assert.deepEqual(g[0].platforms, ['facebook', 'instagram']);
+    assert.equal(g[0].posts.length, 2);
   });
   it('görseli olan kayıt öne çıkar', () => {
     const g = groupPastPosts([

@@ -187,9 +187,13 @@ export interface PastGroup<T> {
 
 /**
  * Aynı paylaşımın Facebook ve Instagram kayıtlarını tek kartta birleştirir: metni aynı (hashtag, boşluk ve harf farkı
- * yok sayılır) ve en fazla `maxGapHours` arayla paylaşılmışsa. Metinsiz ya da çok kısa metinli gönderiler birleştirilmez.
+ * yok sayılır) ve en fazla `maxGapHours` arayla paylaşılmışsa. Metinsiz ya da çok kısa metinli gönderiler yalnızca en fazla
+ * 10 dakika arayla paylaşılmışlarsa birleştirilir.
  * Yeniden eskiye sıralı döner.
  */
+/** Metinsiz paylaşımların aynı paylaşım sayılması için en fazla zaman farkı. */
+const SAME_MOMENT_MS = 10 * 60_000;
+
 export function groupPastPosts<
   T extends {
     id: string;
@@ -204,10 +208,13 @@ export function groupPastPosts<
   const groups: { key: string; text: string; posts: T[] }[] = [];
   for (const p of sorted) {
     const text = captionKey(p.body);
+    const other = (x: { posts: T[] }) => !x.posts.some((o) => o.platform === p.platform);
+    const within = (x: { posts: T[] }, ms: number) => x.posts.every((o) => Math.abs(time(o) - time(p)) <= ms);
     const g =
       text.length >= 12
-        ? groups.find((x) => x.text === text && !x.posts.some((o) => o.platform === p.platform) && x.posts.every((o) => Math.abs(time(o) - time(p)) <= maxGapHours * 3600_000))
-        : undefined;
+        ? groups.find((x) => x.text === text && other(x) && within(x, maxGapHours * 3600_000))
+        : // Metinsiz (ya da çok kısa metinli) paylaşım: aynı metinle birkaç dakika içinde öbür platformda paylaşılmışsa aynı paylaşımdır.
+          groups.find((x) => x.text === text && other(x) && within(x, SAME_MOMENT_MS));
     if (g) g.posts.push(p);
     else groups.push({ key: p.id, text, posts: [p] });
   }
