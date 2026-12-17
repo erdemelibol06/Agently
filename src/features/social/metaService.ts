@@ -50,12 +50,61 @@ export class MetaError extends Error {}
 
 /* ---------- Bağlantı ---------- */
 
+/**
+ * Web'de bağlantı bilgisi (Sayfa anahtarı gibi) sunucuda da saklanır; böylece başka bir tarayıcı, yeni adres ya da
+ * ana ekran uygulaması da bağlı görünür. Telefonda bağlantı cihaza özeldir (anahtar Keychain'de).
+ */
+const WEB_CONFIG_SECRET = 'meta_config';
+
 export async function getMetaConfig(db: SQLiteDatabase): Promise<MetaConfig | null> {
-  return parseMetaConfig(await getSetting(db, CONFIG_KEY));
+  const local = parseMetaConfig(await getSetting(db, CONFIG_KEY));
+  if (local || Platform.OS !== 'web') return local;
+  const remote = parseMetaConfig(await getSecret(WEB_CONFIG_SECRET).catch(() => null));
+  if (remote) {
+    await setSetting(db, CONFIG_KEY, JSON.stringify(remote));
+    return remote;
+  }
+  return restoreWebConfig(db);
 }
 
 export async function saveMetaConfig(db: SQLiteDatabase, cfg: MetaConfig): Promise<void> {
   await setSetting(db, CONFIG_KEY, JSON.stringify(cfg));
+  if (Platform.OS === 'web') await setSecret(WEB_CONFIG_SECRET, JSON.stringify(cfg)).catch(() => {});
+}
+
+let restoring: Promise<MetaConfig | null> | null = null;
+
+/** Web: Sayfa anahtarı sunucuda var ama bağlantı bilgisi yoksa (eski sürümde başka tarayıcıda bağlanmış), anahtardan yeniden kurar. */
+function restoreWebConfig(db: SQLiteDatabase): Promise<MetaConfig | null> {
+  restoring ??= (async () => {
+    const token = await pageToken();
+    if (!token) return null;
+    try {
+      const j = await get('me', { fields: 'id,name,instagram_business_account{id,username}' }, token);
+      if (typeof j.id !== 'string') return null;
+      const ig = j.instagram_business_account as { id?: string; username?: string } | undefined;
+      const d = parseShareDefaults(await getSetting(db, SHARE_DEFAULTS_KEY));
+      const cfg: MetaConfig = {
+        pageId: j.id,
+        pageName: typeof j.name === 'string' ? j.name : 'Facebook Sayfası',
+        igId: ig?.id ?? null,
+        igUsername: ig?.username ?? null,
+        connectedAt: new Date().toISOString(),
+        autoFacebook: true,
+        autoInstagram: true,
+        igStory: d.igStory,
+        fbStory: d.fbStory,
+        igMaxTags: d.igMaxTags,
+      };
+      await saveMetaConfig(db, cfg);
+      return cfg;
+    } catch {
+      return null;
+    }
+  })().finally(() => {
+    restoring = null;
+  });
+  return restoring;
 }
 
 const SHARE_DEFAULTS_KEY = 'share_defaults';
@@ -213,12 +262,15 @@ export async function connectPage(db: SQLiteDatabase, page: MetaPage): Promise<M
     igMaxTags: prev?.igMaxTags ?? defaults.igMaxTags,
   };
   await saveMetaConfig(db, cfg);
+  // Sunucudaki otomatik Instagram aktarımı yeni anahtarı hemen kullansın.
+  import('@/features/sync/automationService').then((m) => m.syncAutomation(db)).catch(() => {});
   return cfg;
 }
 
 export async function disconnectMeta(db: SQLiteDatabase): Promise<void> {
   await setSecret(TOKEN_KEY, null).catch(() => {});
   await setSetting(db, CONFIG_KEY, '');
+  if (Platform.OS === 'web') await setSecret(WEB_CONFIG_SECRET, null).catch(() => {});
 }
 
 /** Bağlantı hâlâ çalışıyor mu? (Sayfa adı ve Instagram kullanıcı adı yenilenir.) */

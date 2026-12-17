@@ -49,6 +49,8 @@ export async function handleAutomation(env: Env, req: Request, path: string): Pr
       await env.DB.prepare('INSERT INTO secrets (name, box, updated_at) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET box = excluded.box, updated_at = excluded.updated_at')
         .bind(SECRET, await encryptSecret(env, raw, 'secret:' + SECRET), now())
         .run();
+      // Yeni anahtar: önbellekteki "süresi doldu" bilgisi ve son hata silinir, durum yeniden denetlenir.
+      await env.DB.prepare("DELETE FROM meta WHERE key IN ('fb_token_info', 'automation_ig_last')").run();
       return json({ ok: true, enabled: true });
     }
     if (req.method === 'GET') {

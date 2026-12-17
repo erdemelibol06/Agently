@@ -709,3 +709,9 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Şablon eklerken (`convertToPng`) otomatik uygulanır ve ekranda not gösterilir. Daha önce eklenmiş şablonlar `loadCustomTemplates` ilk çağrıldığında bir kez onarılır (`custom_templates_bg_checked` ayarı).
 - `src/lib/png.ts`: PNG yazıcı (`encodePng`) ve `bytesToBase64` eklendi.
 - `useLayout().width` artık sütunun gerçek dış genişliği (sekme dışı ekranlarda sol menü düşülmez); galeri kareleri sütunu tam doldurur.
+
+## Web: Facebook bağlantısı ve yedek her tarayıcıda (17 Aralık 2026)
+- Sorun: `social_meta` (bağlantı bilgisi) cihaza özel ayardı; web'de yalnızca bağlanılan tarayıcıda kalıyordu. Yeni adres (agently.elibollarsigorta.net) ya da ana ekran uygulaması ayrı depolama kullandığından "bağlı değil" görünüyor, sunucudaki Instagram aktarımına yeni anahtar hiç gitmiyordu (11 Aralık'ta süresi dolan eski anahtarla çalışmaya devam ediyordu).
+- Web'de bağlantı bilgisi sunucuda da şifreli saklanır (`secret_meta_config`); yerelde yoksa oradan, o da yoksa sunucudaki Sayfa anahtarından (`me?fields=…`) yeniden kurulur.
+- Bağlanınca aktarım ayarı hemen sunucuya gönderilir (`connectPage` → `syncAutomation`); sunucu yeni ayarı alınca eski "süresi doldu" önbelleğini siler.
+- Web'de "İlk yedeği al" adımı sunucudaki yedekleri de sayar (`lastBackupAt`).

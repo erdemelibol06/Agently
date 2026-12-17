@@ -101,8 +101,19 @@ export async function createBackup(
   return { status: 'saved', folder: 'İndirilenler', fileName };
 }
 
+/** Bu tarayıcıda alınan son yedek; yoksa sunucudaki son yedek (web'de veriler zaten sunucuda yedeklenir). */
 export async function lastBackupAt(db: SQLiteDatabase): Promise<string | null> {
-  return getSetting(db, LAST_KEY).catch(() => null);
+  const local = await getSetting(db, LAST_KEY).catch(() => null);
+  if (local) return local;
+  try {
+    const res = await serverFetch('/api/backups');
+    if (!res.ok) return null;
+    const j = (await res.json()) as { backups?: { at: number }[] };
+    const at = j.backups?.[0]?.at;
+    return at ? new Date(at).toISOString() : null;
+  } catch {
+    return null;
+  }
 }
 
 export type PickedBackup =
