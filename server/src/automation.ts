@@ -8,6 +8,7 @@
 import { findOnInstagram, imagesOf, parseMirrorConfig, pickMirrorCandidates, type FbPagePost, type MirrorConfig } from '../../src/lib/social/igMirror';
 import { decodeSnapshotBytes, readSnapshot } from './backup';
 import { findPublished, storyCandidates } from './stories';
+import { readMediaBytes } from './media';
 import { decryptSecret, encryptSecret, json, now, type Env } from './util';
 
 const GRAPH = 'https://graph.facebook.com/v23.0';
@@ -187,21 +188,6 @@ export async function mirrorInstagram(env: Env): Promise<{ ok: boolean; message:
 }
 
 type Graph = (method: 'GET' | 'POST', path: string, params?: Record<string, string>) => Promise<Record<string, any>>;
-
-async function readMediaBytes(env: Env, name: string): Promise<Uint8Array | null> {
-  const meta = await env.DB.prepare('SELECT size, chunks FROM media_files WHERE name = ? AND deleted_at IS NULL').bind(name).first<{ size: number; chunks: number }>();
-  if (!meta) return null;
-  const out = new Uint8Array(meta.size);
-  let off = 0;
-  for (let i = 0; i < meta.chunks; i++) {
-    const r = await env.DB.prepare('SELECT data FROM media_chunks WHERE name = ? AND idx = ?').bind(name, i).first<{ data: ArrayBuffer | number[] }>();
-    if (!r) return null;
-    const part = r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : Uint8Array.from(r.data);
-    out.set(part, off);
-    off += part.length;
-  }
-  return off === meta.size ? out : null;
-}
 
 /**
  * Saati son 6 saatte gelmiş, Facebook'ta yayınlanmış (planlı) içeriklerin hikâyeleri. Facebook hikâyesi her zaman;

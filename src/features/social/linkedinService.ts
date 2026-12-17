@@ -93,6 +93,13 @@ export async function publishLinkedIn(db: SQLiteDatabase, postId: number, onStep
     const banned = findBannedPhrases(caption);
     if (banned.length > 0) return { ok: false, message: `Metinde kullanılmaması gereken ifade var: ${banned.join(', ')}. Metni düzeltin.` };
 
+    // Sunucu bu içeriği saatinde zaten yayınladıysa (ya da şu an yayınlıyorsa) ikinci kez paylaşılmaz.
+    const { claimLinkedIn } = await import('@/features/sync/linkedinQueue');
+    if ((await claimLinkedIn(db, p)) === 'server') {
+      const fresh = await getPost(db, p.id);
+      if (fresh?.liStatus === 'published') return { ok: true, url: fresh.liUrl };
+      return { ok: false, message: "Bu içerik sunucu tarafından LinkedIn'de yayınlanıyor. Birkaç dakika sonra durumu yeniden kontrol edin." };
+    }
     await updatePost(db, p.id, { liStatus: 'publishing', liError: null });
     const owner = `urn:li:person:${conn.sub}`;
     onStep?.('upload');

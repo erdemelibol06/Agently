@@ -9,6 +9,7 @@ import { ACCESS_HEADER, accessVerifier } from './access';
 import { getSession, handleAuth, handlePairClaim, moveTarget } from './auth';
 import { LOGIN_CSP, LOGIN_CSS, LOGIN_HTML, LOGIN_JS } from './loginPage';
 import { mirrorInstagram } from './automation';
+import { linkedinCron } from './linkedin';
 import { pushCron } from './push';
 import { backupCron } from './backup';
 import { healthCron } from './health';
@@ -119,6 +120,7 @@ export default {
         .then(() => pushCron(env, env.PUBLIC_ORIGIN ?? 'https://agently.elibollarsigorta.net'))
         .catch((e) => console.error('bildirimler', e instanceof Error ? e.message : 'hata')),
     );
+    ctx.waitUntil(linkedinCron(env).catch((e) => console.error('linkedin', e instanceof Error ? e.message : 'hata')));
     ctx.waitUntil(backupCron(env).catch((e) => console.error('yedek', e instanceof Error ? e.message : 'hata')));
   },
 } satisfies ExportedHandler<Env>;

@@ -4,6 +4,7 @@ import { reloadAppAsync } from 'expo';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useSetup } from '@/features/setup/SetupContext';
 import { syncAutomation } from './automationService';
+import { syncLinkedInQueue } from './linkedinQueue';
 import { reportError, setErrorTarget } from '@/lib/errorLog';
 import { getTarget, resolveConflict, runSync, type SyncOutcome } from './syncService';
 import { setSyncStatus } from './syncStatus';
@@ -71,9 +72,15 @@ export function SyncBridge() {
 
     const full = async () => {
       await act(() => runSync(db, { allowPull: true, fresh: !setupDone }));
-      if (setupDone) syncAutomation(db).catch(() => {});
+      if (setupDone) {
+        syncAutomation(db).catch(() => {});
+        syncLinkedInQueue(db).catch(() => {});
+      }
     };
-    const pushOnly = () => act(() => runSync(db, { allowPull: false, fresh: !setupDone }));
+    const pushOnly = async () => {
+      await act(() => runSync(db, { allowPull: false, fresh: !setupDone }));
+      if (setupDone) syncLinkedInQueue(db).catch(() => {});
+    };
 
     full();
     const timer = setInterval(pushOnly, PUSH_EVERY_MS);

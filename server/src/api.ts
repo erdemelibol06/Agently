@@ -4,6 +4,7 @@ import { decryptSecret, encryptSecret, json, now, type Env } from './util';
 import type { Session } from './auth';
 import { handleSync } from './sync';
 import { handleAutomation } from './automation';
+import { handleLinkedIn } from './linkedin';
 import { handlePush } from './push';
 import { handleBackups } from './backup';
 import { handleHealth } from './health';
@@ -149,6 +150,7 @@ export async function handleApi(env: Env, req: Request, path: string, session: S
   if (path === '/api/ping') return json({ ok: true, kind: session.kind });
   if (path === '/api/proxy') return proxyRoute(env, req, session);
   if (path.startsWith('/api/sync')) return handleSync(env, req, path, session);
+  if (path.startsWith('/api/automation/linkedin')) return handleLinkedIn(env, req, path);
   if (path.startsWith('/api/automation/')) return handleAutomation(env, req, path);
   if (path.startsWith('/api/push/')) return handlePush(env, req, path);
   if (path.startsWith('/api/backups')) return handleBackups(env, req, path);
