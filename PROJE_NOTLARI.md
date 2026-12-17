@@ -725,3 +725,4 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Reklam görselleri, animasyonlar ve üretilen videolar galeriye "üretildi" olarak kaydedilir.
 - Akıllı sıralama kullanıcının ilk modelini her zaman ilk dener.
 - Açık kalan: sunucunun Instagram'a aktardığı gönderilerde hikâye paylaşımı yok.
+- 18 Aralık 2026: Access açıldı. Uygulama `agently` (id 68bef02c-…, AUD af8bb112…), WEO paneliyle aynı yeniden kullanılabilir kural ("Yalnizca izinli e-postalar") ve aynı giriş (Google, otomatik yönlendirme), oturum 24 saat. `serverFetch` `redirect: 'manual'`: Access oturumu bitince sayfa yenilenir. Giriş sırası: Google (Access) → passkey.

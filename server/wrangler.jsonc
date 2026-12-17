@@ -19,8 +19,8 @@
     "PUBLIC_ORIGIN": "https://agently.elibollarsigorta.net",
     "LEGACY_ORIGIN": "https://agently.acente-b5bb8c.workers.dev",
     // Cloudflare Access (asıl adresin önündeki e-posta kodlu kapı). İkisi de doluysa imza zorunludur.
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
+    "ACCESS_TEAM_DOMAIN": "https://elibollar.cloudflareaccess.com",
+    "ACCESS_AUD": "af8bb11286d819a2012ca9014c74483cab20c11dfb9055d855105eb5611edc88",
     "ALERT_MAIL_TO": "teklif@elibollarsigorta.net",
     "ALERT_MAIL_FROM": "agently@elibollarsigorta.net"
   },
