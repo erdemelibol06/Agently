@@ -2,7 +2,9 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { getSetting, setSetting } from '@/db/repositories';
-import { deleteMedia, importFile } from '@/lib/media';
+import { deleteMedia, importFile, readMediaBytes, saveBase64Image } from '@/lib/media';
+import { bytesToBase64, decodePng, encodePng } from '@/lib/png';
+import { clearPlainBackground } from '@/lib/templates/clearBackground';
 import { parseCustomTemplates, setCustomTemplates, type CustomPlacement, type CustomTemplate, type CustomTemplateId } from '@/lib/templates/templates';
 
 const KEY = 'custom_templates';
@@ -13,7 +15,40 @@ const MAX_SIDE = 1600;
 export async function loadCustomTemplates(db: SQLiteDatabase): Promise<CustomTemplate[]> {
   const list = parseCustomTemplates(await getSetting(db, KEY));
   setCustomTemplates(list);
+  if (!repairing && list.length) repairing = repairOpaqueTemplates(db, list).catch(() => {});
   return list;
+}
+
+/**
+ * PNG dosyasının düz (saydam olmayan) zeminini saydam yapar. Değiştiyse yeni dosyanın adını, değişmediyse null döner.
+ * Böylece beyaz zeminli bir şablon fotoğrafın üstünü kapatmaz.
+ */
+async function clearedCopy(fileName: string): Promise<string | null> {
+  const px = decodePng(await readMediaBytes(fileName));
+  if (!clearPlainBackground(px)) return null;
+  return saveBase64Image(bytesToBase64(encodePng(px)), 'image/png', 'sablon');
+}
+
+const REPAIR_KEY = 'custom_templates_bg_checked';
+let repairing: Promise<void> | null = null;
+
+/** Daha önce eklenmiş, zemini saydam olmayan şablonları bir kez onarır (her dosya bir kez denetlenir). */
+async function repairOpaqueTemplates(db: SQLiteDatabase, list: CustomTemplate[]): Promise<void> {
+  const checked = new Set<string>(JSON.parse((await getSetting(db, REPAIR_KEY)) ?? '[]') as string[]);
+  const todo = list.filter((c) => !checked.has(c.fileName));
+  if (!todo.length) return;
+  const swaps = new Map<string, string>();
+  for (const c of todo) {
+    const fresh = await clearedCopy(c.fileName).catch(() => null);
+    if (fresh) swaps.set(c.fileName, fresh);
+    checked.add(fresh ?? c.fileName);
+  }
+  if (swaps.size) {
+    const latest = parseCustomTemplates(await getSetting(db, KEY));
+    await saveList(db, latest.map((c) => (swaps.has(c.fileName) ? { ...c, fileName: swaps.get(c.fileName)! } : c)));
+    deleteMedia([...swaps.keys()]);
+  }
+  await setSetting(db, REPAIR_KEY, JSON.stringify([...checked].slice(-50)));
 }
 
 async function saveList(db: SQLiteDatabase, list: CustomTemplate[]): Promise<void> {
@@ -34,7 +69,7 @@ export async function pickTemplateImage(): Promise<PickedTemplate> {
 }
 
 /** Seçilen görseli PNG'ye çevirir (gerekirse küçültür) ve medya klasörüne kaydeder. */
-export async function convertToPng(uri: string): Promise<{ fileName: string; aspect: number }> {
+export async function convertToPng(uri: string): Promise<{ fileName: string; aspect: number; cleared: boolean }> {
   const probe = await ImageManipulator.manipulate(uri).renderAsync();
   const { width: w, height: h } = probe;
   if (!w || !h) throw new Error('Görsel okunamadı. Başka bir dosya deneyin.');
@@ -44,7 +79,10 @@ export async function convertToPng(uri: string): Promise<{ fileName: string; asp
   const ref = await ctx.renderAsync();
   const saved = await ref.saveAsync({ format: SaveFormat.PNG });
   const fileName = await importFile(saved.uri, 'sablon', 'png');
-  return { fileName, aspect: w / h };
+  const fresh = await clearedCopy(fileName).catch(() => null);
+  if (!fresh) return { fileName, aspect: w / h, cleared: false };
+  deleteMedia(fileName);
+  return { fileName: fresh, aspect: w / h, cleared: true };
 }
 
 export interface CustomTemplateInput {

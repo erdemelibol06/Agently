@@ -34,7 +34,7 @@ export default function CustomTemplateScreen() {
   const [sample, setSample] = useState<string | null>(null);
   const [existing, setExisting] = useState<CustomTemplate | null>(null);
   const [name, setName] = useState('');
-  const [file, setFile] = useState<{ fileName: string; aspect: number } | null>(null);
+  const [file, setFile] = useState<{ fileName: string; aspect: number; cleared?: boolean } | null>(null);
   const [placement, setPlacement] = useState<CustomPlacement>('tam');
   const [showHeadline, setShowHeadline] = useState(true);
   const [group, setGroup] = useState<CustomTemplate['group']>('gonderi');
@@ -137,7 +137,7 @@ export default function CustomTemplateScreen() {
           <Card style={{ gap: t.spacing.sm }}>
             <AppText variant="label">1. Görseli seçin</AppText>
             <AppText variant="caption" color="textSecondary">
-              Logonuz, telefonunuz, sosyal medya hesaplarınız olan çerçeve ya da bant tasarımınız. PNG, JPG ya da HEIC seçebilirsiniz; uygulama PNG'ye çevirip saklar. Saydam (arkası boş) PNG en iyi sonucu verir.
+              Logonuz, telefonunuz, sosyal medya hesaplarınız olan çerçeve ya da bant tasarımınız. PNG, JPG ya da HEIC seçebilirsiniz; uygulama PNG'ye çevirip saklar. Arkası beyaz ya da düz renkliyse uygulama o zemini kendisi saydam yapar.
             </AppText>
             <Button title={file ? 'Başka görsel seç' : 'Görsel seç'} icon="image" variant="secondary" loading={converting} onPress={pick} />
             {converting ? (
@@ -147,6 +147,11 @@ export default function CustomTemplateScreen() {
                   PNG'ye çevriliyor…
                 </AppText>
               </View>
+            ) : null}
+            {!converting && file?.cleared ? (
+              <AppText variant="caption" color="success">
+                Görselin arkası düz renkti; fotoğrafın görünmesi için tasarımın dışındaki zemin saydam yapıldı. Önizlemeden kontrol edin.
+              </AppText>
             ) : null}
           </Card>
 

@@ -702,3 +702,10 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Geniş pencerede (web, ≥900 px) sekmeler solda menü (`tabBarPosition: 'left'`), içerik ortalanmış en fazla 760 px'lik sütunda (`Screen` → `CONTENT_MAX`). Telefonda değişiklik yok.
 - Görsel boyutunu pencereden hesaplayan ekranlar artık `useLayout().width` kullanır (`src/components/layout.ts`); yoksa bilgisayarda görseller pencere genişliğinde açılıyordu.
 - Web'de alt sayfalarda her zaman "Geri" düğmesi (`WebBack`): geçmiş yoksa Anasayfa'ya döner.
+
+## Kullanıcı şablonu: düz zemin saydam yapılır (17 Aralık 2026)
+- Sorun: "Genel" şablonu beyaz zeminli (saydam olmayan) bir PNG'ydi; şablon fotoğrafın üstünü tamamen kapatıyor, havuzda ve hazır içeriklerde fotoğraf görünmüyordu.
+- `src/lib/templates/clearBackground.ts`: görsel saydam değilse ve kenarları tek renkse, tasarımın (logo/bant/yazı) çevresindeki dikdörtgenin dışını saydam yapar; tasarımın içindeki beyaz alanlar korunur. Zaten saydam ya da görseli neredeyse dolduran şablonlara dokunmaz.
+- Şablon eklerken (`convertToPng`) otomatik uygulanır ve ekranda not gösterilir. Daha önce eklenmiş şablonlar `loadCustomTemplates` ilk çağrıldığında bir kez onarılır (`custom_templates_bg_checked` ayarı).
+- `src/lib/png.ts`: PNG yazıcı (`encodePng`) ve `bytesToBase64` eklendi.
+- `useLayout().width` artık sütunun gerçek dış genişliği (sekme dışı ekranlarda sol menü düşülmez); galeri kareleri sütunu tam doldurur.
