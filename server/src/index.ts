@@ -5,19 +5,22 @@
  * - /api/*: uygulama verisi (web oturumu ya da eşleştirilmiş telefon gerekir)
  * - diğer her şey: web uygulaması dosyaları, YALNIZCA oturum açıkken
  */
+import { ACCESS_HEADER, accessVerifier } from './access';
 import { getSession, handleAuth, handlePairClaim, moveTarget } from './auth';
 import { LOGIN_CSP, LOGIN_CSS, LOGIN_HTML, LOGIN_JS } from './loginPage';
 import { mirrorInstagram } from './automation';
 import { pushCron } from './push';
 import { backupCron } from './backup';
 import { healthCron } from './health';
-import { cleanup, sameOriginWrite, withSecurityHeaders } from './security';
+import { audit, cleanup, sameOriginWrite, withSecurityHeaders } from './security';
 import { handleApi } from './api';
 import { serveStatic } from './static';
 import { json, type Env } from './util';
 
 const text = (body: string, type: string, extra: Record<string, string> = {}) =>
   new Response(body, { headers: { 'Content-Type': type, 'Cache-Control': 'no-store', ...extra } });
+
+const LEGACY_ALLOWED = new Set(['/auth/status', '/auth/setup/begin', '/auth/login/begin', '/auth/login/finish', '/auth/recovery', '/auth/register/begin', '/auth/register/finish', '/auth/move/create', '/auth/logout']);
 
 const PUBLIC_FILES = /^\/(manifest\.webmanifest|sw\.js|favicon\.ico|icons\/(icon-192|icon-512|maskable-512|apple-touch-icon)\.png)$/;
 
@@ -27,6 +30,20 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
 
   // Yalnızca beklenen yöntemler.
   if (!['GET', 'HEAD', 'POST', 'PUT', 'DELETE'].includes(req.method)) return json({ error: 'Yöntem desteklenmiyor' }, 405);
+
+  // Asıl adres Cloudflare Access arkasında: e-posta koduyla geçilmemiş istek veriye ulaşamaz.
+  // Access kenarda zaten durdurur; imza burada da doğrulanır (WEO paneli ile aynı).
+  const verify = accessVerifier(env);
+  if (verify && env.PUBLIC_ORIGIN && url.origin === new URL(env.PUBLIC_ORIGIN).origin) {
+    const token = req.headers.get(ACCESS_HEADER);
+    try {
+      if (!token) throw new Error('no token');
+      await verify(token);
+    } catch {
+      ctx.waitUntil(audit(env, req, 'access_denied'));
+      return new Response('Erişim yok.', { status: 403, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+    }
+  }
 
   // Arama motorları hiçbir şeyi dizinlemesin.
   if (path === '/robots.txt') return text('User-agent: *\nDisallow: /\n', 'text/plain; charset=utf-8');
@@ -44,6 +61,15 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   // Çerezle yapılan her yazma isteği yalnızca kendi sayfamızdan gelebilir (CSRF koruması).
   const bearerOnly = !req.headers.get('Cookie') && req.headers.get('Authorization')?.startsWith('Bearer ');
   if (!bearerOnly && !sameOriginWrite(req)) return json({ error: 'İzin yok' }, 403);
+
+  // Eski adres (Access yok): yalnızca telefon uygulaması (cihaz belirteci) ve yeni adrese taşıma için giriş.
+  // Tarayıcı oturumuyla veri, hesap ayarı ya da telefon eşleştirmesi yapılamaz.
+  if (moveTarget(env, req) && !bearerOnly && !LEGACY_ALLOWED.has(path)) {
+    if (req.method === 'GET' && (req.headers.get('Accept') ?? '').includes('text/html')) {
+      return new Response(null, { status: 302, headers: { Location: '/giris', 'Cache-Control': 'no-store' } });
+    }
+    return json({ error: `Bu adres yalnızca telefon uygulaması içindir. ${env.PUBLIC_ORIGIN ?? ''} adresini kullanın.` }, 403);
+  }
 
   if (path.startsWith('/auth/')) return handleAuth(env, req, path, ctx);
 

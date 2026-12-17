@@ -181,7 +181,7 @@ export default function SyncScreen() {
             <AppText variant="caption" color="textSecondary">
               1. Bilgisayarda web sürümünü açın, Ayarlar &gt; Web ve eşitleme &gt; "Telefon ekle"ye basın.{'\n'}2. Orada görünen adresi ve 12 haneli kodu aşağıya yazın. Kod 10 dakika geçerlidir.
             </AppText>
-            <TextField label="Web adresi" value={serverUrl} onChangeText={setServerUrl} placeholder="agently.elibollarsigorta.net" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+            <TextField label="Web adresi" value={serverUrl} onChangeText={setServerUrl} placeholder="agently.….workers.dev" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
             <TextField label="Eşleştirme kodu" value={code} onChangeText={setCode} placeholder="XXXX-XXXX-XXXX" autoCapitalize="characters" autoCorrect={false} />
             <Button title="Bağlan" onPress={pair} loading={busy === 'pair'} disabled={busy !== null || !serverUrl.trim() || code.replace(/[^A-Za-z0-9]/g, '').length !== 12} />
           </Card>
@@ -203,6 +203,7 @@ function WebSecurity() {
   const t = useTheme();
   const [acct, setAcct] = useState<AccountInfo | null>(null);
   const [pairCode, setPairCode] = useState<string | null>(null);
+  const [pairHost, setPairHost] = useState<string | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -252,7 +253,7 @@ function WebSecurity() {
               Web adresi
             </AppText>
             <AppText variant="bodyStrong" selectable>
-              {location.host}
+              {pairHost ?? location.host}
             </AppText>
             <AppText variant="caption" color="textSecondary">
               Eşleştirme kodu
@@ -262,7 +263,11 @@ function WebSecurity() {
             </AppText>
           </View>
         ) : null}
-        <Button title={pairCode ? 'Yeni kod üret' : 'Telefon ekle'} variant="secondary" onPress={() => doIt('pair', async () => setPairCode((await account.pairCode('Telefon')).code))} loading={busy === 'pair'} disabled={busy !== null} />
+        <Button title={pairCode ? 'Yeni kod üret' : 'Telefon ekle'} variant="secondary" onPress={() => doIt('pair', async () => {
+            const r = await account.pairCode('Telefon');
+            setPairHost(r.host ?? location.host);
+            setPairCode(r.code);
+          })} loading={busy === 'pair'} disabled={busy !== null} />
       </Card>
 
       <Card style={{ gap: t.spacing.md }}>

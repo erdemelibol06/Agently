@@ -1,4 +1,5 @@
 /** Güvenlik başlıkları, istek kaynağı denetimi, hız sınırı, güvenlik kaydı. */
+import { securityEvent } from './loginAlerts';
 import { clientIp, now, userAgent, type Env } from './util';
 
 /** Uygulama sayfaları için içerik güvenlik politikası: yalnızca kendi alan adından betik; dış bağlantılar sunucu üzerinden. */
@@ -67,6 +68,8 @@ export async function audit(env: Env, req: Request | null, event: string, detail
   await env.DB.prepare('INSERT INTO audit_log (at, event, ip, ua, detail) VALUES (?, ?, ?, ?, ?)')
     .bind(now(), event, req ? clientIp(req) : null, req ? userAgent(req) : null, detail ?? null)
     .run();
+  // Yeni cihaz, kurtarma kodu, başarısız denemeler... → bildirim + e-posta.
+  await securityEvent(env, req, event, detail).catch(() => {});
 }
 
 /** Eski kayıtları temizler (cron). */

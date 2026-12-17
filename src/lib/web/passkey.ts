@@ -57,7 +57,7 @@ export const account = {
   logoutAll: () => post('/auth/logout-all', {}),
   logout: () => post('/auth/logout', {}),
   newRecoveryCodes: () => post<{ recoveryCodes: string[] }>('/auth/recovery/regenerate', {}),
-  pairCode: (name: string) => post<{ code: string; expiresInSec: number }>('/auth/pair/create', { name }),
+  pairCode: (name: string) => post<{ code: string; expiresInSec: number; host?: string }>('/auth/pair/create', { name }),
 };
 
 export interface AccountInfo {

@@ -10,6 +10,13 @@ export interface Env {
   PUBLIC_ORIGIN?: string;
   /** Eski adres (taşıma sonrası yeni adreste ilk girişte yol göstermek için). */
   LEGACY_ORIGIN?: string;
+  /** Cloudflare Access (asıl adresin önündeki e-posta kodlu kapı): takım adresi ve uygulama AUD etiketi. */
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_AUD?: string;
+  /** Güvenlik uyarısı e-postası (Email Routing send_email bağlaması). */
+  SEND_EMAIL?: { send(message: unknown): Promise<void> };
+  ALERT_MAIL_TO?: string;
+  ALERT_MAIL_FROM?: string;
 }
 
 export const now = () => Date.now();

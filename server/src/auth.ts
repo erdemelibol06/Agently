@@ -413,7 +413,8 @@ async function handleAccount(env: Env, req: Request, path: string, body: Record<
       .bind(await sha256Hex('pair:' + normalizeCode(code)), cleanName(body.name, 'Telefon'), 'pair', now() + 10 * MIN)
       .run();
     ctx.waitUntil(audit(env, req, 'pair_code_created'));
-    return json({ code, expiresInSec: 600 });
+    // Telefon uygulaması Access'siz eski adresi kullanır (asıl adres e-posta koduyla korunuyor).
+    return json({ code, expiresInSec: 600, host: new URL(env.LEGACY_ORIGIN ?? req.url).host });
   }
   return json({ error: 'Bulunamadı' }, 404);
 }

@@ -233,11 +233,24 @@ export const HELP_TOPICS: HelpTopic[] = [
     routeLabel: 'Giriş ve güvenlik',
   },
   {
+    id: 'guvenlik-uyarisi',
+    category: 'Giriş ve güvenlik',
+    q: '"Yeni cihazdan giriş" ya da "başarısız deneme" uyarısı geldi',
+    steps: [
+      'Uygulama yeni bir cihazdan girişte, kurtarma kodu kullanılınca, yeni passkey eklenince, telefon bağlanınca ve art arda başarısız denemelerde bildirim ve e-posta gönderir.',
+      'Girişi siz yaptıysanız bir şey yapmanıza gerek yok.',
+      "Siz değilseniz: **Ayarlar > Web ve eşitleme**'de tanımadığınız passkey'i silin, **Diğer tüm cihazlardan çıkış** yapın ve **Yeni kurtarma kodları** oluşturun.",
+      'Başarısız denemeler hız sınırıyla zaten durdurulur; giriş için hem e-postanıza gelen kod hem de passkey gerekir.',
+    ],
+    route: '/esitleme',
+    routeLabel: 'Güvenlik ve cihazlar',
+  },
+  {
     id: 'guvenlik',
     category: 'Giriş ve güvenlik',
     q: 'Verilerim güvende mi? Başkası girebilir mi?',
     steps: [
-      'Yalnızca kayıtlı cihazlarınız (passkey) ya da kurtarma kodlarınızla girilebilir.',
+      'Giriş iki kapılıdır: önce yalnızca sizin e-postanıza gelen kod (Cloudflare Access), sonra kayıtlı cihazınız (passkey) ya da kurtarma kodu.',
       'Yapay zekâ ve sosyal medya anahtarları sunucuda şifreli saklanır; bildirimler şifreli gider.',
       'Uygulamada müşteri kişisel verisi tutulmaz.',
       "Tüm girişler **Web ve eşitleme**'deki güvenlik kaydında görünür; tanımadığınız bir cihaz varsa kaldırın ya da **Diğer tüm cihazlardan çıkış** yapın.",
