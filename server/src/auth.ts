@@ -46,6 +46,17 @@ function rp(req: Request) {
   return { id: u.hostname, origin: u.origin, secure: u.protocol === 'https:' || u.hostname === 'localhost' };
 }
 
+/** Bu istek asıl adres dışından mı geldi? Öyleyse asıl adres (taşıma hedefi), değilse null. */
+export function moveTarget(env: Env, req: Request): string | null {
+  if (!env.PUBLIC_ORIGIN) return null;
+  const u = new URL(req.url);
+  const t = new URL(env.PUBLIC_ORIGIN);
+  const local = (h: string) => h === 'localhost' || h === '127.0.0.1';
+  // Bilgisayarda deneme sunucusu canlı adrese yönlendirmesin.
+  if (local(u.hostname) && !local(t.hostname)) return null;
+  return u.origin === t.origin ? null : t.origin;
+}
+
 function readCookie(req: Request, name: string): string | null {
   const raw = req.headers.get('Cookie');
   if (!raw) return null;
@@ -174,7 +185,7 @@ export async function handleAuth(env: Env, req: Request, path: string, ctx: Exec
   // Durum: giriş ekranı neyi göstereceğine karar verir.
   if (path === '/auth/status') {
     const s = await getSession(env, req);
-    return json({ setupNeeded: (await credentialCount(env)) === 0, loggedIn: !!s && s.kind !== 'recovery', recovery: s?.kind === 'recovery' });
+    return json({ setupNeeded: (await credentialCount(env)) === 0, loggedIn: !!s && s.kind !== 'recovery', recovery: s?.kind === 'recovery', moveTo: moveTarget(env, req), legacy: env.LEGACY_ORIGIN ?? null });
   }
 
   // --- İlk kurulum: kurulum kodu → ilk passkey ---
@@ -300,6 +311,24 @@ export async function handleAuth(env: Env, req: Request, path: string, ctx: Exec
     return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(ns.token, RECOVERY_TTL) });
   }
 
+  // --- Adres taşıma: eski adreste açılan tek kullanımlık bağlantı, yeni adreste 15 dakikalık
+  //     "yalnızca passkey ekle" oturumu açar (passkey'ler alan adına bağlıdır, taşınamaz). ---
+  if (path === '/auth/move/claim') {
+    if (!(await rateLimit(env, `move:${ip}`, 10, HOUR))) return tooMany();
+    if (moveTarget(env, req) !== null) return deny(403, 'Bu işlem yalnızca yeni adreste yapılabilir.');
+    const token = typeof body.token === 'string' ? body.token : '';
+    const row = /^[A-Za-z0-9_-]{30,80}$/.test(token)
+      ? await env.DB.prepare("DELETE FROM challenges WHERE id = ? AND kind = 'move' RETURNING expires_at").bind(await sha256Hex('move:' + token)).first<{ expires_at: number }>()
+      : null;
+    if (!row || row.expires_at < now()) {
+      ctx.waitUntil(audit(env, req, 'move_failed'));
+      return deny(403, 'Taşıma bağlantısının süresi dolmuş. Eski adreste yeniden giriş yapın.');
+    }
+    const ns = await newSession(env, req, 'recovery', null);
+    ctx.waitUntil(audit(env, req, 'move_claimed'));
+    return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(ns.token, RECOVERY_TTL) });
+  }
+
   // --- Buradan sonrası tam oturum ister ---
   const s = await getSession(env, req);
   if (path === '/auth/logout') {
@@ -366,6 +395,16 @@ async function handleAccount(env: Env, req: Request, path: string, body: Record<
     const codes = await issueRecoveryCodes(env);
     ctx.waitUntil(audit(env, req, 'recovery_regenerated'));
     return json({ recoveryCodes: codes });
+  }
+  // Adres taşıma: eski adreste giriş yapmış kişiye yeni adres için 2 dakikalık tek kullanımlık bağlantı.
+  if (path === '/auth/move/create') {
+    const target = moveTarget(env, req);
+    if (!target) return json({ error: 'Zaten yeni adrestesiniz.' }, 400);
+    const token = randomToken();
+    await env.DB.prepare('INSERT INTO challenges (id, challenge, kind, expires_at) VALUES (?, ?, ?, ?)').bind(await sha256Hex('move:' + token), '-', 'move', now() + 2 * MIN).run();
+    ctx.waitUntil(audit(env, req, 'move_created', target));
+    // Belirteç adresin # kısmında: sunucu kayıtlarına ve Referer'a düşmez.
+    return json({ url: `${target}/giris#tasi=${token}` });
   }
   // Telefon eşleştirme: web'de 10 dakikalık tek kullanımlık kod üretilir, telefon onu cihaz belirteciyle değiştirir.
   if (path === '/auth/pair/create') {

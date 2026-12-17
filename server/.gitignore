@@ -2,3 +2,4 @@ node_modules/
 web/
 .wrangler/
 .dev.vars
+wrangler.dev.jsonc

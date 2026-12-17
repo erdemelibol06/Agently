@@ -683,3 +683,10 @@ Amaç: günlük kullanımda geliştiriciye ihtiyaç kalmasın.
 - **Hata kaydı** (`src/lib/errorLog.ts`): yakalanmayan hatalar ve eşitleme hataları sunucuya kısa kayıt olarak gider (anahtar benzeri değerler silinir, ağ hataları atlanır). Telefon web'e bağlı değilse kayıt gitmez. Bağlantı `SyncBridge`'de.
 - **Anasayfa uyarısı** (`ConnectionAlert`): artık yalnızca Facebook değil, Durum'daki tüm "Sorun" seviyesindeki denetimleri gösterir (yarım saatte bir).
 - **Yardım ve sık sorulanlar** (`src/app/yardim.tsx`, içerik `src/lib/helpTopics.ts`): aranabilir; her yanıtta çözüm ekranına düğme. Test, her konunun ve her denetimin gösterdiği ekranın gerçekten var olduğunu ve yasaklı ifadelerin geçmediğini doğrular (`tests/health.test.ts`).
+
+## Kendi alan adı: agently.elibollarsigorta.net (17 Aralık 2026)
+- Worker'a Cloudflare "Custom Domain" olarak bağlandı (`wrangler.jsonc` → `routes`, `custom_domain: true`); sertifika Cloudflare'de. Eski `agently.acente-b5bb8c.workers.dev` de çalışmaya devam eder.
+- `PUBLIC_ORIGIN` = yeni adres (bildirim bağlantıları), `LEGACY_ORIGIN` = eski adres.
+- Passkey'ler alan adına bağlıdır, taşınamaz. **Taşıma akışı:** eski adreste açılan her sayfa `/giris`'e gider; orada giriş yapınca (`/auth/move/create`) 2 dakikalık tek kullanımlık bağlantı üretilir ve kişi `yeni-adres/giris#tasi=…` adresine gönderilir (belirteç # kısmında, sunucu kayıtlarına düşmez). Yeni adreste `/auth/move/claim` belirteci tüketip 15 dakikalık "yalnızca passkey ekle" oturumu açar; kişi cihazını yeni adres için kaydeder. Claim yalnızca yeni adreste, belirteç tek kullanımlık, hız sınırlı, güvenlik kaydına yazılır.
+- Telefon uygulaması (Bearer) eski adresle de çalışır; API istekleri yönlendirilmez.
+- Yerel deneme: `wrangler dev` `routes` varken istek adresini canlı alan adına çevirir; bu yüzden yerelde `routes`'suz `wrangler.dev.jsonc` kullanılır (gitignore'da).

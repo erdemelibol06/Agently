@@ -181,7 +181,7 @@ export default function SyncScreen() {
             <AppText variant="caption" color="textSecondary">
               1. Bilgisayarda web sürümünü açın, Ayarlar &gt; Web ve eşitleme &gt; "Telefon ekle"ye basın.{'\n'}2. Orada görünen adresi ve 12 haneli kodu aşağıya yazın. Kod 10 dakika geçerlidir.
             </AppText>
-            <TextField label="Web adresi" value={serverUrl} onChangeText={setServerUrl} placeholder="agently.….workers.dev" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+            <TextField label="Web adresi" value={serverUrl} onChangeText={setServerUrl} placeholder="agently.elibollarsigorta.net" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
             <TextField label="Eşleştirme kodu" value={code} onChangeText={setCode} placeholder="XXXX-XXXX-XXXX" autoCapitalize="characters" autoCorrect={false} />
             <Button title="Bağlan" onPress={pair} loading={busy === 'pair'} disabled={busy !== null || !serverUrl.trim() || code.replace(/[^A-Za-z0-9]/g, '').length !== 12} />
           </Card>

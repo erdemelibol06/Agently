@@ -36,6 +36,7 @@ export const LOGIN_HTML = `<!doctype html>
   <p id="msg" class="msg" role="status" aria-live="polite"></p>
 
   <section id="v-login" hidden>
+    <p id="move-note" class="note" hidden></p>
     <p>Bu cihazın kilidini açtığınız yöntemle (Face ID, parmak izi, Windows Hello) giriş yapın.</p>
     <button id="b-login" class="primary">Giriş yap</button>
     <button id="b-show-rec" class="link">Passkey'li cihazım yanımda değil</button>
@@ -60,6 +61,13 @@ export const LOGIN_HTML = `<!doctype html>
     <label for="i-name2">Bu cihazın adı</label>
     <input id="i-name2" value="Yeni cihaz" maxlength="40">
     <button id="b-reg" class="primary">Bu cihazı kaydet</button>
+  </section>
+
+  <section id="v-move" hidden>
+    <p><b>Yeni adrese hoş geldiniz.</b> Giriş anahtarları (passkey) adrese bağlı olduğu için bu cihazı bu adres için bir kez kaydetmeniz gerekiyor. 15 dakikanız var.</p>
+    <label for="i-name3">Bu cihazın adı</label>
+    <input id="i-name3" value="iPhone" maxlength="40">
+    <button id="b-move" class="primary">Bu cihazı kaydet</button>
   </section>
 
   <section id="v-codes" hidden>
@@ -89,6 +97,7 @@ button.primary{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:60
 button:disabled{opacity:.5;cursor:default}
 button.link{border:0;background:none;color:#2563eb;text-decoration:underline;padding:8px}
 .msg{min-height:1.5em;color:#334155}
+.note{background:#EEF3FC;border-radius:10px;padding:10px 12px;color:#1E3A8A}
 .err{color:#b91c1c}
 .codes{font:600 17px/1.9 ui-monospace,Menlo,Consolas,monospace;background:#f1f5f9;border-radius:10px;padding:12px 12px 12px 40px}
 .check{display:flex;gap:8px;align-items:center;font-weight:400}
@@ -97,7 +106,7 @@ button.link{border:0;background:none;color:#2563eb;text-decoration:underline;pad
 export const LOGIN_JS = `(() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const views = ['v-login', 'v-setup', 'v-recovery', 'v-codes'];
+  const views = ['v-login', 'v-setup', 'v-recovery', 'v-codes', 'v-move'];
   const show = (v) => views.forEach((x) => { $(x).hidden = x !== v; });
   const say = (t, err) => { const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (err ? ' err' : ''); };
 
@@ -147,6 +156,13 @@ export const LOGIN_JS = `(() => {
   }
 
   function goApp() { location.replace('/'); }
+  let moveTo = null;
+  async function moveNow() {
+    say('Yeni adrese geçiliyor...');
+    const r = await api('/auth/move/create', {});
+    location.replace(r.url);
+  }
+  async function afterLogin() { if (moveTo) await moveNow(); else goApp(); }
 
   function showCodes(codes) {
     const ol = $('codes'); ol.textContent = '';
@@ -165,7 +181,7 @@ export const LOGIN_JS = `(() => {
       const { challengeId, options } = await api('/auth/login/begin', {});
       const cred = await navigator.credentials.get({ publicKey: requestOptions(options) });
       await api('/auth/login/finish', { challengeId, response: authJSON(cred) });
-      goApp();
+      await afterLogin();
     } catch (e) { say(friendly(e), true); } finally { busy(b, false); }
   };
   $('b-show-rec').onclick = () => { $('rec').hidden = false; $('i-rec').focus(); };
@@ -182,6 +198,11 @@ export const LOGIN_JS = `(() => {
       showCodes(r.recoveryCodes || []);
     } catch (e) { say(friendly(e), true); } finally { busy(b, false); }
   };
+  $('b-move').onclick = async () => {
+    const b = $('b-move'); busy(b, true); say('');
+    try { const begin = await api('/auth/register/begin', {}); await register(begin, $('i-name3').value); goApp(); }
+    catch (e) { say(friendly(e), true); } finally { busy(b, false); }
+  };
   $('b-reg').onclick = async () => {
     const b = $('b-reg'); busy(b, true); say('');
     try { const begin = await api('/auth/register/begin', {}); await register(begin, $('i-name2').value); goApp(); }
@@ -191,8 +212,23 @@ export const LOGIN_JS = `(() => {
   (async () => {
     if (!window.PublicKeyCredential) { $('nosupport').hidden = false; return; }
     try {
+      const m = /^#tasi=([A-Za-z0-9_-]+)$/.exec(location.hash);
+      if (m) {
+        history.replaceState(null, '', location.pathname);
+        try { await api('/auth/move/claim', { token: m[1] }); show('v-move'); return; }
+        catch (e) { say(friendly(e), true); }
+      }
       const s = await api('/auth/status');
-      if (s.loggedIn) return goApp();
+      moveTo = s.moveTo || null;
+      if (s.loggedIn) return afterLogin();
+      if (!moveTo && s.legacy && !s.setupNeeded) {
+        const n = $('move-note'); n.hidden = false;
+        n.textContent = 'Bu adreste ilk kez mi giriyorsunuz? Önce eski adresi açın (' + s.legacy.replace('https://', '') + '), orada giriş yapın; sizi buraya getirip bu cihazı kaydedeceğiz.';
+      }
+      if (moveTo) {
+        const n = $('move-note'); n.hidden = false;
+        n.textContent = "Agently'nin yeni adresi: " + moveTo.replace('https://', '') + '. Burada giriş yapın; sizi yeni adrese taşıyıp bu cihazı orada da kaydedeceğiz.';
+      }
       show(s.setupNeeded ? 'v-setup' : s.recovery ? 'v-recovery' : 'v-login');
     } catch (e) { say(friendly(e), true); }
   })();

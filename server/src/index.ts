@@ -5,7 +5,7 @@
  * - /api/*: uygulama verisi (web oturumu ya da eşleştirilmiş telefon gerekir)
  * - diğer her şey: web uygulaması dosyaları, YALNIZCA oturum açıkken
  */
-import { getSession, handleAuth, handlePairClaim } from './auth';
+import { getSession, handleAuth, handlePairClaim, moveTarget } from './auth';
 import { LOGIN_CSP, LOGIN_CSS, LOGIN_HTML, LOGIN_JS } from './loginPage';
 import { mirrorInstagram } from './automation';
 import { pushCron } from './push';
@@ -54,6 +54,11 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
     return (await handleApi(env, req, path, session)) ?? json({ error: 'Bulunamadı' }, 404);
   }
 
+  // Eski adreste açılan sayfalar giriş sayfasına gider; giriş sayfası kişiyi yeni adrese taşır.
+  if (req.method === 'GET' && moveTarget(env, req) && (req.headers.get('Accept') ?? '').includes('text/html')) {
+    return new Response(null, { status: 302, headers: { Location: '/giris', 'Cache-Control': 'no-store' } });
+  }
+
   // Web uygulaması: yalnızca tam web oturumuyla.
   if (!session || session.kind !== 'web') {
     if (req.method === 'GET' && (req.headers.get('Accept') ?? '').includes('text/html')) {
@@ -85,7 +90,7 @@ export default {
     ctx.waitUntil(
       mirrorInstagram(env)
         .catch((e) => console.error('instagram aktarımı', e instanceof Error ? e.message : 'hata'))
-        .then(() => pushCron(env, env.PUBLIC_ORIGIN ?? 'https://agently.workers.dev'))
+        .then(() => pushCron(env, env.PUBLIC_ORIGIN ?? 'https://agently.elibollarsigorta.net'))
         .catch((e) => console.error('bildirimler', e instanceof Error ? e.message : 'hata')),
     );
     ctx.waitUntil(backupCron(env).catch((e) => console.error('yedek', e instanceof Error ? e.message : 'hata')));

@@ -8,6 +8,8 @@ export interface Env {
   SETUP_CODE_HASH: string;
   /** Sunucunun adresi (bildirim imzasında iletişim bilgisi olarak). */
   PUBLIC_ORIGIN?: string;
+  /** Eski adres (taşıma sonrası yeni adreste ilk girişte yol göstermek için). */
+  LEGACY_ORIGIN?: string;
 }
 
 export const now = () => Date.now();

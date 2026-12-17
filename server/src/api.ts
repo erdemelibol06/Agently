@@ -120,7 +120,7 @@ async function proxyRoute(env: Env, req: Request, session: Session): Promise<Res
     (u.port && u.port !== '443') ||
     /^[\d.]+$/.test(host) || host.includes(':') || host.startsWith('[') ||
     host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') ||
-    host === self || host.endsWith('.workers.dev')
+    host === self || host.endsWith('.workers.dev') || [env.PUBLIC_ORIGIN, env.LEGACY_ORIGIN].some((o) => o && new URL(o).hostname === host)
   ) {
     return json({ error: 'Bu adrese bağlanılamaz' }, 400);
   }
