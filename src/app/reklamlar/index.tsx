@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, Icon, ListRow, Screen, showActionMenu } from '@/components';
+import { AppText, Button, Card, EmptyState, Icon, ListRow, Screen, showActionMenu, useLayout } from '@/components';
 import { AdCanvas } from '@/features/ads/AdCanvas';
 import { createAd, deleteAd, duplicateAd, listAds, type AdRecord } from '@/features/ads/adService';
 import { loadProducts } from '@/features/products/productService';
@@ -15,7 +15,7 @@ export default function AdsScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout();
   const [ads, setAds] = useState<AdRecord[] | null>(null);
   const [brand, setBrand] = useState<Brand | null>(null);
   const [busy, setBusy] = useState(false);

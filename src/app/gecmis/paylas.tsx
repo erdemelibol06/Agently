@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Screen, TextField, DateField, NotFound } from '@/components';
+import { AppText, Button, Card, Screen, TextField, DateField, NotFound, useLayout } from '@/components';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { getPastPost, repostPast, rewritePastText, type PastPost } from '@/features/social/historyService';
 import { findBannedPhrases } from '@/lib/ai/prompts';
@@ -27,7 +27,7 @@ function RepostScreenInner() {
   const t = useTheme();
   const router = useRouter();
   const engine = usePoolEngine();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout();
   const [past, setPast] = useState<PastPost | null>(null);
   const [at, setAt] = useState<Date>(defaultTime);
   const [body, setBody] = useState('');

@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LayoutAnimation, Pressable, useWindowDimensions, View } from 'react-native';
+import { LayoutAnimation, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, EmptyState, Icon, Screen, SegmentedControl } from '@/components';
+import { AppText, Badge, Button, Card, EmptyState, Icon, Screen, SegmentedControl, useLayout } from '@/components';
 import { historyState, listPastPosts, repairFacebookDuplicates, scanUpcomingPast, syncPastPosts, type PastPost } from '@/features/social/historyService';
 import { getMetaConfig } from '@/features/social/metaService';
 import { OnThisDayCard } from '@/features/social/OnThisDayCard';
@@ -21,7 +21,7 @@ export default function PastPostsScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout();
   const [items, setItems] = useState<PastPost[] | null>(null);
   // "Geçmişte bu hafta" ve "Diğer paylaşımlar" kapalı gelir; dokununca açılır.
   const [dayOpen, setDayOpen] = useState(false);

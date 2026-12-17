@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Screen, SegmentedControl, SwitchRow, TextField } from '@/components';
+import { AppText, Button, Card, Screen, SegmentedControl, SwitchRow, TextField, useLayout } from '@/components';
 import { getAllPoolItems } from '@/db/poolRepository';
 import { convertToPng, deleteCustomTemplate, loadCustomTemplates, pickTemplateImage, saveCustomTemplate } from '@/features/templates/customTemplates';
 import { PostCanvas, type Brand } from '@/features/templates/PostCanvas';
@@ -28,7 +28,7 @@ export default function CustomTemplateScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout();
   const [brand, setBrand] = useState<Brand | null>(null);
   const [prefs, setPrefs] = useState<TemplatePrefs | null>(null);
   const [sample, setSample] = useState<string | null>(null);

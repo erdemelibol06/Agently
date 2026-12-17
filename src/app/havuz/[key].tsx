@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, IconButton, Screen, showActionMenu, DateField } from '@/components';
+import { AppText, Button, Card, EmptyState, IconButton, Screen, showActionMenu, DateField, useLayout } from '@/components';
 import { removePoolItem, setItemTemplate, setPoolDayStatus, setShareDate, setShareTime } from '@/db/poolRepository';
 import { approve, ensureCardExtras, headlineOf, regenerateText } from '@/features/content/contentService';
 import { useExporter } from '@/features/templates/ExportProvider';
@@ -50,7 +50,7 @@ export default function PoolDayScreen() {
   const es = usePoolState();
   const params = useLocalSearchParams<{ key: string }>();
   const { entries } = usePoolData();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout();
   const { brand, prefs } = useBrand();
   const [activeKey, setKeyState] = useState<string>(params.key);
   const [index, setIndex] = useState(0);

@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, IconButton, Screen, SegmentedControl, showActionMenu, SwitchRow, TextField, DateField } from '@/components';
+import { AppText, Button, Card, EmptyState, IconButton, Screen, SegmentedControl, showActionMenu, SwitchRow, TextField, DateField, useLayout } from '@/components';
 import { AdCanvas, type AdFormat } from '@/features/ads/AdCanvas';
 import {
   adProductInfos,
@@ -43,7 +43,7 @@ export default function AdEditorScreen() {
   const t = useTheme();
   const router = useRouter();
   const exporter = useExporter();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout();
   const [design, setDesign] = useState<AdDesign | null | undefined>(undefined);
   const [brand, setBrand] = useState<Brand | null>(null);
   const [bgOptions, setBgOptions] = useState<{ name: string; tr: string }[]>([]);

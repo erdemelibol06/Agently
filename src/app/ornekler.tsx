@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Screen } from '@/components';
+import { AppText, Badge, Button, Card, Screen, useLayout } from '@/components';
 import { getAllPoolItems } from '@/db/poolRepository';
 import { getProfile } from '@/db/repositories';
 import { CATEGORY_LABELS } from '@/features/calendar/definitions';
@@ -32,7 +32,7 @@ export default function SamplesScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout();
   const { brand, prefs } = useBrand();
   const [samples, setSamples] = useState<Sample[] | null>(null);
 

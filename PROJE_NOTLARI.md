@@ -697,3 +697,8 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - **Eski adres** (`…workers.dev`, Access yok): yalnızca telefon uygulaması (Bearer cihaz belirteci), eşleştirme kodu ve yeni adrese taşıma girişi. Tarayıcı oturumuyla veri, hesap ayarı ya da telefon eşleştirmesi yapılamaz (`LEGACY_ALLOWED`). Telefon eşleştirme ekranı telefona eski adresi gösterir.
 - **Uyarılar** (`server/src/loginAlerts.ts`): yeni cihazdan giriş (tarayıcı/sistem türü, `known_devices`, IP tutulmaz), kurtarma kodu kullanımı, yeni passkey, telefon bağlanması, adres taşıma, bir saatte 5+ başarısız deneme (saatte en fazla bir uyarı) → anlık bildirim + e-posta. E-posta Email Routing `send_email` bağlamasıyla `agently@elibollarsigorta.net` → `teklif@elibollarsigorta.net` (WEO uyarılarıyla aynı kutu). `audit()` her olaydan sonra `securityEvent` çağırır.
 - Manifest `crossorigin="use-credentials"` (Access arkasında çerezsiz istek engellenir).
+
+## Web: bilgisayar düzeni (17 Aralık 2026)
+- Geniş pencerede (web, ≥900 px) sekmeler solda menü (`tabBarPosition: 'left'`), içerik ortalanmış en fazla 760 px'lik sütunda (`Screen` → `CONTENT_MAX`). Telefonda değişiklik yok.
+- Görsel boyutunu pencereden hesaplayan ekranlar artık `useLayout().width` kullanır (`src/components/layout.ts`); yoksa bilgisayarda görseller pencere genişliğinde açılıyordu.
+- Web'de alt sayfalarda her zaman "Geri" düğmesi (`WebBack`): geçmiş yoksa Anasayfa'ya döner.

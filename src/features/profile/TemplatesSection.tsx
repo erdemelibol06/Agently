@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, Switch, useWindowDimensions, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { AppText, Button, Card, SegmentedControl, SwitchRow } from '@/components';
+import { AppText, Button, Card, SegmentedControl, SwitchRow, useLayout } from '@/components';
 import { getAllPoolItems } from '@/db/poolRepository';
 import { sampleDay } from '@/features/ai/samples';
 import { PostCanvas, type Brand } from '@/features/templates/PostCanvas';
@@ -18,7 +18,7 @@ import { SectionScaffold, type SectionProps } from './SectionScaffold';
 export function TemplatesSection({ chrome }: SectionProps) {
   const db = useSQLiteContext();
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout();
   const router = useRouter();
   const [customCount, setCustomCount] = useState(0);
   const [brand, setBrand] = useState<Brand | null>(null);

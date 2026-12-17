@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Alert, Linking, ScrollView, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Screen, NotFound } from '@/components';
+import { AppText, Badge, Button, Card, Screen, NotFound, useLayout } from '@/components';
 import { getPastPost, listPastPosts, removePastPost, type PastPost } from '@/features/social/historyService';
 import { mediaUri, saveToPhotos } from '@/lib/media';
 import { groupPastPosts, pastDate } from '@/lib/social/history';
@@ -16,7 +16,7 @@ export default function PastPostScreen() {
   const db = useSQLiteContext();
   const t = useTheme();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout();
   const [post, setPost] = useState<PastPost | null>(null);
   const [missing, setMissing] = useState(false);
   // Aynı paylaşımın diğer platformdaki kaydı da (varsa) birlikte gösterilir.

@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
-import { Icon, type IconName } from '@/components';
+import { Icon, SIDEBAR_WIDTH, useLayout, type IconName } from '@/components';
 import { usePoolData } from '@/features/pool/usePoolData';
 import { useTheme } from '@/theme';
 
@@ -14,6 +14,8 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabsLayout() {
   const t = useTheme();
+  // Bilgisayarda sekmeler solda menü olur.
+  const { wide } = useLayout();
   // Havuz simgesinde seçim bekleyen içerik sayısı.
   const { entries } = usePoolData();
   const waiting = (entries ?? []).filter((e) => !e.post && e.items.length > 0).length;
@@ -23,12 +25,30 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: t.colors.primary,
         tabBarInactiveTintColor: t.colors.textSecondary,
-        tabBarStyle: {
-          backgroundColor: t.colors.surface,
-          borderTopColor: t.colors.border,
-          borderTopWidth: StyleSheet.hairlineWidth,
-        },
-        tabBarLabelStyle: { fontFamily: t.fonts.medium, fontSize: 11 },
+        ...(wide
+          ? {
+              tabBarPosition: 'left' as const,
+              tabBarVariant: 'material' as const,
+              tabBarLabelPosition: 'beside-icon' as const,
+              tabBarStyle: {
+                width: SIDEBAR_WIDTH,
+                backgroundColor: t.colors.surface,
+                borderRightColor: t.colors.border,
+                borderRightWidth: StyleSheet.hairlineWidth,
+                paddingTop: t.spacing.xl,
+              },
+              tabBarItemStyle: { borderRadius: t.radius.md, marginHorizontal: t.spacing.sm, marginVertical: 2 },
+              tabBarActiveBackgroundColor: t.colors.infoSoft,
+              tabBarLabelStyle: { fontFamily: t.fonts.semibold, fontSize: 15 },
+            }
+          : {
+              tabBarStyle: {
+                backgroundColor: t.colors.surface,
+                borderTopColor: t.colors.border,
+                borderTopWidth: StyleSheet.hairlineWidth,
+              },
+              tabBarLabelStyle: { fontFamily: t.fonts.medium, fontSize: 11 },
+            }),
         sceneStyle: { backgroundColor: t.colors.background },
       }}
     >

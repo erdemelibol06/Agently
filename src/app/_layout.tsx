@@ -14,6 +14,7 @@ import { LaunchOverlay } from '@/features/launch/LaunchOverlay';
 import { NotificationBridge } from '@/features/notifications/NotificationBridge';
 import { SyncBridge } from '@/features/sync/SyncBridge';
 import { PwaBridge } from '@/features/web/PwaBridge';
+import { WebBack } from '@/features/web/WebBack';
 import { PoolProvider } from '@/features/pool/PoolContext';
 import { SetupProvider, useSetup } from '@/features/setup/SetupContext';
 import { ExportProvider } from '@/features/templates/ExportProvider';
@@ -49,6 +50,7 @@ function RootNavigator() {
           headerBackTitle: 'Geri',
           contentStyle: { backgroundColor: t.colors.background },
           animation: 'default',
+          ...(Platform.OS === 'web' ? { headerLeft: () => <WebBack /> } : null),
         }}
       >
         <Stack.Protected guard={!setupDone}>

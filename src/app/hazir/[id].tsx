@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Badge, Button, Card, Screen, SegmentedControl, TextField, NotFound, DateField, showActionMenu } from '@/components';
+import { AppText, Badge, Button, Card, Screen, SegmentedControl, TextField, NotFound, DateField, showActionMenu, useLayout } from '@/components';
 import { getPost, type Post } from '@/db/contentRepository';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { confirmShared } from '@/features/ready/confirmShared';
@@ -59,7 +59,7 @@ export default function PostScreen() {
   const { id, publish, paylas } = useLocalSearchParams<{ id: string; publish?: string; paylas?: string }>();
   const db = useSQLiteContext();
   const t = useTheme();
-  const { width: winW } = useWindowDimensions();
+  const { width: winW } = useLayout();
   const router = useRouter();
   const engine = usePoolEngine();
   const [post, setPost] = useState<Post | null>(null);

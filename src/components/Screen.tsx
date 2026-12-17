@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 import { AppText } from './AppText';
+import { CONTENT_MAX } from './layout';
 
 interface ScreenProps {
   title?: string;
@@ -37,6 +38,8 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const pad = t.sizes.screenPadding;
   const topPad = hasNativeHeader ? t.spacing.sm : insets.top + t.spacing.lg;
+  // Bilgisayarda içerik ortalanmış bir sütunda durur (telefonda etkisi yok).
+  const column = { width: '100%' as const, maxWidth: CONTENT_MAX + pad * 2, alignSelf: 'center' as const };
 
   const header =
     title || headerTop ? (
@@ -74,7 +77,7 @@ export function Screen({
       {scroll ? (
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={{ paddingHorizontal: pad, paddingTop: topPad, paddingBottom: t.spacing.xxxl }}
+          contentContainerStyle={[column, { paddingHorizontal: pad, paddingTop: topPad, paddingBottom: t.spacing.xxxl }]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
@@ -82,11 +85,12 @@ export function Screen({
           {content}
         </ScrollView>
       ) : (
-        <View style={[styles.flex, { paddingHorizontal: pad, paddingTop: topPad }]}>{content}</View>
+        <View style={[styles.flex, column, { paddingHorizontal: pad, paddingTop: topPad }]}>{content}</View>
       )}
       {footer ? (
         <View
           style={{
+            ...column,
             paddingHorizontal: pad,
             paddingTop: t.spacing.md,
             paddingBottom: hasTabBar ? t.spacing.md : Math.max(insets.bottom, t.spacing.lg),

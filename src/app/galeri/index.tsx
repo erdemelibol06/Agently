@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Dimensions, Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, Icon, Screen, SegmentedControl } from '@/components';
+import { AppText, Button, Card, EmptyState, Icon, Screen, SegmentedControl, useLayout } from '@/components';
 import { deleteRejectedGalleryItems, getGalleryItems, type GalleryFilter, type GalleryItem } from '@/db/galleryRepository';
 import { findOccurrence } from '@/features/calendar/occurrences';
 import { addGalleryItemToDay, addUploadsToGallery, backfillGallery } from '@/features/gallery/galleryService';
@@ -28,6 +28,7 @@ export default function GalleryScreen() {
   const pickMode = !!id && !!start;
   const db = useSQLiteContext();
   const t = useTheme();
+  const { width: layoutWidth } = useLayout();
   const router = useRouter();
   const engine = usePoolEngine();
   const [filter, setFilter] = useState<GalleryFilter>('all');
@@ -101,7 +102,7 @@ export default function GalleryScreen() {
   };
 
   const gap = t.spacing.xs;
-  const width = Dimensions.get('window').width - t.sizes.screenPadding * 2;
+  const width = layoutWidth - t.sizes.screenPadding * 2;
   const tile = (width - gap * (COLUMNS - 1)) / COLUMNS;
 
   const emptyText =
