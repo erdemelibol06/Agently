@@ -280,3 +280,17 @@ export function generateImage(db: SQLiteDatabase, req: adapters.ImageRequest, op
 }
 
 export type { Attempt };
+
+/**
+ * Sunucuda üretim için model sırası: kullanıcının sırası ve harcama sınırı uygulanmış adaylar, anahtarların sunucudaki
+ * adlarıyla (anahtarın kendisi gönderilmez). Kotası dolmuş modeller sunucuda da kota hatası verir, sıradakine geçilir.
+ */
+export async function serverCandidates(db: SQLiteDatabase, kind: ModelKind): Promise<{ providerId: string; providerName: string; modelId: string; keyNames: Record<string, string>; required: string[]; cost: number }[]> {
+  const { keyOwner, keyStoreName } = await import('@/lib/secrets');
+  return (await buildCandidates(db, kind, {})).map((c) => {
+    const p = findProvider(c.providerId)!;
+    const keyNames: Record<string, string> = {};
+    for (const f of p.keyFields) keyNames[f.id] = keyStoreName(keyOwner(p), f.id);
+    return { ...c, keyNames, required: p.keyFields.filter((f) => !f.optional).map((f) => f.id), cost: callCost(p, kind) };
+  });
+}

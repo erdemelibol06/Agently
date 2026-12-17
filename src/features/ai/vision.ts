@@ -132,3 +132,14 @@ export async function checkRelevance(db: SQLiteDatabase, fileName: string, topic
   }
   return { status: 'unavailable', reason: 'all-failed', message: `Görsel denetimi şu an yapılamıyor (${lastError.slice(0, 120)}).` };
 }
+
+/** Sunucuda üretim için denetleyiciler (anahtarın kendisi değil, sunucudaki adı). */
+export async function serverCheckers(db: SQLiteDatabase): Promise<{ providerId: string; providerName: string; models: string[]; keyNames: Record<string, string> }[]> {
+  const { keyOwner, keyStoreName } = await import('@/lib/secrets');
+  return (await visionCheckers(db)).map((c) => {
+    const p = findProvider(c.providerId)!;
+    const keyNames: Record<string, string> = {};
+    for (const f of p.keyFields) keyNames[f.id] = keyStoreName(keyOwner(p), f.id);
+    return { providerId: c.providerId, providerName: c.providerName, models: c.models, keyNames };
+  });
+}

@@ -21,6 +21,7 @@ import { checkRelevance, visionCheckers } from '@/features/ai/vision';
 import { loadPoolOccurrences } from '@/features/calendar/occurrences';
 import { stockAvoidTerms } from '@/lib/ai/prompts';
 import { deleteMedia } from '@/lib/media';
+import { setLocalProduction } from './serverProduction';
 
 const STOCK_PROVIDERS = ['pexels', 'pixabay'];
 import { todayIso, type Occurrence } from '@/lib/calendar/engine';
@@ -159,6 +160,7 @@ export class PoolEngine {
   private async run() {
     if (this.running) return;
     this.running = true;
+    setLocalProduction(true);
     this.clearTimer();
     try {
       // Galeri öncesinden kalan Havuz görselleri, silinmeden önce bir kez Galeri'ye aktarılır.
@@ -304,6 +306,7 @@ export class PoolEngine {
       this.schedule(new Date(Date.now() + ERROR_RETRY_MS));
     } finally {
       this.running = false;
+      setLocalProduction(false);
     }
   }
 

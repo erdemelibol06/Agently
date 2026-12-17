@@ -13,6 +13,9 @@ function storeKey(providerId: string, fieldId: string): string {
   return fieldId === 'apiKey' ? `ai_key_${clean(providerId)}` : `ai_key_${clean(providerId)}_${clean(fieldId)}`;
 }
 
+/** Anahtarın depodaki adı (web'de sunucudaki gizli değer adı). */
+export const keyStoreName = (providerId: string, fieldId: string) => storeKey(providerId, fieldId);
+
 export async function getKey(providerId: string, fieldId: string): Promise<string | null> {
   return secureGet(storeKey(providerId, fieldId));
 }

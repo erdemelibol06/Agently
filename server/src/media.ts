@@ -15,3 +15,18 @@ export async function readMediaBytes(env: Env, name: string): Promise<Uint8Array
   }
   return off === meta.size ? out : null;
 }
+
+const CHUNK = 1_000_000;
+
+/** Sunucuda yeni görsel kaydeder; adı döner. */
+export async function saveMedia(env: Env, prefix: string, ext: string, bytes: Uint8Array): Promise<string> {
+  const rand = crypto.getRandomValues(new Uint8Array(6)).reduce((s, b) => s + b.toString(36).padStart(2, '0'), '');
+  const name = `${prefix}-${Date.now().toString(36)}-${rand}.${ext}`.toLowerCase();
+  const type = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+  const n = Math.max(1, Math.ceil(bytes.length / CHUNK));
+  const stmts = [];
+  for (let i = 0; i < n; i++) stmts.push(env.DB.prepare('INSERT INTO media_chunks (name, idx, data) VALUES (?, ?, ?)').bind(name, i, bytes.subarray(i * CHUNK, (i + 1) * CHUNK)));
+  stmts.push(env.DB.prepare('INSERT INTO media_files (name, content_type, size, chunks, created_at) VALUES (?, ?, ?, ?, ?)').bind(name, type, bytes.length, n, Date.now()));
+  await env.DB.batch(stmts);
+  return name;
+}

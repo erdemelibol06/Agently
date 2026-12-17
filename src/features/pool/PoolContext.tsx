@@ -1,3 +1,4 @@
+import { onServerImport } from './serverProduction';
 import React, { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -14,7 +15,11 @@ export function PoolProvider({ children }: { children: React.ReactNode }) {
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') engine.resumeIfDue();
     });
-    return () => sub.remove();
+    const off = onServerImport(() => engine.touch());
+    return () => {
+      sub.remove();
+      off();
+    };
   }, [engine]);
 
   return <Ctx.Provider value={engine}>{children}</Ctx.Provider>;

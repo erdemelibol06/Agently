@@ -5,6 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useSetup } from '@/features/setup/SetupContext';
 import { syncAutomation } from './automationService';
 import { syncLinkedInQueue } from './linkedinQueue';
+import { importServerProduction, sendProductionPlan } from '@/features/pool/serverProduction';
 import { reportError, setErrorTarget } from '@/lib/errorLog';
 import { getTarget, resolveConflict, runSync, type SyncOutcome } from './syncService';
 import { setSyncStatus } from './syncStatus';
@@ -75,11 +76,19 @@ export function SyncBridge() {
       if (setupDone) {
         syncAutomation(db).catch(() => {});
         syncLinkedInQueue(db).catch(() => {});
+        // Sunucunun ürettiği görseller Havuz'a alınır, sonra güncel eksikler bildirilir.
+        importServerProduction(db)
+          .catch(() => 0)
+          .then(() => sendProductionPlan(db))
+          .catch(() => {});
       }
     };
     const pushOnly = async () => {
       await act(() => runSync(db, { allowPull: false, fresh: !setupDone }));
-      if (setupDone) syncLinkedInQueue(db).catch(() => {});
+      if (setupDone) {
+        syncLinkedInQueue(db).catch(() => {});
+        sendProductionPlan(db).catch(() => {});
+      }
     };
 
     full();
