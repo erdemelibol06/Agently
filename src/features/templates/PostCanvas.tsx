@@ -197,12 +197,22 @@ export function PostCanvas({ width, imageUri, template, prefs, brand, headline, 
   if (custom) {
     // Kullanıcının eklediği şablon: PNG görselin üzerine çerçeve ya da bant olarak konur; logo ve iletişim
     // PNG'nin içindedir, ayrıca çizilmez. Başlık, bant üstteyse altta, değilse üstte yazılır.
-    const bandH = custom.placement === 'tam' ? H : Math.min(H * 0.6, Math.round(1080 / custom.aspect));
+    // Bant asıl boyutunda (gönderi genişliğine oranı) ve asıl yerinde çizilir; "kenardan boşluklu" ise köşeleri yuvarlak.
+    const inset = custom.placement !== 'tam' && custom.inset ? 40 : 0;
+    const bandW = custom.placement === 'tam' ? 1080 : Math.min(1080 - inset * 2, 1080 * (custom.size ?? 1));
+    const bandH = custom.placement === 'tam' ? H : Math.min(H * 0.6, bandW / custom.aspect);
+    const bandLeft = custom.align === 'sol' ? inset : custom.align === 'sag' ? 1080 - inset - bandW : (1080 - bandW) / 2;
     const headlineAtBottom = custom.placement === 'ust';
     const overlay =
       custom.placement === 'tam'
         ? { left: 0, top: 0, width, height }
-        : { left: 0, width, height: bandH * k, ...(custom.placement === 'alt' ? { bottom: 0 } : { top: 0 }) };
+        : {
+            left: bandLeft * k,
+            width: bandW * k,
+            height: bandH * k,
+            ...(custom.placement === 'alt' ? { bottom: inset * k } : { top: inset * k }),
+            ...(inset ? { borderRadius: 20 * k } : null),
+          };
     const titleGap = custom.placement === 'tam' ? 64 : 48;
     body = (
       <>

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tidyTemplate } from '../src/lib/templates/clearBackground';
 import { polishLogo } from '../src/lib/templates/logoPolish';
+import { upscale2x } from '../src/lib/templates/upscale';
 
 type C = [number, number, number, number];
 function canvas(w: number, h: number, fill: C) {
@@ -22,9 +23,11 @@ test('kare görseldeki alt bant: kırpılır, banda çevrilir, kenardaki koyu ç
   const r = tidyTemplate(p)!;
   assert.equal(r.placement, 'alt');
   assert.equal(r.pixels.height, 50);
-  // koyu çizgi kırpıldı; sağda %3 pay
+  // koyu çizgi kırpıldı; asıl boyutu ve yeri korunur
   assert.ok(px(r.pixels, 0, 10)[0] > 200);
-  assert.equal(r.pixels.width, 278 + Math.round(278 * 0.03));
+  assert.equal(r.pixels.width, 278);
+  assert.equal(r.align, 'sol');
+  assert.ok(Math.abs(r.natural - 278 / 400) < 0.001);
   // kirli beyaz temizlendi
   assert.deepEqual(px(r.pixels, 200, 10), [255, 255, 255, 255]);
 });
@@ -57,4 +60,14 @@ test('çerçevesiz beyaz zeminli logonun zemini silinmez', () => {
   rect(p, 30, 20, 70, 40, [30, 60, 150, 255]);
   const r = polishLogo(p);
   assert.equal(r, null);
+});
+
+test('2 kat büyütme: boyut iki katı, düz renk ve saydam alan korunur', () => {
+  const p = canvas(20, 10, [0, 0, 0, 0]);
+  rect(p, 0, 0, 10, 10, [30, 60, 150, 255]);
+  const r = upscale2x(p);
+  assert.equal(r.width, 40);
+  assert.equal(r.height, 20);
+  assert.deepEqual(px(r, 4, 10), [30, 60, 150, 255]);
+  assert.equal(px(r, 36, 10)[3], 0);
 });

@@ -92,6 +92,16 @@ export interface CustomTemplate {
   /** Başlık (gün adı) görselin üzerine yazılsın mı? */
   showHeadline: boolean;
   group: TemplateDef['group'];
+  /** Bant: gönderi genişliğine oranı (0.2-1; yoksa tam genişlik). */
+  size?: number;
+  /** Bant: yatay yeri (yoksa ortada). */
+  align?: 'sol' | 'orta' | 'sag';
+  /** Bant: kenardan boşluklu, köşeleri yuvarlak. */
+  inset?: boolean;
+  /** Şablonun ilk (toparlanmamış) dosyası; yeniden toparlamak için. */
+  source?: string;
+  /** Toparlama sürümü. */
+  v?: number;
 }
 
 export const PLACEMENT_LABELS: Record<CustomPlacement, string> = { tam: 'Tam çerçeve', alt: 'Alt bant', ust: 'Üst bant' };
@@ -149,6 +159,11 @@ export function parseCustomTemplates(json: string | null): CustomTemplate[] {
         placement: x.placement === 'alt' || x.placement === 'ust' ? x.placement : 'tam',
         showHeadline: x.showHeadline !== false,
         group: x.group === 'bilgi' ? 'bilgi' : 'gonderi',
+        ...(typeof x.size === 'number' && x.size > 0 ? { size: Math.min(1, Math.max(0.2, x.size)) } : null),
+        ...(x.align === 'sol' || x.align === 'orta' || x.align === 'sag' ? { align: x.align } : null),
+        ...(x.inset === true ? { inset: true } : null),
+        ...(typeof x.source === 'string' ? { source: x.source } : null),
+        ...(typeof x.v === 'number' ? { v: x.v } : null),
       }));
   } catch {
     return [];

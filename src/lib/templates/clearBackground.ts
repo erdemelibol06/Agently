@@ -101,6 +101,10 @@ export interface TidyResult {
   aspect: number;
   /** Tasarım yalnızca alt ya da üst kenarda bir bantsa önerilen yerleşim. */
   placement: 'tam' | 'alt' | 'ust';
+  /** Bandın asıl genişliği (görsel genişliğine oranı, 0-1); gönderide bu oranda çizilir. */
+  natural: number;
+  /** Bandın asıl görseldeki yeri. */
+  align: 'sol' | 'orta' | 'sag';
 }
 
 /**
@@ -173,19 +177,10 @@ export function tidyTemplate(p: Pixels): TidyResult | null {
     }
     if (left === 0 && right === w - 1 && top === 0 && bottom === h - 1) return null;
   }
-  const srcW = right - left + 1;
+  const cw = right - left + 1;
   const ch = bottom - top + 1;
-  // Yatayda kırpılan bantta yazılar kenara yapışmasın: kırpılan yanda kenar sütunu %3 uzatılır.
-  const padL = placement !== 'tam' && left > 4 ? Math.round(srcW * 0.03) : 0;
-  const padR = placement !== 'tam' && right < w - 5 ? Math.round(srcW * 0.03) : 0;
-  const cw = srcW + padL + padR;
   const out = new Uint8Array(cw * ch * 4);
-  for (let y = 0; y < ch; y++) {
-    const row = (top + y) * w;
-    out.set(data.subarray((row + left) * 4, (row + right + 1) * 4), (y * cw + padL) * 4);
-    for (let x = 0; x < padL; x++) out.set(data.subarray((row + left) * 4, (row + left) * 4 + 4), (y * cw + x) * 4);
-    for (let x = 0; x < padR; x++) out.set(data.subarray((row + right) * 4, (row + right) * 4 + 4), (y * cw + padL + srcW + x) * 4);
-  }
+  for (let y = 0; y < ch; y++) out.set(data.subarray(((top + y) * w + left) * 4, ((top + y) * w + right + 1) * 4), y * cw * 4);
   // Tarama/JPG kaynaklı kirli beyazlar (açık gri, hafif renkli lekeler) temiz beyaz yapılır.
   for (let o = 0; o < out.length; o += 4) {
     const r = out[o];
@@ -193,5 +188,9 @@ export function tidyTemplate(p: Pixels): TidyResult | null {
     const b = out[o + 2];
     if (r > 222 && g > 222 && b > 222 && Math.max(r, g, b) - Math.min(r, g, b) < 18) out[o] = out[o + 1] = out[o + 2] = 255;
   }
-  return { pixels: { width: cw, height: ch, data: out }, aspect: cw / ch, placement };
+  const natural = Math.min(1, cw / w);
+  const gapL = left;
+  const gapR = w - 1 - right;
+  const align: TidyResult['align'] = natural > 0.95 ? 'orta' : gapL < w * 0.05 ? 'sol' : gapR < w * 0.05 ? 'sag' : Math.abs(gapL - gapR) < w * 0.05 ? 'orta' : gapL < gapR ? 'sol' : 'sag';
+  return { pixels: { width: cw, height: ch, data: out }, aspect: cw / ch, placement, natural, align };
 }
