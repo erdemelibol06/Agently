@@ -256,16 +256,29 @@ export interface AnimationSlide {
   duration: number;
   text: string;
   subtext: string;
+  /** Marka renginde açılış / kapanış kartı (görsel yerine logo ve yazı). */
+  card?: 'intro' | 'outro';
 }
 
 /**
- * Tek görselden ~7,5 sn hareketli gönderi planı: önce başlık (ve alt başlık), sonra kapanış.
- * Anma, dini ve milli günlerde çağrı yazılmaz; yalnızca acente adı. Telefon acentenin kendi numarasıdır (müşteri verisi değil).
+ * Görselden kısa animasyon planı. `cards`: başta logolu açılış, sonda iletişim bilgili kapanış kartı
+ * (web'de çizilir); yoksa iletişim, görselin üstünde ikinci sahnede yazar.
  */
-export function animationPlan(headline: { title: string; subtitle?: string }, opts: { agencyName?: string; phone?: string; quiet?: boolean }): AnimationSlide[] {
+export function animationPlan(
+  headline: { title: string; subtitle?: string },
+  opts: { agencyName?: string; phone?: string; website?: string; quiet?: boolean; cards?: boolean },
+): AnimationSlide[] {
   const title = clip(headline.title.trim(), 70);
   const sub = clip((headline.subtitle ?? '').trim(), 60);
   const agency = (opts.agencyName ?? '').trim();
+  const reach = [(opts.phone ?? '').trim(), (opts.website ?? '').trim().replace(/^https?:\/\//, '').replace(/\/$/, '')].filter(Boolean).join(' · ');
+  if (opts.cards) {
+    return [
+      { duration: 1.6, card: 'intro', text: agency, subtext: '' },
+      { duration: opts.quiet ? 5 : 4.5, text: title, subtext: sub },
+      { duration: 3, card: 'outro', text: opts.quiet ? agency : 'Sorularınız için bize ulaşın', subtext: opts.quiet ? reach : [agency, reach].filter(Boolean).join('\n') },
+    ];
+  }
   if (opts.quiet) return [{ duration: 7, text: title, subtext: [sub, agency].filter(Boolean).join(' · ') }];
   const contact = [agency, (opts.phone ?? '').trim()].filter(Boolean).join(' · ');
   return [

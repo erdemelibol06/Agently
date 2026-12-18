@@ -159,7 +159,7 @@ export default function PoolDayScreen() {
   const makeVideo = () => {
     if (!active) return;
     const o = active.occurrence;
-    router.push({ pathname: '/video', params: { id: o.dayId, start: o.start } });
+    router.push({ pathname: '/video', params: { id: o.dayId, start: o.start, auto: '1' } });
   };
 
   const remove = () => {
@@ -620,7 +620,9 @@ export default function PoolDayScreen() {
               ) : null}
               {item?.kind === 'video' ? (
                 <AppText variant="caption" color="textTertiary" align="center">
-                  Hazır video şablonsuz, olduğu gibi paylaşılır.
+                  {item.providerName === 'Animasyon'
+                    ? 'Animasyon logolu açılış ve iletişim bilgili kapanışla hazırlanır; olduğu gibi paylaşılır.'
+                    : 'Video olduğu gibi paylaşılır (şablon eklenmez).'}
                 </AppText>
               ) : null}
               {templateChips()}

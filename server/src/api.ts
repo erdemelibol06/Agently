@@ -4,6 +4,7 @@ import { decryptSecret, encryptSecret, json, now, type Env } from './util';
 import type { Session } from './auth';
 import { handleSync } from './sync';
 import { handleAutomation } from './automation';
+import { parseRange } from './range';
 import { handleLinkedIn } from './linkedin';
 import { handleProduction } from './production';
 import { handlePush } from './push';
@@ -37,20 +38,34 @@ async function mediaRoute(env: Env, req: Request, name: string): Promise<Respons
       'Cache-Control': 'private, max-age=31536000, immutable',
       'Content-Disposition': 'inline',
     };
+    headers['Accept-Ranges'] = 'bytes';
     if (req.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
     if (req.method === 'HEAD') return new Response(null, { headers });
-    // Parçaları sırayla akıt (büyük videolar belleğe tümüyle alınmaz).
+    // Bayt aralığı (iPhone Safari videoyu yalnızca böyle oynatır).
+    const range = parseRange(req.headers.get('Range'), meta.size);
+    if (range === 'bad') return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${meta.size}` } });
+    const from = range ? range.start : 0;
+    const to = range ? range.end : meta.size - 1;
+    if (range) {
+      headers['Content-Range'] = `bytes ${from}-${to}/${meta.size}`;
+      headers['Content-Length'] = String(to - from + 1);
+    }
+    // Yalnızca gereken parçalar sırayla akıtılır (büyük videolar belleğe tümüyle alınmaz).
+    const first = Math.floor(from / CHUNK);
+    const last = Math.min(meta.chunks - 1, Math.floor(to / CHUNK));
     const stream = new ReadableStream<Uint8Array>({
       async start(ctrl) {
-        for (let i = 0; i < meta.chunks; i++) {
+        for (let i = first; i <= last; i++) {
           const r = await env.DB.prepare('SELECT data FROM media_chunks WHERE name = ? AND idx = ?').bind(name, i).first<{ data: ArrayBuffer | number[] }>();
           if (!r) break;
-          ctrl.enqueue(r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : Uint8Array.from(r.data));
+          const buf = r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : Uint8Array.from(r.data);
+          const base = i * CHUNK;
+          ctrl.enqueue(buf.subarray(Math.max(0, from - base), Math.min(buf.length, to - base + 1)));
         }
         ctrl.close();
       },
     });
-    return new Response(stream, { headers });
+    return new Response(stream, { status: range ? 206 : 200, headers });
   }
   if (req.method === 'PUT') {
     const len = Number(req.headers.get('Content-Length') ?? 0);

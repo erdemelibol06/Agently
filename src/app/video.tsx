@@ -301,6 +301,15 @@ export default function VideoScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [script, busy]);
 
+  // Otomatik üretimde video bitince kendiliğinden güne eklenir (Havuz'da onay bekler; beğenilmezse yeniden üretilir).
+  const autoAdded = React.useRef(false);
+  useEffect(() => {
+    if (params.auto !== '1' || autoStage.current !== 'done' || !made || autoAdded.current || adding) return;
+    autoAdded.current = true;
+    addMade();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [made]);
+
   /** Videoyu (oluşturulan ya da telefondan seçilen) konunun gününe ekler. */
   const addToDay = async (fileName: string, thumbFile: string | null, origin: 'uploaded' | 'generated' = 'uploaded') => {
     if (!draft) return;

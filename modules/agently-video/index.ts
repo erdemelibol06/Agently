@@ -10,6 +10,8 @@ export interface VideoSlide {
   text?: string;
   /** Küçük alt yazı (ör. acente adı) */
   subtext?: string;
+  /** Web: görsel yerine marka renginde açılış / kapanış kartı (uri kullanılmaz). */
+  card?: 'intro' | 'outro';
 }
 
 export interface SlideshowOptions {
@@ -26,6 +28,9 @@ export interface SlideshowOptions {
   logo?: string;
   /** Üstte sahne ilerleme çubuğu. */
   progress?: boolean;
+  /** Web: açılış / kapanış kartlarının logosu ve rengi. */
+  cardLogo?: string;
+  cardColor?: string;
 }
 
 interface NativeAgentlyVideo {

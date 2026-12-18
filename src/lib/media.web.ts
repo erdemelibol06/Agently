@@ -125,29 +125,40 @@ export async function pickVideo(prefix: string): Promise<VideoPickResult> {
   return { status: 'ok', fileName: await importAsset(a, prefix), durationMs: a.duration ?? null };
 }
 
-/** Videonun 1. saniyesinden küçük resim (tarayıcıda video + tuval). */
+/** Videonun 1. saniyesinden küçük resim (tarayıcıda video + tuval). Video önce indirilir (yerel adres; aralık isteği gerekmez). */
 export async function makeVideoThumb(fileName: string): Promise<string | null> {
+  let url: string | null = null;
   try {
+    url = URL.createObjectURL(await mediaBlob(fileName));
     const video = document.createElement('video');
     video.muted = true;
     video.playsInline = true;
     video.preload = 'auto';
-    video.src = mediaUri(fileName);
-    await new Promise<void>((ok, fail) => {
-      video.onloadeddata = () => ok();
-      video.onerror = () => fail(new Error('video açılamadı'));
-    });
-    video.currentTime = Math.min(1, (video.duration || 2) / 2);
-    await new Promise<void>((ok) => (video.onseeked = () => ok()));
+    video.src = url;
+    const wait = (ev: 'loadeddata' | 'seeked', ms: number) =>
+      new Promise<boolean>((ok) => {
+        const timer = setTimeout(() => ok(false), ms);
+        video.addEventListener(ev, () => (clearTimeout(timer), ok(true)), { once: true });
+        video.addEventListener('error', () => (clearTimeout(timer), ok(false)), { once: true });
+      });
+    if (!(await wait('loadeddata', 15_000))) return null;
+    // Tarayıcıda kaydedilen videolarda süre bilinmeyebilir; o zaman 1. saniyeye gidilir, gidilemezse ilk kare.
+    const target = Number.isFinite(video.duration) && video.duration > 0 ? Math.min(1, video.duration / 2) : 1;
+    video.currentTime = target;
+    await wait('seeked', 5_000);
+    if (!video.videoWidth || !video.videoHeight) return null;
+    const scale = Math.min(1, 720 / video.videoWidth);
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext('2d')!.drawImage(video, 0, 0);
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    canvas.getContext('2d')!.drawImage(video, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/jpeg', 0.8));
     if (!blob) return null;
     return upload(`thumb-${uniqueId()}.jpg`, blob);
   } catch {
     return null;
+  } finally {
+    if (url) URL.revokeObjectURL(url);
   }
 }
 

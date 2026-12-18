@@ -142,3 +142,14 @@ describe('görselden animasyon planı', () => {
     for (const s of p) assert.deepEqual(banned2(s.text + s.subtext), []);
   });
 });
+
+describe('animasyon: açılış ve kapanış kartları', () => {
+  it('logolu açılış, başlık, iletişimli kapanış', () => {
+    const p = animationPlan({ title: 'Kasko nedir?' }, { agencyName: 'Örnek Sigorta', phone: '0312 000 00 00', website: 'https://ornek.com/', cards: true });
+    assert.deepEqual(p.map((s) => s.card ?? 'gorsel'), ['intro', 'gorsel', 'outro']);
+    assert.equal(p[0].text, 'Örnek Sigorta');
+    assert.equal(p[2].subtext, 'Örnek Sigorta\n0312 000 00 00 · ornek.com');
+    const q = animationPlan({ title: '10 Kasım' }, { agencyName: 'Örnek Sigorta', quiet: true, cards: true });
+    assert.ok(!/ulaşın/.test(q.map((s) => s.text + s.subtext).join(' ')));
+  });
+});

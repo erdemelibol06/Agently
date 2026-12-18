@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { saveToGallery } from '@/features/gallery/galleryService';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { addCustomDay } from '@/db/calendarRepository';
@@ -142,11 +143,18 @@ export async function animateImage(db: SQLiteDatabase, o: Occurrence, imageFile:
   const profile = await getProfile(db).catch(() => null);
   const style = await getVideoStyle(db);
   const quiet = o.tone === 'solemn' || o.category === 'dini' || o.category === 'milli';
-  const plan = animationPlan(headline, { agencyName: profile?.title, phone: profile?.phone, quiet });
+  // Açılış ve kapanış kartları web'de çizilir (iPhone uygulamasında yeni sürüme kadar görselin üstünde yazı).
+  const cards = Platform.OS === 'web';
+  const plan = animationPlan(headline, { agencyName: profile?.title, phone: profile?.phone, website: profile?.website, quiet, cards });
   const out = newMediaFile('vid', 'mp4');
+  const color = (profile?.primaryColor ?? '').trim();
   await renderSlideshow(
-    plan.map((s) => ({ uri: mediaUri(imageFile), duration: s.duration, text: s.text, subtext: s.subtext })),
-    { output: out.uri, ...slideshowStyleOptions(style, { primary: profile?.primaryColor, logoUri: profile?.logoFile ? mediaUri(profile.logoFile) : null }) },
+    plan.map((s) => ({ uri: mediaUri(imageFile), duration: s.duration, text: s.text, subtext: s.subtext, card: s.card })),
+    {
+      output: out.uri,
+      ...slideshowStyleOptions(style, { primary: profile?.primaryColor, logoUri: profile?.logoFile ? mediaUri(profile.logoFile) : null }),
+      ...(cards ? { cardLogo: profile?.logoFile ? mediaUri(profile.logoFile) : undefined, cardColor: /^#[0-9a-f]{6}$/i.test(color) ? color : undefined } : {}),
+    },
   );
   const thumbFile = await makeVideoThumb(out.name);
   const id = await addPoolItem(db, {

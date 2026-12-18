@@ -33,7 +33,7 @@ export function ProduceCard({ resolve, note }: { resolve: () => Promise<Occurren
       if (!o) return;
       const key = keyOf(o.dayId, o.start);
       if (what === 'video') {
-        router.push({ pathname: '/video', params: { id: o.dayId, start: o.start } });
+        router.push({ pathname: '/video', params: { id: o.dayId, start: o.start, auto: '1' } });
         return;
       }
       const items = (await getAllPoolItems(db)).filter((i) => i.dayId === o.dayId && i.occStart === o.start);

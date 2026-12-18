@@ -12,6 +12,8 @@ export interface VideoSlide {
   duration: number;
   text?: string;
   subtext?: string;
+  /** Web: görsel yerine marka renginde açılış / kapanış kartı (uri kullanılmaz). */
+  card?: 'intro' | 'outro';
 }
 
 export interface SlideshowOptions {
@@ -23,6 +25,9 @@ export interface SlideshowOptions {
   accent?: string;
   logo?: string;
   progress?: boolean;
+  /** Web: açılış / kapanış kartlarının logosu ve rengi. */
+  cardLogo?: string;
+  cardColor?: string;
 }
 
 const MP4_TYPES = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4'];
@@ -74,8 +79,10 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
   const W = options.width ?? 1080;
   const H = options.height ?? 1920;
   const fps = options.fps ?? 30;
-  const images = await Promise.all(slides.map((s) => loadImage(s.uri)));
+  const images = await Promise.all(slides.map((s) => (s.card ? Promise.resolve(null) : loadImage(s.uri))));
   const logo = options.logo ? await loadImage(options.logo).catch(() => null) : null;
+  const cardLogo = slides.some((s) => s.card) && options.cardLogo ? await loadImage(options.cardLogo).catch(() => null) : null;
+  const cardColor = options.cardColor ?? options.accent ?? '#1F3A68';
   const accent = options.accent ?? '#2B59C3';
   const transition = options.transition ?? 'fade';
 
@@ -101,6 +108,67 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
     ctx.globalAlpha = alpha;
     ctx.drawImage(img, (W - w) / 2 + dx, (H - h) / 2, w, h);
     ctx.globalAlpha = 1;
+  };
+
+  /** Marka renginde açılış / kapanış kartı: ortada beyaz zeminde logo, altında yazılar. */
+  const drawCard = (s: VideoSlide, local: number, alpha: number) => {
+    ctx.globalAlpha = alpha;
+    const g = ctx.createLinearGradient(0, 0, W * 0.4, H);
+    g.addColorStop(0, cardColor);
+    g.addColorStop(1, shade(cardColor, -0.45));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // Hafif yuvarlak süsler.
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.beginPath();
+    ctx.arc(W * 0.95, H * 0.1, 360, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(W * 0.05, H * 0.92, 300, 0, Math.PI * 2);
+    ctx.fill();
+    const k = Math.min(1, local / 0.6);
+    const appear = 1 - (1 - k) * (1 - k);
+    let y = H * 0.4;
+    if (cardLogo) {
+      const lh = 200 * (0.9 + 0.1 * appear);
+      const lw = Math.min((cardLogo.width / cardLogo.height) * lh, W - 260);
+      const bw = lw + 100;
+      const bh = lh + 80;
+      ctx.globalAlpha = alpha * appear;
+      ctx.fillStyle = '#FFFFFF';
+      roundRect(ctx, (W - bw) / 2, y - bh / 2, bw, bh, 36);
+      ctx.fill();
+      ctx.drawImage(cardLogo, (W - lw) / 2, y - lh / 2, lw, lh);
+      y += bh / 2 + 120;
+    } else y = H * 0.45;
+    const tk = Math.min(1, Math.max(0, (local - 0.25) / 0.5));
+    ctx.globalAlpha = alpha * tk;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 66px Inter, system-ui, -apple-system, sans-serif';
+    for (const l of s.text ? wrap(ctx, s.text, W - 160) : []) {
+      ctx.fillText(l, W / 2, y + (1 - tk) * 30);
+      y += 80;
+    }
+    if (s.subtext) {
+      y += 20;
+      ctx.font = '600 44px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      for (const part of s.subtext.split('\n')) {
+        for (const l of wrap(ctx, part, W - 160)) {
+          ctx.fillText(l, W / 2, y + (1 - tk) * 30);
+          y += 60;
+        }
+      }
+    }
+    ctx.textAlign = 'left';
+    ctx.globalAlpha = 1;
+  };
+
+  const drawSlide = (i: number, progress: number, local: number, alpha: number, dx = 0) => {
+    const img = images[i];
+    if (slides[i].card || !img) drawCard(slides[i], local, alpha);
+    else drawImage(img, progress, alpha, dx);
   };
 
   const drawText = (s: VideoSlide, alpha: number) => {
@@ -142,15 +210,16 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
     if (i < 0) i = slides.length - 1;
     const s = slides[i];
     const local = t - starts[i];
-    drawImage(images[i], Math.min(1, local / s.duration), 1);
+    drawSlide(i, Math.min(1, local / s.duration), local, 1);
     const left = s.duration - local;
     const next = i + 1 < slides.length && left < TRANSITION && transition !== 'none' ? i + 1 : -1;
+    if (!s.card) drawText(s, Math.min(1, local / 0.5));
     if (next >= 0) {
       const k = 1 - left / TRANSITION;
-      if (transition === 'slide') drawImage(images[next], 0, 1, W * (1 - k));
-      else drawImage(images[next], 0, k);
+      if (transition === 'slide' && !slides[next].card && !s.card) drawSlide(next, 0, 0, 1, W * (1 - k));
+      else drawSlide(next, 0, 0, k);
     }
-    drawText(s, Math.min(1, local / 0.5));
+    if (s.card) return;
     if (logo) {
       const lh = 110;
       const lw = (logo.width / logo.height) * lh;
@@ -193,6 +262,24 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
   const res = await serverFetch(options.output, { method: 'PUT', body: blob, headers: { 'Content-Type': 'video/mp4' } });
   if (!res.ok) throw new Error('Video sunucuya kaydedilemedi');
   return options.output;
+}
+
+function shade(hex: string, amount: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const f = (c: number) => Math.max(0, Math.min(255, Math.round(c + (amount < 0 ? c * amount : (255 - c) * amount))));
+  return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
 
 export function concatVideos(): Promise<string> {

@@ -752,3 +752,9 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Onaylanan hikâye içeriği akışa gitmez: Facebook planlama (`doSyncFacebook`), Instagram/LinkedIn yakalama, LinkedIn kuyruğu ve tek dokunuş bildirimleri atlanır. Sunucu bağlıysa hatırlatma kurulmaz.
 - Sunucu (`storyOnlyCandidates` / `storyOnlyTargets`, `server/src/stories.ts`; `postStory`, `server/src/automation.ts`): 5 dakikalık işte saati son 6 saatte gelmiş onaylı hikâyeleri `photo_stories` ve Instagram `STORIES` ile paylaşır; `automation_done` ref `so|postId|zaman`. Sonuç `GET /api/automation/stories` → uygulama `applyStoryResults` ile "paylaşıldı" işaretler.
 - Paylaşıma Hazır ekranında hikâye içerikleri ayrı görünür (9:16 önizleme, saat, elle hikâye paylaşımı); Havuz'da metin kartı yerine "Yalnızca hikâye" bilgisi.
+
+## 18 Aralık 2026 — Animasyon / video düzeltmeleri
+- **iPhone'da beyaz video**: medya adresi bayt aralığı (Range, 206) desteklemiyordu; Safari videoyu oynatmıyordu. `parseRange` (`server/src/range.ts`) + `mediaRoute` yalnızca gereken parçaları akıtır, `Accept-Ranges: bytes`.
+- Web'de video küçük resmi: video önce indirilip yerel adresten okunur, süre bilinmezse 1. saniye, zaman aşımları var (`makeVideoThumb`, `media.web.ts`). Önceden küçük resim hiç oluşmuyordu.
+- **Animasyon açılış/kapanış**: `animationPlan(..., { cards: true })` (web): 1,6 sn logolu açılış kartı, görsel + başlık, 3 sn kapanış kartı (acente, telefon, web adresi; anma/dini/milli günde "bize ulaşın" yok). Kart marka renginde (`cardColor`), logo beyaz kutuda (`cardLogo`); `modules/agently-video/index.web.ts` `drawCard`. iPhone uygulamasında (Swift) yeni sürüme kadar eski plan.
+- **Video üret** düğmeleri (Üret kartı, Havuz) otomatik modu açar (`auto=1`): senaryo yazılır, ücretsiz yolla video üretilir ve bitince kendiliğinden Havuz'daki güne eklenir. Ücretli modeller yine yalnızca sorularak.
