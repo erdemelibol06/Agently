@@ -30,6 +30,8 @@ import { isStoryDay } from '@/lib/weeklyStories';
 import { DEFAULT_POST_HOUR, formatTime, fromLocalStamp, parseTime, scheduleWithTime, shareDateNote } from '@/lib/schedule';
 import { checkProductText, issueLabel } from '@/lib/products';
 import { animateImage, isVideoRenderAvailable } from '@/features/video/videoService';
+import { quickVideo } from '@/features/video/quickVideo';
+import { has3dVideo } from '@/features/video/video3d';
 import { useTheme } from '@/theme';
 
 /** Görsel bulunamama sebebinin kullanıcıya açıklaması. */
@@ -155,11 +157,25 @@ export default function PoolDayScreen() {
     }
   };
 
-  /** Bu konu için Video hazırla ekranı: senaryo ve video modeli seçimi; sonuç alternatiflere eklenir. */
-  const makeVideo = () => {
+  /** Video üret: ekran değiştirmeden ücretsiz yolla (3D sahne ya da senaryo + ücretsiz video) üretip alternatiflere ekler. */
+  const [videoStatus, setVideoStatus] = useState<string | null>(null);
+  const makeVideo = async () => {
+    if (!active || videoStatus) return;
+    setVideoStatus('Hazırlanıyor…');
+    try {
+      await quickVideo(db, active.occurrence, setVideoStatus);
+      engine.touch();
+    } catch (e) {
+      Alert.alert('Video üretilemedi', (e as Error).message);
+    } finally {
+      setVideoStatus(null);
+    }
+  };
+  /** Ayrıntılı video: senaryoyu görüp değiştirmek ya da ücretli model seçmek için. */
+  const detailedVideo = () => {
     if (!active) return;
     const o = active.occurrence;
-    router.push({ pathname: '/video', params: { id: o.dayId, start: o.start, auto: '1' } });
+    router.push({ pathname: '/video', params: { id: o.dayId, start: o.start } });
   };
 
   const remove = () => {
@@ -505,7 +521,7 @@ export default function PoolDayScreen() {
               <View style={{ flexDirection: 'row', gap: t.spacing.sm, flexWrap: 'wrap', justifyContent: 'center' }}>
                 <Button title="Yeniden dene" icon="refresh" size="small" onPress={retryImages} />
                 <Button title="Kendi görselimi ekle" icon="image" variant="secondary" size="small" onPress={addExternal} />
-                <Button title="Video üret" icon="play" variant="secondary" size="small" onPress={makeVideo} />
+                <Button title={videoStatus ? 'Video hazırlanıyor…' : has3dVideo(active.occurrence) ? '3D video üret' : 'Video üret'} icon="play" variant="secondary" size="small" loading={!!videoStatus} disabled={!!videoStatus} onPress={makeVideo} />
               </View>
             </Card>
           ) : active.items.length === 0 ? (
@@ -622,6 +638,8 @@ export default function PoolDayScreen() {
                 <AppText variant="caption" color="textTertiary" align="center">
                   {item.providerName === 'Animasyon'
                     ? 'Animasyon logolu açılış ve iletişim bilgili kapanışla hazırlanır; olduğu gibi paylaşılır.'
+                    : item.providerName === '3D video'
+                      ? '3D video: kamera ürünün sahnesinde teminatları dolaşır; logolu açılış ve iletişim kapanışıyla olduğu gibi paylaşılır.'
                     : 'Video olduğu gibi paylaşılır (şablon eklenmez).'}
                 </AppText>
               ) : null}
@@ -639,12 +657,18 @@ export default function PoolDayScreen() {
                     disabled={!isVideoRenderAvailable() || !item || item.kind === 'video'}
                     onPress={animate}
                   />
-                  <Button title="Video üret" icon="play" variant="secondary" size="small" onPress={makeVideo} />
+                  <Button title={videoStatus ? 'Video hazırlanıyor…' : has3dVideo(active.occurrence) ? '3D video üret' : 'Video üret'} icon="play" variant="secondary" size="small" loading={!!videoStatus} disabled={!!videoStatus} onPress={makeVideo} />
                 </View>
+                {videoStatus ? (
+                  <AppText variant="caption" color="primary">
+                    {videoStatus}
+                  </AppText>
+                ) : null}
                 <AppText variant="caption" color="textTertiary">
                   Görsel: mevcut alternatiflerin yerine 3 yeni görsel. Animasyon: seçili görselden ücretsiz, yaklaşık 7 saniyelik hareketli Reels
-                  {isVideoRenderAvailable() ? '' : " (iPhone uygulamasında ve web'de çalışır; Expo Go'da ve Android'de yok)"}. Video: bu konu için Reels senaryosu ve yapay zekâ videosu; ücretli modellerde önce tahmini ücret sorulur. Animasyon ve video alternatiflere eklenir.
+                  {isVideoRenderAvailable() ? '' : " (iPhone uygulamasında ve web'de çalışır; Expo Go'da ve Android'de yok)"}. Video: {has3dVideo(active.occurrence) ? 'ürünün 3D sahnesinde teminatları dolaşan, yaklaşık 25 saniyelik Reels (ücretsiz)' : 'senaryo yazılır, ücretsiz yolla video üretilir'}; beğenmezseniz yeniden üretin. Animasyon ve video alternatiflere eklenir.
                 </AppText>
+                <Button title="Ayrıntılı video (senaryo, ücretli modeller)" variant="ghost" size="small" onPress={detailedVideo} />
               </Card>
             </View>
           )}

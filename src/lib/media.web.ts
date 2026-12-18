@@ -126,7 +126,7 @@ export async function pickVideo(prefix: string): Promise<VideoPickResult> {
 }
 
 /** Videonun 1. saniyesinden küçük resim (tarayıcıda video + tuval). Video önce indirilir (yerel adres; aralık isteği gerekmez). */
-export async function makeVideoThumb(fileName: string): Promise<string | null> {
+export async function makeVideoThumb(fileName: string, atSec?: number): Promise<string | null> {
   let url: string | null = null;
   try {
     url = URL.createObjectURL(await mediaBlob(fileName));
@@ -151,7 +151,7 @@ export async function makeVideoThumb(fileName: string): Promise<string | null> {
     video.play().then(() => video.pause()).catch(() => {});
     if (!(await loaded)) return null;
     // Tarayıcıda kaydedilen videolarda süre bilinmeyebilir; o zaman 1. saniyeye gidilir, gidilemezse ilk kare.
-    const target = Number.isFinite(video.duration) && video.duration > 0 ? Math.min(1, video.duration / 2) : 1;
+    const target = Number.isFinite(video.duration) && video.duration > 0 ? Math.min(atSec ?? 1, video.duration / 2) : atSec ?? 1;
     video.currentTime = target;
     await wait('seeked', 5_000);
     if (!video.videoWidth || !video.videoHeight) return null;

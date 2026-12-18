@@ -6,6 +6,7 @@ import { AppText, Button, Card } from '@/components';
 import { getAllPoolItems, setPoolDayStatus } from '@/db/poolRepository';
 import { headlineOf } from '@/features/content/contentService';
 import { animateImage, isVideoRenderAvailable } from '@/features/video/videoService';
+import { quickVideo } from '@/features/video/quickVideo';
 import type { Occurrence } from '@/lib/calendar/engine';
 import { keyOf } from '@/lib/pool/plan';
 import { useTheme } from '@/theme';
@@ -24,6 +25,7 @@ export function ProduceCard({ resolve, note }: { resolve: () => Promise<Occurren
   const engine = usePoolEngine();
   const t = useTheme();
   const [busy, setBusy] = useState<What | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
 
   const produce = async (what: What) => {
     if (busy) return;
@@ -33,7 +35,10 @@ export function ProduceCard({ resolve, note }: { resolve: () => Promise<Occurren
       if (!o) return;
       const key = keyOf(o.dayId, o.start);
       if (what === 'video') {
-        router.push({ pathname: '/video', params: { id: o.dayId, start: o.start, auto: '1' } });
+        // Ekran değiştirmeden ücretsiz video; bitince Havuz'da o günün alternatifleri arasında açılır.
+        await quickVideo(db, o, setStatus);
+        engine.touch();
+        router.push({ pathname: '/havuz/[key]', params: { key } });
         return;
       }
       const items = (await getAllPoolItems(db)).filter((i) => i.dayId === o.dayId && i.occStart === o.start);
@@ -53,6 +58,7 @@ export function ProduceCard({ resolve, note }: { resolve: () => Promise<Occurren
       Alert.alert('Üretilemedi', (e as Error).message);
     } finally {
       setBusy(null);
+      setStatus(null);
     }
   };
 
@@ -70,11 +76,16 @@ export function ProduceCard({ resolve, note }: { resolve: () => Promise<Occurren
           disabled={!isVideoRenderAvailable()}
           onPress={() => produce('animasyon')}
         />
-        <Button title="Video üret" icon="play" variant="secondary" size="small" loading={busy === 'video'} onPress={() => produce('video')} />
+        <Button title="Video üret" icon="play" variant="secondary" size="small" loading={busy === 'video'} disabled={!!busy} onPress={() => produce('video')} />
       </View>
+      {status ? (
+        <AppText variant="caption" color="primary">
+          {status}
+        </AppText>
+      ) : null}
       <AppText variant="caption" color="textTertiary">
         Görsel: Havuz'da bu gün için görseller üretilir (varsa açılır). Animasyon: görselden ücretsiz, yaklaşık 7 saniyelik hareketli Reels
-        {isVideoRenderAvailable() ? '' : " (iPhone uygulamasında ve web'de çalışır; Expo Go'da ve Android'de yok)"}. Video: Reels senaryosu ve yapay zekâ videosu; ücretli modellerde önce tahmini ücret sorulur. Tarih uzak olsa da şimdiden üretilir; Havuz'da onaylayınca o güne planlanır.
+        {isVideoRenderAvailable() ? '' : " (iPhone uygulamasında ve web'de çalışır; Expo Go'da ve Android'de yok)"}. Video: tek dokunuşla ücretsiz üretilir (sigorta ürünlerinde 3D sahneli Reels, diğer konularda senaryodan video); ücretli modeller yalnızca İçerik › Video hazırla ekranında, ücret sorularak kullanılır. Tarih uzak olsa da şimdiden üretilir; Havuz'da onaylayınca o güne planlanır.
         {note ? ` ${note}` : ''}
       </AppText>
     </Card>

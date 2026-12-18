@@ -1,6 +1,8 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { findBannedPhrases } from '../src/lib/ai/prompts';
+import { journeyDuration, timelineAt, scene3dFor, SCENE_3D_PRODUCTS, HOLD, MOVE } from '../src/lib/scenes3d/catalog';
 import { clip, fallbackExtras, iconFor, parseCardResponse } from '../src/lib/templates/cards';
 import { formatPhone, TEMPLATES } from '../src/lib/templates/templates';
 import { cleanScene, fallbackVideoScript, imagePromptOf, parseVideoScript, planSeconds, sceneOf, scriptAsText, slidePlan, stockQueryOf } from '../src/lib/video';
@@ -151,5 +153,41 @@ describe('animasyon: açılış ve kapanış kartları', () => {
     assert.equal(p[2].subtext, 'Örnek Sigorta\n0312 000 00 00 · ornek.com');
     const q = animationPlan({ title: '10 Kasım' }, { agencyName: 'Örnek Sigorta', quiet: true, cards: true });
     assert.ok(!/ulaşın/.test(q.map((s) => s.text + s.subtext).join(' ')));
+  });
+});
+
+
+describe('3D video zaman çizelgesi', () => {
+  it('istasyonlar sırayla, her durakta bölüm yazısı, sonda kapanış', () => {
+    const n = 4;
+    assert.equal(timelineAt(0, n).s, 0);
+    assert.equal(timelineAt(0, n).caption, 0);
+    const at1 = timelineAt(MOVE + HOLD / 2, n);
+    assert.equal(at1.s, 1);
+    assert.equal(at1.caption, 1);
+    assert.ok(at1.alpha > 0.9);
+    const mid = timelineAt(MOVE + HOLD + MOVE / 2, n);
+    assert.ok(mid.s > 1 && mid.s < 2);
+    assert.equal(mid.caption, 0);
+    const end = timelineAt(journeyDuration(n) - 0.1, n);
+    assert.equal(end.s, n + 1);
+    assert.equal(end.caption, n + 1);
+    let prev = -1;
+    for (let t = 0; t < journeyDuration(n); t += 0.05) {
+      const s = timelineAt(t, n).s;
+      assert.ok(s >= prev - 1e-9);
+      prev = s;
+    }
+  });
+
+  it('12 ürünün sahnesi ve yasaklı ifade içermeyen açıklamaları var', () => {
+    assert.equal(SCENE_3D_PRODUCTS.length, 12);
+    for (const id of SCENE_3D_PRODUCTS) {
+      const d = scene3dFor(id)!;
+      assert.ok(d.chapters.length >= 4);
+      const all = [d.outro, ...d.chapters.flatMap((c) => [c.title, c.text])].join(' ');
+      assert.deepEqual(findBannedPhrases(all), [], id);
+    }
+    assert.equal(scene3dFor('hayat'), null);
   });
 });

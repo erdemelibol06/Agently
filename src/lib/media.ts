@@ -133,10 +133,10 @@ export async function pickVideo(prefix: string): Promise<VideoPickResult> {
 }
 
 /** Videonun ilk saniyesinden küçük resim çıkarır ve kaydeder; başarısızsa null. */
-export async function makeVideoThumb(fileName: string): Promise<string | null> {
+export async function makeVideoThumb(fileName: string, atSec = 1): Promise<string | null> {
   try {
     const VideoThumbnails = await import('expo-video-thumbnails');
-    const r = await VideoThumbnails.getThumbnailAsync(mediaUri(fileName), { time: 1000, quality: 0.8 });
+    const r = await VideoThumbnails.getThumbnailAsync(mediaUri(fileName), { time: Math.round(atSec * 1000), quality: 0.8 });
     return await importFile(r.uri, 'thumb', 'jpg');
   } catch {
     return null;

@@ -14,6 +14,11 @@ export interface VideoSlide {
   subtext?: string;
   /** Web: görsel yerine marka renginde açılış / kapanış kartı (uri kullanılmaz). */
   card?: 'intro' | 'outro';
+  /** Web: canlı çizilen sahne (3D); uri kullanılmaz, yazı her karede caption'dan gelir. */
+  live?: {
+    draw: (local: number) => CanvasImageSource;
+    caption: (local: number) => { text: string; subtext?: string; alpha: number } | null;
+  };
 }
 
 export interface SlideshowOptions {
@@ -79,7 +84,7 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
   const W = options.width ?? 1080;
   const H = options.height ?? 1920;
   const fps = options.fps ?? 30;
-  const images = await Promise.all(slides.map((s) => (s.card ? Promise.resolve(null) : loadImage(s.uri))));
+  const images = await Promise.all(slides.map((s) => (s.card || s.live ? Promise.resolve(null) : loadImage(s.uri))));
   const logo = options.logo ? await loadImage(options.logo).catch(() => null) : null;
   const cardLogo = slides.some((s) => s.card) && options.cardLogo ? await loadImage(options.cardLogo).catch(() => null) : null;
   const cardColor = options.cardColor ?? options.accent ?? '#1F3A68';
@@ -167,17 +172,22 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
 
   const drawSlide = (i: number, progress: number, local: number, alpha: number, dx = 0) => {
     const img = images[i];
-    if (slides[i].card || !img) drawCard(slides[i], local, alpha);
+    const live = slides[i].live;
+    if (live) {
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(live.draw(local), dx, 0, W, H);
+      ctx.globalAlpha = 1;
+    } else if (slides[i].card || !img) drawCard(slides[i], local, alpha);
     else drawImage(img, progress, alpha, dx);
   };
 
-  const drawText = (s: VideoSlide, alpha: number) => {
+  const drawText = (s: Pick<VideoSlide, 'text' | 'subtext'>, alpha: number) => {
+    ctx.globalAlpha = alpha;
     const grad = ctx.createLinearGradient(0, H * 0.45, 0, H);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
     grad.addColorStop(1, 'rgba(0,0,0,0.78)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, H * 0.45, W, H * 0.55);
-    ctx.globalAlpha = alpha;
     const pad = 80;
     let y = H - 260;
     ctx.font = '600 40px Inter, system-ui, -apple-system, sans-serif';
@@ -213,7 +223,10 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
     drawSlide(i, Math.min(1, local / s.duration), local, 1);
     const left = s.duration - local;
     const next = i + 1 < slides.length && left < TRANSITION && transition !== 'none' ? i + 1 : -1;
-    if (!s.card) drawText(s, Math.min(1, local / 0.5));
+    if (s.live) {
+      const c = s.live.caption(local);
+      if (c) drawText(c, c.alpha);
+    } else if (!s.card) drawText(s, Math.min(1, local / 0.5));
     if (next >= 0) {
       const k = 1 - left / TRANSITION;
       if (transition === 'slide' && !slides[next].card && !s.card) drawSlide(next, 0, 0, 1, W * (1 - k));

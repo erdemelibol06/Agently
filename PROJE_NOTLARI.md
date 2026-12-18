@@ -775,3 +775,12 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - `LoopingVideo.web.tsx`: düz <video autoplay muted loop playsinline>. Hazır ve Galeri oynatıcılarına `playsInline`.
 - `makeVideoThumb` (web): muted/playsinline öznitelikleri, load() ve sessiz oynat-durdur (iPhone'da küçük resim çıkmıyordu).
 - `MediaThumb` (web): küçük resmi olmayan videoda videonun ilk karesi gösterilir.
+
+## Video üret: tek dokunuş + 3D sahneli Reels (18 Aralık 2026)
+- "Video üret" artık Video hazırla (senaryo) ekranına gitmez: `src/features/video/quickVideo.ts` bulunduğu ekranda, durum yazısıyla üretir ve Havuz'a alternatif ekler. Sıra: ürünün 3D sahnesi (web) → senaryo + ücretsiz video modeli (Zhipu) → senaryo + ücretsiz görsellerden video. Ücretli modeller yalnızca "Ayrıntılı video" (Video hazırla) ekranında, ücret sorularak.
+- Kullanıldığı yerler: Havuz gün ekranı, Üret kartı (Sözlük, Önemli günler, kampanyalar, ürünler), Gündem "Reels hazırla".
+- 3D sahneler WEO'dan kopyalandı (WEO'ya dokunulmadı): `src/lib/scenes3d/` — `kit.ts`, `core.ts`, 12 ürün sahnesi (`scenes/`), Türkçe durak yazıları `catalog.json` (WEO experiences sinema-a..d; BES'teki "garanti edilmez" cümlesi yasaklı kelime yüzünden değiştirildi). `run.ts` kaydırma yerine zaman çizelgesiyle istasyon verir; `kit.createWorld` `small`/`video` seçenekleri aldı (preserveDrawingBuffer, piksel oranı 1).
+- Ürün eşlemesi: kasko, trafik, imm, konut, dask, tss (WEO saglik), oss (ozel-saglik), seyahat, isyeri, ferdi-kaza, evcil, bes. Hayat ve diğerlerinde 3D yok.
+- Video: logolu açılış (1,6 sn) → kamera durakları dolaşır, her durakta teminat başlığı + açıklama (MOVE 1,3 / HOLD 2,8 sn) → kapanış cümlesi → iletişim kartı; ~23–27 sn, 1080×1920. `renderSlideshow` (web) `live` slaytı destekler. Küçük resim ilk duraktan.
+- Yalnızca web (`video3d.web.ts`); uygulamada `video3d.ts` kapalı. three@0.187 eklendi; sahneler ayrı parçalar hâlinde yalnızca üretimde yüklenir.
+- Test: 12 sahnenin hepsi tarayıcıda çizildi; Kasko'da duraklar arası ~0,5 sn karartı (kamera yolu yapının içinden geçiyor), Trafik'te gece sahnesi koyu.

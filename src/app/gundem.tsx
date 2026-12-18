@@ -7,6 +7,8 @@ import { AppText, Badge, Button, Card, EmptyState, Icon, IconButton, Screen, Swi
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { breakingOf, getPushToken, getTrendPrefs, getTrends, newsScenes, prepareFromTrend, refreshTrends, saveTrendPrefs, setTrendStatus, suggestAngles, type StoredTrend } from '@/features/trends/trendService';
 import { keyOf } from '@/lib/pool/plan';
+import { findOccurrence } from '@/features/calendar/occurrences';
+import { quickVideo } from '@/features/video/quickVideo';
 import { ANGLE_TONE_LABELS, angleTrendTone, type TrendAngle } from '@/lib/trendAngles';
 import { BREAKING_HOURS, BREAKING_SOURCES, DEFAULT_TREND_PREFS, defaultTone, isExpiredPop, POP_EXPIRE_HOURS, TOPIC_LABELS, TOPIC_ORDER, topicHint, trafficLabel, trendSections, kindGroups, type BreakingSource, type TrendPrefs, type TrendTone, type TrendTopic } from '@/lib/trends';
 import { SectorTrends } from '@/features/social/SectorTrends';
@@ -196,16 +198,23 @@ export default function TrendsScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fikir, list]);
 
-  /** Seçilen fikirle Reels: içerik bugüne eklenir, Video hazırla açılır ve ücretsiz modelle video kendiliğinden üretilir. */
+  /** Seçilen fikirle Reels: içerik bugüne eklenir, ekran değiştirmeden ücretsiz video üretilir, sonra Havuz'da açılır. */
+  const [reelsStatus, setReelsStatus] = useState<string | null>(null);
   const prepareReels = async (tr: StoredTrend) => {
     setReelsBusy(true);
     try {
       const { dayId, start } = await prepareFromTrend(db, tr, headline, tone, scenes, angle ?? undefined);
+      const o = await findOccurrence(db, dayId, start);
+      if (!o) throw new Error('İçerik oluşturulamadı.');
+      await quickVideo(db, o, setReelsStatus);
       setOpen(null);
       load();
-      router.push({ pathname: '/video', params: { id: dayId, start, auto: '1' } });
+      router.push({ pathname: '/havuz/[key]', params: { key: keyOf(dayId, start) } });
+    } catch (e) {
+      Alert.alert('Video üretilemedi', (e as Error).message);
     } finally {
       setReelsBusy(false);
+      setReelsStatus(null);
     }
   };
 
@@ -452,7 +461,7 @@ export default function TrendsScreen() {
             <>
               <Button title="Reels hazırla (otomatik video)" icon="play" variant="secondary" loading={reelsBusy} disabled={sceneBusy || preparing} onPress={() => prepareReels(tr)} />
               <AppText variant="caption" color="textSecondary">
-                Reels: seçtiğiniz fikirle senaryo yazılır ve video ücretsiz modelle kendiliğinden üretilir. Ücretli bir model seçerseniz üretmeden önce tahmini ücretle size sorulur.
+                {reelsStatus ?? 'Reels: seçtiğiniz fikirle senaryo yazılır ve video ücretsiz yolla bu ekranda üretilir; bitince Havuz\'da açılır. Ücretli modeller yalnızca İçerik › Video hazırla ekranında, ücret sorularak kullanılır.'}
               </AppText>
             </>
           ) : null}
