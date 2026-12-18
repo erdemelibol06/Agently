@@ -1,0 +1,118 @@
+{
+  "design": "gercek-gun",
+  "note": "3D models and textures of the realistic day on one street. Cars, person, facade kit and street textures as in gercek-kasko; the dog, tree, bench, lantern and shutter simplified and compressed with meshopt, textures resized to WebP; nothing else was changed (the bench and tree lost their unused texture maps, the shutter its graffiti variant).",
+  "files": [
+    {
+      "files": ["m/sedan.glb", "m/hatchback.glb", "m/suv.glb"],
+      "title": "Generic passenger car pack",
+      "author": "comrade1280",
+      "url": "https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/insan.glb"],
+      "title": "Nathan Animated 003 - Walking 3D Man",
+      "author": "renderpeople",
+      "url": "https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/kopek.glb"],
+      "title": "Golden Retriever Dog",
+      "author": "TriSams",
+      "url": "https://sketchfab.com/3d-models/golden-retriever-dog-996d7f56b3e64a4cbeca0434b5811632",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/agac.glb"],
+      "title": "Maple tree",
+      "author": "atrodler",
+      "url": "https://sketchfab.com/3d-models/maple-tree-4b27adcf92f644bdabf8ecc6c5bef399",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/bank.glb"],
+      "title": "Classic Park Bench (Low Poly)",
+      "author": "Berk Gedik",
+      "url": "https://sketchfab.com/3d-models/classic-park-bench-low-poly-01a5b64427984632bb44242da3813bb1",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/bina.glb"],
+      "title": "Modular Urban Apartments Facade",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/lamba.glb"],
+      "title": "Street Lamp 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/street_lamp_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/kepenk.glb"],
+      "title": "Rollershutter Door",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/rollershutter_door",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/asfalt.webp", "m/asfalt-p.webp", "m/asfalt-n.webp"],
+      "title": "Asphalt 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/parke.webp", "m/parke-p.webp", "m/parke-n.webp"],
+      "title": "Concrete Pavers 03",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_pavers_03",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/beton.webp", "m/beton-n.webp"],
+      "title": "Concrete Floor Worn 001",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/cim.webp", "m/cim-n.webp"],
+      "title": "Leafy Grass",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/leafy_grass",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/siva.webp"],
+      "title": "Painted Plaster Wall",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/painted_plaster_wall",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/fayans.webp", "m/fayans-n.webp"],
+      "title": "Floor Tiles 06",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/floor_tiles_06",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { AppText, Button, Card, EmptyState, Icon, Screen, SegmentedControl, useL
 import { deleteRejectedGalleryItems, getGalleryItems, type GalleryFilter, type GalleryItem } from '@/db/galleryRepository';
 import { findOccurrence } from '@/features/calendar/occurrences';
 import { addGalleryItemToDay, addUploadsToGallery, backfillGallery } from '@/features/gallery/galleryService';
+import { importGalleryInbox } from '@/features/gallery/inbox';
 import { MediaThumb } from '@/features/media/MediaThumb';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { deleteMedia, makeVideoThumb, pickGalleryMedia } from '@/lib/media';
@@ -39,6 +40,12 @@ export default function GalleryScreen() {
   const load = useCallback(async () => {
     await backfillGallery(db).catch(() => {});
     setItems(await getGalleryItems(db, filter));
+    // Sunucudan gönderilen dosyalar (ör. toplu 3D videolar) arka planda eklenir.
+    importGalleryInbox(db)
+      .then(async (n) => {
+        if (n > 0) setItems(await getGalleryItems(db, filter));
+      })
+      .catch(() => {});
   }, [db, filter]);
 
   useFocusEffect(

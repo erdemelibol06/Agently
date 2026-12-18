@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { findBannedPhrases } from '../src/lib/ai/prompts';
-import { journeyDuration, timelineAt, scene3dFor, SCENE_3D_PRODUCTS, HOLD, MOVE } from '../src/lib/scenes3d/catalog';
+import { journeyDuration, timelineAt, scene3dFor, SCENE_3D_PRODUCTS, GENERAL_3D_SCENES, generalScene, HOLD, MOVE } from '../src/lib/scenes3d/catalog';
 import { clip, fallbackExtras, iconFor, parseCardResponse } from '../src/lib/templates/cards';
 import { formatPhone, TEMPLATES } from '../src/lib/templates/templates';
 import { cleanScene, fallbackVideoScript, imagePromptOf, parseVideoScript, planSeconds, sceneOf, scriptAsText, slidePlan, stockQueryOf } from '../src/lib/video';
@@ -189,5 +189,10 @@ describe('3D video zaman çizelgesi', () => {
       assert.deepEqual(findBannedPhrases(all), [], id);
     }
     assert.equal(scene3dFor('hayat'), null);
+    assert.equal(GENERAL_3D_SCENES.length, 3);
+    for (const id of GENERAL_3D_SCENES) {
+      const d = generalScene(id)!;
+      assert.deepEqual(findBannedPhrases([d.intro, d.outro, ...d.chapters.flatMap((c) => [c.title, c.text])].join(' ')), [], id);
+    }
   });
 });

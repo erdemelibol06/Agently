@@ -1,0 +1,118 @@
+{
+  "design": "gercek-sehir",
+  "note": "3D models and textures of the realistic city at dusk. Models were simplified and compressed (meshopt) and their textures resized to WebP; the market stall lost its ground plane, the paver texture was desaturated and the sky photo is a reduced copy of the HDRI. The ambulance texture is the edited one from gercek-trafik (AMBULANS and 112). Shop signs, the hospital sign, roads, the pond, lamps and the shield are drawn in code.",
+  "files": [
+    {
+      "files": ["m/kule.glb"],
+      "title": "Singapore Office Skyscraper [FREE]",
+      "author": "99.Miles",
+      "url": "https://sketchfab.com/3d-models/singapore-office-skyscraper-free-2305f0fe03ba44229a1f768dcb48bd8f",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/hastane.glb"],
+      "title": "Building Modern Glass",
+      "author": "overfota1988",
+      "url": "https://sketchfab.com/3d-models/building-modern-glass-1f79bf7c0d2c4d55b9958596543411a8",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/agac.glb"],
+      "title": "Linden tree",
+      "author": "intice184",
+      "url": "https://sketchfab.com/3d-models/linden-tree-c0c3aa73cc9945d2a36c01a0d8d6d4bb",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/tezgah.glb"],
+      "title": "market stall",
+      "author": "kiselevmiki",
+      "url": "https://sketchfab.com/3d-models/market-stall-6bb15dc7056241bfac6ee747fc866e45",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/kopek.glb"],
+      "title": "Golden Retriever Dog",
+      "author": "trisams_",
+      "url": "https://sketchfab.com/3d-models/golden-retriever-dog-996d7f56b3e64a4cbeca0434b5811632",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/hatchback.glb", "m/suv.glb"],
+      "title": "Generic passenger car pack",
+      "author": "comrade1280",
+      "url": "https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/ambulans.glb"],
+      "title": "Ambulance",
+      "author": "mk2design",
+      "url": "https://sketchfab.com/3d-models/ambulance-b78313c16c9d46a7a67643245cf278d2",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/insan.glb"],
+      "title": "Nathan Animated 003 - Walking 3D Man",
+      "author": "renderpeople",
+      "url": "https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/bina.glb"],
+      "title": "Modular Urban Apartments Facade",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/asfalt.webp", "m/asfalt-n.webp"],
+      "title": "Asphalt 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/parke.webp", "m/parke-p.webp", "m/parke-n.webp"],
+      "title": "Concrete Pavers 03",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_pavers_03",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/cim.webp"],
+      "title": "Grass Ground",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/grass_ground",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/cati.webp"],
+      "title": "Tarred Gravel",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/tarred_gravel",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok.webp"],
+      "title": "Industrial Sunset (Pure Sky)",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/industrial_sunset_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

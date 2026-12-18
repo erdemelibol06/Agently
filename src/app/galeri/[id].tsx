@@ -4,7 +4,10 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { AppText, Badge, Button, Card, Screen, NotFound } from '@/components';
+import { AppText, Badge, Button, Card, Screen, NotFound, SegmentedControl } from '@/components';
+import { getSetting, setSetting } from '@/db/repositories';
+import { addVoiceToGalleryVideo, canAddVoice } from '@/features/video/addVoice';
+import { parseVoice, VOICE_SETTING } from '@/lib/voiceover';
 import { getGalleryItem, type GalleryItem } from '@/db/galleryRepository';
 import { loadOccurrences } from '@/features/calendar/occurrences';
 import { addGalleryItemToDay, removeFromGallery } from '@/features/gallery/galleryService';
@@ -41,9 +44,15 @@ export default function GalleryItemScreen() {
   const [days, setDays] = useState<Occurrence[] | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Ses ekle: kadın / erkek sesi (3D videolarla aynı ayar). */
+  const [voice, setVoice] = useState<'kadin' | 'erkek'>('kadin');
+  const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
 
   useEffect(() => {
     getGalleryItem(db, Number(id)).then((g) => (g ? setItem(g) : setMissing(true)));
+    getSetting(db, VOICE_SETTING)
+      .then((v) => setVoice(parseVoice(v) === 'erkek' ? 'erkek' : 'kadin'))
+      .catch(() => {});
   }, [db, id]);
 
   if (!item) return missing ? <NotFound /> : null;
@@ -66,6 +75,21 @@ export default function GalleryItemScreen() {
       Alert.alert('Eklendi', `"${o.name}" gününün alternatiflerine eklendi. İçerik Havuzu'ndan seçebilirsiniz.`);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const addVoice = async () => {
+    if (voiceStatus) return;
+    setVoiceStatus('Hazırlanıyor…');
+    try {
+      await setSetting(db, VOICE_SETTING, voice);
+      const r = await addVoiceToGalleryVideo(db, item, setVoiceStatus);
+      if (r.note) Alert.alert('Sesli video hazır', r.note);
+      if (r.id) router.replace({ pathname: '/galeri/[id]', params: { id: String(r.id) } });
+    } catch (e) {
+      Alert.alert('Ses eklenemedi', (e as Error).message);
+    } finally {
+      setVoiceStatus(null);
     }
   };
 
@@ -123,8 +147,30 @@ export default function GalleryItemScreen() {
               Denetimde ilk konusuna uymadı: {item.note}
             </AppText>
           ) : null}
-          {item.prompt ? <PromptBox prompt={item.prompt} /> : null}
+          {item.prompt && !item.prompt.startsWith('3d:') ? <PromptBox prompt={item.prompt} /> : null}
         </Card>
+
+        {canAddVoice(item) ? (
+          <Card style={{ gap: t.spacing.sm }}>
+            <AppText variant="bodyStrong">Ses ekle</AppText>
+            <SegmentedControl
+              accessibilityLabel="Seslendirme sesi"
+              options={[
+                { value: 'kadin', label: 'Kadın sesi' },
+                { value: 'erkek', label: 'Erkek sesi' },
+              ]}
+              value={voice}
+              onChange={setVoice}
+            />
+            <Button title={voiceStatus ? 'Ses ekleniyor…' : 'Ses ekle'} icon="play" loading={!!voiceStatus} disabled={!!voiceStatus} onPress={addVoice} />
+            <AppText variant="caption" color={voiceStatus ? 'primary' : 'textTertiary'}>
+              {voiceStatus ??
+                (item.prompt?.startsWith('3d:')
+                  ? '3D video Türkçe seslendirmeyle yeniden çizilir; her durak cümlesi bitene kadar ekranda kalır. Sesli hâli Galeri\'ye yeni video olarak eklenir, bu video kalır.'
+                  : 'Konuya uygun kısa bir Türkçe seslendirme yazılıp videonun üstüne okunur. Sesli hâli Galeri\'ye yeni video olarak eklenir, bu video kalır.')}
+            </AppText>
+          </Card>
+        ) : null}
 
         <Button title="Bir güne ekle" icon="calendar" onPress={openDays} variant={days ? 'secondary' : 'primary'} />
         {days ? (

@@ -356,5 +356,114 @@
    "renderpeople",
    "1056878"
   ]
+ },
+ "genel-ada": {
+  "scene": "gercek-ada",
+  "intro": "Hayatın her alanı için bir güvence var. Adadan adaya bakalım.",
+  "chapters": [
+   {
+    "title": "Yolların adası",
+    "text": "Kendi aracındaki hasar kaskoyla, karşı tarafa verdiğin zarar trafik sigortasıyla karşılanır. Trafik sigortasının limiti yetmediğinde İMM devreye girer."
+   },
+   {
+    "title": "Yuvanın adası",
+    "text": "Depremde binanın hasarı DASK ile karşılanır; eşya bu kapsama girmez. Evin ve eşyan için yangın, su hasarı, hırsızlık gibi riskleri konut sigortası üstlenir."
+   },
+   {
+    "title": "Şifanın adası",
+    "text": "Tamamlayıcı sağlık, SGK anlaşmalı özel hastanede fark ücretini karşılar; özel sağlık seçtiğin plana göre daha geniş kapsar. Yurt dışında seyahat sağlık yanındadır."
+   },
+   {
+    "title": "Emeğin adası",
+    "text": "Dükkân, ofis ya da atölye: bina, demirbaş ve mal; yangın, hırsızlık, su hasarı gibi risklere karşı iş yeri sigortasının teminatlarıyla korunur."
+   },
+   {
+    "title": "Sevdiklerin ve yarının adası",
+    "text": "Ferdi kaza beklenmedik kazalarda, evcil hayvan sigortası dostunun tedavisinde plana göre destek olur. Bireysel emeklilikle yarına adım adım birikim yaparsın."
+   }
+  ],
+  "outro": "Bütün adalar tek halkada: hepsi tek acentede.",
+  "credits": [
+   "Gruny (grunystudio)",
+   "silentsheri",
+   "Jungle Jim (jungle_jim)",
+   "Kyaie",
+   "TriSams",
+   "Berk Gedik",
+   "comrade1280",
+   "mk2design",
+   "renderpeople"
+  ]
+ },
+ "genel-gun": {
+  "scene": "gercek-gun",
+  "intro": "Bir günün her saatinde bir güvence var. Birlikte bakalım.",
+  "chapters": [
+   {
+    "title": "06.40 · Evde",
+    "text": "Güne evde başlarsın. DASK depremde binanı karşılar; konut sigortası yangın, su hasarı ve hırsızlık gibi risklerde evini ve eşyanı seçtiğin teminatlarla korur."
+   },
+   {
+    "title": "08.15 · Yolda",
+    "text": "Trafik sigortası karşı tarafa verdiğin zararı karşılar, kasko kendi aracını. Zarar trafik sigortası limitini aşarsa İMM devreye girer."
+   },
+   {
+    "title": "12.30 · Dükkânda",
+    "text": "Öğle telaşında kepenk açık. İş yeri sigortası binayı, demirbaşı ve malı yangın, hırsızlık, su hasarı gibi risklere karşı poliçendeki teminatlarla korur."
+   },
+   {
+    "title": "18.10 · Parkta",
+    "text": "Köpekle akşam yürüyüşü. Evcil hayvan sigortası veteriner masraflarında, ferdi kaza sigortası beklenmedik kazalarda seçtiğin plana göre destek olur."
+   },
+   {
+    "title": "22.30 · Yarına doğru",
+    "text": "Işıklar söner, yarın planlanır. Sağlık sigortası seçtiğin plana göre tedavi masraflarında, seyahat sağlık yurt dışında yanındadır; BES ile yarına birikim yaparsın."
+   }
+  ],
+  "outro": "Günün her saati, tek acentede.",
+  "credits": [
+   "comrade1280",
+   "renderpeople",
+   "TriSams",
+   "atrodler",
+   "Berk Gedik"
+  ]
+ },
+ "genel-sehir": {
+  "scene": "gercek-sehir",
+  "intro": "Şehrin her köşesinde bir güvence var. Birlikte bakalım.",
+  "chapters": [
+   {
+    "title": "Otoyolda: trafik, kasko, İMM",
+    "text": "Trafik sigortası karşı tarafa verdiğin zararı, kasko kendi aracındaki hasarı karşılar. İMM ise trafik sigortası limitini aşan kısmı üstlenir."
+   },
+   {
+    "title": "Sitede: konut ve DASK",
+    "text": "DASK depremde binanı karşılar, eşyanı kapsamaz. Konut sigortası yangın, su hasarı ve hırsızlık gibi risklerde evini ve eşyanı seçtiğin teminatlarla korur."
+   },
+   {
+    "title": "Hastanede: sağlık ve seyahat",
+    "text": "Tamamlayıcı sağlık, SGK anlaşmalı özel hastanede fark ücretini karşılar. Özel sağlık plana göre daha geniş kapsar; seyahat sağlık yurt dışında yanındadır."
+   },
+   {
+    "title": "Çarşıda: iş yeri",
+    "text": "Dükkânın, ofisin ya da atölyen; binası, demirbaşı ve malıyla yangın, hırsızlık, su hasarı gibi risklere karşı poliçendeki teminatlarla korunur."
+   },
+   {
+    "title": "Parkta ve kulede: sevdiklerin, yarının",
+    "text": "Ferdi kaza beklenmedik kazalarda, evcil hayvan sigortası dostunun veteriner masraflarında plana göre destek olur. BES ile yarının için düzenli birikim yaparsın."
+   }
+  ],
+  "outro": "Şehrin her köşesi, tek acentede.",
+  "credits": [
+   "99.Miles",
+   "overfota1988",
+   "intice184",
+   "kiselevmiki",
+   "trisams_",
+   "comrade1280",
+   "mk2design",
+   "renderpeople"
+  ]
  }
 }

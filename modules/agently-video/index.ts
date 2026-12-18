@@ -67,3 +67,17 @@ export function concatVideos(uris: string[], output: string): Promise<string> {
   if (!native) return Promise.reject(new Error('Video birleştirme bu kurulumda yok (TestFlight sürümü gerekir).'));
   return native.concatVideos(uris, output);
 }
+
+/** Var olan videoya ses ekleme yalnızca web sürümünde. */
+export function dubVideo(
+  _source: string,
+  _audio: { samples: Float32Array; rate: number },
+  _output: string,
+  _onAudio?: (included: boolean, codec?: 'aac' | 'opus') => void,
+): Promise<number> {
+  return Promise.reject(new Error('Ses ekleme web sürümünde yapılır.'));
+}
+
+export function videoDuration(_source: string): Promise<number> {
+  return Promise.reject(new Error('Yalnızca web sürümünde.'));
+}

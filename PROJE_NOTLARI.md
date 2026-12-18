@@ -788,3 +788,9 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Video: logolu açılış (1,6 sn) → kamera durakları dolaşır, her durakta teminat başlığı + açıklama (MOVE 1,3 / HOLD 2,8 sn) → kapanış cümlesi → iletişim kartı; ~23–27 sn, 1080×1920. `renderSlideshow` (web) `live` slaytı destekler. Küçük resim ilk duraktan.
 - Yalnızca web (`video3d.web.ts`); uygulamada `video3d.ts` kapalı. three@0.187 eklendi; sahneler ayrı parçalar hâlinde yalnızca üretimde yüklenir.
 - Test: Kasko gercek sahnesi yerelde baştan sona üretildi (24 sn, 30 fps; taksi çarpışması, yanan araç, hırsızlık, sel, kapanış). Yazılımsal GPU'da 7,5 dk sürdü; gerçek GPU'lu cihazda çok daha kısa.
+
+## Galeri: toplu 3D videolar ve "Ses ekle" (18 Aralık 2026)
+- Genel 3D sahneler de eklendi (WEO gercek-ada, gercek-gun, gercek-sehir): `catalog.json` anahtarları `genel-ada`, `genel-gun`, `genel-sehir` (`GENERAL_3D_SCENES`, `generalScene`); ürünlere bağlı değil (`scene3dFor` bunları döndürmez). Dosyaları `assets3d/gercek-{ada,gun,sehir}`.
+- Sunucudan Galeri'ye gönderme: `server/scripts/gallery-upload.mjs liste.json` dosyaları D1'e 40 KB parçalarla yükler (`media_files.chunk_size`, migration 0010) ve `gallery_inbox` tablosuna yazar. Web'de Galeri açılınca `importGalleryInbox` (src/features/gallery/inbox.web.ts) bunları bir kez (ref ile) ekler ve dosyayı 1 MB parçalarla yeniden yazar. Telefona eşitlemeyle gelir.
+- Galeri'deki her videoda (web) "Ses ekle" kartı (kadın/erkek sesi): `src/features/video/addVoice.web.ts`. 3D videolar (`prompt` = "3d:<anahtar>") seslendirmeyle yeniden çizilir (`render3d`); diğer videolarda konuya ve süreye göre kısa metin yazılır (metin modeli; olmazsa hazır kalıp, yasaklı ifade kontrolü), Gemini TTS ile okunur ve video kare kare yeniden kodlanıp ses eklenir (`dubVideo`). Sesli hâli yeni galeri kaydı olur; asıl video kalır.
+- Toplu üretilen 15 video (12 ürün + 3 genel) sessiz yüklendi; sesi Galeri'den eklenir.

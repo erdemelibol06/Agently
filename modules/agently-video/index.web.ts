@@ -293,6 +293,78 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
+/**
+ * Var olan videoya ses izi ekler (seslendirme): video kare kare okunup yeniden kodlanır, ses AAC (yoksa Opus)
+ * olarak eklenir ve output'a yüklenir. Ses videodan uzunsa sonu kısılarak kesilir.
+ */
+export async function dubVideo(
+  source: string,
+  audio: { samples: Float32Array; rate: number },
+  output: string,
+  onAudio?: (included: boolean, codec?: 'aac' | 'opus') => void,
+): Promise<number> {
+  const blob = await (await fetch(source, { credentials: 'same-origin' })).blob();
+  const url = URL.createObjectURL(blob);
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.src = url;
+  try {
+    await new Promise<void>((ok, fail) => {
+      video.onloadeddata = () => ok();
+      video.onerror = () => fail(new Error('Video açılamadı'));
+    });
+    const total = video.duration;
+    if (!Number.isFinite(total) || total <= 0) throw new Error('Video süresi okunamadı');
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(2, video.videoWidth - (video.videoWidth % 2));
+    canvas.height = Math.max(2, video.videoHeight - (video.videoHeight % 2));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Tarayıcı çizim desteklemiyor');
+    const seek = (t: number) =>
+      new Promise<void>((ok) => {
+        if (Math.abs(video.currentTime - t) < 0.001) return ok();
+        const done = () => {
+          video.removeEventListener('seeked', done);
+          ok();
+        };
+        video.addEventListener('seeked', done);
+        video.currentTime = t;
+      });
+    const frame = async (t: number) => {
+      await seek(t);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    };
+    const track = resample(audio.samples, audio.rate, AUDIO_RATE, total);
+    // Videodan taşan sesin son yarım saniyesi kısılır (cümle ortasında sert kesilmesin).
+    const fade = Math.round(AUDIO_RATE * 0.5);
+    for (let i = Math.max(0, track.length - fade); i < track.length; i++) track[i] *= (track.length - i) / fade;
+    let included = false;
+    let codec: 'aac' | 'opus' | undefined;
+    const out = await encodeOffline(canvas, frame, total, 30, track, (ok, c) => ((included = ok), (codec = c)));
+    if (!out || out.size < 1000) throw new Error('Bu tarayıcı videoyu yeniden kodlayamıyor. Chrome ya da Safari\'nin güncel sürümünü kullanın.');
+    onAudio?.(included, codec);
+    const res = await serverFetch(output, { method: 'PUT', body: out, headers: { 'Content-Type': 'video/mp4' } });
+    if (!res.ok) throw new Error('Video sunucuya kaydedilemedi');
+    return total;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** Videonun süresi (saniye). */
+export async function videoDuration(source: string): Promise<number> {
+  const video = document.createElement('video');
+  video.preload = 'metadata';
+  video.muted = true;
+  video.src = source;
+  return new Promise((ok, fail) => {
+    video.onloadedmetadata = () => ok(video.duration);
+    video.onerror = () => fail(new Error('Video açılamadı'));
+  });
+}
+
 export function concatVideos(): Promise<string> {
   return Promise.reject(new Error('Video birleştirme web sürümünde yok.'));
 }
@@ -337,7 +409,7 @@ async function audioCodec(): Promise<{ codec: string; mux: 'aac' | 'opus' } | nu
 
 async function encodeOffline(
   canvas: HTMLCanvasElement,
-  frame: (t: number) => void,
+  frame: (t: number) => void | Promise<void>,
   total: number,
   fps: number,
   audio: Float32Array | null = null,
@@ -394,7 +466,7 @@ async function encodeOffline(
   const step = 1_000_000 / fps;
   for (let i = 0; i < count; i++) {
     if (failed) break;
-    frame(Math.min(total - 0.001, i / fps));
+    await frame(Math.min(total - 0.001, i / fps));
     const vf = new VideoFrame(canvas, { timestamp: Math.round(i * step), duration: Math.round(step) });
     encoder.encode(vf, { keyFrame: i % (fps * 2) === 0 });
     vf.close();

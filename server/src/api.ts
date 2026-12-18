@@ -28,7 +28,7 @@ function typeFor(name: string, given: string | null): string {
 async function mediaRoute(env: Env, req: Request, name: string): Promise<Response> {
   if (!NAME_RE.test(name) || name.includes('..')) return json({ error: 'Geçersiz ad' }, 400);
   if (req.method === 'GET' || req.method === 'HEAD') {
-    const meta = await env.DB.prepare('SELECT content_type, size, chunks FROM media_files WHERE name = ? AND deleted_at IS NULL').bind(name).first<{ content_type: string; size: number; chunks: number }>();
+    const meta = await env.DB.prepare('SELECT content_type, size, chunks, chunk_size FROM media_files WHERE name = ? AND deleted_at IS NULL').bind(name).first<{ content_type: string; size: number; chunks: number; chunk_size: number | null }>();
     if (!meta) return json({ error: 'Bulunamadı' }, 404);
     const etag = `"${name}-${meta.size}"`;
     const headers: Record<string, string> = {
@@ -51,15 +51,16 @@ async function mediaRoute(env: Env, req: Request, name: string): Promise<Respons
       headers['Content-Length'] = String(to - from + 1);
     }
     // Yalnızca gereken parçalar sırayla akıtılır (büyük videolar belleğe tümüyle alınmaz).
-    const first = Math.floor(from / CHUNK);
-    const last = Math.min(meta.chunks - 1, Math.floor(to / CHUNK));
+    const size = meta.chunk_size || CHUNK;
+    const first = Math.floor(from / size);
+    const last = Math.min(meta.chunks - 1, Math.floor(to / size));
     const stream = new ReadableStream<Uint8Array>({
       async start(ctrl) {
         for (let i = first; i <= last; i++) {
           const r = await env.DB.prepare('SELECT data FROM media_chunks WHERE name = ? AND idx = ?').bind(name, i).first<{ data: ArrayBuffer | number[] }>();
           if (!r) break;
           const buf = r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : Uint8Array.from(r.data);
-          const base = i * CHUNK;
+          const base = i * size;
           ctrl.enqueue(buf.subarray(Math.max(0, from - base), Math.min(buf.length, to - base + 1)));
         }
         ctrl.close();
@@ -175,6 +176,10 @@ export async function handleApi(env: Env, req: Request, path: string, session: S
   if (path === '/api/media' && req.method === 'GET') {
     const r = await env.DB.prepare('SELECT name, size FROM media_files WHERE deleted_at IS NULL').all<{ name: string; size: number }>();
     return json({ files: r.results });
+  }
+  if (path === '/api/gallery-inbox' && req.method === 'GET') {
+    const r = await env.DB.prepare('SELECT name, thumb, kind, topic, provider_name, prompt, ref FROM gallery_inbox i WHERE EXISTS (SELECT 1 FROM media_files m WHERE m.name = i.name AND m.deleted_at IS NULL) ORDER BY created_at').all();
+    return json({ items: r.results });
   }
   if (path.startsWith('/api/media/')) return mediaRoute(env, req, decodeURIComponent(path.slice(11)));
   if (path.startsWith('/api/secrets/')) return secretRoute(env, req, decodeURIComponent(path.slice(13)));

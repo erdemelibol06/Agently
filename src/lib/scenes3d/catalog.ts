@@ -24,10 +24,17 @@ const CATALOG = data as Record<string, Scene3d>;
 
 /** Ürünün 3D sahnesi (yoksa null). */
 export function scene3dFor(productId: string | null | undefined): Scene3d | null {
-  return (productId && CATALOG[productId]) || null;
+  return (productId && !productId.startsWith('genel-') && CATALOG[productId]) || null;
 }
 
-export const SCENE_3D_PRODUCTS = Object.keys(CATALOG);
+/** Genel sahne (genel-ada, genel-gun, genel-sehir). */
+export function generalScene(id: string): Scene3d | null {
+  return (id.startsWith('genel-') && CATALOG[id]) || null;
+}
+
+/** Ürün sahneleri (anahtar ürün kimliği) ve ürüne bağlı olmayan genel sahneler (genel-*). */
+export const SCENE_3D_PRODUCTS = Object.keys(CATALOG).filter((k) => !k.startsWith('genel-'));
+export const GENERAL_3D_SCENES = Object.keys(CATALOG).filter((k) => k.startsWith('genel-'));
 
 const LOADERS: Record<string, () => Promise<{ default: SceneInit }>> = {
   'gercek-kasko': () => import('./scenes/gercek-kasko'),
@@ -42,6 +49,10 @@ const LOADERS: Record<string, () => Promise<{ default: SceneInit }>> = {
   'gercek-ferdi-kaza': () => import('./scenes/gercek-ferdi-kaza'),
   'gercek-evcil-hayvan': () => import('./scenes/gercek-evcil-hayvan'),
   'gercek-bes': () => import('./scenes/gercek-bes'),
+  // Genel sahneler (bütün branşlar; ürüne bağlı değil).
+  'gercek-ada': () => import('./scenes/gercek-ada'),
+  'gercek-gun': () => import('./scenes/gercek-gun'),
+  'gercek-sehir': () => import('./scenes/gercek-sehir'),
 };
 
 export async function loadScene(scene: string): Promise<SceneInit> {
