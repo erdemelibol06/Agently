@@ -758,3 +758,14 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Web'de video küçük resmi: video önce indirilip yerel adresten okunur, süre bilinmezse 1. saniye, zaman aşımları var (`makeVideoThumb`, `media.web.ts`). Önceden küçük resim hiç oluşmuyordu.
 - **Animasyon açılış/kapanış**: `animationPlan(..., { cards: true })` (web): 1,6 sn logolu açılış kartı, görsel + başlık, 3 sn kapanış kartı (acente, telefon, web adresi; anma/dini/milli günde "bize ulaşın" yok). Kart marka renginde (`cardColor`), logo beyaz kutuda (`cardLogo`); `modules/agently-video/index.web.ts` `drawCard`. iPhone uygulamasında (Swift) yeni sürüme kadar eski plan.
 - **Video üret** düğmeleri (Üret kartı, Havuz) otomatik modu açar (`auto=1`): senaryo yazılır, ücretsiz yolla video üretilir ve bitince kendiliğinden Havuz'daki güne eklenir. Ücretli modeller yine yalnızca sorularak.
+
+## Ürün görselleri teminata bağlı (18 Aralık 2026)
+- Sorun: "Nedir?", "Kimler için?", "Bilmeniz gerekenler" günlerinde genel yaşam sahneleri (parkta koşan adam, balkonda çay, sıra evler) teminat sahneleriyle karışık kullanılıyordu; görseller teminattan kopuyordu.
+- `visualFor` (src/lib/products.ts): en az 3 teminat sahnesi olan üründe bu konular ana sahne + teminat sahnelerini kullanır; "Hasar anında" kendi hasar sahnesi yoksa yalnızca teminat sahneleri. Genel liste yalnızca teminat sahnesi az olan ürünlerde (hayat, BES) devreye girer.
+- `compose` (prompts.ts): hasar dışı ürün sahnelerine "riski ya da teminatı ilk bakışta anlatan, etkileyici ana kare" yönergesi.
+- Uygunluk denetimi (relevance.ts): ürün paylaşımında sigortalı konuyu/riski göstermeyen genel yaşam fotoğrafı "unrelated" sayılır.
+- DB v31: kapsam/hasar dışındaki ürün günlerinin seçilmemiş görselleri silindi, gün yeniden üretime açıldı.
+- Görsel istemleri ekranı açıklamaları buna göre güncellendi.
+
+## Performans küçük resimleri: sunucudan yedek (18 Aralık 2026)
+- `MediaThumb`: dosya telefonda yoksa (web'de üretilmiş) eşitleme sunucusundan (`/api/media/<ad>`, oturum anahtarıyla) gösterilir; o da yoksa simge. `src/lib/remoteMedia.ts`, hedef `syncService.getTarget` ile ayarlanır.

@@ -1,8 +1,8 @@
 /**
  * Ürün görsel istemleri (saf mantık): bir sigorta ürününün görselleri hangi sahne tariflerinden üretiliyor?
  * İçerik > Görsel istemleri ekranında gruplar hâlinde gösterilir, eklenip çıkarılabilir.
- *  - Genel sahneler: "Nedir?", "Kimler için?", "Bilmeniz gerekenler" (teminat sahneleriyle karışık)
- *  - Hasar anı sahneleri: "Hasar anında ne yapmalı?" (teminat sahneleriyle karışık)
+ *  - Genel sahneler: ana sahne "Nedir?", "Kimler için?", "Bilmeniz gerekenler"de teminat sahneleriyle; diğerleri yalnızca teminat sahnesi azsa
+ *  - Hasar anı sahneleri: "Hasar anında ne yapmalı?" (teminat sahneleriyle)
  *  - Teminat sahneleri: "Neleri kapsar?" konusunda sırayla
  */
 import type { Product } from './products';
@@ -16,7 +16,7 @@ export interface PromptGroups {
 }
 
 export const PROMPT_GROUP_INFO = {
-  general: { title: 'Genel sahneler', usage: '"Nedir?", "Kimler için?" ve "Bilmeniz gerekenler" konularında kullanılır.' },
+  general: { title: 'Genel sahneler', usage: 'Ana sahne "Nedir?", "Kimler için?" ve "Bilmeniz gerekenler" konularında teminat sahneleriyle birlikte kullanılır; diğerleri yalnızca teminat sahnesi 3\'ten azsa.' },
   hasar: { title: 'Hasar anı sahneleri', usage: '"Hasar anında ne yapmalı?" konusunda kullanılır.' },
   coverages: { title: 'Teminat sahneleri', usage: '"Neleri kapsar?" konusunda sırayla, diğer konularda genel sahnelerle karışık kullanılır. Her satırda teminatın adı ve görselde ne olacağı.' },
 } as const;

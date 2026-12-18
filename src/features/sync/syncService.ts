@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { setRemoteMediaTarget } from '@/lib/remoteMedia';
 import { getSetting, setSetting } from '@/db/repositories';
 import { exclusiveTx } from '@/db/tx';
 import { snapshot } from '@/features/backup/backupService';
@@ -31,7 +32,9 @@ export async function getTarget(db: SQLiteDatabase): Promise<SyncTarget | null> 
   if (WEB) return { base: '', token: null };
   const base = await getSetting(db, SYNC_KEYS.url).catch(() => null);
   const token = await secureGet(TOKEN_KEY).catch(() => null);
-  return base && token ? { base, token } : null;
+  const t = base && token ? { base, token } : null;
+  setRemoteMediaTarget(t);
+  return t;
 }
 
 export class SyncError extends Error {}

@@ -12,22 +12,22 @@ import { useTheme } from '@/theme';
 type GroupKey = 'general' | 'coverages' | 'hasar';
 
 /** Hangi paylaşım konusunda hangi sahne listesi kullanılır (sade anlatım). */
-const GROUP_TOPICS: Record<GroupKey, ProductTopic[]> = { general: ['nedir', 'kimler', 'ipucu'], coverages: ['kapsam'], hasar: ['hasar'] };
+const GROUP_TOPICS: Record<GroupKey, ProductTopic[]> = { general: ['nedir', 'kimler', 'ipucu'], coverages: ['kapsam', 'nedir', 'kimler', 'ipucu'], hasar: ['hasar'] };
 const GROUP_TEXT: Record<GroupKey, { title: string; what: string; empty: string }> = {
   general: {
     title: 'Genel sahneler',
-    what: 'Ürünü genel olarak anlatan fotoğraflar. Her paylaşımda listeden farklı bir sahne seçilir; ilk sahne en çok kullanılandır.',
+    what: 'Ürünü genel olarak anlatan fotoğraflar. İlk sahne (ana sahne) tanıtım paylaşımlarında teminat sahneleriyle birlikte kullanılır. Diğer sahneler yalnızca üründe en az 3 teminat sahnesi yoksa (ör. hayat, BES) devreye girer.',
     empty: 'Sahne yok. En az bir genel sahne gerekir.',
   },
   coverages: {
     title: 'Teminat sahneleri',
-    what: 'Her teminat için bir fotoğraf: teminatın adı ve görselde ne olacağı. "Neleri kapsar?" paylaşımında sırayla kullanılır; diğer paylaşımlarda da ara sıra seçilir.',
+    what: 'Her teminat için bir fotoğraf: teminatın adı ve görselde ne olacağı. "Neleri kapsar?" paylaşımında sırayla kullanılır; tanıtım ve ipucu paylaşımlarında da ana sahneyle birlikte kullanılır. Böylece her görsel bir teminatı anlatır.',
     empty: 'Teminat sahnesi yok; bu konuda genel sahneler kullanılır.',
   },
   hasar: {
     title: 'Hasar anı sahneleri',
     what: 'Hasar anını ve sonrasını anlatan fotoğraflar (ör. kaza sonrası yardım çağırmak).',
-    empty: 'Hasar anı sahnesi yok; bu konuda teminat ve genel sahneler kullanılır.',
+    empty: 'Hasar anı sahnesi yok; bu konuda teminat sahneleri kullanılır.',
   },
 };
 

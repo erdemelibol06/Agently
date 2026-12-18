@@ -169,7 +169,8 @@ const PER_WEEK_STEP = 3;
  * Konuya göre sahneler.
  * - "Neleri kapsar?": ürünün teminat sahneleri sırayla (her hafta kaldığı yerden; üç alternatif üç farklı teminat).
  * - "Hasar anında": hasar anları ve teminat sahneleri karışık.
- * - Diğer konular: ürünün genel sahneleri ve teminat sahneleri karışık.
+ * - Diğer konular: ürünün ana sahnesi ve teminat sahneleri (genel yaşam sahneleri yalnızca teminat sahnesi
+ *   olmayan ürünlerde kullanılır; aksi hâlde görseller teminattan kopuyordu).
  * `date` verilirse liste haftaya göre döndürülür ve sıra korunur (ordered).
  */
 export function visualFor(
@@ -183,8 +184,8 @@ export function visualFor(
   const hasarOwn = [...(v.hasarScene ? [{ scene: v.hasarScene, stock: v.stock }] : []), ...(v.hasarScenes ?? [])];
   let list: { scene: string; stock: string }[];
   if (topic === 'kapsam' && coverages.length >= 2) list = coverages;
-  else if (topic === 'hasar') list = hasarOwn.length > 0 ? interleave(hasarOwn, coverages) : interleave(coverages, general);
-  else list = interleave(general, coverages);
+  else if (topic === 'hasar') list = hasarOwn.length > 0 ? interleave(hasarOwn, coverages) : coverages.length >= 3 ? coverages : interleave(coverages, general);
+  else list = coverages.length >= 3 ? [general[0], ...coverages] : interleave(general, coverages);
   const ordered = !!date && list.length > 1;
   if (ordered) list = rotate(list, weekIndex(date!) * PER_WEEK_STEP);
   if (list.length <= 1) return list[0];

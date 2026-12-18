@@ -381,6 +381,14 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE trends ADD COLUMN feed TEXT;
   `,
+  // v31 — Ürün görselleri teminattan kopuktu (genel yaşam sahneleri): "Neleri kapsar" ve "Hasar anında" dışındaki
+  // ürün günlerinin seçilmemiş görselleri silinir, gün yeniden üretime açılır (dosyalar yedekte yetim olarak temizlenir).
+  `
+  DELETE FROM pool_items WHERE day_id LIKE 'urun-%' AND day_id NOT LIKE '%.kapsam' AND day_id NOT LIKE '%.hasar' AND selected = 0;
+  UPDATE pool_days SET status = 'pending', updated_at = datetime('now')
+    WHERE day_id LIKE 'urun-%' AND day_id NOT LIKE '%.kapsam' AND day_id NOT LIKE '%.hasar'
+      AND NOT EXISTS (SELECT 1 FROM pool_items i WHERE i.day_id = pool_days.day_id AND i.occ_start = pool_days.occ_start);
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

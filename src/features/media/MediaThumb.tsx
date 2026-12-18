@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { Icon } from '@/components';
 import { mediaUri } from '@/lib/media';
+import { remoteMediaSource } from '@/lib/remoteMedia';
 
 interface Props {
   fileName: string;
@@ -11,15 +12,23 @@ interface Props {
   style: { width: number; height: number; borderRadius?: number; backgroundColor?: string };
 }
 
-/** Görsel ya da videonun küçük resmi; videoda ortada oynat simgesi. */
+/** Görsel ya da videonun küçük resmi; videoda ortada oynat simgesi. Dosya cihazda yoksa sunucudan, orada da yoksa simge. */
 export function MediaThumb({ fileName, kind, thumbFile, style }: Props) {
-  if (kind === 'image') return <Image source={{ uri: mediaUri(fileName) }} style={style} contentFit="cover" />;
+  const file = kind === 'image' ? fileName : thumbFile;
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  useEffect(() => setStage(0), [file]);
+  const source = !file ? null : stage === 0 ? { uri: mediaUri(file) } : stage === 1 ? remoteMediaSource(file) : null;
+  const onError = () => setStage((s) => (s === 0 && remoteMediaSource(file ?? '') ? 1 : 2));
   return (
-    <View style={[style, { overflow: 'hidden', backgroundColor: '#13233F', alignItems: 'center', justifyContent: 'center' }]}>
-      {thumbFile ? <Image source={{ uri: mediaUri(thumbFile) }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
-      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="play" size={16} color="#FFFFFF" />
-      </View>
+    <View style={[style, { overflow: 'hidden', backgroundColor: kind === 'video' ? '#13233F' : style.backgroundColor, alignItems: 'center', justifyContent: 'center' }]}>
+      {source ? <Image source={source} onError={onError} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
+      {kind === 'video' ? (
+        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="play" size={16} color="#FFFFFF" />
+        </View>
+      ) : !source ? (
+        <Icon name="image" size={18} color="#8A94A6" />
+      ) : null}
     </View>
   );
 }

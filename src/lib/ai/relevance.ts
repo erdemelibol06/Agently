@@ -51,7 +51,7 @@ export function buildRelevanceRequest(topic: RelevanceTopic): VisionRequest {
       ? 'This is an insurance glossary term. A symbolic or conceptual still life (documents, coins, scales, shields, house or car models, calendars) is EXPECTED and acceptable; do not require a literal real-life situation.'
       : '',
     topic.category === 'urun'
-      ? 'This is an insurance information post: the image should show the insured subject or the situation from the intended scene (e.g. the vehicle, the home, the workplace, the accident or damage).'
+      ? 'This is an insurance information post: the image should show the insured subject or the covered situation from the intended scene (e.g. the vehicle, the home, the workplace, the hospital, the accident or damage). A generic lifestyle photo that does not show the insured subject or risk (people jogging, a scenic view, a balcony with plants, a row of houses) is "unrelated".'
       : '',
     'Use "unrelated" only if the main subject is missing or replaced by something that has nothing to do with the topic.',
     'Use "prominent_text" only for large, clearly legible words or letters that would distract in a post. Small, blurred, partial or unreadable text (on documents, screens, license plates, background signs) is acceptable: report it as "minor_text".',

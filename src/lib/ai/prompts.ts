@@ -180,7 +180,9 @@ function compose(scene: string, day: DayContext, variant: number): string {
     ? ' Calm, respectful, dignified atmosphere with muted desaturated colors and soft low-key light; no celebration, no festive elements.'
     : day.category === 'urun' && DAMAGE_SCENE.test(scene)
       ? ' Realistic, serious yet calm atmosphere: the damage is shown clearly and believably as the main subject, without drama or gore.'
-      : ' Warm, optimistic and trustworthy atmosphere.';
+      : day.category === 'urun'
+        ? ' Striking, emotionally engaging hero shot that makes the insured risk or coverage instantly recognizable at a glance; warm, trustworthy atmosphere.'
+        : ' Warm, optimistic and trustworthy atmosphere.';
   // Belge, takvim, ekran gibi yazı taşıyan nesnelerde modeller anlamsız yazı çiziyor; bu da denetimde elenmeye yol açıyordu.
   const blank = TEXT_PRONE.test(scene)
     ? ' Any documents, forms, screens, calendars, charts or signs show no legible writing: blank, abstract lines or softly out of focus.'

@@ -93,12 +93,19 @@ describe('sigorta ürünleri', () => {
     assert.match(g.imagePrompt, /optimistic/);
   });
 
-  it('diğer konularda genel ve teminat sahneleri karışık', () => {
-    const v = visualFor(byId('kasko'), 'nedir');
+  it('diğer konularda ana sahne + teminat sahneleri; genel yaşam sahneleri yok', () => {
+    const p = byId('kasko');
+    const v = visualFor(p, 'nedir');
     const list = [v.scene, ...(v.scenes ?? []).map((x) => x.scene)];
-    assert.ok(list.some((s) => s.includes(COVERAGE_SAFETY)));
-    assert.ok(list.some((s) => !s.includes(COVERAGE_SAFETY)));
+    assert.equal(list[0], p.visual.scene);
+    assert.ok(list.slice(1).every((s) => s.includes(COVERAGE_SAFETY)));
+    assert.equal(list.length, 1 + (p.visual.coverages ?? []).length);
     assert.equal(v.ordered, undefined);
+  });
+
+  it('teminat sahnesi olmayan üründe (hayat) genel sahneler kullanılır', () => {
+    const v = visualFor(byId('hayat'), 'nedir');
+    assert.ok((v.scenes ?? []).length > 5);
   });
 
   it('seri sırası önce tüm ürünlerin tanımı', () => {
