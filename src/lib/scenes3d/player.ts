@@ -14,7 +14,7 @@ export interface LiveSlide {
   dispose: () => void;
 }
 
-export async function prepare3dSlide(def: Scene3d, w = 720, h = 1280): Promise<LiveSlide> {
+export async function prepare3dSlide(def: Scene3d, holds?: number[], w = 720, h = 1280): Promise<LiveSlide> {
   const init = await loadScene(def.scene);
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -27,7 +27,7 @@ export async function prepare3dSlide(def: Scene3d, w = 720, h = 1280): Promise<L
   await Promise.race([env.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 40_000))]);
   let last = 0;
   const frame = (local: number) => {
-    const { s } = timelineAt(local, n);
+    const { s } = timelineAt(local, n, holds);
     const dt = Math.min(0.1, Math.max(0, local - last));
     last = local;
     const f: VideoFrame = { t: local, dt, p: 0, speed: 0, w, h, mx: 0, my: 0, inside: false, s };
@@ -37,13 +37,13 @@ export async function prepare3dSlide(def: Scene3d, w = 720, h = 1280): Promise<L
   for (let i = 0; i < 5; i++) frame(i / 30);
   last = 0;
   return {
-    duration: journeyDuration(n),
+    duration: journeyDuration(n, holds),
     draw(local) {
       frame(local);
       return canvas;
     },
     caption(local) {
-      const c = timelineAt(local, n);
+      const c = timelineAt(local, n, holds);
       if (!c.caption || c.alpha <= 0) return null;
       if (c.caption > n) return { text: def.outro, alpha: c.alpha };
       const ch = def.chapters[c.caption - 1];

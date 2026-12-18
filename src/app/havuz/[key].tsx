@@ -3,7 +3,9 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View, type Sc
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, EmptyState, IconButton, Screen, showActionMenu, DateField, useLayout } from '@/components';
+import { AppText, Button, Card, EmptyState, IconButton, Screen, SegmentedControl, showActionMenu, DateField, useLayout } from '@/components';
+import { getSetting, setSetting } from '@/db/repositories';
+import { parseVoice, VOICE_LABELS, VOICE_SETTING, type VoiceChoice } from '@/lib/voiceover';
 import { removePoolItem, setItemTemplate, setPoolDayStatus, setShareDate, setShareTime } from '@/db/poolRepository';
 import { approve, ensureCardExtras, headlineOf, regenerateText } from '@/features/content/contentService';
 import { useExporter } from '@/features/templates/ExportProvider';
@@ -159,11 +161,23 @@ export default function PoolDayScreen() {
 
   /** Video üret: ekran değiştirmeden ücretsiz yolla (3D sahne ya da senaryo + ücretsiz video) üretip alternatiflere ekler. */
   const [videoStatus, setVideoStatus] = useState<string | null>(null);
+  /** 3D videonun seslendirmesi (kadın / erkek / sessiz); ayar olarak saklanır. */
+  const [voice, setVoice] = useState<VoiceChoice>('kadin');
+  useEffect(() => {
+    getSetting(db, VOICE_SETTING)
+      .then((v) => setVoice(parseVoice(v)))
+      .catch(() => {});
+  }, [db]);
+  const chooseVoice = (v: VoiceChoice) => {
+    setVoice(v);
+    void setSetting(db, VOICE_SETTING, v);
+  };
   const makeVideo = async () => {
     if (!active || videoStatus) return;
     setVideoStatus('Hazırlanıyor…');
     try {
-      await quickVideo(db, active.occurrence, setVideoStatus);
+      const note = await quickVideo(db, active.occurrence, setVideoStatus);
+      if (note) Alert.alert('Video hazır', note);
       engine.touch();
     } catch (e) {
       Alert.alert('Video üretilemedi', (e as Error).message);
@@ -639,7 +653,7 @@ export default function PoolDayScreen() {
                   {item.providerName === 'Animasyon'
                     ? 'Animasyon logolu açılış ve iletişim bilgili kapanışla hazırlanır; olduğu gibi paylaşılır.'
                     : item.providerName === '3D video'
-                      ? '3D video: kamera ürünün sahnesinde teminatları dolaşır; logolu açılış ve iletişim kapanışıyla olduğu gibi paylaşılır.'
+                      ? '3D video: kamera ürünün sahnesinde teminatları dolaşır; seçildiyse Türkçe seslendirmeli, logolu açılış ve iletişim kapanışıyla olduğu gibi paylaşılır.'
                     : 'Video olduğu gibi paylaşılır (şablon eklenmez).'}
                 </AppText>
               ) : null}
@@ -659,6 +673,14 @@ export default function PoolDayScreen() {
                   />
                   <Button title={videoStatus ? 'Video hazırlanıyor…' : has3dVideo(active.occurrence) ? '3D video üret' : 'Video üret'} icon="play" variant="secondary" size="small" loading={!!videoStatus} disabled={!!videoStatus} onPress={makeVideo} />
                 </View>
+                {has3dVideo(active.occurrence) ? (
+                  <SegmentedControl
+                    accessibilityLabel="3D video seslendirmesi"
+                    options={(Object.keys(VOICE_LABELS) as VoiceChoice[]).map((v) => ({ value: v, label: VOICE_LABELS[v] }))}
+                    value={voice}
+                    onChange={chooseVoice}
+                  />
+                ) : null}
                 {videoStatus ? (
                   <AppText variant="caption" color="primary">
                     {videoStatus}
@@ -666,7 +688,7 @@ export default function PoolDayScreen() {
                 ) : null}
                 <AppText variant="caption" color="textTertiary">
                   Görsel: mevcut alternatiflerin yerine 3 yeni görsel. Animasyon: seçili görselden ücretsiz, yaklaşık 7 saniyelik hareketli Reels
-                  {isVideoRenderAvailable() ? '' : " (iPhone uygulamasında ve web'de çalışır; Expo Go'da ve Android'de yok)"}. Video: {has3dVideo(active.occurrence) ? 'ürünün 3D sahnesinde teminatları dolaşan, yaklaşık 25 saniyelik Reels (ücretsiz)' : 'senaryo yazılır, ücretsiz yolla video üretilir'}; beğenmezseniz yeniden üretin. Animasyon ve video alternatiflere eklenir.
+                  {isVideoRenderAvailable() ? '' : " (iPhone uygulamasında ve web'de çalışır; Expo Go'da ve Android'de yok)"}. Video: {has3dVideo(active.occurrence) ? `ürünün 3D sahnesinde teminatları dolaşan, ${voice === 'kapali' ? 'yaklaşık 25' : 'yaklaşık 30-40'} saniyelik Reels${voice === 'kapali' ? '' : ', Türkçe seslendirmeli (Gemini anahtarıyla)'} (ücretsiz)` : 'senaryo yazılır, ücretsiz yolla video üretilir'}; beğenmezseniz yeniden üretin. Animasyon ve video alternatiflere eklenir.
                 </AppText>
                 <Button title="Ayrıntılı video (senaryo, ücretli modeller)" variant="ghost" size="small" onPress={detailedVideo} />
               </Card>

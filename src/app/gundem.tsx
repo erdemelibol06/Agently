@@ -206,7 +206,8 @@ export default function TrendsScreen() {
       const { dayId, start } = await prepareFromTrend(db, tr, headline, tone, scenes, angle ?? undefined);
       const o = await findOccurrence(db, dayId, start);
       if (!o) throw new Error('İçerik oluşturulamadı.');
-      await quickVideo(db, o, setReelsStatus);
+      const note = await quickVideo(db, o, setReelsStatus);
+      if (note) Alert.alert('Video hazır', note);
       setOpen(null);
       load();
       router.push({ pathname: '/havuz/[key]', params: { key: keyOf(dayId, start) } });

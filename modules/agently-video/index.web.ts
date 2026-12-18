@@ -36,6 +36,10 @@ export interface SlideshowOptions {
   /** Web: açılış / kapanış kartlarının logosu ve rengi. */
   cardLogo?: string;
   cardColor?: string;
+  /** Web: videonun tam uzunluğunda mono ses izi (seslendirme). */
+  audio?: { samples: Float32Array; rate: number };
+  /** Web: ses videoya eklenebildi mi (tarayıcı ses kodlayamıyorsa false). */
+  onAudio?: (included: boolean, codec?: 'aac' | 'opus') => void;
 }
 
 const MP4_TYPES = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4'];
@@ -258,7 +262,13 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
 
   // Kare kare kodlama (WebCodecs): cihaz ne kadar yavaş çizerse çizsin video akıcı ve tam süresinde çıkar
   // (ağır 3D sahnelerde gerçek zamanlı kayıt kare atlıyordu). Desteklenmezse gerçek zamanlı kayda dönülür.
-  const blob = (await encodeOffline(canvas, frame, total, fps)) ?? (type ? await recordRealtime(canvas, frame, total, fps, type) : new Blob([]));
+  const audio = options.audio ? resample(options.audio.samples, options.audio.rate, AUDIO_RATE, total) : null;
+  let audioIncluded = false;
+  let audioCodecUsed: 'aac' | 'opus' | undefined;
+  const blob =
+    (await encodeOffline(canvas, frame, total, fps, audio, (ok, c) => ((audioIncluded = ok), (audioCodecUsed = c)))) ??
+    (type ? await recordRealtime(canvas, frame, total, fps, type, audio, (ok) => ((audioIncluded = ok), (audioCodecUsed = 'aac'))) : new Blob([]));
+  options.onAudio?.(!!audio && audioIncluded, audioCodecUsed);
   if (blob.size < 1000) throw new Error('Video kaydedilemedi');
   const res = await serverFetch(options.output, { method: 'PUT', body: blob, headers: { 'Content-Type': 'video/mp4' } });
   if (!res.ok) throw new Error('Video sunucuya kaydedilemedi');
@@ -290,7 +300,49 @@ export function concatVideos(): Promise<string> {
 const AVC_CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640032'];
 
 /** WebCodecs ile kare kare H.264 MP4. Tarayıcı desteklemiyorsa null. */
-async function encodeOffline(canvas: HTMLCanvasElement, frame: (t: number) => void, total: number, fps: number): Promise<Blob | null> {
+const AUDIO_RATE = 48000;
+
+/** Basit doğrusal yeniden örnekleme; çıktı tam total saniye. */
+function resample(src: Float32Array, from: number, to: number, total: number): Float32Array {
+  const out = new Float32Array(Math.round(total * to));
+  const k = from / to;
+  for (let i = 0; i < out.length; i++) {
+    const x = i * k;
+    const a = Math.floor(x);
+    if (a + 1 >= src.length) {
+      if (a < src.length) out[i] = src[a];
+      continue;
+    }
+    out[i] = src[a] + (src[a + 1] - src[a]) * (x - a);
+  }
+  return out;
+}
+
+/** Tarayıcının MP4'e kodlayabildiği ses: önce AAC (Instagram ve tüm oynatıcılar), yoksa Opus. */
+async function audioCodec(): Promise<{ codec: string; mux: 'aac' | 'opus' } | null> {
+  if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return null;
+  for (const c of [
+    { codec: 'mp4a.40.2', mux: 'aac' as const },
+    { codec: 'opus', mux: 'opus' as const },
+  ]) {
+    try {
+      const r = await AudioEncoder.isConfigSupported({ codec: c.codec, sampleRate: AUDIO_RATE, numberOfChannels: 1, bitrate: 128_000 });
+      if (r.supported) return c;
+    } catch {
+      /* sonraki */
+    }
+  }
+  return null;
+}
+
+async function encodeOffline(
+  canvas: HTMLCanvasElement,
+  frame: (t: number) => void,
+  total: number,
+  fps: number,
+  audio: Float32Array | null = null,
+  onAudio: (included: boolean, codec?: 'aac' | 'opus') => void = () => {},
+): Promise<Blob | null> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
   const width = canvas.width;
   const height = canvas.height;
@@ -307,8 +359,32 @@ async function encodeOffline(canvas: HTMLCanvasElement, frame: (t: number) => vo
     }
   }
   if (!codec) return null;
-  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width, height, frameRate: fps }, fastStart: 'in-memory' });
+  const ac = audio ? await audioCodec() : null;
+  const muxer = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: 'avc', width, height, frameRate: fps },
+    ...(ac ? { audio: { codec: ac.mux, numberOfChannels: 1, sampleRate: AUDIO_RATE } } : {}),
+    fastStart: 'in-memory',
+    firstTimestampBehavior: 'offset',
+  });
   let failed: Error | null = null;
+  if (ac && audio) {
+    // Ses önce, tek seferde kodlanır (birkaç saniye); hata olursa video sessiz devam etmez, baştan sessiz denenir.
+    let audioFailed = false;
+    const aenc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: () => (audioFailed = true) });
+    aenc.configure({ codec: ac.codec, sampleRate: AUDIO_RATE, numberOfChannels: 1, bitrate: 128_000 });
+    const block = 4800;
+    for (let i = 0; i < audio.length && !audioFailed; i += block) {
+      const part = audio.slice(i, Math.min(audio.length, i + block));
+      const ad = new AudioData({ format: 'f32', sampleRate: AUDIO_RATE, numberOfFrames: part.length, numberOfChannels: 1, timestamp: Math.round((i / AUDIO_RATE) * 1_000_000), data: part });
+      aenc.encode(ad);
+      ad.close();
+    }
+    await aenc.flush().catch(() => (audioFailed = true));
+    aenc.close();
+    if (audioFailed) return encodeOffline(canvas, frame, total, fps, null, onAudio);
+  }
+  onAudio(!!ac, ac?.mux);
   const encoder = new VideoEncoder({
     output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
     error: (e) => (failed = e instanceof Error ? e : new Error(String(e))),
@@ -341,14 +417,43 @@ async function encodeOffline(canvas: HTMLCanvasElement, frame: (t: number) => vo
 }
 
 /** Eski yol: tuval akışını gerçek zamanlı MediaRecorder ile kaydeder. */
-async function recordRealtime(canvas: HTMLCanvasElement, frame: (t: number) => void, total: number, fps: number, type: string): Promise<Blob> {
+async function recordRealtime(
+  canvas: HTMLCanvasElement,
+  frame: (t: number) => void,
+  total: number,
+  fps: number,
+  type: string,
+  audio: Float32Array | null = null,
+  onAudio: (included: boolean) => void = () => {},
+): Promise<Blob> {
   const stream = (canvas as HTMLCanvasElement & { captureStream(fps: number): MediaStream }).captureStream(fps);
+  // Ses: kayıtla aynı anda çalınan ses izi akışa eklenir.
+  let actx: AudioContext | null = null;
+  let src: AudioBufferSourceNode | null = null;
+  if (audio && typeof AudioContext !== 'undefined') {
+    try {
+      actx = new AudioContext({ sampleRate: AUDIO_RATE });
+      const buf = actx.createBuffer(1, audio.length, AUDIO_RATE);
+      buf.copyToChannel(audio as Float32Array<ArrayBuffer>, 0);
+      src = actx.createBufferSource();
+      src.buffer = buf;
+      const dest = actx.createMediaStreamDestination();
+      src.connect(dest);
+      dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+    } catch {
+      actx = null;
+      src = null;
+    }
+  }
+  onAudio(!!src);
   const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6_000_000 });
   const chunks: Blob[] = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const done = new Promise<void>((ok) => (rec.onstop = () => ok()));
   frame(0);
+  await actx?.resume().catch(() => {});
   rec.start(500);
+  src?.start();
   const t0 = performance.now();
   await new Promise<void>((ok) => {
     const tick = () => {
@@ -366,5 +471,6 @@ async function recordRealtime(canvas: HTMLCanvasElement, frame: (t: number) => v
   rec.stop();
   await done;
   stream.getTracks().forEach((tr) => tr.stop());
+  await actx?.close().catch(() => {});
   return new Blob(chunks, { type: 'video/mp4' });
 }

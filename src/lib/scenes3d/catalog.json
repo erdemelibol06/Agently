@@ -1,6 +1,7 @@
 {
  "kasko": {
   "scene": "gercek-kasko",
+  "intro": "Kasko neleri karşılıyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Çarpışma ve çarpma",
@@ -27,6 +28,7 @@
  },
  "isyeri": {
   "scene": "gercek-isyeri",
+  "intro": "İş yeri sigortası neleri karşılıyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Yangın",
@@ -58,6 +60,7 @@
  },
  "trafik": {
   "scene": "gercek-trafik",
+  "intro": "Zorunlu trafik sigortası neleri karşılıyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Karşı aracın hasarı",
@@ -85,6 +88,7 @@
  },
  "dask": {
   "scene": "gercek-dask",
+  "intro": "Zorunlu deprem sigortası neleri karşılıyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Yerin altında başlar",
@@ -110,6 +114,7 @@
  },
  "konut": {
   "scene": "gercek-konut",
+  "intro": "Konut sigortası neleri karşılıyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Yangın",
@@ -136,6 +141,7 @@
  },
  "tss": {
   "scene": "gercek-saglik",
+  "intro": "Tamamlayıcı sağlık sigortası neleri karşılıyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Fark ücreti sende kalmaz",
@@ -167,6 +173,7 @@
  },
  "ferdi-kaza": {
   "scene": "gercek-ferdi-kaza",
+  "intro": "Ferdi kaza sigortası neleri karşılıyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Evde, sokakta, işte",
@@ -197,6 +204,7 @@
  },
  "imm": {
   "scene": "gercek-imm",
+  "intro": "İhtiyari mali mesuliyet sigortası neden önemli? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Zincirleme kazada zarar büyür",
@@ -225,6 +233,7 @@
  },
  "evcil": {
   "scene": "gercek-evcil-hayvan",
+  "intro": "Evcil hayvan sigortası neleri karşılıyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Oyunda kaza, ani hastalık",
@@ -253,6 +262,7 @@
  },
  "seyahat": {
   "scene": "gercek-seyahat-saglik",
+  "intro": "Seyahat sağlık sigortası neleri karşılıyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Vizeye hazır poliçe",
@@ -281,6 +291,7 @@
  },
  "oss": {
   "scene": "gercek-ozel-saglik",
+  "intro": "Özel sağlık sigortası neleri karşılıyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Ülke çapında anlaşmalı kurumlar",
@@ -314,6 +325,7 @@
  },
  "bes": {
   "scene": "gercek-bes",
+  "intro": "Bireysel emeklilik sistemi nasıl işliyor? Kısaca bakalım.",
   "chapters": [
    {
     "title": "Bugün bir fidan dik",

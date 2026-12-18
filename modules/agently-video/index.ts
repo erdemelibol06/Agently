@@ -38,6 +38,10 @@ export interface SlideshowOptions {
   /** Web: açılış / kapanış kartlarının logosu ve rengi. */
   cardLogo?: string;
   cardColor?: string;
+  /** Web: videonun tam uzunluğunda mono ses izi (seslendirme). */
+  audio?: { samples: Float32Array; rate: number };
+  /** Web: ses videoya eklenebildi mi. */
+  onAudio?: (included: boolean, codec?: 'aac' | 'opus') => void;
 }
 
 interface NativeAgentlyVideo {

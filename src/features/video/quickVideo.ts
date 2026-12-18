@@ -10,12 +10,9 @@ import { has3dVideo, make3dVideo } from './video3d';
  * Sıra: ürünün 3D sahnesi (web) → senaryo + ücretsiz video modeli (Zhipu anahtarı varsa) → senaryo + ücretsiz
  * görsellerden video. Ücretli modeller burada hiç kullanılmaz (Video hazırla ekranında, ücret sorularak).
  */
-export async function quickVideo(db: SQLiteDatabase, o: Occurrence, onStatus: (s: string) => void): Promise<void> {
-  if (has3dVideo(o)) {
-    onStatus('3D video hazırlanıyor: sahne yükleniyor ve kare kare çiziliyor (1-3 dakika sürebilir; bu ekranda kalın)…');
-    await make3dVideo(db, o);
-    return;
-  }
+/** Dönen metin: video hazırlandı ama kullanıcının bilmesi gereken bir durum var (ör. seslendirme yapılamadı). */
+export async function quickVideo(db: SQLiteDatabase, o: Occurrence, onStatus: (s: string) => void): Promise<string | null> {
+  if (has3dVideo(o)) return (await make3dVideo(db, o, onStatus)).note;
   onStatus('Senaryo yazılıyor…');
   const { script } = await writeVideoScript(db, o);
   const ready = await vendorReady();
@@ -26,7 +23,7 @@ export async function quickVideo(db: SQLiteDatabase, o: Occurrence, onStatus: (s
       if (st.phase === 'part' && st.total > 1) onStatus(`Video üretiliyor: sahne ${st.index + 1}/${st.total}…`);
     });
     await addVideoToDay(db, o, r.fileName, r.thumbFile, false, 'generated');
-    return;
+    return null;
   }
   if (!isVideoRenderAvailable()) {
     throw new Error('Bu cihazda ücretsiz video yapılamıyor. Web sürümünde deneyin ya da Ayarlar > Yapay zekâ modellerinden ücretsiz Zhipu anahtarı ekleyin.');
@@ -35,4 +32,5 @@ export async function quickVideo(db: SQLiteDatabase, o: Occurrence, onStatus: (s
     onStatus(st.phase === 'image' ? `Sahne görselleri üretiliyor (${st.index}/${st.total})…` : 'Video birleştiriliyor…'),
   );
   await addVideoToDay(db, o, made.fileName, made.thumbFile, false, 'generated');
+  return null;
 }

@@ -1,12 +1,14 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { saveToGallery } from '@/features/gallery/galleryService';
 import { addPoolItem } from '@/db/poolRepository';
-import { getProfile } from '@/db/repositories';
+import { getProfile, getSetting } from '@/db/repositories';
 import type { Occurrence } from '@/lib/calendar/engine';
 import { makeVideoThumb, mediaUri, newMediaFile } from '@/lib/media';
 import { parseProductDayId } from '@/lib/products';
 import { creditLine, HOLD, MOVE, scene3dFor } from '@/lib/scenes3d/catalog';
 import { animationPlan } from '@/lib/video';
+import { narrationTexts, parseVoice, placeSegments, planVoiced, SEGMENT_BREAK, splitSegments, VOICE_NAMES, VOICE_SETTING } from '@/lib/voiceover';
+import { geminiKey, speak } from './tts';
 import { isVideoRenderAvailable, renderSlideshow } from '../../../modules/agently-video';
 
 /** Bu gün için 3D video var mı: 3D sahnesi olan ürün günleri (WEO sahneleri). */
@@ -18,7 +20,7 @@ export function has3dVideo(o: Pick<Occurrence, 'dayId'>): boolean {
  * Ürünün 3D sahnesinden kısa Reels: logolu açılış → kamera sahnede teminatları dolaşır, her durakta teminatın adı
  * ve açıklaması → kapanış cümlesi → iletişim kartı. Ücretsiz, yapay zekâ kullanmaz; Havuz'a alternatif olarak eklenir.
  */
-export async function make3dVideo(db: SQLiteDatabase, o: Occurrence): Promise<number> {
+export async function make3dVideo(db: SQLiteDatabase, o: Occurrence, onStatus: (s: string) => void = () => {}): Promise<{ id: number; note: string | null }> {
   const def = scene3dFor(parseProductDayId(o.dayId)?.productId);
   if (!def) throw new Error('Bu konu için 3D sahne yok.');
   if (!isVideoRenderAvailable()) throw new Error('Bu tarayıcı video kaydedemiyor. Chrome, Edge ya da Safari\'nin güncel sürümünü kullanın.');
@@ -29,23 +31,64 @@ export async function make3dVideo(db: SQLiteDatabase, o: Occurrence): Promise<nu
   const plan = animationPlan({ title: o.name }, { agencyName: profile?.title, phone: profile?.phone, website: profile?.website, cards: true });
   const intro = plan.find((s) => s.card === 'intro')!;
   const outro = plan.find((s) => s.card === 'outro')!;
-  const live = await prepare3dSlide(def);
+
+  // Seslendirme (Gemini TTS, ücretsiz katman): olmazsa video sessiz hazırlanır ve nedeni bildirilir.
+  let note: string | null = null;
+  let voiced: { plan: ReturnType<typeof planVoiced>; audio: Float32Array; rate: number } | null = null;
+  const voice = parseVoice(await getSetting(db, VOICE_SETTING).catch(() => null));
+  if (voice !== 'kapali') {
+    const key = await geminiKey();
+    if (!key) note = 'Seslendirme için Gemini anahtarı gerekli (Ayarlar > Yapay zekâ modelleri); video sessiz hazırlandı.';
+    else {
+      try {
+        onStatus('Seslendirme hazırlanıyor…');
+        const texts = narrationTexts(def, profile?.title);
+        const { samples, rate } = await speak(texts.join(SEGMENT_BREAK), VOICE_NAMES[voice], key);
+        const segs = splitSegments(samples, rate, texts.map((t) => t.length));
+        const p = planVoiced(
+          segs.map((g) => g.end - g.start),
+          def.chapters.length,
+          { intro: intro.duration, outro: outro.duration + 0.5 },
+        );
+        voiced = { plan: p, audio: placeSegments(samples, rate, segs, p.place, p.total), rate };
+      } catch (e) {
+        note = `Seslendirme yapılamadı (${(e as Error).message}); video sessiz hazırlandı.`;
+      }
+    }
+  }
+  onStatus('3D video hazırlanıyor: sahne yükleniyor ve kare kare çiziliyor (1-3 dakika sürebilir; bu ekranda kalın)…');
+  const introDur = voiced?.plan.intro ?? intro.duration;
+  const outroDur = voiced?.plan.outro ?? outro.duration + 0.5;
+  const live = await prepare3dSlide(def, voiced?.plan.holds);
   const out = newMediaFile('vid', 'mp4');
   const logo = profile?.logoFile ? mediaUri(profile.logoFile) : undefined;
   try {
     await renderSlideshow(
       [
-        { uri: '', duration: intro.duration, text: intro.text, subtext: intro.subtext, card: 'intro' },
+        { uri: '', duration: introDur, text: intro.text, subtext: intro.subtext, card: 'intro' },
         { uri: '', duration: live.duration, live },
-        { uri: '', duration: outro.duration + 0.5, text: outro.text, subtext: outro.subtext, card: 'outro', footnote: creditLine(def) },
+        { uri: '', duration: outroDur, text: outro.text, subtext: outro.subtext, card: 'outro', footnote: creditLine(def) },
       ],
-      { output: out.uri, transition: 'fade', accent: brand, logo, cardLogo: logo, cardColor: brand },
+      {
+        output: out.uri,
+        transition: 'fade',
+        accent: brand,
+        logo,
+        cardLogo: logo,
+        cardColor: brand,
+        audio: voiced ? { samples: voiced.audio, rate: voiced.rate } : undefined,
+        onAudio: (ok, codec) => {
+          if (voiced && ok && codec === 'opus')
+            note = 'Bu tarayıcı sesi Opus biçiminde yazdı; Instagram bu videoyu kabul etmeyebilir. Sorun olursa videoyu iPhone\'da Safari\'den ya da Windows/Mac\'te Chrome\'dan yeniden üretin.';
+          if (voiced && !ok) note = 'Bu tarayıcı sesi videoya ekleyemedi; video sessiz kaydedildi. Chrome ya da Safari\'nin güncel sürümünü deneyin.';
+        },
+      },
     );
   } finally {
     live.dispose();
   }
   // Küçük resim: açılış kartı yerine ilk teminat durağı.
-  const thumbFile = await makeVideoThumb(out.name, intro.duration + MOVE + HOLD / 2);
+  const thumbFile = await makeVideoThumb(out.name, introDur + MOVE + Math.min(HOLD, voiced?.plan.holds[0] ?? HOLD) / 2);
   const id = await addPoolItem(db, {
     dayId: o.dayId,
     occStart: o.start,
@@ -60,5 +103,5 @@ export async function make3dVideo(db: SQLiteDatabase, o: Occurrence): Promise<nu
     thumbFile,
   });
   await saveToGallery(db, { fileName: out.name, kind: 'video', thumbFile, origin: 'generated', topic: o.name, ref: `pool:${id}` });
-  return id;
+  return { id, note };
 }

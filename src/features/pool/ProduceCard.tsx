@@ -36,7 +36,8 @@ export function ProduceCard({ resolve, note }: { resolve: () => Promise<Occurren
       const key = keyOf(o.dayId, o.start);
       if (what === 'video') {
         // Ekran değiştirmeden ücretsiz video; bitince Havuz'da o günün alternatifleri arasında açılır.
-        await quickVideo(db, o, setStatus);
+        const note = await quickVideo(db, o, setStatus);
+      if (note) Alert.alert('Video hazır', note);
         engine.touch();
         router.push({ pathname: '/havuz/[key]', params: { key } });
         return;

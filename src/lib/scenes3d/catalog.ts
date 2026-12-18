@@ -12,6 +12,8 @@ export interface Chapter {
 
 export interface Scene3d {
   scene: string;
+  /** Seslendirmenin açılış cümlesi. */
+  intro: string;
   chapters: Chapter[];
   outro: string;
   /** CC BY 4.0 model yazarları (Sketchfab): videoda kapanış kartında anılır. */
@@ -56,8 +58,14 @@ export const MOVE = 1.3;
 export const HOLD = 2.8;
 export const END_HOLD = 2;
 
-export function journeyDuration(n: number): number {
-  return MOVE + n * (HOLD + MOVE) + END_HOLD;
+/**
+ * holds: istasyon başına bekleme süreleri (n tane) ve sonda kapanış beklemesi (n + 1'inci). Verilmezse sabit HOLD /
+ * END_HOLD; seslendirmeli videoda her durak kendi cümlesi bitene kadar bekler.
+ */
+export function journeyDuration(n: number, holds?: number[]): number {
+  let t = MOVE;
+  for (let i = 0; i < n; i++) t += (holds?.[i] ?? HOLD) + MOVE;
+  return t + (holds?.[n] ?? END_HOLD);
 }
 
 const ease = (x: number) => x * x * (3 - 2 * x);
@@ -66,17 +74,25 @@ const ease = (x: number) => x * x * (3 - 2 * x);
  * t saniyesindeki istasyon konumu ve gösterilecek yazı: önce 0→1 geçiş, her bölümde bekleme (yazı görünür) ve
  * sonrakine geçiş, sonda n + 1'de kapanış cümlesiyle bekleme. caption: 1..n bölüm, n + 1 kapanış, 0 yok.
  */
-export function timelineAt(t: number, n: number): { s: number; caption: number; alpha: number } {
+export function timelineAt(t: number, n: number, holds?: number[]): { s: number; caption: number; alpha: number } {
   const fade = 0.4;
   if (t < MOVE) return { s: ease(Math.max(0, t) / MOVE), caption: 0, alpha: 0 };
   let x = t - MOVE;
   for (let i = 1; i <= n; i++) {
-    if (x < HOLD) return { s: i, caption: i, alpha: Math.min(1, x / fade, (HOLD - x) / fade + 0.25) };
-    x -= HOLD;
+    const hold = holds?.[i - 1] ?? HOLD;
+    if (x < hold) return { s: i, caption: i, alpha: Math.min(1, x / fade, (hold - x) / fade + 0.25) };
+    x -= hold;
     if (x < MOVE) return { s: i + ease(x / MOVE), caption: 0, alpha: 0 };
     x -= MOVE;
   }
   return { s: n + 1, caption: n + 1, alpha: Math.min(1, x / fade) };
+}
+
+/** i. istasyonun (1..n; n + 1 kapanış) bekleme başlangıcı, yolculuğun başından saniye. */
+export function holdStart(i: number, holds?: number[]): number {
+  let t = MOVE;
+  for (let k = 1; k < i; k++) t += (holds?.[k - 1] ?? HOLD) + MOVE;
+  return t;
 }
 
 /** Kapanış kartındaki küçük lisans satırı (CC BY 4.0 modeller yazar adı ister). */
