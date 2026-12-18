@@ -1,3 +1,4 @@
+import { isStoryDay } from '@/lib/weeklyStories';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
@@ -93,7 +94,7 @@ export default function MonthScreen() {
 
   // Havuz önümüzdeki 30 günü gösterir; daha ileri günler kendi ekranında açılır.
   const openDay = (d: { dayId: string; start: string; end: string }) => {
-    if (d.start <= addDays(today, PRODUCTION_DAYS)) router.push({ pathname: '/havuz/[key]', params: { key: `${d.dayId}@${d.start}` } });
+    if (d.start <= addDays(today, PRODUCTION_DAYS) || isStoryDay(d.dayId)) router.push({ pathname: '/havuz/[key]', params: { key: `${d.dayId}@${d.start}` } });
     else if (productOf(d.dayId)) router.push({ pathname: '/urunler/[id]', params: { id: productOf(d.dayId)!.product.id } });
     else if (isGlossaryDay(d.dayId)) router.push({ pathname: '/sozluk/[id]', params: { id: d.dayId.slice('sozluk-'.length), start: d.start } });
     else router.push({ pathname: '/gun/[id]', params: { id: d.dayId, start: d.start, end: d.end } });

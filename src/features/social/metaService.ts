@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { isStoryDay } from '@/lib/weeklyStories';
 import { File } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getPost, getPosts, updatePost, type Post } from '@/db/contentRepository';
@@ -384,6 +385,8 @@ export function syncFacebook(db: SQLiteDatabase, postId: number): Promise<void> 
 async function doSyncFacebook(db: SQLiteDatabase, postId: number): Promise<void> {
   const p = await getPost(db, postId);
   if (!p || p.status !== 'ready' || p.fbStatus === 'published') return;
+  // Yalnızca hikâye: akışa gönderi düşmez; hikâyeyi sunucu paylaşır.
+  if (isStoryDay(p.dayId)) return;
   const cfg = await getMetaConfig(db);
   const token = await pageToken();
   if (!cfg?.autoFacebook || !token) return;

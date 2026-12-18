@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { isStoryDay } from '@/lib/weeklyStories';
 import { getPost, getPosts, updatePost } from '@/db/contentRepository';
 import { getSetting, setSetting } from '@/db/repositories';
 import { getCaptionContact } from '@/features/content/captionContact';
@@ -64,7 +65,7 @@ export async function syncLinkedInQueue(db: SQLiteDatabase): Promise<void> {
   const contact = await getCaptionContact(db);
   const jobs: LiJob[] = [];
   for (const p of await getPosts(db)) {
-    if (p.kind === 'video' || p.liStatus != null || p.status === 'shared') continue;
+    if (p.kind === 'video' || isStoryDay(p.dayId) || p.liStatus != null || p.status === 'shared') continue;
     const at = fromLocalStamp(p.scheduledAt).getTime();
     if (!Number.isFinite(at) || at < now - LI_WINDOW_MS || at > now + HORIZON_MS) continue;
     const caption = captionOf(p, contact);

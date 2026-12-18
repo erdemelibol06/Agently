@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { isStoryDay } from '@/lib/weeklyStories';
 import { addPost, getPost, getPosts } from '@/db/contentRepository';
 import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { generateText } from '@/features/ai/aiService';
@@ -428,11 +429,12 @@ export async function publishDueReposts(db: SQLiteDatabase, now: Date = new Date
       const at = fromLocalStamp(p.scheduledAt).getTime();
       return at <= now.getTime() && now.getTime() - at <= win;
     };
-    const posts = all.filter((p) => p.category === 'gecmis' && p.status !== 'shared' && p.kind !== 'video' && due(p, DUE_WINDOW_MS));
+    const posts = all.filter((p) => !isStoryDay(p.dayId) && p.category === 'gecmis' && p.status !== 'shared' && p.kind !== 'video' && due(p, DUE_WINDOW_MS));
     // Normal içerikler: yalnızca kaçan Instagram / LinkedIn yayını (Facebook kendi planıyla gider).
     // Elle paylaşıldı diye işaretlenmiş (Facebook'ta uygulamadan gitmemiş) içeriğe dokunulmaz.
     const catchUp = all.filter(
       (p) =>
+        !isStoryDay(p.dayId) &&
         p.category !== 'gecmis' &&
         p.kind !== 'video' &&
         !(p.status === 'shared' && p.fbStatus !== 'published' && p.fbStatus !== 'scheduled') &&

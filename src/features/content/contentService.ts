@@ -1,4 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { loadStoryPrefs } from '@/features/calendar/occurrences';
+import { isStoryDay } from '@/lib/weeklyStories';
 import { addPost, deletePoolText, getPost, getPoolText, savePoolText, updatePost, type PoolText } from '@/db/contentRepository';
 import { trendTagOf } from '@/features/trends/trendTag';
 import { scheduleReminder } from '@/features/ready/postService';
@@ -159,6 +161,11 @@ export async function ensureCardExtras(db: SQLiteDatabase, o: Occurrence): Promi
 /** Üretim kuyruğu için: günün metni yoksa yazar. Metin hizmeti yoksa sessizce geçer. */
 export async function ensureText(db: SQLiteDatabase, o: Occurrence): Promise<void> {
   if (await getPoolText(db, o.dayId, o.start)) return;
+  // Yalnızca hikâye: hikâyede metin görünmez; yapay zekâ kullanılmaz.
+  if (isStoryDay(o.dayId)) {
+    await savePoolText(db, { dayId: o.dayId, occStart: o.start, body: o.headline ?? o.name, hashtags: '', title: null, subtitle: null, providerName: null, edited: false, extras: null });
+    return;
+  }
   const r = await writePostText(db, o);
   if (!r.ok) return;
   await savePoolText(db, {
@@ -274,7 +281,10 @@ export async function approve(
     fileName,
     body: text?.body ?? '',
     hashtags: text?.hashtags ?? (await hashtagsFor(db, o)),
-    scheduledAt: scheduleWithTime((await getShareDate(db, o.dayId, o.start)) ?? o.start, await getShareTime(db, o.dayId, o.start)),
+    scheduledAt: scheduleWithTime(
+      (await getShareDate(db, o.dayId, o.start)) ?? o.start,
+      (await getShareTime(db, o.dayId, o.start)) ?? (isStoryDay(o.dayId) ? (await loadStoryPrefs(db)).time : null),
+    ),
     storyFile,
     kind: isVideo ? 'video' : 'image',
     thumbFile: isVideo ? item.thumbFile : null,

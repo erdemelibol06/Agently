@@ -26,6 +26,7 @@ import { quickTemplates } from '@/lib/templates/quick';
 import { isGlossaryDay } from '@/features/calendar/occurrences';
 import { moveProductContent, productOf, productSourceStatus, skipProductContent } from '@/features/products/productService';
 import { keyOf, PRODUCTION_DAYS } from '@/lib/pool/plan';
+import { isStoryDay } from '@/lib/weeklyStories';
 import { DEFAULT_POST_HOUR, formatTime, fromLocalStamp, parseTime, scheduleWithTime, shareDateNote } from '@/lib/schedule';
 import { checkProductText, issueLabel } from '@/lib/products';
 import { animateImage, isVideoRenderAvailable } from '@/features/video/videoService';
@@ -344,6 +345,7 @@ export default function PoolDayScreen() {
     return new Date(y, mo - 1, d, tm.h, tm.m);
   })();
   const plannedLabel = active ? fromLocalStamp(scheduleWithTime(shareDay, active.shareTime)) : null;
+  const storyOnly = !!active && isStoryDay(active.occurrence.dayId);
   const dayNote = active && !prod ? shareDateNote(active.occurrence.start, active.occurrence.end, active.shareDate) : null;
   const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const today = new Date();
@@ -645,6 +647,14 @@ export default function PoolDayScreen() {
             </View>
           )}
 
+          {storyOnly ? (
+            <Card style={{ gap: t.spacing.xs }}>
+              <AppText variant="label">Yalnızca hikâye</AppText>
+              <AppText variant="caption" color="textSecondary">
+                Bu içerik akışa gönderi olarak düşmez; hikâye (9:16) biçiminde Facebook ve Instagram hikâyesinde paylaşılır. Metin gerekmez. Ayar: Ayarlar › Haftalık hikâyeler.
+              </AppText>
+            </Card>
+          ) : (
           <Card style={{ gap: t.spacing.md }}>
             {active.text?.body ? (
               <>
@@ -675,6 +685,7 @@ export default function PoolDayScreen() {
               />
             </View>
           </Card>
+          )}
 
           {/* Kaynak kontrolü yalnızca bir sorun ya da yeni mevzuat varsa görünür. */}
           {prod && (issues.length > 0 || sourceAlerts.length > 0) ? (
@@ -730,7 +741,7 @@ export default function PoolDayScreen() {
             </View>
             <AppText variant="caption" color="textSecondary">
               {plannedLabel && !Number.isNaN(plannedLabel.getTime())
-                ? `Onaylayınca ${plannedLabel.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${formatTime(plannedLabel.getHours(), plannedLabel.getMinutes())}'da paylaşım hatırlatması gelir.`
+                ? `Onaylayınca ${plannedLabel.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${formatTime(plannedLabel.getHours(), plannedLabel.getMinutes())}'da ${storyOnly ? 'hikâye olarak paylaşılır.' : 'paylaşım hatırlatması gelir.'}`
                 : ''}
               {dayNote ? ` ${dayNote}` : ''}
             </AppText>

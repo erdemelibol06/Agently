@@ -96,7 +96,8 @@ export default function SettingsScreen() {
           <Card padded={false} style={{ overflow: 'hidden' }}>
             <ListRow icon="key" title="Yapay zekâ modelleri" subtitle="Ücretsiz modeller, anahtarlar ve aylık harcama sınırı" onPress={() => openSection('yapay-zeka')} />
             <ListRow icon="share" title="Sosyal medya hesapları" subtitle="Instagram, Facebook, X, TikTok ve LinkedIn: hesaplar ve paylaşım bağlantıları" onPress={() => router.push('/sosyal')} />
-            <ListRow icon="share" title="Paylaşım tercihleri" subtitle="Hikâye, Instagram hashtag sınırı, video kurgusu" onPress={() => openSection('paylasim')} last />
+            <ListRow icon="share" title="Paylaşım tercihleri" subtitle="Hikâye, Instagram hashtag sınırı, video kurgusu" onPress={() => openSection('paylasim')} />
+            <ListRow icon="calendar" title="Haftalık hikâyeler" subtitle={'Pazartesi "Mutlu haftalar", cuma "Hayırlı cumalar": yalnızca hikâye'} onPress={() => router.push('/haftalik-hikaye' as never)} last />
           </Card>
         </View>
 

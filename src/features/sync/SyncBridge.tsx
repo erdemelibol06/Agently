@@ -3,7 +3,7 @@ import { Alert, AppState, Platform } from 'react-native';
 import { reloadAppAsync } from 'expo';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useSetup } from '@/features/setup/SetupContext';
-import { syncAutomation } from './automationService';
+import { applyStoryResults, syncAutomation } from './automationService';
 import { syncLinkedInQueue } from './linkedinQueue';
 import { importServerProduction, sendProductionPlan } from '@/features/pool/serverProduction';
 import { reportError, setErrorTarget } from '@/lib/errorLog';
@@ -75,6 +75,7 @@ export function SyncBridge() {
       await act(() => runSync(db, { allowPull: true, fresh: !setupDone }));
       if (setupDone) {
         syncAutomation(db).catch(() => {});
+        applyStoryResults(db).catch(() => {});
         syncLinkedInQueue(db).catch(() => {});
         // Sunucunun ürettiği görseller Havuz'a alınır, sonra güncel eksikler bildirilir.
         importServerProduction(db)
@@ -87,6 +88,7 @@ export function SyncBridge() {
       await act(() => runSync(db, { allowPull: false, fresh: !setupDone }));
       if (setupDone) {
         syncLinkedInQueue(db).catch(() => {});
+        applyStoryResults(db).catch(() => {});
         sendProductionPlan(db).catch(() => {});
       }
     };

@@ -5,6 +5,7 @@
  * içerikler ele alınır; uygulamanın kendisinin hemen paylaştıkları (hikâyesini de kendisi paylaşır) ele alınmaz.
  */
 import { trTime } from './reminders';
+import { isStoryDay, parseStoryPrefs, STORY_PREFS_KEY } from '../../src/lib/weeklyStories';
 import type { FbPagePost } from '../../src/lib/social/igMirror';
 
 export const STORY_WINDOW_MS = 6 * 3600_000;
@@ -45,4 +46,36 @@ export function findPublished(posts: FbPagePost[], fbPostId: string): FbPagePost
     }
   }
   return null;
+}
+
+/** Yalnızca hikâye olarak paylaşılan içerik (haftalık "Mutlu haftalar" / "Hayırlı cumalar"). */
+export interface StoryOnlyCandidate {
+  postId: number;
+  storyFile: string;
+  atMs: number;
+}
+
+/** Eşitleme verisindeki haftalık hikâye ayarı (Facebook / Instagram). */
+export function storyOnlyTargets(snap: unknown): { fb: boolean; ig: boolean } {
+  const rows = (snap as { tables?: { app_settings?: Record<string, unknown>[] } })?.tables?.app_settings;
+  const row = Array.isArray(rows) ? rows.find((r) => r.key === STORY_PREFS_KEY) : undefined;
+  const p = parseStoryPrefs(typeof row?.value === 'string' ? row.value : null);
+  return { fb: p.fb, ig: p.ig };
+}
+
+/** Saati son 6 saatte gelmiş, onaylı (paylaşılmamış), hikâye görseli olan haftalık hikâyeler. */
+export function storyOnlyCandidates(snap: unknown, nowMs: number): StoryOnlyCandidate[] {
+  const rows = (snap as { tables?: { posts?: Record<string, unknown>[] } })?.tables?.posts;
+  if (!Array.isArray(rows)) return [];
+  const out: StoryOnlyCandidate[] = [];
+  for (const r of rows) {
+    const postId = Number(r.id);
+    const storyFile = typeof r.story_file === 'string' ? r.story_file : '';
+    const atMs = trTime(String(r.scheduled_at ?? ''));
+    if (!Number.isInteger(postId) || !isStoryDay(String(r.day_id ?? '')) || r.status !== 'ready' || r.kind === 'video') continue;
+    if (!/^[a-z0-9._-]+\.(jpe?g|png|webp)$/i.test(storyFile)) continue;
+    if (!Number.isFinite(atMs) || atMs > nowMs || nowMs - atMs > STORY_WINDOW_MS) continue;
+    out.push({ postId, storyFile, atMs });
+  }
+  return out;
 }

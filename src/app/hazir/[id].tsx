@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Linking, ScrollView, View } from 'react-nativ
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { isStoryDay } from '@/lib/weeklyStories';
 import { AppText, Badge, Button, Card, Screen, SegmentedControl, TextField, NotFound, DateField, showActionMenu, useLayout } from '@/components';
 import { getPost, type Post } from '@/db/contentRepository';
 import { usePoolEngine } from '@/features/pool/PoolContext';
@@ -379,6 +380,66 @@ export default function PostScreen() {
   };
 
   autoShareRef.current = tagCheck(autoTargets.length > 0 ? autoShare : sharePrimary);
+
+  // Yalnızca hikâye (haftalık "Mutlu haftalar" / "Hayırlı cumalar"): akışa paylaşılmaz; hikâyeyi sunucu paylaşır.
+  if (isStoryDay(post.dayId)) {
+    const storyDone = [post.fbStatus === 'published' ? 'Facebook' : null, post.igStatus === 'published' ? 'Instagram' : null].filter(Boolean).join(' ve ');
+    const storyErr = [post.fbStatus === 'error' ? post.fbError : null, post.igStatus === 'error' ? post.igError : null].filter(Boolean).join(' ');
+    return (
+      <Screen title={post.name} subtitle={formatLong(post.occStart)} hasNativeHeader headerRight={isShared ? <Badge label="Paylaşıldı" tone="success" /> : <Badge label="Yalnızca hikâye" />}>
+        <View style={{ gap: t.spacing.lg }}>
+          <Image
+            source={{ uri: mediaUri(post.storyFile ?? post.fileName) }}
+            style={{ width: '70%', alignSelf: 'center', aspectRatio: post.storyFile ? 9 / 16 : 4 / 5, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceMuted }}
+            contentFit="cover"
+          />
+          {!isShared ? (
+            <Card style={{ gap: t.spacing.sm }}>
+              <AppText variant="label">Paylaşım zamanı</AppText>
+              <DateField
+                value={at}
+                mode="datetime"
+                minuteInterval={5}
+                onChange={async (d) => {
+                  await reschedule(db, post.id, d);
+                  load();
+                }}
+              />
+              <AppText variant="caption" color="textSecondary">
+                Bu saatte sunucu, hikâyeyi Facebook ve Instagram hikâyesinde kendisi paylaşır (uygulama kapalıyken de). Akışa gönderi düşmez.
+              </AppText>
+            </Card>
+          ) : (
+            <Card>
+              <AppText variant="body">{storyDone ? `${storyDone} hikâyesinde paylaşıldı.` : 'Paylaşıldı olarak işaretlendi.'}</AppText>
+            </Card>
+          )}
+          {storyErr ? (
+            <Card>
+              <AppText variant="caption" color="danger">
+                {storyErr}
+              </AppText>
+            </Card>
+          ) : null}
+          <Button
+            title="Elle hikâye olarak paylaş"
+            icon="share"
+            variant={isShared ? 'secondary' : 'primary'}
+            onPress={async () => {
+              const r = await sharePost(db, post, 'story');
+              if (r !== 'unavailable') confirmShared(db, post, load);
+            }}
+          />
+          {isShared ? (
+            <Button title="Paylaşılmadı olarak işaretle" variant="ghost" onPress={async () => { await markShared(db, post.id, false); load(); }} />
+          ) : (
+            <Button title="Paylaşıldı olarak işaretle" variant="ghost" icon="check" onPress={async () => { await markShared(db, post.id, true); load(); }} />
+          )}
+          <Button title="Sil" variant="danger" icon="trash" onPress={remove} />
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen title={post.name} subtitle={formatLong(post.occStart)} hasNativeHeader headerRight={isShared ? <Badge label="Paylaşıldı" tone="success" /> : undefined}>

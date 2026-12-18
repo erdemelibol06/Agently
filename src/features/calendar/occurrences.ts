@@ -19,6 +19,16 @@ import {
 } from '@/lib/glossary';
 import { allDefinitions, loadDayScenes, loadDisabled } from './definitions';
 import { isProductDay, loadProducts, productDayOccurrence, productOccurrences } from '@/features/products/productService';
+import { isStoryDay, parseStoryPrefs, STORY_DAYS, STORY_PREFS_KEY, storyOccurrence, storyOccurrences, storySeriesOf, type WeeklyStoryPrefs } from '@/lib/weeklyStories';
+
+export async function loadStoryPrefs(db: SQLiteDatabase): Promise<WeeklyStoryPrefs> {
+  return parseStoryPrefs(await getSetting(db, STORY_PREFS_KEY).catch(() => null));
+}
+
+/** Kapatılan seri Havuz'da gizlenir; üretilmiş görselleri silinmez (yeniden açılınca geri gelir). */
+export async function saveStoryPrefs(db: SQLiteDatabase, prefs: WeeklyStoryPrefs): Promise<void> {
+  await setSetting(db, STORY_PREFS_KEY, JSON.stringify(prefs));
+}
 
 /** Uygulamayla gelen hazır terimler. */
 export const BUILTIN_TERMS: GlossaryTerm[] = glossaryConfig.terms as GlossaryTerm[];
@@ -222,7 +232,8 @@ export async function loadOccurrences(db: SQLiteDatabase, from: IsoDate, days: n
   const base = upcomingOccurrences(allDefinitions(custom, scenes), { from, days, disabled });
   const gloss = await glossaryOccurrences(db, from, days);
   const products = await productOccurrences(db, from, days);
-  return [...base, ...gloss, ...products].sort((a, b) => (a.start === b.start ? a.name.localeCompare(b.name, 'tr') : a.start < b.start ? -1 : 1));
+  const stories = storyOccurrences(await loadStoryPrefs(db), from, days);
+  return [...base, ...gloss, ...products, ...stories].sort((a, b) => (a.start === b.start ? a.name.localeCompare(b.name, 'tr') : a.start < b.start ? -1 : 1));
 }
 
 /**
@@ -230,30 +241,42 @@ export async function loadOccurrences(db: SQLiteDatabase, from: IsoDate, days: n
  * (Havuz'da kaydı ya da görseli olan, pencere dışındaki günler; kapatılan günler hariç).
  */
 export async function loadPoolOccurrences(db: SQLiteDatabase, from: IsoDate, days: number): Promise<Occurrence[]> {
-  const base = await loadOccurrences(db, from, days);
-  const end = addDays(from, days);
+  const loaded = await loadOccurrences(db, from, days);
+  // Haftalık hikâyeler daha uzun süre (yaklaşık 4 ay) önceden hazırlanır.
+  const later = STORY_DAYS > days ? storyOccurrences(await loadStoryPrefs(db), addDays(from, days + 1), STORY_DAYS - days - 1) : [];
+  const base = [...loaded, ...later];
+  const end = addDays(from, Math.max(days, STORY_DAYS));
   const rows = await db.getAllAsync<{ day_id: string; occ_start: string }>(
     'SELECT day_id, occ_start FROM pool_days WHERE occ_start > ? UNION SELECT day_id, occ_start FROM pool_items WHERE occ_start > ?',
     end,
     end,
   );
-  if (rows.length === 0) return base;
+  if (rows.length === 0) return later.length ? base.sort(byDate) : base;
   const have = new Set(base.map((o) => `${o.dayId}@${o.start}`));
   const disabled = await loadDisabled(db);
+  const sp = await loadStoryPrefs(db);
+  const storyOn = (dayId: string) => sp.enabled && (storySeriesOf(dayId) === 'pazartesi' ? sp.monday : sp.friday);
   const extra: Occurrence[] = [];
   for (const r of rows) {
     if (have.has(`${r.day_id}@${r.occ_start}`) || disabled.has(r.day_id)) continue;
+    if (isStoryDay(r.day_id) && !storyOn(r.day_id)) continue;
     const o = await findOccurrence(db, r.day_id, r.occ_start);
     if (o) extra.push(o);
   }
-  return [...base, ...extra].sort((a, b) => (a.start === b.start ? a.name.localeCompare(b.name, 'tr') : a.start < b.start ? -1 : 1));
+  return [...base, ...extra].sort(byDate);
 }
+
+const byDate = (a: Occurrence, b: Occurrence) => (a.start === b.start ? a.name.localeCompare(b.name, 'tr') : a.start < b.start ? -1 : 1);
 
 /** Belirli bir günün (kimlik + başlangıç) bilgisi; ekranlar arası geçişte kullanılır. */
 export async function findOccurrence(db: SQLiteDatabase, dayId: string, start: IsoDate): Promise<Occurrence | null> {
   if (isProductDay(dayId)) {
     await loadProducts(db);
     return productDayOccurrence(dayId, start);
+  }
+  if (isStoryDay(dayId)) {
+    const id = storySeriesOf(dayId);
+    return id ? storyOccurrence(id, start) : null;
   }
   if (isGlossaryDay(dayId)) {
     await loadTerms(db);

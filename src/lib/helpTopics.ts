@@ -31,6 +31,19 @@ export const HELP_TOPICS: HelpTopic[] = [
     routeLabel: "Havuz'u aç",
   },
   {
+    id: 'haftalik-hikaye',
+    category: 'Günlük kullanım',
+    q: 'Pazartesi ve cuma tebriklerini yalnızca hikâye olarak nasıl paylaşırım?',
+    steps: [
+      '**Ayarlar > Haftalık hikâyeler**i açın; pazartesi "Mutlu haftalar", cuma "Hayırlı cumalar" ve saati (varsayılan 07.00) seçin.',
+      "Önümüzdeki 4 ayın hikâye görselleri **Havuz**'da sırayla hazırlanır; her birini kontrol edip onaylayın.",
+      'Onaylanan hikâyeyi saati gelince sunucu Facebook ve Instagram hikâyesinde paylaşır; akışa gönderi düşmez.',
+      'Sunucu paylaşımı için Facebook Sayfası ve Instagram bağlı, uygulama da web sürümüne bağlı olmalı; değilse saatinde bildirim gelir, elle paylaşırsınız.',
+    ],
+    route: '/haftalik-hikaye',
+    routeLabel: 'Haftalık hikâyeler',
+  },
+  {
     id: 'toplu',
     category: 'Günlük kullanım',
     q: 'Haftalarca/aylarca ileriye nasıl plan yaparım?',

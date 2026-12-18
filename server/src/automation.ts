@@ -7,7 +7,7 @@
  */
 import { findOnInstagram, imagesOf, parseMirrorConfig, pickMirrorCandidates, type FbPagePost, type MirrorConfig } from '../../src/lib/social/igMirror';
 import { decodeSnapshotBytes, readSnapshot } from './backup';
-import { findPublished, storyCandidates } from './stories';
+import { findPublished, storyCandidates, storyOnlyCandidates, storyOnlyTargets } from './stories';
 import { readMediaBytes } from './media';
 import { decryptSecret, encryptSecret, json, now, type Env } from './util';
 
@@ -60,6 +60,15 @@ export async function handleAutomation(env: Env, req: Request, path: string): Pr
       const cfg = await getConfig(env);
       return json({ enabled: !!cfg, last: await getMeta(env, 'automation_ig_last') });
     }
+  }
+  // Haftalık hikâyelerin sonucu (uygulama içeriği "paylaşıldı" olarak işaretler).
+  if (path === '/api/automation/stories' && req.method === 'GET') {
+    const rows = await env.DB.prepare("SELECT kind, ref, at, result FROM automation_done WHERE kind IN ('fbstory', 'igstory') AND ref LIKE 'so|%'").all<{ kind: string; ref: string; at: number; result: string | null }>();
+    const results = rows.results.map((r) => {
+      const [, postId, atMs] = r.ref.split('|');
+      return { postId: Number(postId), at: Number(atMs), kind: r.kind === 'fbstory' ? 'fb' : 'ig', doneAt: r.at, ok: !!r.result && r.result !== 'hata' };
+    });
+    return json({ results });
   }
   if (path === '/api/automation/instagram/run' && req.method === 'POST') {
     return json(await mirrorInstagram(env));
@@ -168,8 +177,8 @@ export async function mirrorInstagram(env: Env): Promise<{ ok: boolean; message:
         }
       }
     }
-    // Hikâyeler: Facebook'un planlayıp yayınladığı gönderilerin hikâye görseli (uygulama kapalıyken de).
-    if (cfg.fbStory || cfg.igStory) {
+    // Hikâyeler: Facebook'un planlayıp yayınladığı gönderilerin hikâye görseli ve yalnızca hikâye olan haftalık içerikler.
+    {
       const r = await shareStories(env, cfg, posts, graph, imageUrl, waitContainer).catch((e) => ({ shared: 0, error: e instanceof Error ? e.message : String(e) }));
       if (r.error) {
         failed++;
@@ -204,8 +213,9 @@ async function shareStories(
 ): Promise<{ shared: number; error?: string }> {
   const bytes = await readSnapshot(env);
   if (!bytes) return { shared: 0 };
-  const cands = storyCandidates(await decodeSnapshotBytes(bytes), now());
-  if (cands.length === 0) return { shared: 0 };
+  const snap = await decodeSnapshotBytes(bytes);
+  const cands = storyCandidates(snap, now());
+  if (cands.length === 0 && storyOnlyCandidates(snap, now()).length === 0) return { shared: 0 };
   const rows = await env.DB.prepare("SELECT kind, ref, result FROM automation_done WHERE kind IN ('ig', 'fbstory', 'igstory')").all<{ kind: string; ref: string; result: string | null }>();
   const has = (kind: string, ref: string) => rows.results.some((r) => r.kind === kind && r.ref === ref);
   const mirrored = (fbId: string) => rows.results.some((r) => r.kind === 'ig' && r.ref === fbId && r.result && r.result !== 'zaten vardı');
@@ -220,42 +230,70 @@ async function shareStories(
     const wantFb = !!cfg.fbStory && !has('fbstory', ref);
     const wantIg = !!cfg.igStory && !has('igstory', ref) && mirrored(pub.id);
     if (!wantFb && !wantIg) continue;
-    const img = await readMediaBytes(env, c.storyFile);
-    if (!img) continue;
-    // Hikâye görseli yayınlanmamış fotoğraf olarak bir kez yüklenir; Facebook hikâyesi ve Instagram'ın görsel adresi bundan.
-    const form = new FormData();
-    form.set('source', new Blob([img], { type: c.storyFile.endsWith('.png') ? 'image/png' : 'image/jpeg' }), c.storyFile);
-    form.set('published', 'false');
-    form.set('access_token', cfg.token);
-    const up = await fetch(`${GRAPH}/${cfg.pageId}/photos`, { method: 'POST', body: form });
-    const uj = (await up.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
-    if (!up.ok || !uj.id) {
-      error = String(uj.error?.message ?? `HTTP ${up.status}`).replaceAll(cfg.token, '***');
-      continue;
+    const r = await postStory(env, cfg, graph, imageUrl, waitContainer, c.storyFile, ref, wantFb, wantIg, record);
+    shared += r.shared;
+    if (r.error) error = r.error;
+  }
+  // Yalnızca hikâye olarak paylaşılan haftalık içerikler ("Mutlu haftalar", "Hayırlı cumalar"): akışa gönderi düşmez.
+  const targets = storyOnlyTargets(snap);
+  for (const c of storyOnlyCandidates(snap, now())) {
+    const ref = `so|${c.postId}|${c.atMs}`;
+    const wantFb = targets.fb && !has('fbstory', ref);
+    const wantIg = targets.ig && !!cfg.igId && !has('igstory', ref);
+    if (!wantFb && !wantIg) continue;
+    const r = await postStory(env, cfg, graph, imageUrl, waitContainer, c.storyFile, ref, wantFb, wantIg, record);
+    shared += r.shared;
+    if (r.error) error = r.error;
+  }
+  return { shared, error };
+}
+
+/** Hikâye görseli yayınlanmamış fotoğraf olarak bir kez yüklenir; Facebook hikâyesi ve Instagram'ın görsel adresi bundan. Her hesap bir kez denenir. */
+async function postStory(
+  env: Env,
+  cfg: MirrorConfig,
+  graph: Graph,
+  imageUrl: (img: { photoId?: string | null }) => Promise<string | null>,
+  waitContainer: (id: string) => Promise<void>,
+  storyFile: string,
+  ref: string,
+  wantFb: boolean,
+  wantIg: boolean,
+  record: (kind: string, ref: string, result: string) => Promise<unknown>,
+): Promise<{ shared: number; error?: string }> {
+  const img = await readMediaBytes(env, storyFile);
+  if (!img) return { shared: 0 };
+  const form = new FormData();
+  form.set('source', new Blob([img], { type: storyFile.endsWith('.png') ? 'image/png' : 'image/jpeg' }), storyFile);
+  form.set('published', 'false');
+  form.set('access_token', cfg.token);
+  const up = await fetch(`${GRAPH}/${cfg.pageId}/photos`, { method: 'POST', body: form });
+  const uj = (await up.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+  if (!up.ok || !uj.id) return { shared: 0, error: String(uj.error?.message ?? `HTTP ${up.status}`).replaceAll(cfg.token, '***') };
+  let shared = 0;
+  let error: string | undefined;
+  if (wantFb) {
+    try {
+      const st = await graph('POST', `${cfg.pageId}/photo_stories`, { photo_id: String(uj.id) });
+      await record('fbstory', ref, String(st.post_id ?? st.id ?? 'ok'));
+      shared++;
+    } catch (e) {
+      error = `Facebook: ${e instanceof Error ? e.message : String(e)}`;
+      await record('fbstory', ref, 'hata');
     }
-    if (wantFb) {
-      try {
-        const st = await graph('POST', `${cfg.pageId}/photo_stories`, { photo_id: String(uj.id) });
-        await record('fbstory', ref, String(st.post_id ?? st.id ?? 'ok'));
-        shared++;
-      } catch (e) {
-        error = `Facebook: ${e instanceof Error ? e.message : String(e)}`;
-        await record('fbstory', ref, 'hata');
-      }
-    }
-    if (wantIg) {
-      try {
-        const url = await imageUrl({ photoId: String(uj.id) });
-        if (!url) throw new GraphError('Görsel adresi alınamadı.');
-        const sc = String((await graph('POST', `${cfg.igId}/media`, { image_url: url, media_type: 'STORIES' })).id);
-        await waitContainer(sc);
-        const id = String((await graph('POST', `${cfg.igId}/media_publish`, { creation_id: sc })).id);
-        await record('igstory', ref, id);
-        shared++;
-      } catch (e) {
-        error = `Instagram: ${e instanceof Error ? e.message : String(e)}`;
-        await record('igstory', ref, 'hata');
-      }
+  }
+  if (wantIg) {
+    try {
+      const url = await imageUrl({ photoId: String(uj.id) });
+      if (!url) throw new GraphError('Görsel adresi alınamadı.');
+      const sc = String((await graph('POST', `${cfg.igId}/media`, { image_url: url, media_type: 'STORIES' })).id);
+      await waitContainer(sc);
+      const id = String((await graph('POST', `${cfg.igId}/media_publish`, { creation_id: sc })).id);
+      await record('igstory', ref, id);
+      shared++;
+    } catch (e) {
+      error = `Instagram: ${e instanceof Error ? e.message : String(e)}`;
+      await record('igstory', ref, 'hata');
     }
   }
   return { shared, error };

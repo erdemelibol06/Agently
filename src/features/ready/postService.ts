@@ -1,4 +1,6 @@
 import { linkedinOneTap } from '@/features/social/linkedinService';
+import { isStoryDay } from '@/lib/weeklyStories';
+import { serverMirrorsInstagram } from '@/features/sync/automationService';
 import type { OneTap } from '@/lib/social/reminder';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import * as Clipboard from 'expo-clipboard';
@@ -43,11 +45,18 @@ export async function scheduleReminder(db: SQLiteDatabase, p: Post): Promise<voi
   const at = fromLocalStamp(p.scheduledAt);
   const meta = await getMetaConfig(db).catch(() => null);
   const oneTap: OneTap[] = [];
-  if (!!meta?.igId && meta.autoInstagram && p.kind !== 'video' && p.igStatus !== 'published') oneTap.push('ig');
-  if (p.liStatus !== 'published' && (await linkedinOneTap(db, p).catch(() => false))) oneTap.push('li');
-  const facebookAuto = !!meta?.autoFacebook;
+  const storyOnly = isStoryDay(p.dayId);
+  // Yalnızca hikâye ve sunucu bağlı: hikâyeyi sunucu paylaşır, hatırlatma gerekmez.
+  if (storyOnly && (await serverMirrorsInstagram(db).catch(() => false))) {
+    await cancelPostReminder(p.id);
+    await updatePost(db, p.id, { notificationId: null });
+    return;
+  }
+  if (!storyOnly && !!meta?.igId && meta.autoInstagram && p.kind !== 'video' && p.igStatus !== 'published') oneTap.push('ig');
+  if (!storyOnly && p.liStatus !== 'published' && (await linkedinOneTap(db, p).catch(() => false))) oneTap.push('li');
+  const facebookAuto = !storyOnly && !!meta?.autoFacebook;
   const id = await schedulePostReminder({ id: p.id, name: p.name, at, oneTap, facebookAuto });
-  if (!p.agendaTags.trim()) await scheduleAgendaReminder({ id: p.id, name: p.name, at }).catch(() => {});
+  if (!storyOnly && !p.agendaTags.trim()) await scheduleAgendaReminder({ id: p.id, name: p.name, at }).catch(() => {});
   await updatePost(db, p.id, { notificationId: id });
   // Facebook Sayfası bağlıysa gönderi Facebook'ta planlanır (arka planda; değişmediyse bir şey yapmaz).
   if (facebookAuto) void syncFacebook(db, p.id);

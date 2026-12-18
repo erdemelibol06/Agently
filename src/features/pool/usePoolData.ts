@@ -3,7 +3,8 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { getAllPoolTexts, getPosts, type PoolText, type Post } from '@/db/contentRepository';
 import { getAllPoolItems, getPoolDays, type PoolItem } from '@/db/poolRepository';
-import { loadPoolOccurrences } from '@/features/calendar/occurrences';
+import { loadPoolOccurrences, loadStoryPrefs } from '@/features/calendar/occurrences';
+import { isStoryDay } from '@/lib/weeklyStories';
 import type { BadgeTone } from '@/components';
 import { todayIso, type Occurrence } from '@/lib/calendar/engine';
 import { keyOf, PRODUCTION_DAYS } from '@/lib/pool/plan';
@@ -34,12 +35,13 @@ export function usePoolData(): { entries: PoolEntry[] | null; reload: () => Prom
   const [entries, setEntries] = useState<PoolEntry[] | null>(null);
 
   const reload = useCallback(async () => {
-    const [occ, items, days, texts, posts] = await Promise.all([
+    const [occ, items, days, texts, posts, storyPrefs] = await Promise.all([
       loadPoolOccurrences(db, todayIso(), PRODUCTION_DAYS),
       getAllPoolItems(db),
       getPoolDays(db),
       getAllPoolTexts(db),
       getPosts(db),
+      loadStoryPrefs(db),
     ]);
     const notes = new Map(days.map((d) => [keyOf(d.dayId, d.occStart), d.imageNote ?? null] as const));
     const dates = new Map(days.map((d) => [keyOf(d.dayId, d.occStart), d.shareDate ?? null] as const));
@@ -57,7 +59,7 @@ export function usePoolData(): { entries: PoolEntry[] | null; reload: () => Prom
           done: done.has(key),
           text: texts.find((x) => x.dayId === o.dayId && x.occStart === o.start) ?? null,
           post: posts.find((x) => x.dayId === o.dayId && x.occStart === o.start) ?? null,
-          shareTime: times.get(key) ?? null,
+          shareTime: times.get(key) ?? (isStoryDay(o.dayId) ? storyPrefs.time : null),
           shareDate: dates.get(key) ?? null,
           imageNote: notes.get(key) ?? null,
         };
