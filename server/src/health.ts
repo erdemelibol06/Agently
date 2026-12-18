@@ -65,7 +65,9 @@ export async function handleHealth(env: Env, req: Request, path: string, session
     env.DB.prepare('SELECT at, device, place, message FROM client_errors WHERE at > ? ORDER BY at DESC LIMIT 30').bind(now() - 30 * DAY).all(),
     q<{ value: string }>("SELECT value FROM meta WHERE key = 'web_release'"),
   ]);
-  const storage = (media?.bytes ?? 0) + (deleted?.bytes ?? 0) + (backupsAgg?.bytes ?? 0) + (sync?.size ?? 0) + (staticSize?.bytes ?? 0);
+  // Veri tabanının gerçek boyutu (D1 her sorguda bildirir); yoksa tabloların toplamı.
+  const dbSize = Number((errors.meta as { size_after?: number } | undefined)?.size_after ?? 0);
+  const storage = dbSize > 0 ? dbSize : (media?.bytes ?? 0) + (deleted?.bytes ?? 0) + (backupsAgg?.bytes ?? 0) + (sync?.size ?? 0) + (staticSize?.bytes ?? 0);
   return json({
     serverTime: now(),
     cronLast: (await getMeta<number>(env, 'cron_last')) ?? null,
@@ -76,7 +78,7 @@ export async function handleHealth(env: Env, req: Request, path: string, session
     instagram: { last: await getMeta(env, 'automation_ig_last') },
     facebook: await fbTokenInfo(env, force),
     push: { devices: push.results },
-    storage: { bytes: storage, limitBytes: 5 * 1024 * 1024 * 1024 },
+    storage: { bytes: storage, limitBytes: 500 * 1000 * 1000 }, // ücretsiz planda veri tabanı başına 500 MB
     errors: errors.results,
   });
 }

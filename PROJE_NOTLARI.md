@@ -805,3 +805,4 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Yapay zekâ: Gemini 2.5 Flash düşünme kapalı (boş yanıt sorunu), Groq gpt-oss düşük akıl yürütme; ücretsiz video başarısızsa slayt videosuna düşer; video sorgusunda kısa ağ hatası işi bozmaz.
 - İçerik doğruluğu: kasko rayiç bedel ifadesi, hekim sorumluluk zorunlu, özel şartlar tanımı, İMM/hukuksal koruma kaynakları; gündem/haber eşleşmelerinde Türkçe kelime sınırı (zaman≠zam, kiraz≠kira, karşı≠kar).
 - Yardım metinleri güncel düğme adları ve giriş akışıyla eşlendi.
+- DİKKAT: Ücretsiz planda D1 veri tabanı başına sınır 500 MB (5 GB değil). 18 Aralık'ta 15 adet 3D videonun (≈180 MB) galeri kutusuna yüklenmesiyle 610 MB'a çıktı, yazma durdu (~1,5 saat cron da yazamadı). Kutudaki videolar silindi (dosyalar scratchpad'de), 414 MB'a indi. Durum ekranı artık gerçek veri tabanı boyutunu (`meta.size_after`) 500 MB'a göre gösterir. Kalıcı çözüm kullanıcı kararı bekliyor (Workers Paid / R2 / ikinci D1).

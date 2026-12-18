@@ -355,7 +355,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     category: 'Sorun giderme',
     q: 'Sunucu için bir şey ödüyor muyum?',
     steps: [
-      "Sunucu Cloudflare'ın ücretsiz planında çalışır (5 GB depolama); kullanımı Durum ekranında Depolama satırında görürsünüz.",
+      "Sunucu Cloudflare'ın ücretsiz planında çalışır (veri tabanı en fazla 500 MB; görseller ve videolar da buna dahil); kullanımı Durum ekranında Depolama satırında görürsünüz.",
       'Sınıra yaklaşırsanız Durum ekranı uyarır; eski videoları silmek yer açar.',
       'Ücret yalnızca sizin açtığınız ücretli yapay zekâ modellerinden doğar.',
     ],

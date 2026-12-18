@@ -173,7 +173,7 @@ export function buildChecks(i: HealthInput): HealthCheck[] {
   // Depolama
   if (s) {
     const pct = s.storage.bytes / s.storage.limitBytes;
-    out.push({ id: 'storage', title: 'Depolama', level: pct > 0.8 ? 'warn' : 'ok', detail: `${(s.storage.bytes / 1024 / 1024).toFixed(0)} MB kullanılıyor (ücretsiz sınır 5 GB, %${Math.max(1, Math.round(pct * 100))}).${pct > 0.8 ? ' Eski videoları silmek yer açar.' : ''}` });
+    out.push({ id: 'storage', title: 'Depolama', level: pct > 0.95 ? 'error' : pct > 0.8 ? 'warn' : 'ok', detail: `${(s.storage.bytes / 1e6).toFixed(0)} MB kullanılıyor (ücretsiz sınır ${(s.storage.limitBytes / 1e6).toFixed(0)} MB, %${Math.max(1, Math.round(pct * 100))}).${pct > 0.95 ? ' Sınır dolunca yeni kayıt yapılamaz; Galeri\'den eski videoları silin.' : pct > 0.8 ? ' Eski videoları silmek yer açar.' : ''}` });
   }
 
   // Güvenlik (web)
