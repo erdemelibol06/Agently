@@ -737,3 +737,9 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Beyaz ekran: güncellemeden sonra açık kalan eski sürüm silinmiş sayfa parçasını istiyordu (`AsyncRequireError`). Web'de sayfa bölme kapatıldı (`app.json` expo-router `asyncRoutes.web: false`); yine de parça yüklenemezse sayfa bir kez yenilenir (`SyncBridge`).
 - Taşma: viewport `maximum-scale=1` (iOS'ta yazı alanına dokununca yakınlaşıp kalmıyor), `#root` yatay taşmaz, `useLayout` web'de görünen genişliği kullanır, başlık satırı kırılır.
 - Alt sekme çubuğu web'de 68px + güvenli alan; Geri düğmesi büyütüldü.
+
+## 18 Aralık 2026 — Kullanıcı şablonları ve logo toparlama
+- **Şablon toparlama** (`tidyTemplate`, `src/lib/templates/clearBackground.ts`): saydam zeminli şablonun çevresindeki boşluk ve kenardaki ince koyu çizgiler kırpılır, kirli beyazlar temizlenir. Tasarım alt/üst kenarda bir bantsa bant olarak kaydedilir (kare görseldeki bant artık dikey gönderide uzamaz; tam genişlikte, oranı korunarak çizilir). Bant yatayda kırpıldıysa yazılar kenara yapışmasın diye %3 pay. Yeni eklenen şablonlarda ekleme sırasında, eskilerde bir kez açılışta (`custom_templates_tidied`). Eski dosya silinmez (diğer cihaz eşitlenene kadar).
+- Tam çerçeve şablon gönderiyle aynı oranda değilse uzatılmaz, sığdırılır.
+- **Logo toparlama** (`polishLogo`, `src/lib/templates/logoPolish.ts`; `ensurePolishedLogo`): kirli beyazlar temizlenir, çerçeve dışındaki köşe beyazları saydam olur (çerçevesiz beyaz zeminli logoların zemini korunur), boşluk kırpılır. Yeni seçilen logoda hemen, mevcut logoda bir kez (`logo_polished`).
+- Hazır şablonlarda logo %20 büyük çizilir (`LOGO_SCALE`, `PostCanvas.tsx`).

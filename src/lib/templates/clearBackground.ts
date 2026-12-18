@@ -94,3 +94,104 @@ export function clearPlainBackground(p: Pixels): boolean {
     }
   return true;
 }
+
+export interface TidyResult {
+  pixels: Pixels;
+  /** Görselin yeni en/boy oranı. */
+  aspect: number;
+  /** Tasarım yalnızca alt ya da üst kenarda bir bantsa önerilen yerleşim. */
+  placement: 'tam' | 'alt' | 'ust';
+}
+
+/**
+ * Saydam zeminli kullanıcı şablonunu toparlar: tasarımın çevresindeki boşluğu ve kenardaki ince (tarama/ekran görüntüsü
+ * kaynaklı) koyu çizgileri kırpar. Tasarım görselin alt ya da üst kenarında bir bantsa bant olarak döner; bant,
+ * gönderide tam genişlikte ve oranı bozulmadan çizilir. Değişecek bir şey yoksa null döner.
+ */
+export function tidyTemplate(p: Pixels): TidyResult | null {
+  const { width: w, height: h, data } = p;
+  if (w < 16 || h < 16) return null;
+  const solid = (x: number, y: number) => data[(y * w + x) * 4 + 3] > 24;
+  const rows = new Uint32Array(h);
+  const cols = new Uint32Array(w);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (solid(x, y)) {
+        rows[y]++;
+        cols[x]++;
+      }
+  const rowMin = Math.max(3, w * 0.02);
+  const colMin = Math.max(3, h * 0.02);
+  let top = 0;
+  while (top < h && rows[top] < rowMin) top++;
+  if (top >= h) return null;
+  let bottom = h - 1;
+  while (bottom > top && rows[bottom] < rowMin) bottom--;
+  let left = 0;
+  while (left < w && cols[left] < colMin) left++;
+  let right = w - 1;
+  while (right > left && cols[right] < colMin) right--;
+
+  // Kenarda kalan 1-4 piksellik koyu çizgi (çerçeve kalıntısı): yanındaki sütun/satırdan belirgin koyuysa kırpılır.
+  const lum = (x: number, y: number) => {
+    const o = (y * w + x) * 4;
+    return data[o] * 0.3 + data[o + 1] * 0.59 + data[o + 2] * 0.11;
+  };
+  const colLum = (x: number) => {
+    let s = 0;
+    let n = 0;
+    for (let y = top; y <= bottom; y++) if (solid(x, y)) (s += lum(x, y)), n++;
+    return n ? s / n : 255;
+  };
+  const rowLum = (y: number) => {
+    let s = 0;
+    let n = 0;
+    for (let x = left; x <= right; x++) if (solid(x, y)) (s += lum(x, y)), n++;
+    return n ? s / n : 255;
+  };
+  for (let i = 0; i < 4 && right - left > 8 && colLum(left) < colLum(left + 6) - 35; i++) left++;
+  for (let i = 0; i < 4 && right - left > 8 && colLum(right) < colLum(right - 6) - 35; i++) right--;
+  for (let i = 0; i < 4 && bottom - top > 8 && rowLum(top) < rowLum(top + 6) - 35; i++) top++;
+  for (let i = 0; i < 4 && bottom - top > 8 && rowLum(bottom) < rowLum(bottom - 6) - 35; i++) bottom--;
+
+  const bh = bottom - top + 1;
+  // Bant: tasarım yüksekliğin %45'inden azsa ve alt/üst kenara yakınsa.
+  const isBand = bh < h * 0.45;
+  const nearBottom = h - 1 - bottom < h * 0.15;
+  const nearTop = top < h * 0.15;
+  const placement: TidyResult['placement'] = isBand && nearBottom ? 'alt' : isBand && nearTop ? 'ust' : 'tam';
+  if (placement === 'tam') {
+    // Tam çerçeve: yalnızca kenar çizgileri kırpılır (çerçevenin yerleşimi korunur).
+    if (left === 0 && top === 0 && right === w - 1 && bottom === h - 1) return null;
+    if (left > 4 || top > 4 || w - 1 - right > 4 || h - 1 - bottom > 4) return null;
+  } else {
+    // Bant genişliğin yarısından darsa yatayda kırpılmaz (küçük bir köşe logosu dev olmasın); büyütme en çok 1.6 kat.
+    const bw = right - left + 1;
+    if (bw < w * 0.5 || w / bw > 1.6) {
+      left = 0;
+      right = w - 1;
+    }
+    if (left === 0 && right === w - 1 && top === 0 && bottom === h - 1) return null;
+  }
+  const srcW = right - left + 1;
+  const ch = bottom - top + 1;
+  // Yatayda kırpılan bantta yazılar kenara yapışmasın: kırpılan yanda kenar sütunu %3 uzatılır.
+  const padL = placement !== 'tam' && left > 4 ? Math.round(srcW * 0.03) : 0;
+  const padR = placement !== 'tam' && right < w - 5 ? Math.round(srcW * 0.03) : 0;
+  const cw = srcW + padL + padR;
+  const out = new Uint8Array(cw * ch * 4);
+  for (let y = 0; y < ch; y++) {
+    const row = (top + y) * w;
+    out.set(data.subarray((row + left) * 4, (row + right + 1) * 4), (y * cw + padL) * 4);
+    for (let x = 0; x < padL; x++) out.set(data.subarray((row + left) * 4, (row + left) * 4 + 4), (y * cw + x) * 4);
+    for (let x = 0; x < padR; x++) out.set(data.subarray((row + right) * 4, (row + right) * 4 + 4), (y * cw + padL + srcW + x) * 4);
+  }
+  // Tarama/JPG kaynaklı kirli beyazlar (açık gri, hafif renkli lekeler) temiz beyaz yapılır.
+  for (let o = 0; o < out.length; o += 4) {
+    const r = out[o];
+    const g = out[o + 1];
+    const b = out[o + 2];
+    if (r > 222 && g > 222 && b > 222 && Math.max(r, g, b) - Math.min(r, g, b) < 18) out[o] = out[o + 1] = out[o + 2] = 255;
+  }
+  return { pixels: { width: cw, height: ch, data: out }, aspect: cw / ch, placement };
+}

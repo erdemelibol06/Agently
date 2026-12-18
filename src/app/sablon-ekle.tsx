@@ -82,7 +82,7 @@ export default function CustomTemplateScreen() {
       const png = await convertToPng(r.uri);
       pending.current.push(png.fileName);
       setFile(png);
-      if (!existing) setPlacement(suggestPlacement(png.aspect));
+      if (!existing || png.placement) setPlacement(png.placement && png.placement !== 'tam' ? png.placement : suggestPlacement(png.aspect));
     } catch (e) {
       Alert.alert('Görsel PNG\'ye çevrilemedi', (e as Error).message);
     } finally {

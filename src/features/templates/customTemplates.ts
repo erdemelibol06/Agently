@@ -4,7 +4,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { getSetting, setSetting } from '@/db/repositories';
 import { deleteMedia, importFile, readMediaBytes, saveBase64Image } from '@/lib/media';
 import { bytesToBase64, decodePng, encodePng } from '@/lib/png';
-import { clearPlainBackground } from '@/lib/templates/clearBackground';
+import { clearPlainBackground, tidyTemplate } from '@/lib/templates/clearBackground';
 import { parseCustomTemplates, setCustomTemplates, type CustomPlacement, type CustomTemplate, type CustomTemplateId } from '@/lib/templates/templates';
 
 const KEY = 'custom_templates';
@@ -15,7 +15,7 @@ const MAX_SIDE = 1600;
 export async function loadCustomTemplates(db: SQLiteDatabase): Promise<CustomTemplate[]> {
   const list = parseCustomTemplates(await getSetting(db, KEY));
   setCustomTemplates(list);
-  if (!repairing && list.length) repairing = repairOpaqueTemplates(db, list).catch(() => {});
+  if (!repairing && list.length) repairing = repairOpaqueTemplates(db, list).then(() => tidyExisting(db)).catch(() => {});
   return list;
 }
 
@@ -51,6 +51,46 @@ async function repairOpaqueTemplates(db: SQLiteDatabase, list: CustomTemplate[])
   await setSetting(db, REPAIR_KEY, JSON.stringify([...checked].slice(-50)));
 }
 
+/** Toparlanmış kopya (kenar çizgisi, boşluk, kirli beyaz); değişmediyse null. */
+async function tidyCopy(fileName: string): Promise<{ fileName: string; aspect: number; placement: CustomPlacement } | null> {
+  const r = tidyTemplate(decodePng(await readMediaBytes(fileName)));
+  if (!r) return null;
+  const saved = await saveBase64Image(bytesToBase64(encodePng(r.pixels)), 'image/png', 'sablon');
+  return { fileName: saved, aspect: r.aspect, placement: r.placement };
+}
+
+const TIDY_KEY = 'custom_templates_tidied';
+
+/**
+ * Daha önce eklenmiş şablonları bir kez toparlar. "Tam çerçeve" seçilmiş ama aslında alt/üst bant olan şablon
+ * banda çevrilir; böylece kare bir bant dikey gönderide uzamaz, tam genişlikte ve oranı korunarak çizilir.
+ */
+async function tidyExisting(db: SQLiteDatabase): Promise<void> {
+  const done = new Set<string>(JSON.parse((await getSetting(db, TIDY_KEY)) ?? '[]') as string[]);
+  const list = parseCustomTemplates(await getSetting(db, KEY));
+  const todo = list.filter((c) => !done.has(c.fileName));
+  if (!todo.length) return;
+  const swaps = new Map<string, { fileName: string; aspect: number; placement: CustomPlacement }>();
+  for (const c of todo) {
+    const t = await tidyCopy(c.fileName).catch(() => null);
+    if (t) swaps.set(c.fileName, t);
+    done.add(t?.fileName ?? c.fileName);
+  }
+  if (swaps.size) {
+    const latest = parseCustomTemplates(await getSetting(db, KEY));
+    await saveList(
+      db,
+      latest.map((c) => {
+        const t = swaps.get(c.fileName);
+        if (!t) return c;
+        return { ...c, fileName: t.fileName, aspect: t.aspect, placement: t.placement === 'tam' ? c.placement : t.placement };
+      }),
+    );
+    // Eski dosya silinmez: başka bir cihaz eşitlenene kadar onu göstermeye devam edebilir.
+  }
+  await setSetting(db, TIDY_KEY, JSON.stringify([...done].slice(-50)));
+}
+
 async function saveList(db: SQLiteDatabase, list: CustomTemplate[]): Promise<void> {
   await setSetting(db, KEY, JSON.stringify(list));
   setCustomTemplates(list);
@@ -69,7 +109,7 @@ export async function pickTemplateImage(): Promise<PickedTemplate> {
 }
 
 /** Seçilen görseli PNG'ye çevirir (gerekirse küçültür) ve medya klasörüne kaydeder. */
-export async function convertToPng(uri: string): Promise<{ fileName: string; aspect: number; cleared: boolean }> {
+export async function convertToPng(uri: string): Promise<{ fileName: string; aspect: number; cleared: boolean; placement?: CustomPlacement }> {
   const probe = await ImageManipulator.manipulate(uri).renderAsync();
   const { width: w, height: h } = probe;
   if (!w || !h) throw new Error('Görsel okunamadı. Başka bir dosya deneyin.');
@@ -80,9 +120,13 @@ export async function convertToPng(uri: string): Promise<{ fileName: string; asp
   const saved = await ref.saveAsync({ format: SaveFormat.PNG });
   const fileName = await importFile(saved.uri, 'sablon', 'png');
   const fresh = await clearedCopy(fileName).catch(() => null);
-  if (!fresh) return { fileName, aspect: w / h, cleared: false };
-  deleteMedia(fileName);
-  return { fileName: fresh, aspect: w / h, cleared: true };
+  if (fresh) deleteMedia(fileName);
+  const base = fresh ?? fileName;
+  // Kenar çizgileri ve boşluk kırpılır; bant olduğu anlaşılırsa yerleşim önerilir.
+  const tidy = await tidyCopy(base).catch(() => null);
+  if (!tidy) return { fileName: base, aspect: w / h, cleared: !!fresh };
+  deleteMedia(base);
+  return { fileName: tidy.fileName, aspect: tidy.aspect, cleared: !!fresh, placement: tidy.placement };
 }
 
 export interface CustomTemplateInput {

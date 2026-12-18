@@ -1,3 +1,4 @@
+import { polishedLogoCopy } from './polishLogoFile';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -44,7 +45,11 @@ export function IdentitySection({ chrome }: SectionProps) {
     }
     if (res.status !== 'ok') return;
     const previous = logo;
-    const next = res.fileNames[0];
+    const picked = res.fileNames[0];
+    // Kirli beyazlar ve çerçeve dışındaki köşe beyazları temizlenir.
+    const polished = await polishedLogoCopy(picked).catch(() => null);
+    if (polished) deleteMedia(picked);
+    const next = polished ?? picked;
     setLogo(next);
     await updateProfile(db, { logoFile: next });
     deleteMedia(previous);

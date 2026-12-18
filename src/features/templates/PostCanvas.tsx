@@ -106,7 +106,10 @@ export function PostCanvas({ width, imageUri, template, prefs, brand, headline, 
   const showEyebrow = showHeadline && prefs.showDate !== false && !!headline.eyebrow;
   const plate = prefs.logoPlate ?? 'none';
 
-  const logo = (h: number, onDark: boolean, maxW = 420) => (prefs.showLogo ? <BrandLogo brand={brand} plate={plate} h={h} maxW={maxW} k={k} onDark={onDark} /> : null);
+  // Logo, şablonların ilk ölçülerinden %20 büyük çizilir (okunaklı ve belirgin olsun diye).
+  const LOGO_SCALE = 1.2;
+  const logo = (h: number, onDark: boolean, maxW = 420) =>
+    prefs.showLogo ? <BrandLogo brand={brand} plate={plate} h={Math.round(h * LOGO_SCALE)} maxW={Math.round(maxW * LOGO_SCALE)} k={k} onDark={onDark} /> : null;
 
   const contact = (color: string, align: 'left' | 'right', size = 40) =>
     showPhone || showSite ? (
@@ -224,7 +227,13 @@ export function PostCanvas({ width, imageUri, template, prefs, brand, headline, 
             </View>
           </>
         ) : null}
-        <Image source={{ uri: mediaUri(custom.fileName) }} style={{ position: 'absolute', ...overlay }} contentFit={custom.placement === 'tam' ? 'fill' : 'contain'} />
+        {/* Tam çerçeve gönderiyle aynı orandaysa tam oturur; oranı farklıysa uzatılmaz (sığdırılır). */}
+        <Image
+          source={{ uri: mediaUri(custom.fileName) }}
+          style={{ position: 'absolute', ...overlay }}
+          contentFit={custom.placement === 'tam' && Math.abs(custom.aspect - 0.8) < 0.04 ? 'fill' : 'contain'}
+          contentPosition={custom.placement === 'ust' ? 'top' : 'bottom'}
+        />
       </>
     );
   } else if (template === 'cam') {

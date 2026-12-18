@@ -8,6 +8,7 @@ import { parseTemplatePrefs, TEMPLATE_PREFS_VERSION, type TemplatePrefs } from '
 import { Image } from 'expo-image';
 import type { Brand } from './PostCanvas';
 import { loadCustomTemplates } from './customTemplates';
+import { ensurePolishedLogo } from '@/features/profile/polishLogoFile';
 
 const PREFS_KEY = 'template_prefs';
 
@@ -42,6 +43,8 @@ async function logoAspectOf(uri: string | null): Promise<number | null> {
 }
 
 export async function loadBrand(db: SQLiteDatabase): Promise<Brand> {
+  // Logo bir kez toparlanır (arka planda; bir sonraki açılışta yenisi kullanılır).
+  ensurePolishedLogo(db).catch(() => {});
   const p = await getProfile(db);
   const logoUri = p.logoFile ? mediaUri(p.logoFile) : null;
   return {
