@@ -14,13 +14,13 @@ export interface LiveSlide {
   dispose: () => void;
 }
 
-export async function prepare3dSlide(def: Scene3d, holds?: number[], w = 720, h = 1280): Promise<LiveSlide> {
+export async function prepare3dSlide(def: Scene3d, holds?: number[], w = 720, h = 1280, small = false): Promise<LiveSlide> {
   const init = await loadScene(def.scene);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const n = def.chapters.length;
-  const env: VideoEnv = { stage: canvas as unknown as HTMLElement, calm: false, fine: true, canvas, chapters: n, small: false, width: w, height: h };
+  const env: VideoEnv = { stage: canvas as unknown as HTMLElement, calm: false, fine: true, canvas, chapters: n, small, width: w, height: h };
   const scene = await init(env as Env);
   if (!scene) throw new Error('3D sahne bu tarayıcıda çalışmıyor (WebGL yok).');
   // Modeller ve dokular inmeden kayda başlanmaz (boş sokak olmasın); yavaş bağlantıda en çok 40 sn beklenir.
