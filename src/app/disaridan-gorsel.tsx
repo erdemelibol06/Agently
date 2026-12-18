@@ -16,6 +16,7 @@ import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatRange, type Occurrence } from '@/lib/calendar/engine';
 import { makeVideoThumb, pickExternalImage, pickVideo } from '@/lib/media';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 const APPS = [
   { name: 'ChatGPT', url: 'https://chatgpt.com/' },
@@ -35,15 +36,19 @@ function ExternalImageScreenInner() {
   const [copied, setCopied] = useState(false);
   const [adding, setAdding] = useState(false);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     (async () => {
-      const o = await findOccurrence(db, id, start);
+      const o = await findOccurrence(db, id, start).catch(() => null);
       setOcc(o);
-      if (!o) return;
+      if (!o) {
+        setMissing(true);
+        return;
+      }
       const agencyName = (await getProfile(db).catch(() => null))?.title || undefined;
       const ctx = dayContextOf(o, agencyName);
-      const brief = (await prepareImageBrief(db, ctx, 0)) ?? fallbackBrief(ctx, 0);
+      const brief = (await prepareImageBrief(db, ctx, 0).catch(() => null)) ?? fallbackBrief(ctx, 0);
       setPrompt(
         `Create a vertical 4:5 (1080x1350 px) image for an Instagram post. ${brief.imagePrompt} ` +
           'Absolutely no text, letters, numbers, logos or watermarks. Keep calm, uncluttered areas near the top and bottom edges for headline overlays. No recognizable real people.',
@@ -64,7 +69,7 @@ function ExternalImageScreenInner() {
     try {
       if (await addGalleryItemToDay(db, galleryId, occ)) {
         engine.touch();
-        router.back();
+        goBack();
       }
     } finally {
       setAdding(false);
@@ -102,7 +107,7 @@ function ExternalImageScreenInner() {
       ref: `pool:${poolId}`,
     });
     engine.touch();
-    router.back();
+    goBack();
   };
 
   const pick = async () => {
@@ -136,6 +141,8 @@ function ExternalImageScreenInner() {
       setAdding(false);
     }
   };
+
+  if (missing) return <NotFound message="Bu gün bulunamadı. Havuz'a dönüp yeniden deneyin." />;
 
   return (
     <Screen title="Dışarıdan görsel ekle" subtitle={occ ? `${occ.name} · ${formatRange(occ.start, occ.end)}` : undefined} hasNativeHeader>

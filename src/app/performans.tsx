@@ -120,7 +120,7 @@ export default function PerformanceScreen() {
         if (r.connected) {
           const parts = [r.updated > 0 ? `${r.updated} paylaşımın sayıları güncellendi.` : 'Güncellenecek yeni sayı yok.'];
           if (r.failed > 0) parts.push(`${r.failed} paylaşım okunamadı (silinmiş olabilir).`);
-          if (r.reachMissing) parts.push('Erişim sayıları için Otomatik paylaşım ekranında anahtarı read_insights ve instagram_manage_insights izinleriyle yenileyin.');
+          if (r.reachMissing) parts.push('Erişim sayıları için Ayarlar > Sosyal medya hesapları > Facebook ekranında anahtarı read_insights ve instagram_manage_insights izinleriyle yenileyin.');
           setNote(parts.join(' '));
         }
       } catch (e) {
@@ -135,7 +135,9 @@ export default function PerformanceScreen() {
   useFocusEffect(
     useCallback(() => {
       // Ekran açılınca bayat sayılar arka planda yenilenir.
-      load().then(() => refresh(false));
+      load()
+        .then(() => refresh(false))
+        .catch((e) => setNote(`Sayılar yüklenemedi: ${e instanceof Error ? e.message : String(e)}`));
     }, [load, refresh]),
   );
 
@@ -164,7 +166,7 @@ export default function PerformanceScreen() {
               <AppText variant="caption" color="textSecondary">
                 Sayıları görmek için Facebook Sayfanızı ve Instagram işletme hesabınızı bağlayın. Yalnızca uygulamadan yayınlanan paylaşımlar ölçülür.
               </AppText>
-              <Button title="Otomatik paylaşımı aç" variant="secondary" icon="share" onPress={() => router.push('/sosyal/facebook')} />
+              <Button title="Facebook'u bağla" variant="secondary" icon="share" onPress={() => router.push('/sosyal/facebook')} />
             </Card>
           ) : null}
 

@@ -130,7 +130,8 @@ async function proxyRoute(env: Env, req: Request, session: Session): Promise<Res
   } catch {
     return json({ error: 'Geçersiz adres' }, 400);
   }
-  const host = u.hostname.toLowerCase();
+  // Sondaki nokta ("alan.adi.") aynı adrestir: denetimler atlatılmasın.
+  const host = u.hostname.toLowerCase().replace(/\.+$/, '');
   const self = new URL(req.url).hostname;
   if (
     u.protocol !== 'https:' ||
@@ -163,6 +164,15 @@ async function proxyRoute(env: Env, req: Request, session: Session): Promise<Res
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });
 }
 
+/** Bozuk yüzde kodlamasında (ör. "%E0") 500 yerine geçersiz ad (400) dönsün. */
+function decodeName(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return '';
+  }
+}
+
 export async function handleApi(env: Env, req: Request, path: string, session: Session): Promise<Response | null> {
   if (path === '/api/ping') return json({ ok: true, kind: session.kind });
   if (path === '/api/proxy') return proxyRoute(env, req, session);
@@ -181,7 +191,7 @@ export async function handleApi(env: Env, req: Request, path: string, session: S
     const r = await env.DB.prepare('SELECT name, thumb, kind, topic, provider_name, prompt, ref FROM gallery_inbox i WHERE EXISTS (SELECT 1 FROM media_files m WHERE m.name = i.name AND m.deleted_at IS NULL) ORDER BY created_at').all();
     return json({ items: r.results });
   }
-  if (path.startsWith('/api/media/')) return mediaRoute(env, req, decodeURIComponent(path.slice(11)));
-  if (path.startsWith('/api/secrets/')) return secretRoute(env, req, decodeURIComponent(path.slice(13)));
+  if (path.startsWith('/api/media/')) return mediaRoute(env, req, decodeName(path.slice(11)));
+  if (path.startsWith('/api/secrets/')) return secretRoute(env, req, decodeName(path.slice(13)));
   return null;
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Icon, Screen, type BadgeTone } from '@/components';
@@ -75,6 +75,9 @@ export default function BulkPrepareScreen() {
       setResults(out);
       engine.touch();
       await reload();
+    } catch (e) {
+      Alert.alert('Toplu hazırlama yarıda kaldı', (e as Error).message);
+      engine.touch();
     } finally {
       setRunning(false);
       setProgress(null);
@@ -146,6 +149,7 @@ export default function BulkPrepareScreen() {
             </Card>
           ) : null}
 
+          {rows.length > 0 ? (
           <Card padded={false} style={{ overflow: 'hidden' }}>
             {rows.map((r, i) => {
               const status = bulkStatus(r);
@@ -205,6 +209,7 @@ export default function BulkPrepareScreen() {
               );
             })}
           </Card>
+          ) : null}
         </View>
       </Screen>
     </>

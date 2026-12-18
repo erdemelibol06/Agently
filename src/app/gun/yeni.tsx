@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Stack, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { AppText, Button, Card, Screen, SwitchRow, TextField } from '@/components';
+import { AppText, Button, Card, DateField, Screen, SwitchRow, TextField } from '@/components';
 import { addCustomDay } from '@/db/calendarRepository';
 import { formatLong, toIso } from '@/lib/calendar/engine';
 import * as v from '@/lib/validation';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 export default function NewCustomDayScreen() {
   const db = useSQLiteContext();
@@ -17,7 +18,6 @@ export default function NewCustomDayScreen() {
   const [note, setNote] = useState('');
   const [date, setDate] = useState(new Date());
   const [yearly, setYearly] = useState(true);
-  const [showAndroidPicker, setShowAndroidPicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -30,7 +30,7 @@ export default function NewCustomDayScreen() {
     setSaving(true);
     try {
       await addCustomDay(db, { name: name.trim(), date: iso, yearly, note: note.trim() });
-      router.back();
+      goBack();
     } finally {
       setSaving(false);
     }
@@ -60,23 +60,13 @@ export default function NewCustomDayScreen() {
                 />
               </Card>
             ) : (
-              <>
-                <Pressable onPress={() => setShowAndroidPicker(true)} accessibilityRole="button">
-                  <Card>
-                    <AppText>{formatLong(iso)}</AppText>
-                  </Card>
-                </Pressable>
-                {showAndroidPicker ? (
-                  <DateTimePicker
-                    value={date}
-                    mode="date"
-                    onChange={(_, d) => {
-                      setShowAndroidPicker(false);
-                      if (d) setDate(d);
-                    }}
-                  />
-                ) : null}
-              </>
+              // Android'de dokununca açılan pencere, web'de tarayıcının tarih seçicisi.
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}>
+                <DateField value={date} mode="date" accessibilityLabel="Tarih" onChange={setDate} />
+                <AppText variant="caption" color="textSecondary" style={{ flex: 1 }}>
+                  {formatLong(iso)}
+                </AppText>
+              </View>
             )}
           </View>
 

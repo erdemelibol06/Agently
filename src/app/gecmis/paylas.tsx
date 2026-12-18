@@ -37,21 +37,23 @@ function RepostScreenInner() {
   const [writer, setWriter] = useState<string | null>(null);
   const [busy, setBusy] = useState<'plan' | 'now' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       getPastPost(db, String(id)).then((p) => {
         setPast(p);
+        setMissing(!p);
         if (p && !original) {
           setBody(p.body);
           setTags(p.hashtags.join(' '));
         }
-      });
+      }).catch(() => setMissing(true));
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [db, id]),
   );
 
-  if (!past) return null;
+  if (!past) return missing ? <NotFound /> : null;
   const slideW = width - t.sizes.screenPadding * 2;
   const banned = findBannedPhrases(`${body} ${tags}`);
 

@@ -443,7 +443,7 @@ export default function AdEditorScreen() {
             <TextField label="Alt yazı" value={design.ctaText} onChangeText={(v) => update((d) => ({ ...d, ctaText: v }))} multiline maxLength={LIMITS.ctaText} />
             <SwitchRow
               title="Telefon ve web adresini göster"
-              subtitle={[brand.phone, brand.website].filter(Boolean).join(' · ') || 'Ayarlar > Acentem bölümünde telefon ve web adresi yok.'}
+              subtitle={[brand.phone, brand.website].filter(Boolean).join(' · ') || 'Ayarlar > Acente bilgileri bölümünde telefon ve web adresi yok.'}
               value={design.showContact}
               onValueChange={(v) => update((d) => ({ ...d, showContact: v }))}
               last

@@ -29,11 +29,13 @@ async function importOnce(db: SQLiteDatabase): Promise<number> {
   if (!res.ok) return 0;
   const { items } = (await res.json()) as { items: InboxRow[] };
   let added = 0;
-  for (const r of items) {
+  for (const r of items ?? []) {
     if (await hasGalleryRef(db, r.ref)) continue;
     try {
-      const blob = await (await serverFetch(`/api/media/${encodeURIComponent(r.name)}`)).blob();
-      if (blob.size > 0) await serverFetch(`/api/media/${encodeURIComponent(r.name)}`, { method: 'PUT', body: blob, headers: { 'Content-Type': blob.type || 'video/mp4' } });
+      const got = await serverFetch(`/api/media/${encodeURIComponent(r.name)}`);
+      // Okunamadıysa (404/500) dosyanın üstüne hata sayfası yazılmasın.
+      const blob = got.ok ? await got.blob() : null;
+      if (blob && blob.size > 0) await serverFetch(`/api/media/${encodeURIComponent(r.name)}`, { method: 'PUT', body: blob, headers: { 'Content-Type': blob.type || 'video/mp4' } });
     } catch {
       /* yeniden yazılamasa da küçük parçalarla oynar */
     }

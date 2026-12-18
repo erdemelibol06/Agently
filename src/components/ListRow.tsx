@@ -52,7 +52,7 @@ export function ListRow({ icon, title, subtitle, onPress, trailing, last, disabl
       <View style={styles.text}>
         <AppText variant="bodyStrong">{title}</AppText>
         {subtitle ? (
-          <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+          <AppText variant="caption" color="textSecondary" numberOfLines={2}>
             {subtitle}
           </AppText>
         ) : null}

@@ -412,7 +412,7 @@
         },
         {
           "topic": "hasar",
-          "text": "Hasar ödemesi, genel şartlara göre aracın hasar tarihindeki piyasa (rayiç) değeri esas alınarak yapılır."
+          "text": "Tam hasarda (pert) ödeme, genel şartlara göre aracın hasar tarihindeki piyasa (rayiç) değeri esas alınarak yapılır; kısmi hasarlarda onarım masrafları poliçe şartlarına göre karşılanır."
         },
         {
           "topic": "ipucu",
@@ -2791,7 +2791,7 @@
       "name": "Hekim Mesleki Sorumluluk Sigortası",
       "short": "Hekim sorumluluk sigortası",
       "group": "meslek",
-      "mandatory": false,
+      "mandatory": true,
       "source": "Tıbbi Kötü Uygulamaya İlişkin Zorunlu Mali Sorumluluk Sigortası Genel Şartları",
       "match": "tıbbi kötü|malpraktis|hekim",
       "tagline": "Hekimliğinizi güvenle yapın",

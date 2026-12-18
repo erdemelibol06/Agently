@@ -7,6 +7,7 @@ import { getPosts, type Post } from '@/db/contentRepository';
 import { getSocialAccounts } from '@/db/repositories';
 import { PLATFORMS } from '@/lib/social/platforms';
 import { getMetaConfig } from '@/features/social/metaService';
+import { isStoryDay } from '@/lib/weeklyStories';
 import { captionOf } from '@/lib/caption';
 import { countHashtags } from '@/lib/social/meta';
 import { confirmShared } from '@/features/ready/confirmShared';
@@ -87,6 +88,11 @@ export function ReadyList({ onChange }: { onChange?: () => void }) {
 
   const share = async (p: Post) => {
     // Facebook/Instagram bağlıysa içerik ekranında otomatik paylaşılır ve her platformun sonucu altında gösterilir.
+    // Yalnızca hikâye içerikleri akışa paylaşılmaz: otomatik Paylaş onayı olmadan hikâye ekranı açılır.
+    if (isStoryDay(p.dayId)) {
+      router.push({ pathname: '/hazir/[id]', params: { id: String(p.id) } });
+      return;
+    }
     if (metaOn) {
       router.push({ pathname: '/hazir/[id]', params: { id: String(p.id), paylas: '1' } });
       return;

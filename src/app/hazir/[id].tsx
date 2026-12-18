@@ -28,6 +28,7 @@ import { HookPicker } from '@/features/hooks/HookPicker';
 import { applyHook } from '@/lib/ai/hooks';
 import { useTheme } from '@/theme';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { goBack } from '@/lib/goBack';
 
 const IG_HINT_KEY = 'ig_account_hint_off';
 
@@ -121,15 +122,17 @@ export default function PostScreen() {
         return next;
       });
       const set = (k: Target, o: Outcome) => setResults((r) => ({ ...(r ?? {}), [k]: o }));
+      // Ağ hatası gibi beklenmeyen bir hata "Paylaşılıyor"da takılı bırakmasın; hata olarak gösterilir.
+      const fail = (k: Target) => (e: unknown) => set(k, { state: 'error', message: e instanceof Error ? e.message : String(e) });
       const jobs: Promise<void>[] = [];
-      if (targets.includes('fb')) jobs.push(publishFacebookNow(db, post.id).then((r) => set('fb', fromFb(r))));
+      if (targets.includes('fb')) jobs.push(publishFacebookNow(db, post.id).then((r) => set('fb', fromFb(r)), fail('fb')));
       if (targets.includes('ig')) {
         if (post.kind === 'video') set('ig', { state: 'error', message: "Videolar Instagram'a otomatik gönderilemiyor. Aşağıdaki \"Elle paylaş\" ile Instagram'ı seçin." });
         else {
           setIgStep('upload');
           jobs.push(
             publishInstagram(db, post.id, setIgStep)
-              .then((r) => set('ig', fromIg(r)))
+              .then((r) => set('ig', fromIg(r)), fail('ig'))
               .finally(() => setIgStep(null)),
           );
         }
@@ -140,16 +143,16 @@ export default function PostScreen() {
           setLiStep('upload');
           jobs.push(
             publishLinkedIn(db, post.id, setLiStep)
-              .then((r) => set('li', fromLi(r)))
+              .then((r) => set('li', fromLi(r)), fail('li'))
               .finally(() => setLiStep(null)),
           );
         }
       }
       await Promise.all(jobs);
-      const fresh = await getPost(db, post.id);
-      if (fresh && fresh.status !== 'shared' && (fresh.fbStatus === 'published' || fresh.igStatus === 'published' || fresh.liStatus === 'published')) await markShared(db, post.id, true);
+      const fresh = await getPost(db, post.id).catch(() => null);
+      if (fresh && fresh.status !== 'shared' && (fresh.fbStatus === 'published' || fresh.igStatus === 'published' || fresh.liStatus === 'published')) await markShared(db, post.id, true).catch(() => {});
       engine.touch();
-      await load();
+      await load().catch(() => {});
     },
     [db, post, load, engine],
   );
@@ -165,6 +168,8 @@ export default function PostScreen() {
       }
       engine.touch();
       Alert.alert("LinkedIn'de yayınlandı", 'Gönderi LinkedIn profilinizde yayında.', r.url ? [{ text: 'Tamam' }, { text: 'Gönderiyi aç', onPress: () => Linking.openURL(r.url!) }] : undefined);
+    } catch (e) {
+      Alert.alert('LinkedIn paylaşımı yapılamadı', (e as Error).message);
     } finally {
       setLiStep(null);
     }
@@ -270,6 +275,7 @@ export default function PostScreen() {
       `Instagram'da ${handles.instagram} seçili olsun`,
       `Instagram, telefonda o an açık olan hesapla paylaşır. Açılan Instagram ekranının üstünde "${handles.instagram.replace(/^@/, '')} olarak paylaşılıyor" yazdığını kontrol edin; başka bir hesap yazıyorsa sağ üstteki dişliye dokunup ${handles.instagram} hesabını seçin.`,
       [
+        { text: 'Vazgeç', style: 'cancel' },
         { text: 'Bir daha gösterme', onPress: async () => (setIgHintOff(true), await setSetting(db, IG_HINT_KEY, '1').catch(() => {}), share()) },
         { text: 'Paylaş', style: 'default', onPress: share },
       ],
@@ -292,7 +298,7 @@ export default function PostScreen() {
         onPress: async () => {
           await removePost(db, post.id);
           engine.touch();
-          router.back();
+          goBack();
         },
       },
     ]);
@@ -379,7 +385,8 @@ export default function PostScreen() {
     );
   };
 
-  autoShareRef.current = tagCheck(autoTargets.length > 0 ? autoShare : sharePrimary);
+  // Hikâye günlerinde akışa otomatik paylaşım yok.
+  autoShareRef.current = isStoryDay(post.dayId) ? null : tagCheck(autoTargets.length > 0 ? autoShare : sharePrimary);
 
   // Yalnızca hikâye (haftalık "Mutlu haftalar" / "Hayırlı cumalar"): akışa paylaşılmaz; hikâyeyi sunucu paylaşır.
   if (isStoryDay(post.dayId)) {

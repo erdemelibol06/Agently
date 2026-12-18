@@ -62,12 +62,23 @@ async function loadImage(uri: string): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === 'function') return createImageBitmap(blob);
   const url = URL.createObjectURL(blob);
   const img = new Image();
-  await new Promise<void>((ok, fail) => {
-    img.onload = () => ok();
-    img.onerror = () => fail(new Error('Görsel okunamadı'));
-    img.src = url;
-  });
-  return img;
+  try {
+    await new Promise<void>((ok, fail) => {
+      img.onload = () => ok();
+      img.onerror = () => fail(new Error('Görsel okunamadı'));
+      img.src = url;
+    });
+    // Çözülen görsel bellekte kalır; adres serbest bırakılır (sızıntı olmasın).
+    if (typeof img.decode === 'function') await img.decode().catch(() => {});
+    return img;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** ImageBitmap'ler çizimden sonra kapatılır (GPU/bellek hemen boşalsın). */
+function closeImages(list: (ImageBitmap | HTMLImageElement | null)[]) {
+  for (const i of list) if (i && 'close' in i && typeof i.close === 'function') i.close();
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
@@ -247,10 +258,11 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
       else drawSlide(next, 0, 0, k);
     }
     if (s.card) return;
-    if (logo) {
-      const lh = 110;
-      const lw = (logo.width / logo.height) * lh;
-      ctx.drawImage(logo, W - lw - 60, 90, Math.min(lw, 360), lh);
+    if (logo && logo.width > 0 && logo.height > 0) {
+      // Oran korunur: geniş logoda genişlik 360 ile sınırlanınca yükseklik de küçülür.
+      const lw = Math.min((logo.width / logo.height) * 110, 360);
+      const lh = (lw * logo.height) / logo.width;
+      ctx.drawImage(logo, W - lw - 60, 90, lw, lh);
     }
     if (options.progress) {
       ctx.fillStyle = 'rgba(255,255,255,0.3)';
@@ -265,9 +277,16 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
   const audio = options.audio ? resample(options.audio.samples, options.audio.rate, AUDIO_RATE, total) : null;
   let audioIncluded = false;
   let audioCodecUsed: 'aac' | 'opus' | undefined;
-  const blob =
-    (await encodeOffline(canvas, frame, total, fps, audio, (ok, c) => ((audioIncluded = ok), (audioCodecUsed = c)))) ??
-    (type ? await recordRealtime(canvas, frame, total, fps, type, audio, (ok) => ((audioIncluded = ok), (audioCodecUsed = 'aac'))) : new Blob([]));
+  let blob: Blob;
+  try {
+    blob =
+      (await encodeOffline(canvas, frame, total, fps, audio, (ok, c) => ((audioIncluded = ok), (audioCodecUsed = c)))) ??
+      (type ? await recordRealtime(canvas, frame, total, fps, type, audio, (ok) => ((audioIncluded = ok), (audioCodecUsed = 'aac'))) : new Blob([]));
+  } finally {
+    closeImages([...images, logo, cardLogo]);
+    canvas.width = 0;
+    canvas.height = 0;
+  }
   options.onAudio?.(!!audio && audioIncluded, audioCodecUsed);
   if (blob.size < 1000) throw new Error('Video kaydedilemedi');
   const res = await serverFetch(options.output, { method: 'PUT', body: blob, headers: { 'Content-Type': 'video/mp4' } });
@@ -349,6 +368,8 @@ export async function dubVideo(
     if (!res.ok) throw new Error('Video sunucuya kaydedilemedi');
     return total;
   } finally {
+    video.removeAttribute('src');
+    video.load();
     URL.revokeObjectURL(url);
   }
 }
@@ -359,10 +380,16 @@ export async function videoDuration(source: string): Promise<number> {
   video.preload = 'metadata';
   video.muted = true;
   video.src = source;
-  return new Promise((ok, fail) => {
-    video.onloadedmetadata = () => ok(video.duration);
-    video.onerror = () => fail(new Error('Video açılamadı'));
-  });
+  try {
+    return await new Promise<number>((ok, fail) => {
+      video.onloadedmetadata = () => ok(video.duration);
+      video.onerror = () => fail(new Error('Video açılamadı'));
+    });
+  } finally {
+    // Öğe bağlantıyı açık tutmasın.
+    video.removeAttribute('src');
+    video.load();
+  }
 }
 
 export function concatVideos(): Promise<string> {

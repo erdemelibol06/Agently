@@ -94,6 +94,11 @@ export async function refreshStats(db: SQLiteDatabase, opts: { force?: boolean; 
         ok = true;
         const r = await safe(() => graphRead(`${p.fbPostId}/insights`, { metric: 'post_impressions_unique' }));
         s.fbReach = r ? parseInsight(r, 'post_impressions_unique') : null;
+        // Meta "impressions" metriklerini Kasım 2025'te kaldırdı; yerine "views" metriği (tekil görüntüleyen) denenir.
+        if (s.fbReach === null) {
+          const v = await safe(() => graphRead(`${p.fbPostId}/insights`, { metric: 'post_total_media_view_unique' }));
+          s.fbReach = v ? parseInsight(v, 'post_total_media_view_unique') : null;
+        }
         if (s.fbReach === null) reachMissing = true;
       }
     }

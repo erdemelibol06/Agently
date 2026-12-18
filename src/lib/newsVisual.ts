@@ -11,22 +11,24 @@ type Group = 'deprem' | 'sel' | 'kar' | 'yangin' | 'firtina' | 'sicak' | 'trafik
 
 const lower = (s: string) => s.replace(/İ/g, 'i').toLocaleLowerCase('tr-TR');
 
+// Kelime sınırı Türkçe harflerle: JS'deki \b "ç, ş, ı" gibi harfleri sınır sayar ("karşı" → kar, "amaç" → maç,
+// "zaman" → zam, "başı" → aşı, "kazandı" → kaza gibi yanlış eşleşmeler olmasın).
 const RULES: [Group, RegExp][] = [
   ['sehit', /şehit|şehadet/],
   ['deprem', /deprem|sarsıntı|afad|kandilli|artçı/],
-  ['sel', /sel\b|selde|taşkın|sağanak|kuvvetli yağış|su baskın/],
-  ['kar', /kar\b|kar yağış|kar tatili|tipi|buzlanma|don\b|zincir|çığ/],
-  ['yangin', /yangın|alev/],
-  ['firtina', /fırtına|hortum|rüzgar|dolu\b|lodos|poyraz/],
+  ['sel', /(?<![a-zçğıöşüâî])sel(?:de|e|i|in)?(?![a-zçğıöşüâî])|taşkın|sağanak|kuvvetli yağış|su baskın/],
+  ['kar', /(?<![a-zçğıöşüâî])kar(?![a-zçğıöşüâî])|kar yağış|kar tatili|(?<![a-zçğıöşüâî])tipi(?![a-zçğıöşüâî])|buzlanma|(?<![a-zçğıöşüâî])don(?![a-zçğıöşüâî])|zincir|(?<![a-zçğıöşüâî])çığ/],
+  ['yangin', /yangın|(?<![a-zçğıöşüâî])alev/],
+  ['firtina', /fırtına|hortum|rüzgar|(?<![a-zçğıöşüâî])dolu(?![a-zçğıöşüâî])|lodos|poyraz/],
   ['sicak', /sıcak hava|sıcaklık|kavurucu|kuraklık/],
-  ['trafik', /trafik|yol kapa|yolu kapa|otoyol|köprü|kaza|ehliyet|muayene|hız sınırı|radar/],
-  ['akaryakit', /akaryakıt|benzin|motorin|lpg|mazot/],
-  ['ekonomi', /zam|asgari ücret|enflasyon|faiz|dolar|euro|altın|emekli|maaş|vergi|kredi|kira/],
-  ['saglik', /grip|salgın|hastane|sağlık|aşı|virüs/],
-  ['egitim', /okul|öğrenci|eğitim|sınav|karne|yks|lgs/],
-  ['spor', /maç|gol|şampiyon|lig|derbi|milli takım|final|kupa|olimpiyat/],
-  ['sigorta', /sigorta|dask|kasko|poliçe|tramer|seddk/],
-  ['kultur', /oyun|konsol|fragman|film|dizi|konser|sinema|albüm|vizyon|festival/],
+  ['trafik', /trafik|yol kapa|yolu kapa|otoyol|köprü|(?<![a-zçğıöşüâî])kaza(?![nk])|ehliyet|muayene|hız sınırı|radar/],
+  ['akaryakit', /akaryakıt|benzin|motorin|(?<![a-zçğıöşüâî])lpg|mazot/],
+  ['ekonomi', /(?<![a-zçğıöşüâî])zam(?!an)|asgari ücret|enflasyon|(?<![a-zçğıöşüâî])faiz|(?<![a-zçğıöşüâî])dolar(?!ak)|(?<![a-zçğıöşüâî])euro|(?<![a-zçğıöşüâî])altın|emekli|maaş|vergi|kredi|(?<![a-zçğıöşüâî])kira(?!z)/],
+  ['saglik', /(?<![a-zçğıöşüâî])grip|salgın|hastane|sağlık|(?<![a-zçğıöşüâî])aşı(?!r)|virüs/],
+  ['egitim', /(?<![a-zçğıöşüâî])okul|öğrenci|eğitim|sınav|karne|(?<![a-zçğıöşüâî])yks|(?<![a-zçğıöşüâî])lgs/],
+  ['spor', /(?<![a-zçğıöşüâî])maç|(?<![a-zçğıöşüâî])gol(?!f)|şampiyon|(?<![a-zçğıöşüâî])lig|derbi|milli takım|(?<![a-zçğıöşüâî])final|(?<![a-zçğıöşüâî])kupa|olimpiyat/],
+  ['sigorta', /sigorta|(?<![a-zçğıöşüâî])dask|kasko|poliçe|tramer|seddk/],
+  ['kultur', /(?<![a-zçğıöşüâî])oyun|konsol|fragman|(?<![a-zçğıöşüâî])film|(?<![a-zçğıöşüâî])dizi(?![nl])|konser|sinema|albüm|vizyon|festival/],
 ];
 
 export function newsGroup(t: Pick<Trend, 'title' | 'newsTitle' | 'kind'>): Group {

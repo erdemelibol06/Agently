@@ -21,10 +21,23 @@ export async function prepare3dSlide(def: Scene3d, holds?: number[], w = 720, h 
   canvas.height = h;
   const n = def.chapters.length;
   const env: VideoEnv = { stage: canvas as unknown as HTMLElement, calm: false, fine: true, canvas, chapters: n, small, width: w, height: h };
+  const loseContext = () => {
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  };
   const scene = await init(env as Env);
   if (!scene) throw new Error('3D sahne bu tarayıcıda çalışmıyor (WebGL yok).');
   // Modeller ve dokular inmeden kayda başlanmaz (boş sokak olmasın); yavaş bağlantıda en çok 40 sn beklenir.
-  await Promise.race([env.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 40_000))]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([env.ready ?? Promise.resolve(), new Promise((r) => (timer = setTimeout(r, 40_000)))]);
+  } catch (e) {
+    // Model yüklenemedi: WebGL bağlamı serbest bırakılır (sayfada açık bağlam sınırı dolmasın).
+    loseContext();
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
   let last = 0;
   const frame = (local: number) => {
     const { s } = timelineAt(local, n, holds);
@@ -49,9 +62,6 @@ export async function prepare3dSlide(def: Scene3d, holds?: number[], w = 720, h 
       const ch = def.chapters[c.caption - 1];
       return { text: ch.title, subtext: ch.text, alpha: c.alpha };
     },
-    dispose() {
-      const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-      gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    },
+    dispose: loseContext,
   };
 }

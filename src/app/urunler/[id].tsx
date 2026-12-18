@@ -21,6 +21,7 @@ import { formatLong, todayIso } from '@/lib/calendar/engine';
 import { keyOf } from '@/lib/pool/plan';
 import { topicsOf, topicTitle, type ProductEntry, type ProductTopic } from '@/lib/products';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -82,7 +83,7 @@ export default function ProductScreen() {
           onPress: async () => {
             await deleteUserProduct(db, product.id);
             engine.touch();
-            if (entry.origin === 'custom') router.back();
+            if (entry.origin === 'custom') goBack();
             else load();
           },
         },

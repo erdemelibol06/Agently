@@ -26,8 +26,10 @@ export function SetupProvider({ children }: { children: React.ReactNode }) {
       const step = await getSetting(db, SETTINGS.setupStep);
       setSetupDone(done === 'true');
       setInitialStep(Math.max(0, Number(step ?? 0) || 0));
-      setReady(true);
-    })();
+    })()
+      .catch(() => {})
+      // Okuma başarısız olsa da uygulama yükleniyor ekranında takılı kalmasın.
+      .finally(() => setReady(true));
   }, [db]);
 
   const saveStep = useCallback((step: number) => setSetting(db, SETTINGS.setupStep, String(step)), [db]);

@@ -40,7 +40,7 @@ export function SwitchRow({ title, subtitle, value, onValueChange, last, onPress
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+          <AppText variant="caption" color="textSecondary" numberOfLines={3}>
             {subtitle}
           </AppText>
         ) : null}

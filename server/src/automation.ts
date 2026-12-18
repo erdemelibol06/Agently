@@ -14,6 +14,17 @@ import { decryptSecret, encryptSecret, json, now, type Env } from './util';
 const GRAPH = 'https://graph.facebook.com/v23.0';
 const SECRET = 'automation_ig';
 const KEEP_MS = 14 * 24 * 3600_000;
+const LOCK_KEY = 'automation_ig_lock';
+const LOCK_MS = 14 * 60_000;
+
+/** Aynı anda iki aktarım (cron + elle çalıştırma ya da uzun süren bir önceki cron) aynı gönderiyi iki kez yayınlamasın. */
+async function takeLock(env: Env): Promise<boolean> {
+  const t = now();
+  const r = await env.DB.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE CAST(meta.value AS INTEGER) < ?')
+    .bind(LOCK_KEY, String(t + LOCK_MS), t)
+    .run();
+  return (r.meta.changes ?? 0) > 0;
+}
 
 async function getConfig(env: Env): Promise<MirrorConfig | null> {
   const r = await env.DB.prepare('SELECT box FROM secrets WHERE name = ?').bind(SECRET).first<{ box: string }>();
@@ -82,6 +93,15 @@ class GraphError extends Error {}
 export async function mirrorInstagram(env: Env): Promise<{ ok: boolean; message: string; published: number }> {
   const cfg = await getConfig(env);
   if (!cfg) return { ok: true, message: 'Ayar yok', published: 0 };
+  if (!(await takeLock(env))) return { ok: true, message: 'Aktarım şu an zaten çalışıyor', published: 0 };
+  try {
+    return await mirrorLocked(env, cfg);
+  } finally {
+    await env.DB.prepare('DELETE FROM meta WHERE key = ?').bind(LOCK_KEY).run().catch(() => {});
+  }
+}
+
+async function mirrorLocked(env: Env, cfg: MirrorConfig): Promise<{ ok: boolean; message: string; published: number }> {
   const token = cfg.token;
   const graph = async (method: 'GET' | 'POST', path: string, params: Record<string, string> = {}) => {
     const body = new URLSearchParams({ ...params, access_token: token });

@@ -56,6 +56,14 @@ export interface ImageResult {
 
 /* ---------- Metin ---------- */
 
+/**
+ * Gemini 2.5 Flash / Flash-Lite düşünme belirteçleri maxOutputTokens'tan düşer: kısa sınırlarda (350-900) yanıt
+ * boş ya da yarım (MAX_TOKENS) gelir. Bu kısa işlerde düşünme kapatılır. Diğer modellerde (ör. "-latest") ayar gönderilmez.
+ */
+function geminiNoThinking(modelId: string): { thinkingConfig?: { thinkingBudget: number } } {
+  return /^gemini-2\.5-flash/.test(modelId) && !/image|tts/.test(modelId) ? { thinkingConfig: { thinkingBudget: 0 } } : {};
+}
+
 async function openAiCompatible(baseUrl: string, apiKey: string, model: string, req: TextRequest, extraHeaders: Record<string, string> = {}) {
   const data = await requestJson(`${baseUrl}/chat/completions`, {
     headers: { Authorization: `Bearer ${apiKey}`, ...extraHeaders },
@@ -68,6 +76,8 @@ async function openAiCompatible(baseUrl: string, apiKey: string, model: string, 
       temperature: 0.8,
       max_tokens: req.maxTokens ?? 900,
       ...(req.json ? { response_format: { type: 'json_object' } } : {}),
+      // gpt-oss akıl yürütme belirteçleri de max_tokens'tan düşer; kısa işlerde düşük tutulur (yanıt yarım kalmasın).
+      ...(/^openai\/gpt-oss/.test(model) && baseUrl.includes('groq.com') ? { reasoning_effort: 'low' } : {}),
     },
   });
   const text = data?.choices?.[0]?.message?.content;
@@ -125,6 +135,7 @@ export async function generateText(providerId: string, modelId: string, keys: Ke
             temperature: 0.8,
             maxOutputTokens: req.maxTokens ?? 900,
             ...(req.json ? { responseMimeType: 'application/json' } : {}),
+            ...geminiNoThinking(modelId),
           },
         },
       });
@@ -158,7 +169,7 @@ export async function analyzeImage(providerId: string, modelId: string, keys: Ke
         body: {
           systemInstruction: { parts: [{ text: req.system }] },
           contents: [{ role: 'user', parts: [{ inlineData: { mimeType: req.mimeType, data: req.imageBase64 } }, { text: req.user }] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 400, responseMimeType: 'application/json' },
+          generationConfig: { temperature: 0.1, maxOutputTokens: 400, responseMimeType: 'application/json', ...geminiNoThinking(modelId) },
         },
         timeoutMs: 60_000,
       });

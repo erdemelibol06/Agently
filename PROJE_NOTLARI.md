@@ -794,3 +794,14 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Sunucudan Galeri'ye gönderme: `server/scripts/gallery-upload.mjs liste.json` dosyaları D1'e 40 KB parçalarla yükler (`media_files.chunk_size`, migration 0010) ve `gallery_inbox` tablosuna yazar. Web'de Galeri açılınca `importGalleryInbox` (src/features/gallery/inbox.web.ts) bunları bir kez (ref ile) ekler ve dosyayı 1 MB parçalarla yeniden yazar. Telefona eşitlemeyle gelir.
 - Galeri'deki her videoda (web) "Ses ekle" kartı (kadın/erkek sesi): `src/features/video/addVoice.web.ts`. 3D videolar (`prompt` = "3d:<anahtar>") seslendirmeyle yeniden çizilir (`render3d`); diğer videolarda konuya ve süreye göre kısa metin yazılır (metin modeli; olmazsa hazır kalıp, yasaklı ifade kontrolü), Gemini TTS ile okunur ve video kare kare yeniden kodlanıp ses eklenir (`dubVideo`). Sesli hâli yeni galeri kaydı olur; asıl video kalır.
 - Toplu üretilen 15 video (12 ürün + 3 genel) sessiz yüklendi; sesi Galeri'den eklenir.
+
+## 18 Aralık 2026 — Tüm programın gözden geçirilmesi
+- Altı bölümde satır satır inceleme + 51 ekranın iPhone görünümünde gezilmesi. ~55 düzeltme.
+- Sunucu: eşitleme yüklemesi geçici sürümle yazılıp tek seferde işlenir (aynı anda iki cihaz yüklerse veri silinmesi önlendi, `commitSnapshot`); Instagram aktarımına kilit (çift paylaşım önlendi); proxy adres denetimi sondaki noktayla aşılamaz; bozuk adlarda 500 yerine 400.
+- Yedekten geri yükleme cihazın eşitleme bilgilerini ezmez (aksi hâlde sonraki eşitleme geri yüklemeyi sessizce geri alıyordu).
+- Hikâye günleri (pazartesi/cuma) hiçbir yoldan akışa (FB/IG/LinkedIn) gönderilemez; sunucu hikâye paylaşıyorsa uygulama Facebook hikâyesini ikinci kez paylaşmaz.
+- Geri düğmeleri `src/lib/goBack.ts`: geçmiş yoksa ana sayfaya döner (web'de bağlantıyla açılan sayfalar).
+- Hata/yükleme durumları: Durum, Dışarıdan görsel, Geçmiş, Galeri, Hazır paylaşım, Gündem, Video modelleri artık sonsuza kadar beklemiyor; hatayı gösteriyor.
+- Yapay zekâ: Gemini 2.5 Flash düşünme kapalı (boş yanıt sorunu), Groq gpt-oss düşük akıl yürütme; ücretsiz video başarısızsa slayt videosuna düşer; video sorgusunda kısa ağ hatası işi bozmaz.
+- İçerik doğruluğu: kasko rayiç bedel ifadesi, hekim sorumluluk zorunlu, özel şartlar tanımı, İMM/hukuksal koruma kaynakları; gündem/haber eşleşmelerinde Türkçe kelime sınırı (zaman≠zam, kiraz≠kira, karşı≠kar).
+- Yardım metinleri güncel düğme adları ve giriş akışıyla eşlendi.

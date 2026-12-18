@@ -309,7 +309,13 @@ export function productAlerts(p: Product, items: SourceItemLike[], since: string
   if (items.length === 0) return [];
   const baseline = items.reduce((min, i) => (i.firstSeen < min ? i.firstSeen : min), items[0].firstSeen);
   const after = since && since > baseline ? since : baseline;
-  const re = new RegExp(p.match, 'i');
+  let re: RegExp;
+  try {
+    re = new RegExp(p.match, 'i');
+  } catch {
+    // Bozuk eşleme ifadesi (ör. elle düzenlenmiş kayıt) taramayı çökertmesin: düz metin olarak aranır.
+    re = new RegExp(p.match.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  }
   const lower = (s: string) => s.replace(/İ/g, 'i').toLocaleLowerCase('tr-TR');
   const decode = (u: string) => {
     try {

@@ -11,7 +11,7 @@ export function PoolProvider({ children }: { children: React.ReactNode }) {
   const engine = useMemo(() => new PoolEngine(db), [db]);
 
   useEffect(() => {
-    engine.init();
+    engine.init().catch(() => {});
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') engine.resumeIfDue();
     });

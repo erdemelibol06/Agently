@@ -614,7 +614,7 @@ export default function VideoScreen() {
             <AppText variant="caption" color="textSecondary">
               {engine2 === 'free'
                 ? canRender
-                  ? `Her sahne için ücretsiz görsel modelleriyle dikey görsel üretilir; yavaş yakınlaşma, sahne geçişleri ve hareketli ekran yazılarıyla yaklaşık ${3 + script.shots.length * 4 + 3.5} saniyelik 9:16 video hazırlanır. Kapanışta acente adınız yazar.`
+                  ? `Her sahne için ücretsiz görsel modelleriyle dikey görsel üretilir; yavaş yakınlaşma, sahne geçişleri ve hareketli ekran yazılarıyla yaklaşık ${Math.round(3 + script.shots.length * 4 + 3.5)} saniyelik 9:16 video hazırlanır. Kapanışta acente adınız yazar.`
                   : 'Ücretsiz video oluşturma TestFlight sürümünde çalışır (Expo Go\'da yok). Ücretli bir model seçebilir ya da istemlerle başka bir araçta üretip aşağıdan ekleyebilirsiniz.'
                 : (() => {
                     const m = findVideoModel(engine2);

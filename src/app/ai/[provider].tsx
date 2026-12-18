@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { Alert, Linking, Platform, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -149,7 +149,7 @@ export default function ProviderScreen() {
   };
 
   const remove = () => {
-    Alert.alert('Anahtar silinsin mi?', `${provider.name} anahtarı bu iPhone'dan silinecek.`, [
+    Alert.alert('Anahtar silinsin mi?', `${provider.name} anahtarı ${Platform.OS === 'web' ? 'sunucudan' : "bu iPhone'dan"} silinecek.`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',
@@ -292,7 +292,10 @@ export default function ProviderScreen() {
             />
           ))}
           <AppText variant="caption" color="textSecondary">
-            Anahtarlar yalnızca bu iPhone'un güvenli deposunda (Keychain) saklanır; yedeklere ve başka cihazlara aktarılmaz.
+            {Platform.OS === 'web'
+              ? 'Anahtarlar Agently sunucusunda şifreli saklanır; tarayıcıda tutulmaz.'
+              : "Anahtarlar bu iPhone'un güvenli deposunda (Keychain) saklanır; eşitlemeyle başka cihazlara gitmez."}{' '}
+            Yedek dosyasına yalnızca "Anahtarları ve bağlantıları da ekle" açıkken, parolanızla şifrelenerek girer.
           </AppText>
           <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
             <Button title="Kaydet" flex disabled={!dirty} loading={saving} onPress={save} />

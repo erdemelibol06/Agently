@@ -80,7 +80,8 @@ export function assignTerms(slots: IsoDate[], assigned: ReadonlyMap<IsoDate, str
       continue;
     }
     while (cursor < termIds.length && used.has(termIds[cursor])) cursor++;
-    if (cursor >= termIds.length) break;
+    // Terim bitti: bu tarih boş kalır, ama sonraki tarihlerdeki mevcut atamalar korunmaya devam eder.
+    if (cursor >= termIds.length) continue;
     out.set(date, termIds[cursor]);
     used.add(termIds[cursor]);
   }

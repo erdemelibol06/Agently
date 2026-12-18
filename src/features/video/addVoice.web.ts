@@ -64,6 +64,8 @@ export async function addVoiceToGalleryVideo(db: SQLiteDatabase, item: GalleryIt
   const profile = await getProfile(db).catch(() => null);
   onStatus('Seslendirme metni yazılıyor…');
   const seconds = await videoDuration(mediaUri(item.fileName));
+  // Süre okunamazsa (sonsuz/0) metin ve ses boşa üretilmesin; yeniden kodlama da bu videoda yapılamaz.
+  if (!Number.isFinite(seconds) || seconds <= 0) throw new Error('Video süresi okunamadı; bu videoya ses eklenemiyor.');
   const text = await narrationFor(db, topic, seconds, (profile?.title ?? '').trim());
   onStatus('Seslendirme hazırlanıyor…');
   const { samples, rate } = await speak(text, VOICE_NAMES[voice], key);

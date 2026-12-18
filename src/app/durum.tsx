@@ -40,7 +40,9 @@ export default function HealthScreen() {
   );
   useFocusEffect(
     useCallback(() => {
-      load();
+      load().catch((e) => {
+        setMsg({ text: `Kontrol yapılamadı: ${e instanceof Error ? e.message : String(e)}`, error: true });
+      });
     }, [load]),
   );
 
@@ -79,7 +81,7 @@ export default function HealthScreen() {
       <View style={{ gap: t.spacing.lg }}>
         <Card style={{ gap: t.spacing.sm, alignItems: 'flex-start' }}>
           {checks === null ? (
-            <AppText color="textSecondary">Kontrol ediliyor…</AppText>
+            <AppText color="textSecondary">{msg?.error ? 'Kontrol tamamlanamadı. "Yeniden kontrol et"e basın.' : 'Kontrol ediliyor…'}</AppText>
           ) : bad.length === 0 ? (
             <>
               <Badge label="Her şey yolunda" tone="success" />

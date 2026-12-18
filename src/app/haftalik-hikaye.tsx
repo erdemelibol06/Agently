@@ -85,6 +85,8 @@ export default function WeeklyStoriesScreen() {
 
   return (
     <Screen title="Haftalık hikâyeler" subtitle="Pazartesi ve cuma tebrikleri, yalnızca hikâye olarak" hasNativeHeader>
+      {/* Kartlar arasında boşluk (Screen çocuklarına boşluk koymaz). */}
+      <View style={{ gap: t.spacing.lg }}>
       <Card style={{ gap: t.spacing.sm }}>
         <AppText variant="body">
           Her pazartesi <AppText variant="bodyStrong">"Mutlu haftalar"</AppText>, her cuma <AppText variant="bodyStrong">"Hayırlı cumalar"</AppText> hikâyesi paylaşılır. Akışa gönderi düşmez; yalnızca Facebook ve Instagram hikâyesinde 24 saat görünür.
@@ -140,6 +142,7 @@ export default function WeeklyStoriesScreen() {
           <Button title="Web ve eşitleme" variant="secondary" onPress={() => router.push('/esitleme')} />
         </Card>
       ) : null}
+      </View>
     </Screen>
   );
 }

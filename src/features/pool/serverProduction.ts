@@ -67,7 +67,7 @@ interface ServerItem {
 export async function importServerProduction(db: SQLiteDatabase): Promise<number> {
   const res = await call(db, '/api/automation/production');
   if (!res?.ok) return 0;
-  const { items } = (await res.json()) as { items: ServerItem[] };
+  const { items } = ((await res.json().catch(() => null)) ?? {}) as { items?: ServerItem[] };
   if (!items?.length) return 0;
   const occ = await loadPoolOccurrences(db, todayIso(), PRODUCTION_DAYS).catch(() => []);
   const ends = new Map(occ.map((o) => [keyOf(o.dayId, o.start), o]));

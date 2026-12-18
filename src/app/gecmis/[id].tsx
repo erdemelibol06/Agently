@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Linking, ScrollView, View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,6 +9,7 @@ import { getPastPost, listPastPosts, removePastPost, type PastPost } from '@/fea
 import { mediaUri, saveToPhotos } from '@/lib/media';
 import { groupPastPosts, pastDate } from '@/lib/social/history';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 /** Geçmiş paylaşımın ayrıntısı: görseller, metin ve hashtagler; kopyalama ve Fotoğraflar'a kaydetme. */
 export default function PastPostScreen() {
@@ -54,9 +55,14 @@ export default function PastPostScreen() {
   };
 
   const save = async () => {
-    const r = await saveToPhotos(post.files);
-    if (r === 'denied') Alert.alert('İzin gerekli', 'Görselleri kaydetmek için Ayarlar > Agently > Fotoğraflar iznini açın.');
-    else Alert.alert('Kaydedildi', post.files.length > 1 ? `${post.files.length} görsel Fotoğraflar'a kaydedildi.` : "Görsel Fotoğraflar'a kaydedildi.");
+    try {
+      const r = await saveToPhotos(post.files);
+      if (r === 'denied') Alert.alert('İzin gerekli', 'Görselleri kaydetmek için Ayarlar > Agently > Fotoğraflar iznini açın.');
+      // Web'de dosyalar indirilir; Fotoğraflar'a kaydedildi denmez.
+      else if (Platform.OS !== 'web') Alert.alert('Kaydedildi', post.files.length > 1 ? `${post.files.length} görsel Fotoğraflar'a kaydedildi.` : "Görsel Fotoğraflar'a kaydedildi.");
+    } catch (e) {
+      Alert.alert('Kaydedilemedi', (e as Error).message);
+    }
   };
 
   const remove = () =>
@@ -67,7 +73,7 @@ export default function PastPostScreen() {
         style: 'destructive',
         onPress: async () => {
           for (const x of all) await removePastPost(db, x.id);
-          router.back();
+          goBack();
         },
       },
     ]);
@@ -154,7 +160,7 @@ export default function PastPostScreen() {
           </AppText>
         ) : null}
         {post.files.length > 0 ? (
-          <Button variant="secondary" title={post.files.length > 1 ? "Görselleri Fotoğraflar'a kaydet" : "Görseli Fotoğraflar'a kaydet"} icon="download" onPress={save} />
+          <Button variant="secondary" title={Platform.OS === 'web' ? (post.files.length > 1 ? 'Görselleri indir' : 'Görseli indir') : post.files.length > 1 ? "Görselleri Fotoğraflar'a kaydet" : "Görseli Fotoğraflar'a kaydet"} icon="download" onPress={save} />
         ) : null}
         {all.map((x) =>
           x.permalink ? (

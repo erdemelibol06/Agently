@@ -10,6 +10,7 @@ import { loadBrand, loadTemplatePrefs } from '@/features/templates/useBrand';
 import { deleteMedia, mediaUri } from '@/lib/media';
 import { PLACEMENT_LABELS, type CustomPlacement, type CustomTemplate, type CustomTemplateId, type TemplatePrefs } from '@/lib/templates/templates';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 /** Görselin oranından önerilen yer: geniş görsel bant, 4:5'e yakın görsel tam çerçeve. */
 function suggestPlacement(aspect: number): CustomPlacement {
@@ -138,7 +139,9 @@ export default function CustomTemplateScreen() {
       }
       saved.current = pending.current[pending.current.length - 1] === file.fileName;
       if (!saved.current) pending.current = pending.current.filter((f) => f !== file.fileName);
-      router.back();
+      goBack();
+    } catch (e) {
+      Alert.alert('Şablon kaydedilemedi', e instanceof Error ? e.message : String(e));
     } finally {
       setSaving(false);
     }
@@ -153,7 +156,7 @@ export default function CustomTemplateScreen() {
         style: 'destructive',
         onPress: async () => {
           await deleteCustomTemplate(db, existing.id as CustomTemplateId);
-          router.back();
+          goBack();
         },
       },
     ]);

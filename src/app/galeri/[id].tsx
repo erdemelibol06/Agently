@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Platform, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -16,6 +16,7 @@ import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatRange, todayIso, type Occurrence } from '@/lib/calendar/engine';
 import { mediaUri, saveToPhotos } from '@/lib/media';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 function GalleryVideo({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, (p) => {
@@ -73,6 +74,8 @@ export default function GalleryItemScreen() {
       engine.touch();
       setDays(null);
       Alert.alert('Eklendi', `"${o.name}" gününün alternatiflerine eklendi. İçerik Havuzu'ndan seçebilirsiniz.`);
+    } catch (e) {
+      Alert.alert('Eklenemedi', (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -94,9 +97,14 @@ export default function GalleryItemScreen() {
   };
 
   const save = async () => {
-    const r = await saveToPhotos([item.fileName]);
-    if (r === 'denied') Alert.alert('İzin gerekli', 'Kaydetmek için Ayarlar > Agently bölümünden fotoğraflara ekleme izni verin.');
-    else Alert.alert('Kaydedildi', 'Fotoğraflar uygulamasına kaydedildi.');
+    try {
+      const r = await saveToPhotos([item.fileName]);
+      if (r === 'denied') Alert.alert('İzin gerekli', 'Kaydetmek için Ayarlar > Agently bölümünden fotoğraflara ekleme izni verin.');
+      // Web'de dosya indirilir (Fotoğraflar uygulamasına doğrudan kaydedilemez).
+      else if (Platform.OS !== 'web') Alert.alert('Kaydedildi', 'Fotoğraflar uygulamasına kaydedildi.');
+    } catch (e) {
+      Alert.alert('Kaydedilemedi', (e as Error).message);
+    }
   };
 
   const remove = () => {
@@ -107,7 +115,7 @@ export default function GalleryItemScreen() {
         style: 'destructive',
         onPress: async () => {
           await removeFromGallery(db, item.id);
-          router.back();
+          goBack();
         },
       },
     ]);
@@ -205,7 +213,7 @@ export default function GalleryItemScreen() {
         ) : null}
 
         <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
-          <Button title="Fotoğraflar'a kaydet" icon="download" variant="secondary" flex onPress={save} />
+          <Button title={Platform.OS === 'web' ? 'İndir' : "Fotoğraflar'a kaydet"} icon="download" variant="secondary" flex onPress={save} />
           <Button title="Sil" icon="trash" variant="danger" flex onPress={remove} />
         </View>
       </View>

@@ -131,13 +131,14 @@ export function suggestedHook(description = ''): string | null {
 export function fallbackVideoScript(src: VideoSource, agencyName?: string): VideoScript {
   const scenes = [...(src.scenes ?? []), ...GENERIC_SCENES].slice(0, 3);
   // Açılış yazısı sahnelerde tekrar etmesin; bilgi azsa genel ama doğru cümleler.
-  const texts = [...new Set([...(src.points ?? []), src.name, 'Detayları birlikte inceleyelim', 'Sorularınızı yanıtlayalım'])].filter(
+  const texts = [...new Set([...(src.points ?? []), src.name, 'Detayları birlikte inceleyelim', 'Sorularınızı yanıtlayalım', 'Size uygun teminatı birlikte seçelim'])].filter(
     (x) => x && x.trim() !== src.headline.trim() && !INSTRUCTION.test(x.trim()),
   );
   const hook = suggestedHook(src.description);
   return {
     hook: clip(hook && hook.length <= 60 ? hook : src.headline, 60),
-    shots: scenes.map((s, i) => ({ prompt: shotPrompt(s), text: clip(texts[i], 50) })),
+    // Bilgi azsa (açıklama yok, ad = başlık) metin sayısı sahne sayısından az kalabilir; tanımsız metin çökertmesin.
+    shots: scenes.map((s, i) => ({ prompt: shotPrompt(s), text: clip(texts[i] ?? '', 50) })),
     cta: agencyName ? clip(`${agencyName} · bize ulaşın`, 50) : 'Sorularınız için bize ulaşın',
   };
 }

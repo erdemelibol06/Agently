@@ -48,7 +48,7 @@ export const VIDEO_MODELS: VideoModel[] = [
     id: 'wan-2.7',
     vendor: 'fal',
     name: 'Wan 2.7',
-    note: 'En uygun fiyatlı; günlük kısa videolar için iyi.',
+    note: 'Uygun fiyatlı; günlük kısa videolar için iyi.',
     endpoint: 'fal-ai/wan/v2.7/text-to-video',
     pricePerSec: 0.05,
     durations: { min: 2, max: 15 },

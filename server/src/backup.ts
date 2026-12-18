@@ -5,6 +5,7 @@
  * - Geri yükleme: önce o anki durumun yedeği alınır, sonra yedek yeni eşitleme sürümü olur (cihazlar onu alır).
  */
 import { getMeta, setMeta } from './automation';
+import { commitSnapshot } from './sync';
 import { json, now, DAY, type Env } from './util';
 
 const CHUNK = 1_000_000;
@@ -81,23 +82,8 @@ async function restoreBackup(env: Env, id: number): Promise<{ version: number }>
   await createBackup(env, 'before-restore');
   const s = await env.DB.prepare('SELECT version FROM sync_state WHERE id = 1').first<{ version: number }>();
   const current = s?.version ?? 0;
-  const next = current + 1;
-  const n = Math.ceil(bytes.length / CHUNK);
-  for (let i = 0; i < n; i += 4) {
-    const stmts = [];
-    for (let j = i; j < Math.min(n, i + 4); j++) stmts.push(env.DB.prepare('INSERT OR REPLACE INTO sync_chunks (version, idx, data) VALUES (?, ?, ?)').bind(next, j, bytes.subarray(j * CHUNK, (j + 1) * CHUNK)));
-    await env.DB.batch(stmts);
-  }
-  const upd = await env.DB.prepare(
-    "INSERT INTO sync_state (id, version, size, chunks, device, updated_at) VALUES (1, ?, ?, ?, 'Sunucu yedeği', ?) ON CONFLICT(id) DO UPDATE SET version = excluded.version, size = excluded.size, chunks = excluded.chunks, device = excluded.device, updated_at = excluded.updated_at WHERE sync_state.version = ?",
-  )
-    .bind(next, bytes.length, n, now(), current)
-    .run();
-  if (!upd.meta.changes) {
-    await env.DB.prepare('DELETE FROM sync_chunks WHERE version = ?').bind(next).run();
-    throw new Error('Tam o sırada başka bir cihaz veri gönderdi. Yeniden deneyin.');
-  }
-  await env.DB.prepare('DELETE FROM sync_chunks WHERE version < ?').bind(next).run();
+  const next = await commitSnapshot(env, bytes, current, 'Sunucu yedeği');
+  if (next === null) throw new Error('Tam o sırada başka bir cihaz veri gönderdi. Yeniden deneyin.');
   // Yedekteki görseller silinmiş olabilir: geri getirilir (70 gün saklanıyorlar).
   await env.DB.prepare('UPDATE media_files SET deleted_at = NULL WHERE deleted_at IS NOT NULL').run();
   return { version: next };

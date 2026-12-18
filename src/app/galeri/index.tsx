@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Button, Card, EmptyState, Icon, Screen, SegmentedControl, useLayout } from '@/components';
@@ -11,6 +11,7 @@ import { MediaThumb } from '@/features/media/MediaThumb';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { deleteMedia, makeVideoThumb, pickGalleryMedia } from '@/lib/media';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 const COLUMNS = 3;
 
@@ -82,12 +83,15 @@ export default function GalleryScreen() {
     setBusy(true);
     try {
       const o = await findOccurrence(db, id!, start!);
-      if (!o) return;
+      if (!o) {
+        Alert.alert('Gün bulunamadı', 'Bu günün tarihi değişmiş ya da gün kapatılmış olabilir. Havuz\'dan yeniden açın.');
+        return;
+      }
       await addGalleryItemToDay(db, g.id, o);
       engine.touch();
       // Galeri ve "Dışarıdan görsel" ekranları kapanıp Havuz'a dönülür.
       if (router.canDismiss()) router.dismiss(2);
-      else router.back();
+      else goBack();
     } finally {
       setBusy(false);
     }
@@ -139,11 +143,13 @@ export default function GalleryScreen() {
           </Card>
         ) : null}
 
-        {items && items.length === 0 ? (
+        {items === null ? (
+          <ActivityIndicator color={t.colors.textSecondary} style={{ marginTop: t.spacing.xl }} />
+        ) : items.length === 0 ? (
           <EmptyState icon="image" title="Galeri boş" message={emptyText} />
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
-            {items?.map((g) => (
+            {items.map((g) => (
               <Pressable
                 key={g.id}
                 onPress={() => open(g)}

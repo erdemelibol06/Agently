@@ -7,6 +7,7 @@ import { readMediaBytes } from '@/lib/media';
 import { dedupeFiles } from '@/features/media/dedupeImages';
 import { linkedinCommentary, linkedinErrorText, linkedinPostUrl, linkedinVersion } from '@/lib/social/linkedin';
 import { getLinkedInConnection, linkedInToken } from './accountsService';
+import { isStoryDay } from '@/lib/weeklyStories';
 
 /**
  * LinkedIn tek dokunuşla yayın (sunucusuz, ücretsiz "Share on LinkedIn" izni): görsel LinkedIn'e yüklenir,
@@ -85,6 +86,7 @@ export async function publishLinkedIn(db: SQLiteDatabase, postId: number, onStep
     const p = await getPost(db, postId);
     if (!p) return { ok: false, message: 'İçerik bulunamadı.' };
     if (p.liStatus === 'published') return { ok: true, url: p.liUrl };
+    if (isStoryDay(p.dayId)) return { ok: false, message: "Bu içerik yalnızca hikâye olarak paylaşılır; LinkedIn'e gönderilmez." };
     const conn = await getLinkedInConnection(db);
     const token = await linkedInToken();
     if (!conn?.sub || !token) return { ok: false, message: 'LinkedIn bağlı değil. Ayarlar > Sosyal medya hesapları > LinkedIn bölümünden bağlayın.' };

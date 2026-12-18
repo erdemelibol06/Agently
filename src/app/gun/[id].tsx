@@ -12,6 +12,7 @@ import { MAX_DAY_SCENES, sameScenes, sceneProblems, scenesOf } from '@/lib/calen
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { formatLong, formatRange, relativeLabel, todayIso } from '@/lib/calendar/engine';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 export default function DayDetailScreen() {
   const { id, start, end, estimated: estimatedParam } = useLocalSearchParams<{ id: string; start?: string; end?: string; estimated?: string }>();
@@ -98,7 +99,7 @@ export default function DayDetailScreen() {
         onPress: async () => {
           await deleteCustomDay(db, customId);
           await saveDayScenes(db, def.id, []);
-          router.back();
+          goBack();
         },
       },
     ]);

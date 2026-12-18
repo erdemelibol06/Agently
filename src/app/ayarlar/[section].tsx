@@ -2,6 +2,7 @@ import { NotFound } from '@/components';
 import React from 'react';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { findSection } from '@/features/profile/sections';
+import { goBack } from '@/lib/goBack';
 
 export default function SettingsSectionScreen() {
   const { section: id } = useLocalSearchParams<{ section: string }>();
@@ -12,7 +13,7 @@ export default function SettingsSectionScreen() {
   return (
     <>
       <Stack.Screen options={{ title: section.title }} />
-      {section.render({ mode: 'settings', onDone: () => router.back() })}
+      {section.render({ mode: 'settings', onDone: () => goBack() })}
     </>
   );
 }

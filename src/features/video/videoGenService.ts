@@ -81,6 +81,18 @@ class VideoGenError extends Error {}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const POLL_MS = 5000;
+
+/**
+ * Durum sorgusu: anlık bağlantı kopması (ör. telefonda ağ değişimi) ücreti ödenmiş işi düşürmesin; ağ hatasında
+ * null döner ve sonraki turda yeniden sorulur.
+ */
+async function pollFetch(url: string, init: RequestInit): Promise<Response | null> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    return null;
+  }
+}
 const TIMEOUT_MS = 15 * 60_000;
 
 async function readError(res: Response): Promise<string> {
@@ -125,7 +137,8 @@ async function falRun(key: string, endpoint: string, body: Record<string, unknow
     if (isCancelled()) throw new VideoGenError('İptal edildi.');
     if (Date.now() - start > TIMEOUT_MS) throw new VideoGenError('Video üretimi 15 dakikada bitmedi. Daha sonra yeniden deneyin.');
     await sleep(POLL_MS);
-    const s = await fetch(q.status, { headers });
+    const s = await pollFetch(q.status, { headers });
+    if (!s) continue;
     if (!s.ok) {
       if (s.status >= 500) continue;
       throw vendorError('fal', s.status, await readError(s));
@@ -159,7 +172,8 @@ async function zhipuRun(key: string, prompt: string, seconds: number, isCancelle
     if (isCancelled()) throw new VideoGenError('İptal edildi.');
     if (Date.now() - start > TIMEOUT_MS) throw new VideoGenError('Zhipu videosu 15 dakikada bitmedi. Daha sonra yeniden deneyin.');
     await sleep(POLL_MS);
-    const r = await fetch(`${ZHIPU}/async-result/${encodeURIComponent(id)}`, { headers });
+    const r = await pollFetch(`${ZHIPU}/async-result/${encodeURIComponent(id)}`, { headers });
+    if (!r) continue;
     if (!r.ok) {
       if (r.status >= 500) continue;
       throw vendorError('zhipu', r.status, await readError(r));
@@ -205,9 +219,13 @@ async function heygenRun(key: string, body: Record<string, unknown>, isCancelled
     if (isCancelled()) throw new VideoGenError('İptal edildi.');
     if (Date.now() - start > TIMEOUT_MS) throw new VideoGenError('HeyGen videosu 15 dakikada bitmedi. HeyGen panelinden kontrol edin.');
     await sleep(POLL_MS);
-    const j = (await heygenGet(key, `/v1/video_status.get?video_id=${encodeURIComponent(id)}`)) as {
-      data?: { status?: string; video_url?: string; error?: { message?: string } | string | null };
-    };
+    let j: { data?: { status?: string; video_url?: string; error?: { message?: string } | string | null } };
+    try {
+      j = (await heygenGet(key, `/v1/video_status.get?video_id=${encodeURIComponent(id)}`)) as typeof j;
+    } catch (e) {
+      if (e instanceof VideoGenError) throw e;
+      continue; // Anlık bağlantı hatası: sonraki turda yeniden sorulur.
+    }
     const d = j.data ?? {};
     if (d.status === 'completed' && d.video_url) return d.video_url;
     if (d.status === 'failed') throw new VideoGenError(`HeyGen: ${typeof d.error === 'string' ? d.error : d.error?.message ?? 'üretim başarısız'}`);
@@ -295,13 +313,21 @@ export async function generateModelVideo(
         onStep?.({ phase: 'part', index: ++done, total: plan.parts.length });
       }
     } else {
-      // Parçalar aynı anda üretilir (sıra korunur).
+      // Parçalar aynı anda üretilir (sıra korunur). Biri başarısız olursa diğerlerinin sorgusu da durur.
+      let failed = false;
+      const stop = () => failed || isCancelled();
       urls = await Promise.all(
         plan.parts.map((p) =>
-          falRun(key, m.endpoint!, falBody(m, p.prompt, p.seconds), isCancelled).then((u) => {
-            onStep?.({ phase: 'part', index: ++done, total: plan.parts.length });
-            return u;
-          }),
+          falRun(key, m.endpoint!, falBody(m, p.prompt, p.seconds), stop).then(
+            (u) => {
+              onStep?.({ phase: 'part', index: ++done, total: plan.parts.length });
+              return u;
+            },
+            (e) => {
+              failed = true;
+              throw e;
+            },
+          ),
         ),
       );
     }

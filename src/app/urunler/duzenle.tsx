@@ -8,6 +8,7 @@ import { builtinProduct, findEntry, loadProducts, PRODUCT_CONFIG, saveUserProduc
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { cleanProduct, matchFor, newProductId, productProblems, TOPIC_ORDER, type CoverageScene, type Product, type ProductTopic } from '@/lib/products';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 const TOPIC_LABELS: Record<ProductTopic, string> = {
   nedir: 'Nedir?',
@@ -98,7 +99,7 @@ export default function ProductEditScreen() {
     try {
       await saveUserProduct(db, p);
       engine.touch();
-      if (id) router.back();
+      if (id) goBack();
       else router.replace({ pathname: '/urunler/[id]', params: { id: p.id } });
     } finally {
       setSaving(false);
@@ -202,7 +203,7 @@ export default function ProductEditScreen() {
             ))}
             <Button title="Teminat sahnesi ekle" icon="plus" size="small" variant="ghost" onPress={addCoverage} />
           </View>
-          <TextField label="Hashtag'ler" value={tagsText} onChangeText={setTagsText} placeholder="#DişHekimi #MeslekiSorumluluk" autoCapitalize="none" />
+          <TextField label="Hashtagler" value={tagsText} onChangeText={setTagsText} placeholder="#DişHekimi #MeslekiSorumluluk" autoCapitalize="none" />
         </Card>
 
         <Button title="Kaydet" icon="check" loading={saving} onPress={save} />

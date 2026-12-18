@@ -3,8 +3,9 @@ import type { SecretsPayload } from '@/lib/secretsBox';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '@/db/repositories';
 import { exclusiveTx } from '@/db/tx';
+import { SYNC_LOCAL_SETTINGS } from '@/lib/sync';
 import { getSecret } from '@/lib/secrets';
-import { BACKUP_APP, BACKUP_FORMAT, backupFileName, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
+import { DEVICE_SETTINGS, BACKUP_APP, BACKUP_FORMAT, backupFileName, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
 import { isZip, readBackupZip, writeBackupZip } from '@/lib/backupZip';
 import { mediaUri } from '@/lib/media';
 import { serverFetch } from '@/lib/web/server';
@@ -15,6 +16,11 @@ import { serverFetch } from '@/lib/web/server';
  * Görseller sunucuya yüklenir.
  */
 const LAST_KEY = 'backup_last';
+/**
+ * Bu cihazın eşitleme durumu (sürüm, özet, sunucu adresi, sunucuya gönderilenlerin özeti) yedekten alınmaz.
+ * Alınsaydı eski bir yedek "değişmemiş" sayılır ve ilk eşitlemede sunucudaki veriyle sessizce ezilirdi.
+ */
+const KEEP_LOCAL = SYNC_LOCAL_SETTINGS.filter((k) => !DEVICE_SETTINGS.includes(k) && k !== LAST_KEY);
 
 async function tableNames(db: SQLiteDatabase): Promise<string[]> {
   const rows = await db.getAllAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid");
@@ -191,8 +197,10 @@ export async function restoreBackup(
   for (const t of tables) {
     const rows = backup.tables[t];
     if (!rows) continue;
-    plan.push({ table: t, ...rowsForTable(rows, await columnsOf(db, t), t) });
+    const own = t === 'app_settings' ? rows.filter((r) => !KEEP_LOCAL.includes(String(r.key))) : rows;
+    plan.push({ table: t, ...rowsForTable(own, await columnsOf(db, t), t) });
   }
+  const localRows = await db.getAllAsync<Row>(`SELECT key, value FROM app_settings WHERE key IN (${KEEP_LOCAL.map(() => '?').join(', ')})`, KEEP_LOCAL);
   const keepMeta = (await getSecret('meta_page_token').catch(() => null)) ? await getSetting(db, 'social_meta').catch(() => null) : null;
 
   // Önce görseller sunucuya yüklenir; yarıda kalırsa veriler değişmemiş olur.
@@ -220,6 +228,7 @@ export async function restoreBackup(
       const sql = `INSERT OR REPLACE INTO "${p.table}" (${p.cols.map((c) => `"${c}"`).join(', ')}) VALUES (${p.cols.map(() => '?').join(', ')})`;
       for (const v of p.values) await txn.runAsync(sql, v);
     }
+    for (const r of localRows) await txn.runAsync('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)', [r.key, r.value]);
   });
   if (secrets) await applyDeviceSecrets(db, secrets);
   else if (keepMeta) await setSetting(db, 'social_meta', keepMeta);

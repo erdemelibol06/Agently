@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Screen, SwitchRow, TextField } from '@/components';
@@ -67,22 +67,31 @@ export default function VideoModelsScreen() {
     const value = keys[v].trim();
     if (!value) return;
     setBusy(v);
-    const r = await testVideoKey(v, value);
-    if (r.ok) {
-      await setVideoKey(v, value);
-      setSaved((s) => ({ ...s, [v]: true }));
-      setReady((s) => ({ ...s, [v]: true }));
-      setKeys((k) => ({ ...k, [v]: '' }));
-      setMsg((m) => ({ ...m, [v]: { text: 'Anahtar kaydedildi.', ok: true } }));
-    } else setMsg((m) => ({ ...m, [v]: { text: r.message, ok: false } }));
-    setBusy(null);
+    try {
+      const r = await testVideoKey(v, value);
+      if (r.ok) {
+        await setVideoKey(v, value);
+        setSaved((s) => ({ ...s, [v]: true }));
+        setReady((s) => ({ ...s, [v]: true }));
+        setKeys((k) => ({ ...k, [v]: '' }));
+        setMsg((m) => ({ ...m, [v]: { text: 'Anahtar kaydedildi.', ok: true } }));
+      } else setMsg((m) => ({ ...m, [v]: { text: r.message, ok: false } }));
+    } catch (e) {
+      setMsg((m) => ({ ...m, [v]: { text: e instanceof Error ? e.message : String(e), ok: false } }));
+    } finally {
+      setBusy(null);
+    }
   };
 
   const removeKey = async (v: KeyVendor) => {
-    await setVideoKey(v, '');
-    setSaved((s) => ({ ...s, [v]: false }));
-    setReady(await vendorReady());
-    setMsg((m) => ({ ...m, [v]: { text: 'Anahtar silindi.', ok: true } }));
+    try {
+      await setVideoKey(v, '');
+      setSaved((s) => ({ ...s, [v]: false }));
+      setReady(await vendorReady());
+      setMsg((m) => ({ ...m, [v]: { text: 'Anahtar silindi.', ok: true } }));
+    } catch (e) {
+      setMsg((m) => ({ ...m, [v]: { text: e instanceof Error ? e.message : String(e), ok: false } }));
+    }
   };
 
   const loadLists = async () => {
@@ -130,7 +139,9 @@ export default function VideoModelsScreen() {
           <AppText variant="caption" color="textSecondary">
             {isConcatAvailable()
               ? 'Bu sürümde sahneler ayrı ayrı üretilip tek videoda birleştirilir.'
-              : 'Bu kurulumda (Expo Go) birleştirme yok: tüm senaryo tek parça (çok sahneli) video olarak üretilir. TestFlight sürümünde sahneler ayrı üretilip birleştirilir.'}
+              : Platform.OS === 'web'
+                ? 'Web sürümünde birleştirme yok: tüm senaryo tek parça (çok sahneli) video olarak üretilir.'
+                : 'Bu kurulumda (Expo Go) birleştirme yok: tüm senaryo tek parça (çok sahneli) video olarak üretilir. TestFlight sürümünde sahneler ayrı üretilip birleştirilir.'}
           </AppText>
         </Card>
 

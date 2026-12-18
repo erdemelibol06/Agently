@@ -50,18 +50,25 @@ export function ExportProvider({ children }: { children: React.ReactNode }) {
   const [running, setRunning] = useState<Running | null>(null);
   const [loaded, setLoaded] = useState(false);
   const queue = useRef<Running[]>([]);
+  /** Çalışan iş (durum güncelleyicisinde kuyruktan çekilmez: güncelleyici iki kez çağrılırsa iş kaybolurdu). */
+  const current = useRef<Running | null>(null);
   const ref = useRef<HostInstance>(null);
 
   const next = useCallback(() => {
+    current.current = queue.current.shift() ?? null;
     setLoaded(false);
-    setRunning(queue.current.shift() ?? null);
+    setRunning(current.current);
   }, []);
 
   const exporter = useCallback<Exporter>(
     (job) =>
       new Promise<string>((resolve, reject) => {
         queue.current.push({ job, resolve, reject });
-        setRunning((cur) => cur ?? queue.current.shift() ?? null);
+        if (!current.current) {
+          current.current = queue.current.shift() ?? null;
+          setLoaded(false);
+          setRunning(current.current);
+        }
       }),
     [],
   );

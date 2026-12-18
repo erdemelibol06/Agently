@@ -34,6 +34,10 @@ const EVENTS: Record<string, string> = {
   pair_failed: 'Yanlış eşleştirme kodu',
   session_revoked: 'Cihaz bağlantısı kaldırıldı',
   register_failed: 'Passkey kaydı başarısız',
+  access_denied: 'İzinsiz erişim denemesi',
+  move_created: 'Yeni adrese taşıma bağlantısı',
+  move_claimed: 'Yeni adrese taşındı',
+  move_failed: 'Geçersiz taşıma bağlantısı',
 };
 
 async function reload() {
@@ -69,14 +73,14 @@ export default function SyncScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      load().catch((e) => setMsg({ text: e instanceof Error ? e.message : String(e), error: true }));
     }, [load]),
   );
 
   const handle = async (o: SyncOutcome) => {
     if (o.kind === 'pulled') return reload();
     if (o.kind === 'conflict') {
-      Alert.alert('İki tarafta da değişiklik var', 'Hangisi kalsın? Diğerindeki son değişiklikler silinir.', [
+      Alert.alert('İki cihazda da değişiklik var', 'Hangisi kalsın? Diğerindeki son değişiklikler silinir.', [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Sunucudakini al', onPress: () => run('server') },
         { text: 'Bu cihazdakini gönder', onPress: () => run('local') },
@@ -122,7 +126,7 @@ export default function SyncScreen() {
         style: 'destructive',
         onPress: async () => {
           await unpairPhone(db);
-          await load();
+          await load().catch(() => {});
         },
       },
     ]);
@@ -352,7 +356,7 @@ function WebSecurity() {
         <Card style={{ gap: t.spacing.xs }}>
           <AppText variant="heading">Son güvenlik olayları</AppText>
           {acct.log.slice(0, 12).map((l, i) => (
-            <AppText key={i} variant="caption" color={/failed/.test(l.event) ? 'danger' : 'textSecondary'}>
+            <AppText key={i} variant="caption" color={/failed|denied/.test(l.event) ? 'danger' : 'textSecondary'}>
               {when(l.at)} · {EVENTS[l.event] ?? l.event}
               {l.detail ? ` (${l.detail})` : ''}
             </AppText>

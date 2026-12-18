@@ -13,6 +13,7 @@ import type { Occurrence } from '@/lib/calendar/engine';
 import { parseTagList } from '@/lib/hashtags';
 import { defaultHeadline } from '@/lib/templates/templates';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 /** Havuzdaki bir günün paylaşım metni, hashtagleri ve görsel başlığı. */
 function EditTextScreenInner() {
@@ -31,11 +32,13 @@ function EditTextScreenInner() {
   const [answer, setAnswer] = useState('');
   const [points, setPoints] = useState<string[]>(['', '', '']);
   const [saving, setSaving] = useState(false);
+  const [missing, setMissing] = useState(false);
 
   useEffect(() => {
     (async () => {
-      const o = await findOccurrence(db, id, start);
+      const o = await findOccurrence(db, id, start).catch(() => null);
       setOcc(o);
+      setMissing(!o);
       if (!o) return;
       const text = await getPoolText(db, id, start);
       const d = defaultHeadline(o);
@@ -52,6 +55,8 @@ function EditTextScreenInner() {
   }, [db, id, start]);
 
   const banned = findBannedPhrases([body, question, answer, ...points].join(' '));
+  // Gün kapatılmış ya da tarihi değişmişse boş form yerine açıklama gösterilir.
+  if (missing) return <NotFound message="Bu içerik bulunamadı. Gün kapatılmış ya da tarihi değişmiş olabilir." />;
 
   const save = async () => {
     if (!occ) return;
@@ -74,7 +79,7 @@ function EditTextScreenInner() {
         extras: JSON.stringify({ question: question.trim(), answer: answer.trim(), points: points.map((p) => p.trim()).filter(Boolean) }),
       });
       engine.touch();
-      router.back();
+      goBack();
     } finally {
       setSaving(false);
     }

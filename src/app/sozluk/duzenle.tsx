@@ -8,6 +8,7 @@ import { usePoolEngine } from '@/features/pool/PoolContext';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { cleanTerm, newTermId, termProblems, type GlossaryTerm } from '@/lib/glossary';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 const EMPTY: GlossaryTerm = { id: '', term: '', explanation: '', source: '', visual: { scene: '', stock: '' } };
 
@@ -49,7 +50,7 @@ export default function TermEditScreen() {
     try {
       await saveUserTerm(db, term);
       engine.touch();
-      router.back();
+      goBack();
     } finally {
       setSaving(false);
     }

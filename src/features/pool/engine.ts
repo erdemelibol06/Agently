@@ -100,7 +100,7 @@ export class PoolEngine {
   /** Havuz dışarıdan değiştiğinde (seçim, kaldırma, dışarıdan ekleme) ekranları tazeler. */
   touch() {
     this.set({ version: this.state.version + 1 });
-    this.refreshRemaining();
+    this.refreshRemaining().catch(() => {});
   }
 
   async init() {

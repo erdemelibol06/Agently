@@ -296,7 +296,7 @@
    "id": "ihtiyari-mali-sorumluluk",
    "term": "İhtiyari mali sorumluluk (İMM)",
    "explanation": "Trafik sigortası limitlerini aşan üçüncü kişi zararlarını, poliçede belirtilen limite kadar karşılayan ek teminattır. Genellikle kasko poliçesine eklenir.",
-   "source": "Kasko Sigortası Genel Şartları",
+   "source": "Karayolları Motorlu Araçlar İhtiyari Mali Mesuliyet Sigortası Genel Şartları",
    "visual": {
     "scene": "two cars at an intersection with an extra layer of protective shield",
     "stock": "cars intersection"
@@ -675,7 +675,7 @@
   {
    "id": "genel-sartlar",
    "term": "Genel şartlar",
-   "explanation": "Her sigorta türü için mevzuatla belirlenen ve o türdeki tüm poliçelerde geçerli olan temel kurallardır. Özel şartlar genel şartlara aykırı olamaz.",
+   "explanation": "Her sigorta türü için mevzuatla belirlenen ve o türdeki tüm poliçelerde geçerli olan temel kurallardır. Özel şartlar, sigortalı aleyhine genel şartlara aykırı olamaz.",
    "source": "5684 Sayılı Sigortacılık Kanunu",
    "visual": {
     "scene": "a stack of bound rule books on a wooden shelf",
@@ -706,7 +706,7 @@
    "id": "hukuksal-koruma",
    "term": "Hukuksal koruma",
    "explanation": "Sigortalının poliçe kapsamındaki uyuşmazlıklarda avukat ve yargılama giderlerini limit dahilinde karşılayan teminattır.",
-   "source": "Kasko Sigortası Genel Şartları",
+   "source": "Hukuksal Koruma Sigortası Genel Şartları",
    "visual": {
     "scene": "a gavel and a balance scale on a desk, soft light",
     "stock": "gavel scale"

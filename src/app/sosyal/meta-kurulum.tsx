@@ -29,6 +29,7 @@ import {
   parseOAuthRedirect,
 } from '@/lib/social/metaSetup';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 const EXPLORER_URL = 'https://developers.facebook.com/tools/explorer/';
 
@@ -115,7 +116,7 @@ export default function MetaSetupWizard() {
           ? `Facebook: ${cfg.pageName}\nInstagram: @${cfg.igUsername ?? ''}`
           : `Facebook: ${cfg.pageName}\n\nBu Sayfaya bağlı Instagram işletme hesabı bulunamadı. Instagram'ı Sayfanıza bağladıktan sonra "Bağlantıyı kontrol et"e basın.`,
       );
-      router.back();
+      goBack();
     } catch (e) {
       setError((e as Error).message);
     } finally {

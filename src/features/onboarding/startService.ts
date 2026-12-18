@@ -14,7 +14,7 @@ export async function loadStartSteps(db: SQLiteDatabase, producing: boolean): Pr
     getAllPoolItems(db).catch(() => []),
     getPosts(db).catch(() => []),
     getMetaConfig(db).catch(() => null),
-    lastBackupAt(db),
+    lastBackupAt(db).catch(() => null),
     getSetting(db, ONBOARDING_KEY).catch(() => null),
   ]);
   return {

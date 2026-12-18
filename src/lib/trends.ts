@@ -78,7 +78,7 @@ const SENSITIVE = words([
 const MARTYR = words(['şehit', 'şehadet']);
 const INSURANCE = words(['sigorta', 'dask', 'seddk', 'kasko', 'poliçe', 'hasar tespit', 'tramer']);
 const TRAFFIC = words(['trafik', 'trafiğe', 'yol kapa', 'yolu kapa', 'kara yolu', 'karayolu', 'otoyol', 'köprü', 'zincir', 'buzlanma', 'yol durumu', 'ehliyet', 'muayene', 'egm', 'hız sınırı', 'radar']);
-const ECONOMY = words(['akaryakıt', 'benzin', 'motorin', 'lpg', 'zam', 'indirim', 'asgari ücret', 'enflasyon', 'faiz', 'dolar', 'euro', 'altın', 'kira', 'emekli', 'memur maaş', 'vergi', 'otv', 'kredi', 'tüik', 'merkez bankası']);
+const ECONOMY = words(['akaryakıt', 'benzin', 'motorin', 'lpg', 'zam(?!an)', 'indirim', 'asgari ücret', 'enflasyon', 'faiz', 'dolar', 'euro', 'altın', 'kira(?!z)', 'emekli', 'memur maaş', 'vergi', 'otv', 'kredi', 'tüik', 'merkez bankası']);
 /** Popüler kültür: oyun, film, dizi, konser, viral içerik. */
 const POP = words([
   'oyun', 'oyunu', 'gta', 'playstation', 'ps5', 'ps6', 'xbox', 'nintendo', 'steam', 'konsol', 'fragman', 'vizyon', 'gişe', 'sinema', 'film', 'dizi', 'sezon', 'netflix',

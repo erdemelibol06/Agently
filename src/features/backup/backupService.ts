@@ -6,13 +6,19 @@ import { getSetting, setSetting } from '@/db/repositories';
 import { getSecret } from '@/lib/secrets';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { insertGalleryItem } from '@/db/galleryRepository';
-import { orphanMedia, BACKUP_APP, BACKUP_FORMAT, BACKUP_IMAGE_MAX, BACKUP_IMAGE_QUALITY, backupFileName, isCompressibleImage, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
+import { DEVICE_SETTINGS, orphanMedia, BACKUP_APP, BACKUP_FORMAT, BACKUP_IMAGE_MAX, BACKUP_IMAGE_QUALITY, backupFileName, isCompressibleImage, checkBackup, isSafeMediaName, mediaRefs, rowsForTable, summarize, type BackupFile, type BackupSummary, type Row } from '@/lib/backup';
 import * as Sharing from 'expo-sharing';
 import { isZip, readBackupZip, writeBackupZip } from '@/lib/backupZip';
 import { exclusiveTx } from '@/db/tx';
+import { SYNC_LOCAL_SETTINGS } from '@/lib/sync';
 
 const MEDIA_DIR = 'media';
 const LAST_KEY = 'backup_last';
+/**
+ * Bu cihazın eşitleme durumu (sürüm, özet, sunucu adresi, sunucuya gönderilenlerin özeti) yedekten alınmaz.
+ * Alınsaydı eski bir yedek "değişmemiş" sayılır ve ilk eşitlemede sunucudaki veriyle sessizce ezilirdi.
+ */
+const KEEP_LOCAL = SYNC_LOCAL_SETTINGS.filter((k) => !DEVICE_SETTINGS.includes(k) && k !== LAST_KEY);
 
 async function tableNames(db: SQLiteDatabase): Promise<string[]> {
   // Oluşturulma sırası: üst tablolar (ör. albums) alt tablolardan (album_photos) önce gelir.
@@ -255,8 +261,10 @@ export async function restoreBackup(
   for (const t of tables) {
     const rows = backup.tables[t];
     if (!rows) continue; // Eski yedekte olmayan tablo olduğu gibi kalır.
-    plan.push({ table: t, ...rowsForTable(rows, await columnsOf(db, t), t) });
+    const own = t === 'app_settings' ? rows.filter((r) => !KEEP_LOCAL.includes(String(r.key))) : rows;
+    plan.push({ table: t, ...rowsForTable(own, await columnsOf(db, t), t) });
   }
+  const localRows = await db.getAllAsync<Row>(`SELECT key, value FROM app_settings WHERE key IN (${KEEP_LOCAL.map(() => '?').join(', ')})`, KEEP_LOCAL);
   // Facebook bağlantısı cihaza bağlıdır; sayfa anahtarı bu telefonda yoksa bağlantı ayarı korunur ya da boş kalır.
   const keepMeta = (await getSecret('meta_page_token').catch(() => null)) ? await getSetting(db, 'social_meta').catch(() => null) : null;
 
@@ -267,6 +275,7 @@ export async function restoreBackup(
       const sql = `INSERT OR REPLACE INTO "${p.table}" (${p.cols.map((c) => `"${c}"`).join(', ')}) VALUES (${p.cols.map(() => '?').join(', ')})`;
       for (const v of p.values) await txn.runAsync(sql, v);
     }
+    for (const r of localRows) await txn.runAsync('INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)', [r.key, r.value]);
   });
 
   const dir = new Directory(Paths.document, MEDIA_DIR);

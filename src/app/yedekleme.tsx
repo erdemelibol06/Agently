@@ -46,7 +46,7 @@ export default function BackupScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      load().catch(() => {});
     }, [load]),
   );
 
@@ -133,7 +133,7 @@ export default function BackupScreen() {
   };
 
   const confirmRestore = () =>
-    Alert.alert('Yedek geri yüklensin mi?', 'Bu telefondaki uygulama verileri yedekteki verilerle değiştirilir. Bu işlem geri alınamaz.', [
+    Alert.alert('Yedek geri yüklensin mi?', WEB ? 'Web sürümündeki (ve bağlı telefondaki) veriler yedekteki verilerle değiştirilir. Emin değilseniz önce "Şimdi sunucuda yedekle" ile şimdiki durumun yedeğini alın.' : 'Bu telefondaki uygulama verileri yedekteki verilerle değiştirilir. Bu işlem geri alınamaz.', [
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Geri yükle', style: 'destructive', onPress: doRestore },
     ]);

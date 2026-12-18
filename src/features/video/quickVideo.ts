@@ -17,13 +17,20 @@ export async function quickVideo(db: SQLiteDatabase, o: Occurrence, onStatus: (s
   const { script } = await writeVideoScript(db, o);
   const ready = await vendorReady();
   const free = VIDEO_MODELS.find((m) => m.pricePerSec === 0 && ready[m.vendor]);
+  let freeError: string | null = null;
   if (free) {
     onStatus(`Video ücretsiz modelle (${free.name}) üretiliyor; birkaç dakika sürebilir…`);
-    const r = await generateModelVideo(db, free, script, (st) => {
-      if (st.phase === 'part' && st.total > 1) onStatus(`Video üretiliyor: sahne ${st.index + 1}/${st.total}…`);
-    });
-    await addVideoToDay(db, o, r.fileName, r.thumbFile, false, 'generated');
-    return null;
+    try {
+      const r = await generateModelVideo(db, free, script, (st) => {
+        if (st.phase === 'part' && st.total > 1) onStatus(`Video üretiliyor: sahne ${st.index + 1}/${st.total}…`);
+      });
+      await addVideoToDay(db, o, r.fileName, r.thumbFile, false, 'generated');
+      return null;
+    } catch (e) {
+      // Ücretsiz modelin kotası/hatası: görsellerden ücretsiz videoya geçilir (yapılabiliyorsa).
+      if (!isVideoRenderAvailable()) throw e;
+      freeError = (e as Error).message;
+    }
   }
   if (!isVideoRenderAvailable()) {
     throw new Error('Bu cihazda ücretsiz video yapılamıyor. Web sürümünde deneyin ya da Ayarlar > Yapay zekâ modellerinden ücretsiz Zhipu anahtarı ekleyin.');
@@ -32,5 +39,5 @@ export async function quickVideo(db: SQLiteDatabase, o: Occurrence, onStatus: (s
     onStatus(st.phase === 'image' ? `Sahne görselleri üretiliyor (${st.index}/${st.total})…` : 'Video birleştiriliyor…'),
   );
   await addVideoToDay(db, o, made.fileName, made.thumbFile, false, 'generated');
-  return null;
+  return freeError ? `Ücretsiz video modeli kullanılamadı (${freeError}); video görsellerden hazırlandı.` : null;
 }

@@ -10,6 +10,7 @@ import { formatLong, todayIso, type IsoDate } from '@/lib/calendar/engine';
 import { PRODUCTION_DAYS } from '@/lib/pool/plan';
 import type { TermEntry } from '@/lib/glossary';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 export default function GlossaryTermScreen() {
   const { id, start } = useLocalSearchParams<{ id: string; start?: string }>();
@@ -58,7 +59,7 @@ export default function GlossaryTermScreen() {
           onPress: async () => {
             await deleteUserTerm(db, term.id);
             engine.touch();
-            if (entry.origin === 'custom') router.back();
+            if (entry.origin === 'custom') goBack();
             else load();
           },
         },

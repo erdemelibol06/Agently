@@ -35,6 +35,7 @@ import { animateImage, isVideoRenderAvailable } from '@/features/video/videoServ
 import { quickVideo } from '@/features/video/quickVideo';
 import { has3dVideo } from '@/features/video/video3d';
 import { useTheme } from '@/theme';
+import { goBack } from '@/lib/goBack';
 
 /** Görsel bulunamama sebebinin kullanıcıya açıklaması. */
 function noImageText(note: string | null): string {
@@ -82,7 +83,7 @@ export default function PoolDayScreen() {
   /** Gün değişince (ürün içeriği başka güne taşınınca, sıradaki güne geçince) adres de güncellenir. */
   const setActiveKey = (k: string | null) => {
     if (!k) {
-      if (router.canGoBack()) router.back();
+      goBack();
       return;
     }
     setKeyState(k);
@@ -251,10 +252,10 @@ export default function PoolDayScreen() {
         `${active.occurrence.name} içeriği Onaylandı bölümüne eklendi. Paylaşım zamanı geldiğinde bildirim alacaksınız.`,
         next && nextName
           ? [
-              { text: 'Listeye dön', style: 'cancel', onPress: () => router.back() },
+              { text: 'Listeye dön', style: 'cancel', onPress: () => goBack() },
               { text: `Sıradaki: ${nextName}`, onPress: () => setActiveKey(next) },
             ]
-          : [{ text: 'Tamam', onPress: () => router.back() }],
+          : [{ text: 'Tamam', onPress: () => goBack() }],
       );
     } finally {
       setApproving(false);
@@ -789,7 +790,7 @@ export default function PoolDayScreen() {
             </View>
             <AppText variant="caption" color="textSecondary">
               {plannedLabel && !Number.isNaN(plannedLabel.getTime())
-                ? `Onaylayınca ${plannedLabel.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })} ${formatTime(plannedLabel.getHours(), plannedLabel.getMinutes())}'da ${storyOnly ? 'hikâye olarak paylaşılır.' : 'paylaşım hatırlatması gelir.'}`
+                ? `Onaylayınca ${plannedLabel.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}, saat ${formatTime(plannedLabel.getHours(), plannedLabel.getMinutes())} için ${storyOnly ? 'hikâye paylaşımı planlanır.' : 'paylaşım hatırlatması kurulur.'}`
                 : ''}
               {dayNote ? ` ${dayNote}` : ''}
             </AppText>

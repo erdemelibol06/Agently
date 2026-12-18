@@ -102,10 +102,15 @@ export default function TrendsScreen() {
   const refresh = useCallback(async () => {
     setBusy(true);
     setError(null);
-    const r = await refreshTrends(db);
-    if (!r.ok) setError(r.message);
-    else if (r.warning) setError(r.warning);
-    await load();
+    try {
+      const r = await refreshTrends(db);
+      if (!r.ok) setError(r.message);
+      else if (r.warning) setError(r.warning);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    // Yenileme başarısız olsa da kayıtlı liste gösterilir (yükleniyor göstergesinde takılı kalmasın).
+    await load().catch(() => setList((l) => l ?? []));
     setBusy(false);
   }, [db, load]);
 
@@ -229,6 +234,8 @@ export default function TrendsScreen() {
       setOpen(null);
       load();
       router.push({ pathname: '/havuz/[key]', params: { key } });
+    } catch (e) {
+      Alert.alert('Hazırlanamadı', (e as Error).message);
     } finally {
       setPreparing(false);
     }

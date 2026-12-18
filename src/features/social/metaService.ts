@@ -459,11 +459,13 @@ export async function publishFacebookNow(db: SQLiteDatabase, postId: number): Pr
   await fbInFlight.get(postId)?.catch(() => {});
   const p = await getPost(db, postId);
   if (!p) return { ok: false, message: 'İçerik bulunamadı.' };
+  // Yalnızca hikâye (haftalık): akışa gönderi düşmez.
+  if (isStoryDay(p.dayId)) return { ok: false, message: 'Bu içerik yalnızca hikâye olarak paylaşılır; akışa gönderilmez.' };
   if (p.fbStatus === 'published') return { ok: true, url: fbPostUrl(p.fbPostId), already: true };
   // Planlı gönderinin saati geçtiyse Facebook onu zaten yayınlamıştır: silip yeniden göndermek yerine doğrulanır.
   if (p.fbStatus === 'scheduled' && p.fbPostId && fromLocalStamp(p.scheduledAt).getTime() <= Date.now()) {
     const c = await confirmScheduledFacebook(db, postId);
-    if (c === 'published') return { ok: true, url: fbPostUrl(p.fbPostId), already: true };
+    if (c === 'published') return { ok: true, url: fbPostUrl((await getPost(db, postId))?.fbPostId ?? p.fbPostId), already: true };
     // Doğrulanamadıysa (bağlantı yok) yayında olabilecek gönderi silinmez; çift paylaşım olmasın.
     if (c === 'unknown') return { ok: false, message: "Facebook'taki planlı gönderinin durumu doğrulanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin." };
     // Saati yeni geçtiyse Facebook birkaç dakika geç yayınlayabilir; silip yeniden göndermek çift paylaşım yapar.
@@ -538,6 +540,9 @@ export async function shareFacebookStory(db: SQLiteDatabase, postId: number): Pr
     const cfg = await getMetaConfig(db);
     const done = !!(await getSetting(db, fbStoryKey(postId)).catch(() => null));
     if (!p || !shouldShareFacebookStory(cfg, { ...p, scheduledMs: fromLocalStamp(p.scheduledAt).getTime() }, done)) return { ok: true, skipped: true };
+    // Sunucu otomasyonu açıksa Facebook'ta yayınlanan (planlı ya da hemen) gönderilerin hikâyesini sunucu paylaşır;
+    // uygulama da paylaşırsa hikâye iki kez çıkar.
+    if (await serverSharesStories(db)) return { ok: true, skipped: true };
     const token = await pageToken();
     if (!cfg?.pageId || !token) return { ok: true, skipped: true };
     const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, p.storyFile!, { published: 'false' }, token, 'image/jpeg');
@@ -570,7 +575,8 @@ export async function catchUpFacebookStories(db: SQLiteDatabase): Promise<void> 
     if (!p.storyFile || p.kind === 'video') continue;
     const at = fromLocalStamp(p.scheduledAt).getTime();
     if (p.fbStatus === 'scheduled' && at <= now && now - at <= limit) await confirmScheduledFacebook(db, p.id);
-    else if (p.fbStatus === 'published') await shareFacebookStory(db, p.id);
+    // Eski gönderilerde (yayını ve planlı saati 6 saatten eski) her açılışta boşuna okuma yapılmaz.
+    else if (p.fbStatus === 'published' && Math.max(p.fbAt ? Date.parse(p.fbAt) || 0 : 0, at <= now ? at : 0) >= now - limit) await shareFacebookStory(db, p.id);
   }
 }
 
@@ -658,6 +664,7 @@ export async function publishInstagram(db: SQLiteDatabase, postId: number, onSte
     const p = await getPost(db, postId);
     if (!p) return { ok: false, message: 'İçerik bulunamadı.' };
     if (p.igStatus === 'published') return { ok: true, permalink: p.igPermalink };
+    if (isStoryDay(p.dayId)) return { ok: false, message: 'Bu içerik yalnızca hikâye olarak paylaşılır; akışa gönderilmez.' };
     const cfg = await getMetaConfig(db);
     token = await pageToken();
     if (!cfg?.igId || !token) return { ok: false, message: 'Instagram işletme hesabı bağlı değil. Ayarlar > Sosyal medya hesapları > Facebook bölümünden bağlayın.' };

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { LayoutAnimation, Pressable, View } from 'react-native';
+import { ActivityIndicator, LayoutAnimation, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -37,7 +37,7 @@ export default function PastPostsScreen() {
   const [canOlder, setCanOlder] = useState(false);
 
   const load = useCallback(async () => {
-    const [list, m, st] = await Promise.all([listPastPosts(db), getMetaConfig(db), historyState(db)]);
+    const [list, m, st] = await Promise.all([listPastPosts(db).catch(() => [] as PastPost[]), getMetaConfig(db).catch(() => null), historyState(db).catch(() => ({ canLoadOlder: false }))]);
     setItems(list);
     setMeta(m);
     setCanOlder(st.canLoadOlder);
@@ -214,7 +214,10 @@ export default function PastPostsScreen() {
   return (
     <Screen title="Geçmiş paylaşımlar" subtitle="Facebook ve Instagram'daki eski gönderileriniz" hasNativeHeader>
       <View style={{ gap: t.spacing.lg }}>
-        {!meta?.pageId ? (
+        {items === null ? (
+          // Bağlantı bilgisi okunmadan "Facebook bağlı değil" görünmesin.
+          <ActivityIndicator color={t.colors.textSecondary} style={{ marginTop: t.spacing.xl }} />
+        ) : !meta?.pageId ? (
           <EmptyState
             icon="share"
             title="Facebook bağlı değil"
