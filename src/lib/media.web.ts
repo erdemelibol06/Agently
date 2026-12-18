@@ -131,17 +131,25 @@ export async function makeVideoThumb(fileName: string): Promise<string | null> {
   try {
     url = URL.createObjectURL(await mediaBlob(fileName));
     const video = document.createElement('video');
+    // iPhone Safari: ayrık <video> öğesi "muted/playsinline" öznitelikleri ve load() olmadan kare yüklemiyor.
     video.muted = true;
+    video.defaultMuted = true;
     video.playsInline = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
     video.preload = 'auto';
     video.src = url;
+    video.load();
     const wait = (ev: 'loadeddata' | 'seeked', ms: number) =>
       new Promise<boolean>((ok) => {
         const timer = setTimeout(() => ok(false), ms);
         video.addEventListener(ev, () => (clearTimeout(timer), ok(true)), { once: true });
         video.addEventListener('error', () => (clearTimeout(timer), ok(false)), { once: true });
       });
-    if (!(await wait('loadeddata', 15_000))) return null;
+    const loaded = wait('loadeddata', 15_000);
+    // Bazı tarayıcılar oynatma başlamadan ilk kareyi çözmüyor; sessiz oynat-durdur bunu tetikler.
+    video.play().then(() => video.pause()).catch(() => {});
+    if (!(await loaded)) return null;
     // Tarayıcıda kaydedilen videolarda süre bilinmeyebilir; o zaman 1. saniyeye gidilir, gidilemezse ilk kare.
     const target = Number.isFinite(video.duration) && video.duration > 0 ? Math.min(1, video.duration / 2) : 1;
     video.currentTime = target;

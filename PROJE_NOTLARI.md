@@ -769,3 +769,9 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 
 ## Performans küçük resimleri: sunucudan yedek (18 Aralık 2026)
 - `MediaThumb`: dosya telefonda yoksa (web'de üretilmiş) eşitleme sunucusundan (`/api/media/<ad>`, oturum anahtarıyla) gösterilir; o da yoksa simge. `src/lib/remoteMedia.ts`, hedef `syncService.getTarget` ile ayarlanır.
+
+## iPhone web: Havuz'da animasyon boş görünüyordu (18 Aralık 2026)
+- Dosya sağlamdı (açılış/görsel/kapanış). Sebep: iPhone Safari "playsinline" ve "muted" öğede baştan yoksa videoyu sayfa içinde göstermiyor; expo-video bunları sonradan ayarlıyor.
+- `LoopingVideo.web.tsx`: düz <video autoplay muted loop playsinline>. Hazır ve Galeri oynatıcılarına `playsInline`.
+- `makeVideoThumb` (web): muted/playsinline öznitelikleri, load() ve sessiz oynat-durdur (iPhone'da küçük resim çıkmıyordu).
+- `MediaThumb` (web): küçük resmi olmayan videoda videonun ilk karesi gösterilir.

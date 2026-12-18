@@ -20,7 +20,7 @@ function GalleryVideo({ uri }: { uri: string }) {
     p.muted = true;
     p.play();
   });
-  return <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="contain" nativeControls />;
+  return <VideoView player={player} style={{ width: '100%', height: '100%' }} contentFit="contain" nativeControls playsInline />;
 }
 
 /** "2026-12-05 08:30:00" (UTC) → "5 Aralık 2026". */

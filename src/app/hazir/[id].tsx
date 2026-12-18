@@ -53,7 +53,7 @@ function PostVideo({ uri }: { uri: string }) {
     p.muted = true;
     p.play();
   });
-  return <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls />;
+  return <VideoView player={player} style={{ flex: 1 }} contentFit="contain" nativeControls playsInline />;
 }
 
 export default function PostScreen() {

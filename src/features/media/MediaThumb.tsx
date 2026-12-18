@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Icon } from '@/components';
 import { mediaUri } from '@/lib/media';
@@ -21,6 +21,16 @@ export function MediaThumb({ fileName, kind, thumbFile, style }: Props) {
   const onError = () => setStage((s) => (s === 0 && remoteMediaSource(file ?? '') ? 1 : 2));
   return (
     <View style={[style, { overflow: 'hidden', backgroundColor: kind === 'video' ? '#13233F' : style.backgroundColor, alignItems: 'center', justifyContent: 'center' }]}>
+      {!source && kind === 'video' && Platform.OS === 'web'
+        ? // Küçük resmi olmayan video (ör. iPhone'da küçük resim çıkarılamadı): web'de videonun ilk karesi gösterilir.
+          React.createElement('video', {
+            src: `${mediaUri(fileName)}#t=0.8`,
+            muted: true,
+            playsInline: true,
+            preload: 'metadata',
+            style: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' },
+          })
+        : null}
       {source ? <Image source={source} onError={onError} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" /> : null}
       {kind === 'video' ? (
         <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
