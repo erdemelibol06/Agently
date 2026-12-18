@@ -1,0 +1,182 @@
+{
+  "design": "gercek-ozel-saglik",
+  "note": "3D models, textures and sky of the realistic city at blue hour and its private hospital. Models were simplified and compressed (meshopt, WebP textures); the sky panorama was resized to WebP and graded darker and bluer for blue hour; the hospital bed, nurse, IV stand, car, chair, plant, lamp, facade kit and textures are the same files as in gercek-saglik, the doctor, laptop and tree the same as in the gercek designs that first used them; nothing else was changed.",
+  "files": [
+    {
+      "files": ["m/doktor.glb"],
+      "title": "Medical Professional with Clipboard",
+      "author": "restore50",
+      "url": "https://sketchfab.com/3d-models/medical-professional-with-clipboard-3e116b0ea3e848e2a0c842ef464a044c",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/masa.glb"],
+      "title": "Office Desk 140x60",
+      "author": "AleixoAlonso",
+      "url": "https://sketchfab.com/3d-models/office-desk-140x60-9262f311271c4c4390341e526d3fe103",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/sandalye.glb"],
+      "title": "Office Chair",
+      "author": "crow.bite",
+      "url": "https://sketchfab.com/3d-models/office-chair-5cd859cd7b9a430db0195af2ba89949b",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/muayene.glb"],
+      "title": "Medical Examination Table",
+      "author": "savardekartejas",
+      "url": "https://sketchfab.com/3d-models/medical-examination-table-f3ccdc6c083045928b68db0e5bcb277b",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/laptop.glb"],
+      "title": "Laptop",
+      "author": "Aullwen",
+      "url": "https://sketchfab.com/3d-models/laptop-7d870e900889481395b4a575b9fa8c3e",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/agac.glb"],
+      "title": "Linden tree",
+      "author": "intice184",
+      "url": "https://sketchfab.com/3d-models/linden-tree-c0c3aa73cc9945d2a36c01a0d8d6d4bb",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/yatak.glb"],
+      "title": "Hospital Bed",
+      "author": "ansh_artis",
+      "url": "https://sketchfab.com/3d-models/hospital-bed-0e974ea6eb9a4c069c56f152ae5162a4",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/hemsire.glb"],
+      "title": "Nurse in Blue Scrubs",
+      "author": "restore50",
+      "url": "https://sketchfab.com/3d-models/nurse-in-blue-scrubs-56c1d7b9b461412e9f10d09dbd95e0ec",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/serum.glb"],
+      "title": "IV Stand",
+      "author": "teeart",
+      "url": "https://sketchfab.com/3d-models/iv-stand-dd3115aafb0e4a628f261d0de7a787b9",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/hatchback.glb"],
+      "title": "Generic passenger car pack",
+      "author": "comrade1280",
+      "url": "https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/koltuk.glb"],
+      "title": "Modern Arm Chair 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modern_arm_chair_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bitki.glb"],
+      "title": "Potted Plant 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/potted_plant_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/lamba.glb"],
+      "title": "Modern Ceiling Lamp 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bina.glb"],
+      "title": "Modular Urban Apartments Facade",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/tas.webp", "m/tas-n.webp"],
+      "title": "Marble 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/marble_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/laminat.webp", "m/laminat-n.webp"],
+      "title": "Laminate Floor 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/laminate_floor_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/siva.webp", "m/siva-n.webp"],
+      "title": "White Plaster 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/white_plaster_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/parke.webp", "m/parke-n.webp"],
+      "title": "Square Concrete Pavers",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/square_concrete_pavers",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/mese.webp"],
+      "title": "White Oak Veneer",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/white_oak_veneer",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/asfalt.webp", "m/asfalt-n.webp"],
+      "title": "Asphalt 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/cim.webp"],
+      "title": "Grass Ground",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/grass_ground",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok.webp"],
+      "title": "Qwantani Dusk 2 (Pure Sky) HDRI",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/qwantani_dusk_2_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

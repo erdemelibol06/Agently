@@ -16,7 +16,7 @@ import { backupCron } from './backup';
 import { healthCron } from './health';
 import { audit, cleanup, sameOriginWrite, withSecurityHeaders } from './security';
 import { handleApi } from './api';
-import { serveStatic } from './static';
+import { serveAsset3d, serveStatic } from './static';
 import { json, type Env } from './util';
 
 const text = (body: string, type: string, extra: Record<string, string> = {}) =>
@@ -95,6 +95,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
     return json({ error: 'Giriş gerekli' }, 401);
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: 'Yöntem desteklenmiyor' }, 405);
+  if (path.startsWith('/deneyim/')) return serveAsset3d(env, req, path);
   return serveStatic(env, req, path);
 }
 

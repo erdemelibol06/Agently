@@ -1,0 +1,118 @@
+{
+  "design": "gercek-seyahat-saglik",
+  "note": "3D models, sky and textures of the realistic journey. Model textures were cleaned of lettering, logos, flags and registrations (bizjet also repainted white), then models were simplified and compressed (meshopt) with WebP textures; textures and the sky were resized to WebP.",
+  "files": [
+    {
+      "files": ["m/ucak.glb"],
+      "title": "White Airbus A320-200",
+      "author": "Tyler_Dave",
+      "url": "https://sketchfab.com/3d-models/white-airbus-a320-200-cf7c3f80fced48d18d6409af66579c62",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/jet.glb"],
+      "title": "Cl604",
+      "author": "manilov.ap",
+      "url": "https://sketchfab.com/3d-models/cl604-b13966d135794180bcef9f7e6d593c60",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/ambulans.glb"],
+      "title": "Ambulance",
+      "author": "mk2design",
+      "url": "https://sketchfab.com/3d-models/ambulance-b78313c16c9d46a7a67643245cf278d2",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/insan.glb"],
+      "title": "Nathan Animated 003 - Walking 3D Man",
+      "author": "renderpeople",
+      "url": "https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/bina.glb"],
+      "title": "Modular Urban Apartments Facade",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok.webp"],
+      "title": "Belfast Sunset (Pure Sky)",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/asfalt.webp", "m/asfalt-n.webp"],
+      "title": "Asphalt 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/masa.webp"],
+      "title": "American Walnut Veneer",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/american_walnut_veneer",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/deri.webp", "m/deri-n.webp"],
+      "title": "Fabric Leather 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/fabric_leather_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/zemin.webp"],
+      "title": "Marble 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/marble_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/kaldirim.webp", "m/kaldirim-n.webp"],
+      "title": "Cobblestone Square",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/cobblestone_square",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/cati.webp", "m/cati-n.webp"],
+      "title": "Clay Roof Tiles 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/clay_roof_tiles_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/toprak.webp"],
+      "title": "Aerial Grass Rock",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/aerial_grass_rock",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/apron.webp", "m/apron-n.webp"],
+      "title": "Concrete Floor 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_floor_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

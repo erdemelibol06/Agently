@@ -4,7 +4,7 @@
  */
 import type { Env } from './core';
 import { journeyDuration, loadScene, timelineAt, type Scene3d } from './catalog';
-import type { VideoEnv, VideoFrame } from './run';
+import type { VideoEnv, VideoFrame } from './sinema/run';
 
 export interface LiveSlide {
   duration: number;
@@ -20,10 +20,11 @@ export async function prepare3dSlide(def: Scene3d, w = 720, h = 1280): Promise<L
   canvas.width = w;
   canvas.height = h;
   const n = def.chapters.length;
-  const env: VideoEnv = { stage: canvas as unknown as HTMLElement, calm: false, fine: true, canvas, chapters: n, small: false };
+  const env: VideoEnv = { stage: canvas as unknown as HTMLElement, calm: false, fine: true, canvas, chapters: n, small: false, width: w, height: h };
   const scene = await init(env as Env);
   if (!scene) throw new Error('3D sahne bu tarayıcıda çalışmıyor (WebGL yok).');
-  scene.resize?.(w, h);
+  // Modeller ve dokular inmeden kayda başlanmaz (boş sokak olmasın); yavaş bağlantıda en çok 40 sn beklenir.
+  await Promise.race([env.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 40_000))]);
   let last = 0;
   const frame = (local: number) => {
     const { s } = timelineAt(local, n);

@@ -5,7 +5,7 @@ import { getProfile } from '@/db/repositories';
 import type { Occurrence } from '@/lib/calendar/engine';
 import { makeVideoThumb, mediaUri, newMediaFile } from '@/lib/media';
 import { parseProductDayId } from '@/lib/products';
-import { HOLD, MOVE, scene3dFor } from '@/lib/scenes3d/catalog';
+import { creditLine, HOLD, MOVE, scene3dFor } from '@/lib/scenes3d/catalog';
 import { animationPlan } from '@/lib/video';
 import { isVideoRenderAvailable, renderSlideshow } from '../../../modules/agently-video';
 
@@ -37,7 +37,7 @@ export async function make3dVideo(db: SQLiteDatabase, o: Occurrence): Promise<nu
       [
         { uri: '', duration: intro.duration, text: intro.text, subtext: intro.subtext, card: 'intro' },
         { uri: '', duration: live.duration, live },
-        { uri: '', duration: outro.duration, text: outro.text, subtext: outro.subtext, card: 'outro' },
+        { uri: '', duration: outro.duration + 0.5, text: outro.text, subtext: outro.subtext, card: 'outro', footnote: creditLine(def) },
       ],
       { output: out.uri, transition: 'fade', accent: brand, logo, cardLogo: logo, cardColor: brand },
     );

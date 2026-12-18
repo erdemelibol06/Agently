@@ -1,0 +1,198 @@
+{
+  "design": "gercek-isyeri",
+  "note": "3D models and textures of the realistic shopping street. Models were simplified and compressed (meshopt) and their textures resized to WebP; nothing else was changed. Shelf and table shapes, books, glass, fire and water are drawn in code; walls, floors, wood and cloth use the photographed textures listed here.",
+  "files": [
+    {
+      "files": ["m/insan.glb"],
+      "title": "Nathan Animated 003 - Walking 3D Man",
+      "author": "renderpeople",
+      "url": "https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/laptop.glb"],
+      "title": "Laptop",
+      "author": "Aullwen",
+      "url": "https://sketchfab.com/3d-models/laptop-7d870e900889481395b4a575b9fa8c3e",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/kulaklik.glb"],
+      "title": "Headphones",
+      "author": "QuickDriftVR",
+      "url": "https://sketchfab.com/3d-models/headphones-2f54d1c5d3c943bfadc72ab656587c90",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/bina.glb"],
+      "title": "Modular Urban Apartments Facade",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/parke.webp", "m/parke-n.webp", "m/parke-p.webp"],
+      "title": "Concrete Pavers 03",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_pavers_03",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/beton.webp", "m/beton-n.webp"],
+      "title": "Concrete Floor Worn 001",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bitki1.glb"],
+      "title": "Potted Plant 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/potted_plant_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bitki2.glb"],
+      "title": "Potted Plant 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/potted_plant_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bitki3.glb"],
+      "title": "Potted Plant 04",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/potted_plant_04",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/pano.glb"],
+      "title": "Power Box 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/power_box_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/avize.glb"],
+      "title": "Modern Ceiling Lamp 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/top.glb"],
+      "title": "Football",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/football",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/koli.glb"],
+      "title": "Cardboard Box 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/cardboard_box_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/kamera.glb"],
+      "title": "Security Camera 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/security_camera_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/vazo1.glb"],
+      "title": "Ceramic Vase 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/ceramic_vase_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/vazo2.glb"],
+      "title": "Ceramic Vase 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/ceramic_vase_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/vazo3.glb"],
+      "title": "Ceramic Vase 04",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/ceramic_vase_04",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/vazo4.glb"],
+      "title": "Antique Ceramic Vase 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/antique_ceramic_vase_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/vazo5.glb"],
+      "title": "Brass Vase 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/brass_vase_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/duvar.webp", "m/duvar-n.webp"],
+      "title": "Painted Plaster Wall",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/painted_plaster_wall",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/zemin.webp", "m/zemin-n.webp"],
+      "title": "Marble 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/marble_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/laminat.webp"],
+      "title": "Laminate Floor 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/laminate_floor_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/mese.webp"],
+      "title": "Oak Veneer 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/oak_veneer_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/kumas.webp", "m/kumas-n.webp"],
+      "title": "Terry Cloth",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/terry_cloth",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

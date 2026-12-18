@@ -12,7 +12,7 @@ import { has3dVideo, make3dVideo } from './video3d';
  */
 export async function quickVideo(db: SQLiteDatabase, o: Occurrence, onStatus: (s: string) => void): Promise<void> {
   if (has3dVideo(o)) {
-    onStatus('3D video hazırlanıyor (yaklaşık 25 saniye; bu ekranda kalın)…');
+    onStatus('3D video hazırlanıyor: sahne yükleniyor ve kare kare çiziliyor (1-3 dakika sürebilir; bu ekranda kalın)…');
     await make3dVideo(db, o);
     return;
   }

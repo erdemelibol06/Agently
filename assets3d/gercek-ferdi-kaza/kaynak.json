@@ -1,0 +1,126 @@
+{
+  "design": "gercek-ferdi-kaza",
+  "note": "3D models and textures of the realistic seaside day. Models were simplified and compressed (meshopt) and their textures resized to WebP; the sky is the upper half of the HDRI, tone-mapped to WebP; nothing else was changed.",
+  "files": [
+    {
+      "files": ["m/sedan.glb", "m/hatchback.glb"],
+      "title": "Generic passenger car pack",
+      "author": "comrade1280",
+      "url": "https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/insan.glb"],
+      "title": "Nathan Animated 003 - Walking 3D Man",
+      "author": "renderpeople",
+      "url": "https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/asfalt.webp", "m/asfalt-p.webp", "m/asfalt-n.webp"],
+      "title": "Asphalt 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bina.glb"],
+      "title": "Modular Urban Apartments Facade",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/parke.webp", "m/parke-p.webp", "m/parke-n.webp"],
+      "title": "Concrete Pavers 03",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_pavers_03",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/beton.webp", "m/beton-n.webp"],
+      "title": "Concrete Floor Worn 001",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bisiklet.glb"],
+      "title": "Bicycle",
+      "author": "thedrone",
+      "url": "https://sketchfab.com/3d-models/bicycle-197dd882a69846e0825e80566996cbba",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/semsiye.glb"],
+      "title": "Beach umbrella",
+      "author": "damien59492",
+      "url": "https://sketchfab.com/3d-models/beach-umbrella-bc2b553cf87142ada6a721e73d3d96b8",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/sezlong.glb"],
+      "title": "teak sun lounger",
+      "author": "nonsensenblve",
+      "url": "https://sketchfab.com/3d-models/teak-sun-lounger-a150189e9a92485897ed2dcfc1856c17",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/palmiye.glb"],
+      "title": "Realistic Palm Tree Free",
+      "author": "NextSpring",
+      "url": "https://sketchfab.com/3d-models/realistic-palm-tree-free-39052ea764c945858449e699318efa53",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/merdiven.glb"],
+      "title": "Ladder Sectioned 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/ladder_sectioned_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/saksi.glb"],
+      "title": "Potted Plant 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/potted_plant_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/fener.glb"],
+      "title": "Street Lamp 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/street_lamp_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok.webp"],
+      "title": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/kum.webp", "m/kum-n.webp"],
+      "title": "Sand 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/sand_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

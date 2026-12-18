@@ -1,0 +1,139 @@
+Fonts (SIL Open Font License 1.1): Big Shoulders Display, Sora, Archivo, Fraunces, Red Hat Display,
+Figtree, Bodoni Moda, Syne, Bricolage Grotesque, Saira, Gabarito, Newsreader (files from @fontsource-variable).
+Photos: trafik, kasko, dask generated with Canva; the others are stills from the free MotionSites media
+shelf (vendor/motionsites-web-builder/media/MEDIA.md: 4, 9, 27, 36, 39, 40, 66, 128, 129).
+
+Later designs (layouts 13-56), fonts (SIL Open Font License 1.1, files from @fontsource-variable):
+Lexend, Sofia Sans Condensed, Recursive, Pixelify Sans, Roboto Flex, Yanone Kaffeesatz, Playfair Display, Bitter, Ysabeau, Kalnia, Literata, Cormorant, Outfit, Schibsted Grotesk, Libre Franklin, Wix Madefor Display, Instrument Sans, Karla, Josefin Sans, Dosis, Grandstander, Shantell Sans, Caveat, Maven Pro, Cinzel, Roboto Slab, Podkova, Exo, EB Garamond, Exo 2, Oswald, Anybody, League Spartan, Space Grotesk, Plus Jakarta Sans, Urbanist, Jost, Work Sans, Nunito, Baloo 2, Quicksand, Epilogue, Onest, Raleway.
+3D scenes use three.js (MIT licence). The seyahat-saglik-3 globe's land mask is derived from
+Natural Earth 110m land (public domain) via the world-atlas package (ISC licence).
+All scene artwork is drawn in code; no photos are used in layouts 13-56.
+
+Photo journeys (film-*, layout 57 onward): font Manrope (SIL Open Font License 1.1, @fontsource-variable).
+Photos from Pixabay under the Pixabay Content License (free for commercial use, no attribution
+required); the source page and author of every photo are listed in public/deneyim/<id>/kaynak.json.
+
+Realistic 3D journeys (gercek-*, layout 58 onward): fonts Hanken Grotesk and Geologica
+(gercek-konut) (SIL Open Font License 1.1, @fontsource-variable). Car models: "Generic passenger car pack" by comrade1280, scanned person:
+"Nathan Animated 003 - Walking 3D Man" by renderpeople, both CC BY 4.0 from Sketchfab (split and
+compressed for the web); from Poly Haven (CC0): the "Modular Urban Apartments Facade" kit that the
+buildings are assembled from, and the textures "Asphalt 02", "Concrete Pavers 03" and "Concrete
+Floor Worn 001". Links and the file of every model are listed in public/deneyim/<id>/kaynak.json.
+Lamps, fire and water are drawn in code (three.js, MIT licence).
+
+Gerçek Cadde (gercek-isyeri, layout 62): font Golos Text (SIL Open Font License 1.1,
+@fontsource-variable). From Sketchfab under CC BY 4.0: "Laptop" by Aullwen, "Headphones" by
+QuickDriftVR and the walking person "Nathan Animated 003 - Walking 3D Man" by renderpeople
+(simplified and compressed for the web). From Poly Haven (CC0): the facade kit, the paver and
+floor textures, potted plants, ceramic and brass vases, a ceiling lamp, a power box, a security
+camera, a cardboard box, a football, and the textures "Painted Plaster Wall", "Marble 01",
+"Laminate Floor 02", "Oak Veneer 01" and "Terry Cloth". Links and the file of every model are listed in
+public/deneyim/gercek-isyeri/kaynak.json. Books, glass, fire and water are drawn in code
+(three.js, MIT licence).
+
+Gerçek Bulvar (gercek-trafik, layout 59): font Albert Sans (SIL Open Font License 1.1,
+@fontsource-variable). Ambulance model: "Ambulance" by mk2design, CC BY 4.0 from Sketchfab
+(https://sketchfab.com/3d-models/ambulance-b78313c16c9d46a7a67643245cf278d2); its texture was
+changed (American markings removed, lettering replaced with AMBULANS and 112) and the model
+compressed for the web. The cars, the person, the facade kit and the textures are the same as in
+gercek-kasko (see above); the pastry shop furniture, lamps, cakes and shelf are Poly Haven models
+(CC0). The shop front, signs, glass and rain are drawn in code.
+Gerçek Fay (gercek-dask, layout 61): font Rubik (SIL Open Font License 1.1, @fontsource-variable).
+Same car models (comrade1280, CC BY 4.0) and Poly Haven facade kit and textures as gercek-kasko;
+from Poly Haven (CC0) also the models "Sofa 02", "Wooden Bookshelf Worn", "Television 02", "Modern
+Ceiling Lamp 01", "Coffee Table Round 01" and the textures "Clay Block Wall" and "Laminate Floor 02".
+Cracks, dust, debris and fire are drawn in code (three.js, MIT licence).
+Realistic hospital (gercek-saglik, layout 63): font Reddit Sans (SIL Open Font License 1.1,
+@fontsource-variable). From Sketchfab under CC BY 4.0: "Hospital Bed" by ansh_artis, "MRI MACHINE"
+by jeun13, "Nurse in Blue Scrubs" by restore50, "Baby crib" by amanduca, "IV Stand" by teeart and
+"Nathan Animated 003 - Walking 3D Man" by renderpeople and a car from "Generic passenger car
+pack" by comrade1280 (simplified and compressed for the web). From Poly Haven (CC0): furniture,
+plant, lamp, clock and tree models, the "Modular Urban Apartments Facade" kit of the neighbouring
+blocks, the textures and the "Belfast Sunset" sky. Links and the file of every model are listed in public/deneyim/gercek-saglik/kaynak.json.
+Realistic day journey gercek-ferdi-kaza (layout 64): font Commissioner (SIL Open Font License 1.1,
+@fontsource-variable). From Sketchfab under CC BY 4.0: "Bicycle" by thedrone, "Beach umbrella" by
+damien59492, "teak sun lounger" by nonsensenblve and "Realistic Palm Tree Free" by NextSpring
+(simplified and compressed for the web), plus the car and person models credited above. From
+Poly Haven (CC0): "Ladder Sectioned 01", "Potted Plant 02", "Street Lamp 01", the sky
+"Kloofendal 48d Partly Cloudy (Pure Sky)" and the texture "Sand 01". Sea, sea wall, balcony, footprints and pot shards
+are drawn in code. Links and files are listed in public/deneyim/gercek-ferdi-kaza/kaynak.json.
+gercek-kasko (see above). The pastry shop front, signs, glass and rain are drawn in code.
+Gerçek Limit (gercek-imm, layout 66): font Inter Tight (SIL Open Font License 1.1,
+@fontsource-variable). Bus model: "Public Bus Transportation Vehicle City Transit" by skeban, CC BY
+4.0 from Sketchfab (https://sketchfab.com/3d-models/public-bus-transportation-vehicle-city-transit-4ef3179268ee4de8bf12e9f4905bbde9);
+its destination signs were painted over and the model compressed for the web. The sports car is
+from the "Generic passenger car pack" by comrade1280 (CC BY 4.0). The other cars, the ambulance,
+the person, the facade kit and the textures are the same as in gercek-kasko and gercek-trafik (see
+above). The limit gauges, sky, sparks and glass are drawn in code.
+Gerçek Pati (gercek-evcil-hayvan, layout 65): font Rethink Sans (SIL Open Font License 1.1,
+@fontsource-variable). From Sketchfab, CC BY 4.0: "Labrador Dog" by kenchoo (based on "Dog" by
+all of life), "Medical Professional with Clipboard" and "Nurse in light blue scrubs" by restore50,
+"Realistic Medical Equipment and Accessories Set" by daonware and "Maple Tree" by evolveduk
+(simplified and compressed for the web). From Poly Haven (CC0): "Planter Pot Clay", "Shrub 03",
+"Outdoor Table Chair Set 01", the textures "Leafy Grass", "Gravel Floor 02", "Granite Tile",
+"Plastered Wall 04", "Long White Tiles", "Patio Tiles", "Brown Planks 05" and the sky
+"Drackenstein Quarry (Pure Sky)". Links and files are listed in public/deneyim/gercek-evcil-hayvan/kaynak.json.
+
+Gerçek Gün (gercek-gun, layout 68): font Kumbh Sans (SIL Open Font License 1.1,
+@fontsource-variable). From Sketchfab under CC BY 4.0: the cars ("Generic passenger car pack" by
+comrade1280) and the walking person ("Nathan Animated 003 - Walking 3D Man" by renderpeople) as in
+gercek-kasko, the dog "Golden Retriever Dog" by TriSams, the tree "Maple tree" by atrodler and the
+bench "Classic Park Bench (Low Poly)" by Berk Gedik (simplified and compressed for the web). From
+Poly Haven (CC0): the facade kit, "Street Lamp 01", "Rollershutter Door" and the textures
+"Asphalt 02", "Concrete Pavers 03", "Concrete Floor Worn 001", "Leafy Grass", "Painted Plaster
+Wall" and "Floor Tiles 06". Links and the file of every model are listed in
+public/deneyim/gercek-gun/kaynak.json. Sky, sun, shop goods, fruit and the street lamps of the
+avenue are drawn in code (three.js, MIT licence).
+
+Gerçek Yolculuk (gercek-seyahat-saglik, layout 69): font Gantari (SIL Open Font License 1.1,
+@fontsource-variable). Airliner: "White Airbus A320-200" by Tyler_Dave, CC BY 4.0 from Sketchfab
+(https://sketchfab.com/3d-models/white-airbus-a320-200-cf7c3f80fced48d18d6409af66579c62); the small
+maker and registration lettering was removed from its texture. Air ambulance: "Cl604" by
+manilov.ap, CC BY 4.0 from Sketchfab (https://sketchfab.com/3d-models/cl604-b13966d135794180bcef9f7e6d593c60);
+its operator logo, flags and registration were removed and the paint turned white. Both were
+compressed for the web. Ambulance by mk2design (as gercek-trafik), the walking person by
+renderpeople and the facade kit as gercek-kasko. Sky "Belfast Sunset (Pure Sky)" and the textures
+"American Walnut Veneer", "Fabric Leather 02", "Marble 01", "Cobblestone Square", "Clay Roof
+Tiles 02", "Aerial Grass Rock", "Concrete Floor 02" and "Asphalt 02" are from Poly Haven (CC0).
+The passport, its print and stamp, clouds, runways and roofs are drawn in code (three.js, MIT
+licence); the passport is generic and copies no country's document.
+
+Gerçek Şehir (gercek-sehir, layout 67): font Public Sans (SIL Open Font License 1.1,
+@fontsource-variable). From Sketchfab under CC BY 4.0: "Singapore Office Skyscraper [FREE]" by
+99.Miles, "Building Modern Glass" by overfota1988, "Linden tree" by intice184, "market stall" by
+kiselevmiki and "Golden Retriever Dog" by trisams_ (all simplified and compressed for the web); the
+cars (comrade1280), the ambulance (mk2design) and the walking person (renderpeople) are the same as
+in gercek-trafik. From Poly Haven (CC0): the facade kit, the textures "Asphalt 02", "Concrete Pavers
+03", "Grass Ground", "Tarred Gravel" and the sky "Industrial Sunset (Pure Sky)". Links and the file
+of every model are listed in public/deneyim/gercek-sehir/kaynak.json. Signs, roads, water, lamps
+and the shield are drawn in code (three.js, MIT licence).
+Gerçek Adalar (gercek-ada, layout 72): font Mulish (SIL Open Font License 1.1,
+@fontsource-variable). From Sketchfab under CC BY 4.0: "Residential house #3" by
+Gruny (grunystudio), "Hospital Building" by silentsheri, "Realistic Storefront by Jungle Jim" by
+Jungle Jim (jungle_jim), "Airbus A320 Airliner" by Kyaie, "Golden Retriever Dog" by TriSams and "Classic Park Bench
+(Low Poly)" by Berk Gedik (lettering removed, simplified and compressed for the web), plus the
+car (comrade1280), ambulance (mk2design) and person (renderpeople) models credited above. From
+Poly Haven (CC0): "Tree Small 02", the sky "Kloppenheim 06 (Pure Sky)" and the textures "Leafy
+Grass", "Brown Mud Rocks 01", "Cliff Side", "Asphalt 02" and "Concrete Pavers 03". The island
+rock, soil and lawn shapes, the clouds, road paint and signs are drawn in code. Links and files
+are listed in public/deneyim/gercek-ada/kaynak.json.
+
+Gerçek Ağ (gercek-ozel-saglik, layout 71): font DM Sans (SIL Open Font License 1.1,
+@fontsource-variable). From Sketchfab under CC BY 4.0: "Medical Professional with Clipboard" by
+restore50, "Office Desk 140x60" by AleixoAlonso, "Office Chair" by crow.bite, "Medical
+Examination Table" by savardekartejas, "Laptop" by Aullwen and "Linden tree" by intice184
+(simplified and compressed for the web), plus the hospital bed (ansh_artis), nurse (restore50),
+IV stand (teeart) and car (comrade1280) credited above. From Poly Haven (CC0): the facade kit,
+furniture, plant and lamp models, the textures, "Grass Ground" and the sky "Qwantani Dusk 2 (Pure
+Sky)". Hills, network lines, glass towers and lights are drawn in code. Links and files are listed
+in public/deneyim/gercek-ozel-saglik/kaynak.json.
+Gerçek Bahçe (gercek-bes, layout 70): font Be Vietnam Pro, weight 800 (SIL Open Font License 1.1,
+@fontsource). From Sketchfab under CC BY 4.0: "Maple Tree" by evolveduk, "Modern luxury
+villa house building" by ziguratarchitecturestudio (fence and ground lights removed), "Bench --
+aged and gritty" by glowbox3d, "Sophia Animated 003 - Animated 3D Woman" and "Nathan Animated 003 -
+Walking 3D Man" by renderpeople and "A man sitting" by 1056878 (simplified and compressed for the
+web). From Poly Haven (CC0): "Grass Medium 01", "Garden Sprinkler 01", the textures "Sparse Grass",
+"Precast Stone Paving", "Planks Brown 10", "Plaster Grey 04" and "Snow 02", and the skies
+"Kloofendal 38d Partly Cloudy", "Qwantani Noon", "Qwantani Late Afternoon", "Snow Field" and
+"Kloppenheim 06" (Pure Sky). Blossom, autumn colours, snow, falling leaves and water spray are drawn
+in code. Links and files are listed in public/deneyim/gercek-bes/kaynak.json.

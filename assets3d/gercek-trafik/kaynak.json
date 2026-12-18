@@ -1,0 +1,77 @@
+{
+  "design": "gercek-trafik",
+  "note": "3D models and textures of the realistic rainy boulevard. Models were split per vehicle or per facade piece (the pastry-shop furniture, lamps and cakes are five Poly Haven models joined into one file), simplified and compressed (meshopt) and their textures resized to WebP. The ambulance texture was changed: English and American markings (unit number, service name, fire department seal, \"keep back\") were removed and the words were replaced with AMBULANS and 112; nothing else was changed.",
+  "files": [
+    {
+      "files": ["m/hatchback.glb", "m/suv.glb", "m/wagon.glb", "m/minivan.glb"],
+      "title": "Generic passenger car pack",
+      "author": "comrade1280",
+      "url": "https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/ambulans.glb"],
+      "title": "Ambulance",
+      "author": "mk2design",
+      "url": "https://sketchfab.com/3d-models/ambulance-b78313c16c9d46a7a67643245cf278d2",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/insan.glb"],
+      "title": "Nathan Animated 003 - Walking 3D Man",
+      "author": "renderpeople",
+      "url": "https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/asfalt.webp", "m/asfalt-p.webp", "m/asfalt-n.webp"],
+      "title": "Asphalt 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bina.glb"],
+      "title": "Modular Urban Apartments Facade",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/parke.webp", "m/parke-p.webp", "m/parke-n.webp"],
+      "title": "Concrete Pavers 03",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_pavers_03",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/beton.webp", "m/beton-n.webp"],
+      "title": "Concrete Floor Worn 001",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/pastane.glb"],
+      "title": "Outdoor Table Chair Set 01, Modern Ceiling Lamp 01, Carrot Cake, Croissant, Shelf 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+      "parts": [
+        "https://polyhaven.com/a/outdoor_table_chair_set_01",
+        "https://polyhaven.com/a/modern_ceiling_lamp_01",
+        "https://polyhaven.com/a/carrot_cake",
+        "https://polyhaven.com/a/croissant",
+        "https://polyhaven.com/a/Shelf_01"
+      ],
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

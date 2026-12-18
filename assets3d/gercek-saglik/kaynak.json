@@ -1,0 +1,182 @@
+{
+  "design": "gercek-saglik",
+  "note": "3D models, textures and sky of the realistic hospital at dawn. Models were simplified and compressed (meshopt), the tree was thinned, textures and the sky panorama were resized to WebP (some textures slightly brightened); the car and the apartment facade kit are the same files as in gercek-kasko; nothing else was changed.",
+  "files": [
+    {
+      "files": ["m/yatak.glb"],
+      "title": "Hospital Bed",
+      "author": "ansh_artis",
+      "url": "https://sketchfab.com/3d-models/hospital-bed-0e974ea6eb9a4c069c56f152ae5162a4",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/mr.glb"],
+      "title": "MRI MACHINE",
+      "author": "jeun13",
+      "url": "https://sketchfab.com/3d-models/mri-machine-8f1366a4b566463992ebaa32905c52cf",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/hemsire.glb"],
+      "title": "Nurse in Blue Scrubs",
+      "author": "restore50",
+      "url": "https://sketchfab.com/3d-models/nurse-in-blue-scrubs-56c1d7b9b461412e9f10d09dbd95e0ec",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/besik.glb"],
+      "title": "Baby crib",
+      "author": "amanduca",
+      "url": "https://sketchfab.com/3d-models/baby-crib-d02ba46d170143e58ec7f9e4c7edb09c",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/serum.glb"],
+      "title": "IV Stand",
+      "author": "teeart",
+      "url": "https://sketchfab.com/3d-models/iv-stand-dd3115aafb0e4a628f261d0de7a787b9",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/insan.glb"],
+      "title": "Nathan Animated 003 - Walking 3D Man",
+      "author": "renderpeople",
+      "url": "https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/hatchback.glb"],
+      "title": "Generic passenger car pack",
+      "author": "comrade1280",
+      "url": "https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/koltuk.glb"],
+      "title": "Modern Arm Chair 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modern_arm_chair_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bitki.glb"],
+      "title": "Potted Plant 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/potted_plant_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/lamba.glb"],
+      "title": "Modern Ceiling Lamp 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/saat.glb"],
+      "title": "Wall Clock",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/wall_clock",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/sallanan.glb"],
+      "title": "Rocking Chair 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/Rockingchair_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/agac.glb"],
+      "title": "Tree Small 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/tree_small_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bina.glb"],
+      "title": "Modular Urban Apartments Facade",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/tas.webp", "m/tas-n.webp"],
+      "title": "Marble 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/marble_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/laminat.webp", "m/laminat-n.webp"],
+      "title": "Laminate Floor 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/laminate_floor_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/siva.webp", "m/siva-n.webp"],
+      "title": "White Plaster 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/white_plaster_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/cim.webp"],
+      "title": "Leafy Grass",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/leafy_grass",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/parke.webp", "m/parke-n.webp"],
+      "title": "Square Concrete Pavers",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/square_concrete_pavers",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/mese.webp"],
+      "title": "White Oak Veneer",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/white_oak_veneer",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/asfalt.webp", "m/asfalt-n.webp"],
+      "title": "Asphalt 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok.webp"],
+      "title": "Belfast Sunset (Pure Sky) HDRI",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/belfast_sunset_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

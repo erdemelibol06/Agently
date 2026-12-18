@@ -52,3 +52,33 @@ export async function serveStatic(env: Env, req: Request, path: string): Promise
   if (req.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
   return new Response(req.method === 'HEAD' ? null : f.body, { headers });
 }
+
+/** 3D sahne dosyaları (/deneyim/<sahne>/m/<dosya>): ayrı tablodan, oturum açıkken. Dosya adı içerikle değişmez; ETag ile doğrulanır. */
+export async function serveAsset3d(env: Env, req: Request, path: string): Promise<Response> {
+  const p = decodeURIComponent(path);
+  if (p.includes('..') || p.includes('\0') || !/^\/deneyim\/[a-z0-9-]+\/m\/[a-z0-9._-]+$/i.test(p)) return new Response('Bulunamadı', { status: 404 });
+  const key = 'a3d' + p;
+  let f = cache.get(key) ?? null;
+  if (!f) {
+    const meta = await env.DB.prepare('SELECT content_type, size, etag, chunks FROM assets3d WHERE path = ?').bind(p).first<Meta>();
+    if (!meta) return new Response('Bulunamadı', { status: 404 });
+    const rows = await env.DB.prepare('SELECT data FROM assets3d_chunks WHERE path = ? ORDER BY idx').bind(p).all<{ data: ArrayBuffer | number[] }>();
+    const body = new Uint8Array(meta.size);
+    let off = 0;
+    for (const r of rows.results) {
+      const part = r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : Uint8Array.from(r.data);
+      body.set(part, off);
+      off += part.length;
+    }
+    if (off !== meta.size) return new Response('Eksik dosya', { status: 500 });
+    f = { meta, body };
+    if (meta.size < 4 * 1024 * 1024 && cacheBytes + meta.size < CACHE_MAX) {
+      cache.set(key, f);
+      cacheBytes += meta.size;
+    }
+  }
+  const etag = `"${f.meta.etag}"`;
+  const headers = { 'Content-Type': f.meta.content_type, ETag: etag, 'Cache-Control': 'private, no-cache' };
+  if (req.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers });
+  return new Response(req.method === 'HEAD' ? null : f.body, { headers });
+}

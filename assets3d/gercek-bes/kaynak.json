@@ -1,0 +1,150 @@
+{
+  "design": "gercek-bes",
+  "note": "3D models, textures and skies of the realistic garden through the seasons. Models were simplified and compressed (meshopt), the sitting man's scan texture was baked into vertex colours, the house's fence and ground lights were removed, and textures were resized to WebP; skies are the upper half of each HDRI, tone-mapped to WebP. Blossom, autumn colours, snow, falling leaves and water spray are drawn in code.",
+  "files": [
+    {
+      "files": ["m/agac.glb"],
+      "title": "Maple Tree",
+      "author": "evolveduk",
+      "url": "https://sketchfab.com/3d-models/maple-tree-b5e945e7abcc471da6547c04e314774c",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/ev.glb"],
+      "title": "Modern luxury villa house building",
+      "author": "ziguratarchitecturestudio",
+      "url": "https://sketchfab.com/3d-models/modern-luxury-villa-house-building-d8e6be2601474f7d8cb7d06f8566f01a",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/bank.glb"],
+      "title": "Bench -- aged and gritty",
+      "author": "glowbox3d",
+      "url": "https://sketchfab.com/3d-models/bench-aged-and-gritty-d0d03173e900450e9aae4276f344b9b3",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/kadin.glb"],
+      "title": "Sophia Animated 003 - Animated 3D Woman",
+      "author": "renderpeople",
+      "url": "https://sketchfab.com/3d-models/sophia-animated-003-animated-3d-woman-dc448c3be0e74f96a55fb475a13433cf",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/insan.glb"],
+      "title": "Nathan Animated 003 - Walking 3D Man",
+      "author": "renderpeople",
+      "url": "https://sketchfab.com/3d-models/nathan-animated-003-walking-3d-man-143a2b1ea5eb4385ae90a73657aca3bc",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/oturan.glb"],
+      "title": "A man sitting",
+      "author": "1056878",
+      "url": "https://sketchfab.com/3d-models/a-man-sitting-41b3107ced274de8a1c523d75272535e",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/ot.glb"],
+      "title": "Grass Medium 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/grass_medium_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/fiskiye.glb"],
+      "title": "Garden Sprinkler 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/garden_sprinkler_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/cim.webp", "m/cim-n.webp"],
+      "title": "Sparse Grass",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/sparse_grass",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/yol.webp", "m/yol-n.webp"],
+      "title": "Precast Stone Paving",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/precast_stone_paving",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/tahta.webp", "m/tahta-n.webp"],
+      "title": "Planks Brown 10",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/planks_brown_10",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/siva.webp"],
+      "title": "Plaster Grey 04",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/plaster_grey_04",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/kar.webp"],
+      "title": "Snow 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/snow_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok-ilkbahar.webp"],
+      "title": "Kloofendal 38d Partly Cloudy (Pure Sky)",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok-yaz.webp"],
+      "title": "Qwantani Noon (Pure Sky)",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/qwantani_noon_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok-sonbahar.webp"],
+      "title": "Qwantani Late Afternoon (Pure Sky)",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/qwantani_late_afternoon_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok-kis.webp"],
+      "title": "Snow Field (Pure Sky)",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/snow_field_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok-aksam.webp"],
+      "title": "Kloppenheim 06 (Pure Sky)",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/kloppenheim_06_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

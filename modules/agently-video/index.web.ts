@@ -1,3 +1,4 @@
+import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { serverFetch } from '../../src/lib/web/server';
 
 /**
@@ -14,6 +15,8 @@ export interface VideoSlide {
   subtext?: string;
   /** Web: görsel yerine marka renginde açılış / kapanış kartı (uri kullanılmaz). */
   card?: 'intro' | 'outro';
+  /** Web: kartın altında küçük yazı (ör. lisans). */
+  footnote?: string;
   /** Web: canlı çizilen sahne (3D); uri kullanılmaz, yazı her karede caption'dan gelir. */
   live?: {
     draw: (local: number) => CanvasImageSource;
@@ -44,7 +47,7 @@ function mp4Type(): string | null {
   return MP4_TYPES.find((t) => MediaRecorder.isTypeSupported(t)) ?? null;
 }
 
-export const isVideoRenderAvailable = (): boolean => mp4Type() !== null;
+export const isVideoRenderAvailable = (): boolean => mp4Type() !== null || (typeof window !== 'undefined' && typeof VideoEncoder !== 'undefined');
 /** Parça videoları birleştirme web'de yok. */
 export const isConcatAvailable = (): boolean => false;
 
@@ -79,7 +82,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
 
 export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOptions): Promise<string> {
   const type = mp4Type();
-  if (!type) throw new Error('Bu tarayıcı video kaydedemiyor. Chrome, Edge ya da Safari\'nin güncel sürümünü kullanın.');
+  if (!isVideoRenderAvailable()) throw new Error('Bu tarayıcı video kaydedemiyor. Chrome, Edge ya da Safari\'nin güncel sürümünü kullanın.');
   if (!slides.length) throw new Error('Sahne yok');
   const W = options.width ?? 1080;
   const H = options.height ?? 1920;
@@ -166,6 +169,13 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
         }
       }
     }
+    if (s.footnote) {
+      ctx.globalAlpha = alpha * 0.7;
+      ctx.font = '500 26px Inter, system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      const lines = wrap(ctx, s.footnote, W - 160);
+      lines.forEach((l, k) => ctx.fillText(l, W / 2, H - 90 - (lines.length - 1 - k) * 34));
+    }
     ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
   };
@@ -246,31 +256,9 @@ export async function renderSlideshow(slides: VideoSlide[], options: SlideshowOp
     }
   };
 
-  const stream = (canvas as HTMLCanvasElement & { captureStream(fps: number): MediaStream }).captureStream(fps);
-  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6_000_000 });
-  const chunks: Blob[] = [];
-  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  const done = new Promise<void>((ok) => (rec.onstop = () => ok()));
-  frame(0);
-  rec.start(500);
-  const t0 = performance.now();
-  await new Promise<void>((ok) => {
-    const tick = () => {
-      const t = (performance.now() - t0) / 1000;
-      if (t >= total) {
-        frame(total - 0.001);
-        ok();
-        return;
-      }
-      frame(t);
-      setTimeout(tick, 1000 / fps);
-    };
-    tick();
-  });
-  rec.stop();
-  await done;
-  stream.getTracks().forEach((tr) => tr.stop());
-  const blob = new Blob(chunks, { type: 'video/mp4' });
+  // Kare kare kodlama (WebCodecs): cihaz ne kadar yavaş çizerse çizsin video akıcı ve tam süresinde çıkar
+  // (ağır 3D sahnelerde gerçek zamanlı kayıt kare atlıyordu). Desteklenmezse gerçek zamanlı kayda dönülür.
+  const blob = (await encodeOffline(canvas, frame, total, fps)) ?? (type ? await recordRealtime(canvas, frame, total, fps, type) : new Blob([]));
   if (blob.size < 1000) throw new Error('Video kaydedilemedi');
   const res = await serverFetch(options.output, { method: 'PUT', body: blob, headers: { 'Content-Type': 'video/mp4' } });
   if (!res.ok) throw new Error('Video sunucuya kaydedilemedi');
@@ -297,4 +285,86 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 export function concatVideos(): Promise<string> {
   return Promise.reject(new Error('Video birleştirme web sürümünde yok.'));
+}
+
+const AVC_CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640032'];
+
+/** WebCodecs ile kare kare H.264 MP4. Tarayıcı desteklemiyorsa null. */
+async function encodeOffline(canvas: HTMLCanvasElement, frame: (t: number) => void, total: number, fps: number): Promise<Blob | null> {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
+  const width = canvas.width;
+  const height = canvas.height;
+  let codec: string | null = null;
+  for (const c of AVC_CODECS) {
+    try {
+      const r = await VideoEncoder.isConfigSupported({ codec: c, width, height, bitrate: 5_000_000, framerate: fps });
+      if (r.supported) {
+        codec = c;
+        break;
+      }
+    } catch {
+      /* sonraki */
+    }
+  }
+  if (!codec) return null;
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width, height, frameRate: fps }, fastStart: 'in-memory' });
+  let failed: Error | null = null;
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (e) => (failed = e instanceof Error ? e : new Error(String(e))),
+  });
+  encoder.configure({ codec, width, height, bitrate: 5_000_000, framerate: fps, avc: { format: 'avc' } });
+  const count = Math.max(1, Math.round(total * fps));
+  const step = 1_000_000 / fps;
+  for (let i = 0; i < count; i++) {
+    if (failed) break;
+    frame(Math.min(total - 0.001, i / fps));
+    const vf = new VideoFrame(canvas, { timestamp: Math.round(i * step), duration: Math.round(step) });
+    encoder.encode(vf, { keyFrame: i % (fps * 2) === 0 });
+    vf.close();
+    // Kodlayıcı kuyruğu dolmasın; ara ara tarayıcıya nefes aldırılır (sekme donmasın).
+    while (encoder.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 5));
+    if (i % 10 === 9) await new Promise((r) => setTimeout(r, 0));
+  }
+  if (failed) {
+    try {
+      encoder.close();
+    } catch {
+      /* kapalı */
+    }
+    return null;
+  }
+  await encoder.flush();
+  encoder.close();
+  muxer.finalize();
+  return new Blob([muxer.target.buffer], { type: 'video/mp4' });
+}
+
+/** Eski yol: tuval akışını gerçek zamanlı MediaRecorder ile kaydeder. */
+async function recordRealtime(canvas: HTMLCanvasElement, frame: (t: number) => void, total: number, fps: number, type: string): Promise<Blob> {
+  const stream = (canvas as HTMLCanvasElement & { captureStream(fps: number): MediaStream }).captureStream(fps);
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6_000_000 });
+  const chunks: Blob[] = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise<void>((ok) => (rec.onstop = () => ok()));
+  frame(0);
+  rec.start(500);
+  const t0 = performance.now();
+  await new Promise<void>((ok) => {
+    const tick = () => {
+      const t = (performance.now() - t0) / 1000;
+      if (t >= total) {
+        frame(total - 0.001);
+        ok();
+        return;
+      }
+      frame(t);
+      setTimeout(tick, 1000 / fps);
+    };
+    tick();
+  });
+  rec.stop();
+  await done;
+  stream.getTracks().forEach((tr) => tr.stop());
+  return new Blob(chunks, { type: 'video/mp4' });
 }

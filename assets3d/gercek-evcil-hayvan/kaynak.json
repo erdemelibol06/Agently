@@ -1,0 +1,134 @@
+{
+  "design": "gercek-evcil-hayvan",
+  "note": "3D models and textures of the realistic pet journey. Models were simplified and compressed (meshopt), unused animation and morph data removed, textures resized to WebP; the sky is a tonemapped, downsized copy of the HDRI. Nothing else was changed.",
+  "files": [
+    {
+      "files": ["m/kopek.glb"],
+      "title": "Labrador Dog (based on \"Dog\" by all of life, https://skfb.ly/oHLVz, CC BY 4.0)",
+      "author": "kenchoo",
+      "url": "https://sketchfab.com/3d-models/labrador-dog-1f56cfbab07e4fe49b5d9e521c82073a",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/veteriner.glb"],
+      "title": "Medical Professional with Clipboard",
+      "author": "restore50",
+      "url": "https://sketchfab.com/3d-models/medical-professional-with-clipboard-3e116b0ea3e848e2a0c842ef464a044c",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/hemsire.glb"],
+      "title": "Nurse in light blue scrubs",
+      "author": "restore50",
+      "url": "https://sketchfab.com/3d-models/nurse-in-light-blue-scrubs-fc7dad7d88f24687bc718a32d6ad4e8d",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/ameliyat.glb"],
+      "title": "Realistic Medical Equipment and Accessories Set",
+      "author": "daonware",
+      "url": "https://sketchfab.com/3d-models/realistic-medical-equipment-and-accessories-set-5460fb2767c6468eb88466d2555d273b",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/agac.glb"],
+      "title": "Maple Tree",
+      "author": "evolveduk",
+      "url": "https://sketchfab.com/3d-models/maple-tree-b5e945e7abcc471da6547c04e314774c",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/saksi.glb"],
+      "title": "Planter Pot Clay",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/planter_pot_clay",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/cali.glb"],
+      "title": "Shrub 03",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/shrub_03",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/masa.glb"],
+      "title": "Outdoor Table Chair Set 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/cim.webp", "m/cim-n.webp"],
+      "title": "Leafy Grass",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/leafy_grass",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/yol.webp", "m/yol-n.webp"],
+      "title": "Gravel Floor 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/gravel_floor_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/zemin.webp"],
+      "title": "Granite Tile",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/granite_tile",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/siva.webp"],
+      "title": "Plastered Wall 04",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/plastered_wall_04",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/fayans.webp", "m/fayans-n.webp"],
+      "title": "Long White Tiles",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/long_white_tiles",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/teras.webp"],
+      "title": "Patio Tiles",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/patio_tiles",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/tahta.webp", "m/tahta-n.webp"],
+      "title": "Brown Planks 05",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/brown_planks_05",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/gok.webp"],
+      "title": "Drackenstein Quarry (Pure Sky)",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/drackenstein_quarry_puresky",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

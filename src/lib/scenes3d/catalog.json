@@ -1,6 +1,6 @@
 {
  "kasko": {
-  "scene": "kasko",
+  "scene": "gercek-kasko",
   "chapters": [
    {
     "title": "Çarpışma ve çarpma",
@@ -19,10 +19,45 @@
     "text": "Doğal afetlere karşı ek teminatlar poliçende yer aldığında bu hasarlar da karşılanır."
    }
   ],
-  "outro": "Yolda ne olursa olsun, aracın güvende."
+  "outro": "Yolda ne olursa olsun, aracın güvende.",
+  "credits": [
+   "comrade1280",
+   "renderpeople"
+  ]
+ },
+ "isyeri": {
+  "scene": "gercek-isyeri",
+  "chapters": [
+   {
+    "title": "Yangın",
+    "text": "Yangın, yıldırım ve infilak ana teminattır; binan, demirbaşın ve stoğun beyan ettiğin bedellere göre karşılanır."
+   },
+   {
+    "title": "Hırsızlık",
+    "text": "Kapı, vitrin ya da pencere zorlanarak girilen hırsızlıkta çalınanlar ve verilen hasar, poliçende yer aldığında karşılanır."
+   },
+   {
+    "title": "Su basması",
+    "text": "Tesisat patlaması ya da taşmasıyla oluşan dahili su hasarları, poliçende yer aldığında karşılanır."
+   },
+   {
+    "title": "Cam kırılması",
+    "text": "Vitrin ve pencere camlarının kırılması, poliçende cam kırılması teminatı yer aldığında karşılanır."
+   },
+   {
+    "title": "Deprem",
+    "text": "Deprem ek teminatı poliçende yer aldığında binan, demirbaşın ve stoğundaki deprem hasarları da karşılanır."
+   }
+  ],
+  "outro": "Vitrinin ışıl ışıl, işin yolunda kalsın.",
+  "credits": [
+   "renderpeople",
+   "Aullwen",
+   "QuickDriftVR"
+  ]
  },
  "trafik": {
-  "scene": "trafik",
+  "scene": "gercek-trafik",
   "chapters": [
    {
     "title": "Karşı aracın hasarı",
@@ -41,54 +76,15 @@
     "text": "Trafik sigortası yalnızca karşı tarafın zararını öder. Kendi aracındaki hasar için kasko gerekir; ikisini birlikte sorabilirsin."
    }
   ],
-  "outro": "Karşı tarafa verdiğin zarar, poliçenle güvende."
- },
- "imm": {
-  "scene": "imm",
-  "chapters": [
-   {
-    "title": "Zincirleme kazada zarar büyür",
-    "text": "Bir anlık dikkatsizlik birkaç aracı birden etkileyebilir. Her çarpmada zarar yükselir ve trafik sigortasının limiti hızla dolar."
-   },
-   {
-    "title": "Limit dolduğunda",
-    "text": "Trafik sigortası poliçedeki limit kadar öder. Pahalı bir araç ya da bir otobüs işin içindeyse limiti aşan kısım sana kalabilir."
-   },
-   {
-    "title": "Aşan kısmı İMM karşılar",
-    "text": "İMM teminatı, trafik sigortası limitini aşan maddi zararı seçtiğin İMM limitine kadar karşılar."
-   },
-   {
-    "title": "Bedeni zararlar için de",
-    "text": "Karşı taraftaki kişilerin yaralanması ya da sakatlanmasında da trafik limitinin üstünde kalan tutar İMM ile güvenceye alınır."
-   }
-  ],
-  "outro": "Trafik limitinin bittiği yerde İMM başlar."
- },
- "konut": {
-  "scene": "konut",
-  "chapters": [
-   {
-    "title": "Yangın",
-    "text": "Yangın, yıldırım ve infilakın binana ve eşyana verdiği zarar, poliçende seçtiğin bedellerle karşılanır."
-   },
-   {
-    "title": "Su baskını ve sel",
-    "text": "Patlayan bir boru ya da taşan bir dere… Dahili su ve sel–su baskını teminatları poliçende yer aldığında bu hasarlar da karşılanır."
-   },
-   {
-    "title": "Deprem",
-    "text": "DASK zorunludur ve yalnızca binayı limitine kadar karşılar. Konut poliçene deprem teminatı ekleyerek eşyanı ve aşan kısmı da güvenceye alabilirsin."
-   },
-   {
-    "title": "Hırsızlık",
-    "text": "Zorla girilerek yapılan hırsızlıkta çalınan eşyalar ve kırılan kapı ya da pencere, poliçende hırsızlık teminatı varsa karşılanır."
-   }
-  ],
-  "outro": "Kapını kapattığında aklın evde kalmasın."
+  "outro": "Karşı tarafa verdiğin zarar, poliçenle güvende.",
+  "credits": [
+   "comrade1280",
+   "mk2design",
+   "renderpeople"
+  ]
  },
  "dask": {
-  "scene": "dask",
+  "scene": "gercek-dask",
   "chapters": [
    {
     "title": "Yerin altında başlar",
@@ -107,10 +103,39 @@
     "text": "DASK yalnızca binayı karşılar. Eşyaların için konut sigortana deprem teminatı eklemen gerekir."
    }
   ],
-  "outro": "Zemin sarsılsa da binan güvencede."
+  "outro": "Zemin sarsılsa da binan güvencede.",
+  "credits": [
+   "comrade1280"
+  ]
+ },
+ "konut": {
+  "scene": "gercek-konut",
+  "chapters": [
+   {
+    "title": "Yangın",
+    "text": "Yangın, yıldırım ve infilakın binana ve eşyana verdiği zarar, poliçende seçtiğin bedellerle karşılanır."
+   },
+   {
+    "title": "Su baskını ve sel",
+    "text": "Patlayan bir boru ya da taşan bir dere… Dahili su ve sel–su baskını teminatları poliçende yer aldığında bu hasarlar da karşılanır."
+   },
+   {
+    "title": "Deprem",
+    "text": "DASK zorunludur ve yalnızca binayı limitine kadar karşılar. Konut poliçene deprem teminatı ekleyerek eşyanı ve aşan kısmı da güvenceye alabilirsin."
+   },
+   {
+    "title": "Hırsızlık",
+    "text": "Zorla girilerek yapılan hırsızlıkta çalınan eşyalar ve kırılan kapı ya da pencere, poliçende hırsızlık teminatı varsa karşılanır."
+   }
+  ],
+  "outro": "Kapını kapattığında aklın evde kalmasın.",
+  "credits": [
+   "comrade1280",
+   "renderpeople"
+  ]
  },
  "tss": {
-  "scene": "saglik",
+  "scene": "gercek-saglik",
   "chapters": [
    {
     "title": "Fark ücreti sende kalmaz",
@@ -129,80 +154,19 @@
     "text": "Doğum teminatını planına eklersen, poliçendeki bekleme süresi dolduktan sonra doğum giderleri de karşılanır."
    }
   ],
-  "outro": "Fark ücretini düşünme, iyileşmeye bak."
- },
- "oss": {
-  "scene": "ozel-saglik",
-  "chapters": [
-   {
-    "title": "Ülke çapında anlaşmalı kurumlar",
-    "text": "Poliçen, sigorta şirketinin ülke genelinde anlaştığı hastane ve sağlık kurumlarında geçer; ağ, seçtiğin plana göre değişir."
-   },
-   {
-    "title": "Yatarak tedavi",
-    "text": "Ameliyat, yoğun bakım ve hastanede yatış gibi yatarak tedavi giderleri, poliçe limitleri ve plan koşullarına göre karşılanır."
-   },
-   {
-    "title": "Ayakta tedavi, planına göre",
-    "text": "Muayene, tahlil ve görüntüleme gibi ayakta tedavi giderleri, ayakta tedaviyi içeren planlarda karşılanır."
-   },
-   {
-    "title": "Check-up ve ek hizmetler",
-    "text": "Check-up, diş ya da göz gibi ek hizmetler plana göre sunulur; hangilerinin dahil olduğunu teklifte birlikte görürüz."
-   }
-  ],
-  "outro": "Nerede olursan ol, ağın seninle."
- },
- "seyahat": {
-  "scene": "seyahat-saglik",
-  "chapters": [
-   {
-    "title": "Vizeye hazır poliçe",
-    "text": "Vize başvurusunda istenen seyahat sağlık poliçesini, gideceğin ülkeye ve seyahat tarihlerine göre hazırlarız."
-   },
-   {
-    "title": "Yolculuğun boyunca yanında",
-    "text": "Poliçen, yazdığın tarihler boyunca ve seçtiğin bölgede geçerlidir; Schengen ülkeleri ya da tüm dünya, planına göre."
-   },
-   {
-    "title": "Ani hastalık ve kaza",
-    "text": "Yurt dışında ani bir hastalık ya da kaza olursa, gereken tedavi giderleri poliçe limitleri içinde karşılanır."
-   },
-   {
-    "title": "Tıbbi nakil ve ülkeye dönüş",
-    "text": "Gerektiğinde tıbbi nakil ve Türkiye’ye dönüş masrafları, poliçende yer aldığı şekilde karşılanır."
-   }
-  ],
-  "outro": "Dünya geniş, güvencen yanında."
- },
- "isyeri": {
-  "scene": "isyeri",
-  "chapters": [
-   {
-    "title": "Yangın",
-    "text": "Yangın, yıldırım ve infilak ana teminattır; binan, demirbaşın ve stoğun beyan ettiğin bedellere göre karşılanır."
-   },
-   {
-    "title": "Hırsızlık",
-    "text": "Kapı, kepenk ya da pencere zorlanarak girilen hırsızlıkta çalınanlar ve verilen hasar, poliçende yer aldığında karşılanır."
-   },
-   {
-    "title": "Su basması",
-    "text": "Tesisat patlaması ya da taşmasıyla oluşan dahili su hasarları, poliçende yer aldığında karşılanır."
-   },
-   {
-    "title": "Cam kırılması",
-    "text": "Vitrin ve pencere camlarının kırılması, poliçende cam kırılması teminatı yer aldığında karşılanır."
-   },
-   {
-    "title": "Makine kırılması",
-    "text": "Ek teminat olarak eklediğinde, makinelerindeki ani ve beklenmedik kırılma hasarları da karşılanır."
-   }
-  ],
-  "outro": "Tabelan yansın, işin hiç durmasın."
+  "outro": "Fark ücretini düşünme, iyileşmeye bak.",
+  "credits": [
+   "ansh_artis",
+   "jeun13",
+   "restore50",
+   "amanduca",
+   "teeart",
+   "renderpeople",
+   "comrade1280"
+  ]
  },
  "ferdi-kaza": {
-  "scene": "ferdi-kaza",
+  "scene": "gercek-ferdi-kaza",
   "chapters": [
    {
     "title": "Evde, sokakta, işte",
@@ -221,10 +185,46 @@
     "text": "Kaza sonucu vefat hâlinde teminat tutarı, poliçede belirlediğin kişilere ya da yasal mirasçılarına ödenir."
    }
   ],
-  "outro": "Gün nasıl geçerse geçsin, için rahat olsun."
+  "outro": "Gün nasıl geçerse geçsin, için rahat olsun.",
+  "credits": [
+   "comrade1280",
+   "renderpeople",
+   "thedrone",
+   "damien59492",
+   "nonsensenblve",
+   "NextSpring"
+  ]
+ },
+ "imm": {
+  "scene": "gercek-imm",
+  "chapters": [
+   {
+    "title": "Zincirleme kazada zarar büyür",
+    "text": "Bir anlık dikkatsizlik birkaç aracı birden etkileyebilir. Her çarpmada zarar yükselir ve trafik sigortasının limiti hızla dolar."
+   },
+   {
+    "title": "Limit dolduğunda",
+    "text": "Trafik sigortası poliçedeki limit kadar öder. Pahalı bir araç ya da bir otobüs işin içindeyse limiti aşan kısım sana kalabilir."
+   },
+   {
+    "title": "Aşan kısmı İMM karşılar",
+    "text": "İMM teminatı, trafik sigortası limitini aşan maddi zararı seçtiğin İMM limitine kadar karşılar."
+   },
+   {
+    "title": "Bedeni zararlar için de",
+    "text": "Karşı taraftaki kişilerin yaralanması ya da sakatlanmasında da trafik limitinin üstünde kalan tutar İMM ile güvenceye alınır."
+   }
+  ],
+  "outro": "Trafik limitinin bittiği yerde İMM başlar.",
+  "credits": [
+   "comrade1280",
+   "skeban",
+   "mk2design",
+   "renderpeople"
+  ]
  },
  "evcil": {
-  "scene": "evcil-hayvan",
+  "scene": "gercek-evcil-hayvan",
   "chapters": [
    {
     "title": "Oyunda kaza, ani hastalık",
@@ -243,10 +243,77 @@
     "text": "Dostunun başkasına ya da başkasının eşyasına verdiği zarar, poliçende sorumluluk teminatı varsa karşılanır."
    }
   ],
-  "outro": "Can dostun güvende, sen rahat."
+  "outro": "Can dostun güvende, sen rahat.",
+  "credits": [
+   "kenchoo",
+   "restore50",
+   "daonware",
+   "evolveduk"
+  ]
+ },
+ "seyahat": {
+  "scene": "gercek-seyahat-saglik",
+  "chapters": [
+   {
+    "title": "Vizeye hazır poliçe",
+    "text": "Vize başvurusunda istenen seyahat sağlık poliçesini, gideceğin ülkeye ve seyahat tarihlerine göre hazırlarız."
+   },
+   {
+    "title": "Yolculuğun boyunca yanında",
+    "text": "Poliçen, yazdığın tarihler boyunca ve seçtiğin bölgede geçerlidir; Schengen ülkeleri ya da tüm dünya, planına göre."
+   },
+   {
+    "title": "Ani hastalık ve kaza",
+    "text": "Yurt dışında ani bir hastalık ya da kaza olursa, gereken tedavi giderleri poliçe limitleri içinde karşılanır."
+   },
+   {
+    "title": "Tıbbi nakil ve ülkeye dönüş",
+    "text": "Gerektiğinde tıbbi nakil ve Türkiye’ye dönüş masrafları, poliçende yer aldığı şekilde karşılanır."
+   }
+  ],
+  "outro": "Dünya geniş, güvencen yanında.",
+  "credits": [
+   "Tyler_Dave",
+   "manilov.ap",
+   "mk2design",
+   "renderpeople"
+  ]
+ },
+ "oss": {
+  "scene": "gercek-ozel-saglik",
+  "chapters": [
+   {
+    "title": "Ülke çapında anlaşmalı kurumlar",
+    "text": "Poliçen, sigorta şirketinin ülke genelinde anlaştığı hastane ve sağlık kurumlarında geçer; ağ, seçtiğin plana göre değişir."
+   },
+   {
+    "title": "Yatarak tedavi",
+    "text": "Ameliyat, yoğun bakım ve hastanede yatış gibi yatarak tedavi giderleri, poliçe limitleri ve plan koşullarına göre karşılanır."
+   },
+   {
+    "title": "Ayakta tedavi, planına göre",
+    "text": "Muayene, tahlil ve görüntüleme gibi ayakta tedavi giderleri, ayakta tedaviyi içeren planlarda karşılanır."
+   },
+   {
+    "title": "Check-up ve ek hizmetler",
+    "text": "Check-up, diş ya da göz gibi ek hizmetler plana göre sunulur; hangilerinin dahil olduğunu teklifte birlikte görürüz."
+   }
+  ],
+  "outro": "Nerede olursan ol, ağın seninle.",
+  "credits": [
+   "restore50",
+   "AleixoAlonso",
+   "crow.bite",
+   "savardekartejas",
+   "Aullwen",
+   "intice184",
+   "ansh_artis",
+   "teeart",
+   "comrade1280"
+  ]
  },
  "bes": {
-  "scene": "bes",
+  "scene": "gercek-bes",
   "chapters": [
    {
     "title": "Bugün bir fidan dik",
@@ -269,6 +336,13 @@
     "text": "Emeklilik hakkını kazandığında birikimini toplu olarak ya da düzenli ödemeler şeklinde alabilirsin."
    }
   ],
-  "outro": "Bugün dikilen fidan, yarının gölgesi."
+  "outro": "Bugün dikilen fidan, yarının gölgesi.",
+  "credits": [
+   "evolveduk",
+   "ziguratarchitecturestudio",
+   "glowbox3d",
+   "renderpeople",
+   "1056878"
+  ]
  }
 }

@@ -1,0 +1,102 @@
+{
+  "design": "gercek-dask",
+  "note": "3D models and textures of the realistic earthquake street. Models were compressed (meshopt) and their textures resized to WebP; the cars and the facade kit are the same files as gercek-kasko. Nothing else was changed.",
+  "files": [
+    {
+      "files": ["m/sedan.glb", "m/hatchback.glb", "m/minivan.glb"],
+      "title": "Generic passenger car pack",
+      "author": "comrade1280",
+      "url": "https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5",
+      "license": "CC BY 4.0",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "files": ["m/asfalt.webp", "m/asfalt-p.webp", "m/asfalt-n.webp"],
+      "title": "Asphalt 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/asphalt_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/bina.glb"],
+      "title": "Modular Urban Apartments Facade",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modular_urban_apartments_facade",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/parke.webp", "m/parke-p.webp", "m/parke-n.webp"],
+      "title": "Concrete Pavers 03",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_pavers_03",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/beton.webp", "m/beton-n.webp"],
+      "title": "Concrete Floor Worn 001",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/koltuk.glb"],
+      "title": "Sofa 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/sofa_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/kitaplik.glb"],
+      "title": "Wooden Bookshelf Worn",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/wooden_bookshelf_worn",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/tv.glb"],
+      "title": "Television 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/television_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/avize.glb"],
+      "title": "Modern Ceiling Lamp 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/sehpa.glb"],
+      "title": "Coffee Table Round 01",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/coffee_table_round_01",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/tugla.webp", "m/tugla-n.webp"],
+      "title": "Clay Block Wall",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/clay_block_wall",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    {
+      "files": ["m/zemin.webp"],
+      "title": "Laminate Floor 02",
+      "author": "Poly Haven",
+      "url": "https://polyhaven.com/a/laminate_floor_02",
+      "license": "CC0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  ]
+}

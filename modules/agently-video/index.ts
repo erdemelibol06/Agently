@@ -12,6 +12,8 @@ export interface VideoSlide {
   subtext?: string;
   /** Web: görsel yerine marka renginde açılış / kapanış kartı (uri kullanılmaz). */
   card?: 'intro' | 'outro';
+  /** Web: kartın altında küçük yazı (ör. lisans). */
+  footnote?: string;
   /** Web: canlı çizilen sahne (3D); uri kullanılmaz, yazı her karede caption'dan gelir. */
   live?: {
     draw: (local: number) => CanvasImageSource;

@@ -1,6 +1,6 @@
 /**
- * 3D sahneli ürünler: WEO "sinema" sahneleri (kodla çizilen Three.js dünyaları; model ya da fotoğraf dosyası yok)
- * ve her istasyonda gösterilen Türkçe açıklamalar. Sahne kodu yalnızca video üretilirken yüklenir.
+ * 3D sahneli ürünler: WEO'nun gerçekçi "gercek-*" sahneleri (gerçek araç, insan, bina modelleri ve dokular;
+ * dosyalar sunucuda /deneyim/<sahne>/m/) ve her istasyonda gösterilen Türkçe açıklamalar. Kod yalnızca üretimde yüklenir.
  */
 import data from './catalog.json';
 import type { SceneInit } from './core';
@@ -14,6 +14,8 @@ export interface Scene3d {
   scene: string;
   chapters: Chapter[];
   outro: string;
+  /** CC BY 4.0 model yazarları (Sketchfab): videoda kapanış kartında anılır. */
+  credits: string[];
 }
 
 const CATALOG = data as Record<string, Scene3d>;
@@ -26,18 +28,18 @@ export function scene3dFor(productId: string | null | undefined): Scene3d | null
 export const SCENE_3D_PRODUCTS = Object.keys(CATALOG);
 
 const LOADERS: Record<string, () => Promise<{ default: SceneInit }>> = {
-  kasko: () => import('./scenes/kasko'),
-  trafik: () => import('./scenes/trafik'),
-  imm: () => import('./scenes/imm'),
-  konut: () => import('./scenes/konut'),
-  dask: () => import('./scenes/dask'),
-  saglik: () => import('./scenes/saglik'),
-  'ozel-saglik': () => import('./scenes/ozel-saglik'),
-  'seyahat-saglik': () => import('./scenes/seyahat-saglik'),
-  isyeri: () => import('./scenes/isyeri'),
-  'ferdi-kaza': () => import('./scenes/ferdi-kaza'),
-  'evcil-hayvan': () => import('./scenes/evcil-hayvan'),
-  bes: () => import('./scenes/bes'),
+  'gercek-kasko': () => import('./scenes/gercek-kasko'),
+  'gercek-trafik': () => import('./scenes/gercek-trafik'),
+  'gercek-imm': () => import('./scenes/gercek-imm'),
+  'gercek-konut': () => import('./scenes/gercek-konut'),
+  'gercek-dask': () => import('./scenes/gercek-dask'),
+  'gercek-saglik': () => import('./scenes/gercek-saglik'),
+  'gercek-ozel-saglik': () => import('./scenes/gercek-ozel-saglik'),
+  'gercek-seyahat-saglik': () => import('./scenes/gercek-seyahat-saglik'),
+  'gercek-isyeri': () => import('./scenes/gercek-isyeri'),
+  'gercek-ferdi-kaza': () => import('./scenes/gercek-ferdi-kaza'),
+  'gercek-evcil-hayvan': () => import('./scenes/gercek-evcil-hayvan'),
+  'gercek-bes': () => import('./scenes/gercek-bes'),
 };
 
 export async function loadScene(scene: string): Promise<SceneInit> {
@@ -75,4 +77,9 @@ export function timelineAt(t: number, n: number): { s: number; caption: number; 
     x -= MOVE;
   }
   return { s: n + 1, caption: n + 1, alpha: Math.min(1, x / fade) };
+}
+
+/** Kapanış kartındaki küçük lisans satırı (CC BY 4.0 modeller yazar adı ister). */
+export function creditLine(def: Scene3d): string {
+  return def.credits.length ? `3D modeller: ${def.credits.join(', ')} (Sketchfab, CC BY 4.0) · Poly Haven (CC0)` : '3D modeller: Poly Haven (CC0)';
 }
