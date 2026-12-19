@@ -29,6 +29,8 @@ import { isGlossaryDay } from '@/features/calendar/occurrences';
 import { moveProductContent, productOf, productSourceStatus, skipProductContent } from '@/features/products/productService';
 import { keyOf, PRODUCTION_DAYS } from '@/lib/pool/plan';
 import { isStoryDay } from '@/lib/weeklyStories';
+import { ChannelPicker } from '@/features/social/ChannelPicker';
+import { ALL_CHANNELS, anyChannel, serializeChannels, type Channels } from '@/lib/social/channels';
 import { DEFAULT_POST_HOUR, formatTime, fromLocalStamp, parseTime, scheduleWithTime, shareDateNote } from '@/lib/schedule';
 import { checkProductText, issueLabel } from '@/lib/products';
 import { animateImage, isVideoRenderAvailable } from '@/features/video/videoService';
@@ -64,6 +66,7 @@ export default function PoolDayScreen() {
   const exporter = useExporter();
   const [textBusy, setTextBusy] = useState(false);
   const [approving, setApproving] = useState(false);
+  const [channels, setChannels] = useState<Channels>({ ...ALL_CHANNELS });
   const [usedTemplates, setUsedTemplates] = useState<(string | null)[]>([]);
   const [allTemplates, setAllTemplates] = useState(false);
   const [animating, setAnimating] = useState(false);
@@ -87,6 +90,7 @@ export default function PoolDayScreen() {
       return;
     }
     setKeyState(k);
+    setChannels({ ...ALL_CHANNELS });
     router.setParams({ key: k });
   };
 
@@ -216,6 +220,11 @@ export default function PoolDayScreen() {
 
   const approveItem = async () => {
     if (!item || !active) return;
+    const vid = item.kind === 'video';
+    if (!storyOnly && !anyChannel(vid ? { ...channels, fbStory: false, igStory: false } : channels)) {
+      Alert.alert('Kanal seçilmedi', 'Facebook ya da Instagram için en az bir kutucuk işaretleyin.');
+      return;
+    }
     if (!active.text?.body) {
       const go = await new Promise<boolean>((resolve) =>
         Alert.alert('Metin yok', 'Bu içerik paylaşım metni olmadan onaylansın mı? Metni sonra Onaylandı bölümünde de yazabilirsiniz.', [
@@ -236,7 +245,7 @@ export default function PoolDayScreen() {
     }
     setApproving(true);
     try {
-      const r = await approve(db, exporter, active.occurrence, item, active.items);
+      const r = await approve(db, exporter, active.occurrence, item, active.items, storyOnly ? null : serializeChannels(vid ? { ...channels, fbStory: false, igStory: false } : channels));
       engine.touch();
       if (!r.ok) {
         Alert.alert('Onaylanamadı', r.message);
@@ -795,6 +804,13 @@ export default function PoolDayScreen() {
               {dayNote ? ` ${dayNote}` : ''}
             </AppText>
           </Card>
+
+          {item && !storyOnly ? (
+            <Card style={{ gap: t.spacing.sm }}>
+              <AppText variant="label">Nerede paylaşılsın?</AppText>
+              <ChannelPicker value={channels} onChange={setChannels} isVideo={item.kind === 'video'} />
+            </Card>
+          ) : null}
 
           {item ? (
             <View style={{ flexDirection: 'row', gap: t.spacing.md }}>

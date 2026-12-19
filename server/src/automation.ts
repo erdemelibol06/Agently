@@ -7,7 +7,7 @@
  */
 import { findOnInstagram, imagesOf, parseMirrorConfig, pickMirrorCandidates, type FbPagePost, type MirrorConfig } from '../../src/lib/social/igMirror';
 import { decodeSnapshotBytes, readSnapshot } from './backup';
-import { findPublished, storyCandidates, storyOnlyCandidates, storyOnlyTargets } from './stories';
+import { findPublished, igFeedOffFbIds, storyCandidates, storyOnlyCandidates } from './stories';
 import { readMediaBytes } from './media';
 import { decryptSecret, encryptSecret, json, now, type Env } from './util';
 
@@ -74,10 +74,11 @@ export async function handleAutomation(env: Env, req: Request, path: string): Pr
   }
   // Haftalık hikâyelerin sonucu (uygulama içeriği "paylaşıldı" olarak işaretler).
   if (path === '/api/automation/stories' && req.method === 'GET') {
-    const rows = await env.DB.prepare("SELECT kind, ref, at, result FROM automation_done WHERE kind IN ('fbstory', 'igstory') AND ref LIKE 'so|%'").all<{ kind: string; ref: string; at: number; result: string | null }>();
+    const rows = await env.DB.prepare("SELECT kind, ref, at, result FROM automation_done WHERE kind IN ('fbstory', 'igstory', 'igfeed') AND ref LIKE 'so|%'").all<{ kind: string; ref: string; at: number; result: string | null }>();
     const results = rows.results.map((r) => {
       const [, postId, atMs] = r.ref.split('|');
-      return { postId: Number(postId), at: Number(atMs), kind: r.kind === 'fbstory' ? 'fb' : 'ig', doneAt: r.at, ok: !!r.result && r.result !== 'hata' };
+      const ok = !!r.result && r.result !== 'hata';
+      return { postId: Number(postId), at: Number(atMs), kind: r.kind === 'fbstory' ? 'fb' : r.kind === 'igstory' ? 'ig' : 'igfeed', doneAt: r.at, ok, mediaId: r.kind === 'igfeed' && ok ? r.result : null };
     });
     return json({ results });
   }
@@ -145,7 +146,7 @@ async function mirrorLocked(env: Env, cfg: MirrorConfig): Promise<{ ok: boolean;
   let message = '';
   let posts: FbPagePost[] = [];
   try {
-    await env.DB.prepare("DELETE FROM automation_done WHERE kind IN ('ig', 'fbstory', 'igstory') AND at < ?").bind(now() - KEEP_MS).run();
+    await env.DB.prepare("DELETE FROM automation_done WHERE kind IN ('ig', 'fbstory', 'igstory', 'igfeed') AND at < ?").bind(now() - KEEP_MS).run();
     const doneRows = await env.DB.prepare("SELECT ref FROM automation_done WHERE kind = 'ig'").all<{ ref: string }>();
     const done = new Set(doneRows.results.map((r) => r.ref));
     let appId = cfg.appId;
@@ -161,7 +162,11 @@ async function mirrorLocked(env: Env, cfg: MirrorConfig): Promise<{ ok: boolean;
       limit: '15',
     });
     posts = (j.data ?? []) as FbPagePost[];
-    const candidates = pickMirrorCandidates(posts, { appId, done });
+    // Instagram gönderisi kutucuğu kapalı içerikler aktarılmaz.
+    const snapBytes = await readSnapshot(env).catch(() => null);
+    const snap = snapBytes ? await decodeSnapshotBytes(snapBytes).catch(() => null) : null;
+    const skipIds = snap ? igFeedOffFbIds(snap) : [];
+    const candidates = pickMirrorCandidates(posts, { appId, done }).filter((p) => !skipIds.some((id) => findPublished([p], id)));
     if (candidates.length > 0) {
       const recent = ((await graph('GET', `${cfg.igId}/media`, { fields: 'id,caption,timestamp', limit: '30' })).data ?? []) as { id: string; caption?: string; timestamp?: string }[];
       for (const p of candidates) {
@@ -199,7 +204,7 @@ async function mirrorLocked(env: Env, cfg: MirrorConfig): Promise<{ ok: boolean;
     }
     // Hikâyeler: Facebook'un planlayıp yayınladığı gönderilerin hikâye görseli ve yalnızca hikâye olan haftalık içerikler.
     {
-      const r = await shareStories(env, cfg, posts, graph, imageUrl, waitContainer).catch((e) => ({ shared: 0, error: e instanceof Error ? e.message : String(e) }));
+      const r = await shareStories(env, cfg, posts, graph, imageUrl, waitContainer, snap, limitCaption).catch((e) => ({ shared: 0, error: e instanceof Error ? e.message : String(e) }));
       if (r.error) {
         failed++;
         message = `Hikâye paylaşılamadı: ${r.error}`;
@@ -230,13 +235,13 @@ async function shareStories(
   graph: Graph,
   imageUrl: (img: { photoId?: string | null }) => Promise<string | null>,
   waitContainer: (id: string) => Promise<void>,
+  snap: unknown,
+  limitCaption: (text: string) => string,
 ): Promise<{ shared: number; error?: string }> {
-  const bytes = await readSnapshot(env);
-  if (!bytes) return { shared: 0 };
-  const snap = await decodeSnapshotBytes(bytes);
+  if (!snap) return { shared: 0 };
   const cands = storyCandidates(snap, now());
   if (cands.length === 0 && storyOnlyCandidates(snap, now()).length === 0) return { shared: 0 };
-  const rows = await env.DB.prepare("SELECT kind, ref, result FROM automation_done WHERE kind IN ('ig', 'fbstory', 'igstory')").all<{ kind: string; ref: string; result: string | null }>();
+  const rows = await env.DB.prepare("SELECT kind, ref, result FROM automation_done WHERE kind IN ('ig', 'fbstory', 'igstory', 'igfeed')").all<{ kind: string; ref: string; result: string | null }>();
   const has = (kind: string, ref: string) => rows.results.some((r) => r.kind === kind && r.ref === ref);
   const mirrored = (fbId: string) => rows.results.some((r) => r.kind === 'ig' && r.ref === fbId && r.result && r.result !== 'zaten vardı');
   const record = (kind: string, ref: string, result: string) =>
@@ -247,25 +252,90 @@ async function shareStories(
     const pub = findPublished(posts, c.fbPostId);
     if (!pub) continue;
     const ref = `${c.postId}|${c.fbPostId}`;
-    const wantFb = !!cfg.fbStory && !has('fbstory', ref);
-    const wantIg = !!cfg.igStory && !has('igstory', ref) && mirrored(pub.id);
+    const wantFb = !!cfg.fbStory && c.fbStory && !has('fbstory', ref);
+    // Instagram gönderisi kapalıysa hikâyeyi uygulama paylaşmamıştır: aktarım olmadan da sunucu paylaşır.
+    const wantIg = !!cfg.igStory && c.igStory && !!cfg.igId && !has('igstory', ref) && (mirrored(pub.id) || !c.igFeed);
     if (!wantFb && !wantIg) continue;
     const r = await postStory(env, cfg, graph, imageUrl, waitContainer, c.storyFile, ref, wantFb, wantIg, record);
     shared += r.shared;
     if (r.error) error = r.error;
   }
-  // Yalnızca hikâye olarak paylaşılan haftalık içerikler ("Mutlu haftalar", "Hayırlı cumalar"): akışa gönderi düşmez.
-  const targets = storyOnlyTargets(snap);
+  // Facebook gönderisi olmayan içerikler (haftalık hikâyeler ve Facebook gönderisi kapatılanlar): saatinde doğrudan.
   for (const c of storyOnlyCandidates(snap, now())) {
     const ref = `so|${c.postId}|${c.atMs}`;
-    const wantFb = targets.fb && !has('fbstory', ref);
-    const wantIg = targets.ig && !!cfg.igId && !has('igstory', ref);
+    if (c.igFeed && cfg.igId && !has('igfeed', ref)) {
+      const r = await postFeed(env, cfg, graph, imageUrl, waitContainer, c.files, limitCaption(c.caption), ref, record);
+      shared += r.shared;
+      if (r.error) error = r.error;
+    }
+    const wantFb = c.fbStory && !has('fbstory', ref);
+    const wantIg = c.igStory && !!cfg.igId && !has('igstory', ref);
     if (!wantFb && !wantIg) continue;
     const r = await postStory(env, cfg, graph, imageUrl, waitContainer, c.storyFile, ref, wantFb, wantIg, record);
     shared += r.shared;
     if (r.error) error = r.error;
   }
   return { shared, error };
+}
+
+/** Görseli yayınlanmamış Sayfa fotoğrafı olarak yükler (Instagram'ın alabileceği bir adres için). */
+async function hostPhoto(env: Env, cfg: MirrorConfig, file: string): Promise<{ id: string } | { error: string } | null> {
+  const img = await readMediaBytes(env, file);
+  if (!img) return null;
+  const form = new FormData();
+  form.set('source', new Blob([img], { type: file.endsWith('.png') ? 'image/png' : 'image/jpeg' }), file);
+  form.set('published', 'false');
+  form.set('access_token', cfg.token);
+  const up = await fetch(`${GRAPH}/${cfg.pageId}/photos`, { method: 'POST', body: form });
+  const uj = (await up.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+  if (!up.ok || !uj.id) return { error: String(uj.error?.message ?? `HTTP ${up.status}`).replaceAll(cfg.token, '***') };
+  return { id: String(uj.id) };
+}
+
+/** Facebook gönderisi olmayan içeriğin Instagram gönderisi (tek görsel ya da karusel). Bir kez denenir. */
+async function postFeed(
+  env: Env,
+  cfg: MirrorConfig,
+  graph: Graph,
+  imageUrl: (img: { photoId?: string | null }) => Promise<string | null>,
+  waitContainer: (id: string) => Promise<void>,
+  files: string[],
+  caption: string,
+  ref: string,
+  record: (kind: string, ref: string, result: string) => Promise<unknown>,
+): Promise<{ shared: number; error?: string }> {
+  const photos: string[] = [];
+  try {
+    const urls: string[] = [];
+    for (const f of files) {
+      const h = await hostPhoto(env, cfg, f);
+      if (!h) continue;
+      if ('error' in h) throw new GraphError(h.error);
+      photos.push(h.id);
+      const u = await imageUrl({ photoId: h.id });
+      if (u) urls.push(u);
+    }
+    if (urls.length === 0) return { shared: 0 };
+    let creation: string;
+    if (urls.length > 1) {
+      const children: string[] = [];
+      for (const u of urls) children.push(String((await graph('POST', `${cfg.igId}/media`, { image_url: u, is_carousel_item: 'true' })).id));
+      for (const c of children) await waitContainer(c);
+      creation = String((await graph('POST', `${cfg.igId}/media`, { media_type: 'CAROUSEL', children: children.join(','), caption })).id);
+    } else {
+      creation = String((await graph('POST', `${cfg.igId}/media`, { image_url: urls[0], caption })).id);
+    }
+    await waitContainer(creation);
+    const media = String((await graph('POST', `${cfg.igId}/media_publish`, { creation_id: creation })).id);
+    await record('igfeed', ref, media);
+    return { shared: 1 };
+  } catch (e) {
+    await record('igfeed', ref, 'hata');
+    return { shared: 0, error: `Instagram gönderisi: ${e instanceof Error ? e.message : String(e)}` };
+  } finally {
+    // Geçici Sayfa fotoğrafları silinir (Instagram görseli kendine almıştır).
+    for (const id of photos) await graph('POST', id, { method: 'delete' }).catch(() => {});
+  }
 }
 
 /** Hikâye görseli yayınlanmamış fotoğraf olarak bir kez yüklenir; Facebook hikâyesi ve Instagram'ın görsel adresi bundan. Her hesap bir kez denenir. */

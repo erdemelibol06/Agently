@@ -389,6 +389,10 @@ const MIGRATIONS: string[] = [
     WHERE day_id LIKE 'urun-%' AND day_id NOT LIKE '%.kapsam' AND day_id NOT LIKE '%.hasar'
       AND NOT EXISTS (SELECT 1 FROM pool_items i WHERE i.day_id = pool_days.day_id AND i.occ_start = pool_days.occ_start);
   `,
+  // v32 — Paylaşım kanalları (Facebook/Instagram gönderi ve hikâye); NULL = hepsi açık.
+  `
+  ALTER TABLE posts ADD COLUMN channels TEXT;
+  `,
 ];
 
 export const DATABASE_NAME = 'agently.db';

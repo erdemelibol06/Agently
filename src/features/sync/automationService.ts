@@ -1,3 +1,4 @@
+import { parseChannels } from '@/lib/social/channels';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '@/db/repositories';
 import { getPost, updatePost } from '@/db/contentRepository';
@@ -56,22 +57,27 @@ export async function applyStoryResults(db: SQLiteDatabase): Promise<void> {
   if (!t) return;
   const res = await fetch(`${t.base}/api/automation/stories`, { headers: t.token ? { Authorization: `Bearer ${t.token}` } : {} }).catch(() => null);
   if (!res?.ok) return;
-  const j = (await res.json().catch(() => ({}))) as { results?: { postId: number; at: number; kind: 'fb' | 'ig'; doneAt: number; ok: boolean }[] };
-  const byPost = new Map<number, { at: number; fb?: boolean; ig?: boolean; doneAt: number }>();
+  const j = (await res.json().catch(() => ({}))) as { results?: { postId: number; at: number; kind: 'fb' | 'ig' | 'igfeed'; doneAt: number; ok: boolean; mediaId?: string | null }[] };
+  const byPost = new Map<number, { at: number; fb?: boolean; ig?: boolean; igfeed?: boolean; mediaId?: string | null; doneAt: number }>();
   for (const r of j.results ?? []) {
     const cur = byPost.get(r.postId) ?? { at: r.at, doneAt: r.doneAt };
     cur[r.kind] = r.ok;
+    if (r.kind === 'igfeed') cur.mediaId = r.mediaId ?? null;
     cur.doneAt = Math.max(cur.doneAt, r.doneAt);
     byPost.set(r.postId, cur);
   }
   for (const [postId, r] of byPost) {
     const p = await getPost(db, postId).catch(() => null);
-    if (!p || !isStoryDay(p.dayId) || p.status === 'shared' || fromLocalStamp(p.scheduledAt).getTime() !== r.at) continue;
+    if (!p || p.status === 'shared' || fromLocalStamp(p.scheduledAt).getTime() !== r.at) continue;
+    const weekly = isStoryDay(p.dayId);
+    if (!weekly && parseChannels(p.channels).fbFeed) continue;
     const doneIso = new Date(r.doneAt).toISOString();
     const patch: Parameters<typeof updatePost>[2] = {};
-    if (r.fb !== undefined) Object.assign(patch, r.fb ? { fbStatus: 'published', fbError: null, fbAt: doneIso } : { fbStatus: 'error', fbError: 'Facebook hikâyesi paylaşılamadı.' });
-    if (r.ig !== undefined) Object.assign(patch, r.ig ? { igStatus: 'published', igError: null, igAt: doneIso } : { igStatus: 'error', igError: 'Instagram hikâyesi paylaşılamadı.' });
-    if (r.fb || r.ig) Object.assign(patch, { status: 'shared', sharedAt: p.sharedAt ?? doneIso });
+    // Haftalık hikâyelerde durum alanları hikâyeyi gösterir; diğerlerinde Instagram durumu gönderiyi.
+    if (r.fb !== undefined && weekly) Object.assign(patch, r.fb ? { fbStatus: 'published', fbError: null, fbAt: doneIso } : { fbStatus: 'error', fbError: 'Facebook hikâyesi paylaşılamadı.' });
+    if (r.ig !== undefined && weekly) Object.assign(patch, r.ig ? { igStatus: 'published', igError: null, igAt: doneIso } : { igStatus: 'error', igError: 'Instagram hikâyesi paylaşılamadı.' });
+    if (r.igfeed !== undefined) Object.assign(patch, r.igfeed ? { igStatus: 'published', igError: null, igAt: doneIso, igMediaId: r.mediaId ?? null } : { igStatus: 'error', igError: 'Instagram gönderisi paylaşılamadı.' });
+    if (r.fb || r.ig || r.igfeed) Object.assign(patch, { status: 'shared', sharedAt: p.sharedAt ?? doneIso });
     await updatePost(db, p.id, patch);
   }
 }

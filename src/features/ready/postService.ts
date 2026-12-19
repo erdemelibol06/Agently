@@ -1,3 +1,4 @@
+import { parseChannels } from '@/lib/social/channels';
 import { linkedinOneTap } from '@/features/social/linkedinService';
 import { isStoryDay } from '@/lib/weeklyStories';
 import { serverMirrorsInstagram } from '@/features/sync/automationService';
@@ -45,16 +46,20 @@ export async function scheduleReminder(db: SQLiteDatabase, p: Post): Promise<voi
   const at = fromLocalStamp(p.scheduledAt);
   const meta = await getMetaConfig(db).catch(() => null);
   const oneTap: OneTap[] = [];
+  const ch = parseChannels(p.channels);
+  // Facebook gönderisi kapalıysa varsa planlı gönderi kaldırılsın (arka planda).
+  if (!ch.fbFeed && meta?.autoFacebook && p.fbStatus === 'scheduled') void syncFacebook(db, p.id);
+  // Haftalık hikâye ya da Facebook gönderisi kapalı içerik: sunucu bağlıysa saatinde kendisi paylaşır.
   const storyOnly = isStoryDay(p.dayId);
-  // Yalnızca hikâye ve sunucu bağlı: hikâyeyi sunucu paylaşır, hatırlatma gerekmez.
-  if (storyOnly && (await serverMirrorsInstagram(db).catch(() => false))) {
+  const feedless = storyOnly || !ch.fbFeed;
+  if (feedless && p.kind !== 'video' && (await serverMirrorsInstagram(db).catch(() => false))) {
     await cancelPostReminder(p.id);
     await updatePost(db, p.id, { notificationId: null });
     return;
   }
-  if (!storyOnly && !!meta?.igId && meta.autoInstagram && p.kind !== 'video' && p.igStatus !== 'published') oneTap.push('ig');
+  if (!storyOnly && ch.igFeed && !!meta?.igId && meta.autoInstagram && p.kind !== 'video' && p.igStatus !== 'published') oneTap.push('ig');
   if (!storyOnly && p.liStatus !== 'published' && (await linkedinOneTap(db, p).catch(() => false))) oneTap.push('li');
-  const facebookAuto = !storyOnly && !!meta?.autoFacebook;
+  const facebookAuto = !storyOnly && ch.fbFeed && !!meta?.autoFacebook;
   const id = await schedulePostReminder({ id: p.id, name: p.name, at, oneTap, facebookAuto });
   if (!storyOnly && !p.agendaTags.trim()) await scheduleAgendaReminder({ id: p.id, name: p.name, at }).catch(() => {});
   await updatePost(db, p.id, { notificationId: id });

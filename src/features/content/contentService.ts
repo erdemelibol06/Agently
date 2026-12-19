@@ -236,6 +236,7 @@ export async function approve(
   o: Occurrence,
   item: PoolItem,
   allItems: PoolItem[],
+  channels: string | null = null,
 ): Promise<ApproveResult> {
   const text = await getPoolText(db, o.dayId, o.start);
   const banned = findBannedPhrases(text?.body ?? '');
@@ -291,6 +292,7 @@ export async function approve(
     slides,
     template: usedTemplate,
     category: o.campaign ? 'kampanya' : o.category,
+    channels: isStoryDay(o.dayId) ? null : channels,
   });
 
   // Gündemden hazırlanan içerik: konunun kendi etiketi (ör. #GTA6) tek gündem etiketi olur.

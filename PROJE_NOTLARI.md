@@ -812,3 +812,12 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Yeni yüklemeler hep shard 1'e (`writeShard`); okuma/silme `chunkDb(env, shard)` ile. Cron her 5 dakikada ~12 MB eski dosyayı ana veri tabanından taşır (`moveMediaCron`: önce kopya, sonra shard güncelle, en son eskiyi sil).
 - Durum ekranı iki veri tabanını ayrı gösterir; sınır her biri için 500 MB (en dolusu esas alınır). Dolarsa üçüncü veri tabanı aynı yolla eklenebilir (hesap başına toplam 5 GB, 10 veri tabanı).
 - `gallery-upload.mjs` parçaları agently-media'ya, bilgiyi ana veri tabanına yazar. deploy.sh her iki veri tabanının göçlerini uygular.
+
+## Paylaşım kanalları (FB/IG gönderi + hikâye kutucukları)
+
+- Her içerik için 4 kutucuk: Facebook Gönderi / Hikâye, Instagram Gönderi / Hikâye. Varsayılan hepsi işaretli. Havuz'da "Nerede paylaşılsın?" (onaydan önce) ve Paylaşıma Hazır'da (paylaşılmamış içerik) görünür. Videoda hikâye kutuları yok. Haftalık hikâye günlerinde gösterilmez (o günlerin ayarı Ayarlar › Haftalık hikâyeler).
+- Saklama: `posts.channels` (v32). NULL = hepsi açık; aksi halde "fb,fbs,ig,igs" alt kümesi. Kod: `src/lib/social/channels.ts`, arayüz `src/features/social/ChannelPicker.tsx`.
+- Facebook gönderisi açık: eskisi gibi Facebook'ta planlanır; sunucu Instagram'a aktarır (Instagram gönderisi kapalıysa aktarmaz, `igFeedOffFbIds`), hikâyeleri kutucuklara göre paylaşır (`storyCandidates` fbStory/igStory).
+- Facebook gönderisi kapalı: Facebook'ta planlanmaz (varsa planlı gönderi silinir). Sunucu planlanan saatte Instagram gönderisini (`postFeed`, karusel dâhil, metin + iletişim satırı, yasaklı ifade varsa yapmaz) ve işaretli hikâyeleri doğrudan paylaşır (`storyOnlyCandidates`). Sonuç `/api/automation/stories` ile uygulamaya döner (kind 'igfeed').
+- Uygulamadan "Paylaş": yalnızca işaretli gönderiler; gönderisi kapalı kanalın hikâyesi `shareStoriesDirect` ile.
+- Gerçek Meta hesabıyla denenmedi; birim testleri `tests/channels.test.ts`.

@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { isStoryDay } from '@/lib/weeklyStories';
+import { parseChannels } from '@/lib/social/channels';
 import { File } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getPost, getPosts, updatePost, type Post } from '@/db/contentRepository';
@@ -390,6 +391,14 @@ async function doSyncFacebook(db: SQLiteDatabase, postId: number): Promise<void>
   const cfg = await getMetaConfig(db);
   const token = await pageToken();
   if (!cfg?.autoFacebook || !token) return;
+  // Facebook gönderisi kutucuğu kapalı: planlı gönderi varsa kaldırılır.
+  if (!parseChannels(p.channels).fbFeed) {
+    if (p.fbPostId && p.fbStatus === 'scheduled') {
+      await del(p.fbPostId, token).catch(() => {});
+      await updatePost(db, p.id, { fbPostId: null, fbStatus: null, fbSig: null, fbError: null });
+    }
+    return;
+  }
 
   let caption: string;
   try {
@@ -461,6 +470,7 @@ export async function publishFacebookNow(db: SQLiteDatabase, postId: number): Pr
   if (!p) return { ok: false, message: 'İçerik bulunamadı.' };
   // Yalnızca hikâye (haftalık): akışa gönderi düşmez.
   if (isStoryDay(p.dayId)) return { ok: false, message: 'Bu içerik yalnızca hikâye olarak paylaşılır; akışa gönderilmez.' };
+  if (!parseChannels(p.channels).fbFeed) return { ok: false, message: 'Bu içerik için Facebook gönderisi kapalı (paylaşım kutucukları).' };
   if (p.fbStatus === 'published') return { ok: true, url: fbPostUrl(p.fbPostId), already: true };
   // Planlı gönderinin saati geçtiyse Facebook onu zaten yayınlamıştır: silip yeniden göndermek yerine doğrulanır.
   if (p.fbStatus === 'scheduled' && p.fbPostId && fromLocalStamp(p.scheduledAt).getTime() <= Date.now()) {
@@ -539,7 +549,7 @@ export async function shareFacebookStory(db: SQLiteDatabase, postId: number): Pr
     const p = await getPost(db, postId);
     const cfg = await getMetaConfig(db);
     const done = !!(await getSetting(db, fbStoryKey(postId)).catch(() => null));
-    if (!p || !shouldShareFacebookStory(cfg, { ...p, scheduledMs: fromLocalStamp(p.scheduledAt).getTime() }, done)) return { ok: true, skipped: true };
+    if (!p || !parseChannels(p.channels).fbStory || !shouldShareFacebookStory(cfg, { ...p, scheduledMs: fromLocalStamp(p.scheduledAt).getTime() }, done)) return { ok: true, skipped: true };
     // Sunucu otomasyonu açıksa Facebook'ta yayınlanan (planlı ya da hemen) gönderilerin hikâyesini sunucu paylaşır;
     // uygulama da paylaşırsa hikâye iki kez çıkar.
     if (await serverSharesStories(db)) return { ok: true, skipped: true };
@@ -554,6 +564,46 @@ export async function shareFacebookStory(db: SQLiteDatabase, postId: number): Pr
   } finally {
     fbStoryInFlight.delete(postId);
   }
+}
+
+/**
+ * Facebook gönderisi olmayan içeriğin hikâyeleri (Paylaş'a basılınca, hemen): Facebook ve/veya Instagram hikâyesi.
+ * Sunucu bağlıysa bu içerikleri saatinde sunucu paylaşır; burası kullanıcı beklemeden paylaşmak istediğinde çalışır.
+ */
+export async function shareStoriesDirect(db: SQLiteDatabase, postId: number, want: { fb: boolean; ig: boolean }): Promise<{ fb?: string | true; ig?: string | true }> {
+  const p = await getPost(db, postId);
+  const cfg = await getMetaConfig(db);
+  const token = await pageToken();
+  const out: { fb?: string | true; ig?: string | true } = {};
+  if (!p?.storyFile || p.kind === 'video' || !cfg?.pageId || !token) return out;
+  if (want.fb && !(await getSetting(db, fbStoryKey(postId)).catch(() => null))) {
+    try {
+      const r = await upload(`${GRAPH_URL}/${cfg.pageId}/photos`, p.storyFile, { published: 'false' }, token, 'image/jpeg');
+      const story = await post(`${cfg.pageId}/photo_stories`, { photo_id: String(r.id) }, token);
+      await setSetting(db, fbStoryKey(postId), String(story.post_id ?? story.id ?? new Date().toISOString()));
+      out.fb = true;
+    } catch (e) {
+      out.fb = `Facebook hikâyesi paylaşılamadı: ${(e as Error).message}`;
+    }
+  }
+  if (want.ig && cfg.igId) {
+    let photo: string | null = null;
+    try {
+      const h = await hostImage(cfg, token, p.storyFile);
+      photo = h.photoId;
+      const sc = String((await post(`${cfg.igId}/media`, { image_url: h.url, media_type: 'STORIES' }, token)).id);
+      await waitContainer(sc, token);
+      await post(`${cfg.igId}/media_publish`, { creation_id: sc }, token);
+      out.ig = true;
+    } catch (e) {
+      out.ig = `Instagram hikâyesi paylaşılamadı: ${(e as Error).message}`;
+    } finally {
+      if (photo) await del(photo, token).catch(() => {});
+    }
+  }
+  const now = new Date().toISOString();
+  if (out.fb === true || out.ig === true) await updatePost(db, postId, { status: 'shared', sharedAt: p.sharedAt ?? now });
+  return out;
 }
 
 /**
@@ -665,6 +715,8 @@ export async function publishInstagram(db: SQLiteDatabase, postId: number, onSte
     if (!p) return { ok: false, message: 'İçerik bulunamadı.' };
     if (p.igStatus === 'published') return { ok: true, permalink: p.igPermalink };
     if (isStoryDay(p.dayId)) return { ok: false, message: 'Bu içerik yalnızca hikâye olarak paylaşılır; akışa gönderilmez.' };
+    const ch = parseChannels(p.channels);
+    if (!ch.igFeed) return { ok: false, message: 'Bu içerik için Instagram gönderisi kapalı (paylaşım kutucukları).' };
     const cfg = await getMetaConfig(db);
     token = await pageToken();
     if (!cfg?.igId || !token) return { ok: false, message: 'Instagram işletme hesabı bağlı değil. Ayarlar > Sosyal medya hesapları > Facebook bölümünden bağlayın.' };
@@ -713,7 +765,7 @@ export async function publishInstagram(db: SQLiteDatabase, postId: number, onSte
     await updatePost(db, p.id, { igMediaId: media, igStatus: 'published', igError: null, igPermalink: permalink, status: 'shared', sharedAt: new Date().toISOString(), igAt: new Date().toISOString() });
 
     let storyError: string | undefined;
-    if (cfg.igStory && p.storyFile) {
+    if (cfg.igStory && ch.igStory && p.storyFile) {
       onStep?.('story');
       try {
         const h = await hostImage(cfg, token, p.storyFile);

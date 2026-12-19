@@ -5,11 +5,11 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { isStoryDay } from '@/lib/weeklyStories';
 import { AppText, Badge, Button, Card, Screen, SegmentedControl, TextField, NotFound, DateField, showActionMenu, useLayout } from '@/components';
-import { getPost, type Post } from '@/db/contentRepository';
+import { getPost, updatePost, type Post } from '@/db/contentRepository';
 import { usePoolEngine } from '@/features/pool/PoolContext';
 import { confirmShared } from '@/features/ready/confirmShared';
-import { copyCaption, markShared, removePost, reschedule, saveAgendaTags, saveText as savePostText, sharePost } from '@/features/ready/postService';
-import { confirmInstagramMirror, confirmScheduledFacebook, getMetaConfig, IG_STEP_LABELS, publishFacebookNow, publishInstagram, type FbResult, type IgResult, type IgStep } from '@/features/social/metaService';
+import { copyCaption, markShared, removePost, reschedule, saveAgendaTags, scheduleReminder, saveText as savePostText, sharePost } from '@/features/ready/postService';
+import { shareStoriesDirect, confirmInstagramMirror, confirmScheduledFacebook, getMetaConfig, IG_STEP_LABELS, publishFacebookNow, publishInstagram, type FbResult, type IgResult, type IgStep } from '@/features/social/metaService';
 import { countHashtags, type MetaConfig } from '@/lib/social/meta';
 import { getSetting, getSocialAccounts, setSetting } from '@/db/repositories';
 import { getLinkedInConnection, type Connection } from '@/features/social/accountsService';
@@ -29,6 +29,8 @@ import { applyHook } from '@/lib/ai/hooks';
 import { useTheme } from '@/theme';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { goBack } from '@/lib/goBack';
+import { ChannelPicker } from '@/features/social/ChannelPicker';
+import { channelsLabel, parseChannels, serializeChannels, type Channels } from '@/lib/social/channels';
 
 const IG_HINT_KEY = 'ig_account_hint_off';
 
@@ -149,12 +151,21 @@ export default function PostScreen() {
         }
       }
       await Promise.all(jobs);
+      // Gönderisi kapalı kanalda hikâye işaretliyse hikâye doğrudan paylaşılır.
+      const ch = parseChannels(post.channels);
+      const directFb = ch.fbStory && !ch.fbFeed && !!meta?.pageId;
+      const directIg = ch.igStory && !ch.igFeed && !!meta?.igId;
+      if ((directFb || directIg) && post.kind !== 'video') {
+        const r = await shareStoriesDirect(db, post.id, { fb: directFb, ig: directIg }).catch((e) => ({ fb: String(e), ig: String(e) }) as { fb?: string | true; ig?: string | true });
+        const errs = [typeof r.fb === 'string' ? `Facebook hikâyesi: ${r.fb}` : null, typeof r.ig === 'string' ? `Instagram hikâyesi: ${r.ig}` : null].filter(Boolean);
+        if (errs.length > 0) Alert.alert('Hikâye paylaşılamadı', errs.join('\n'));
+      }
       const fresh = await getPost(db, post.id).catch(() => null);
       if (fresh && fresh.status !== 'shared' && (fresh.fbStatus === 'published' || fresh.igStatus === 'published' || fresh.liStatus === 'published')) await markShared(db, post.id, true).catch(() => {});
       engine.touch();
       await load().catch(() => {});
     },
-    [db, post, load, engine],
+    [db, post, load, engine, meta],
   );
 
   const publishLi = useCallback(async () => {
@@ -304,10 +315,19 @@ export default function PostScreen() {
     ]);
   };
 
+  const ch = parseChannels(post.channels);
   const autoTargets: Target[] = [];
-  if (meta?.pageId) autoTargets.push('fb');
-  if (meta?.igId) autoTargets.push('ig');
+  if (meta?.pageId && ch.fbFeed) autoTargets.push('fb');
+  if (meta?.igId && ch.igFeed) autoTargets.push('ig');
   if (li?.sub) autoTargets.push('li');
+  const hasDirect = !!((ch.fbStory && !ch.fbFeed && meta?.pageId) || (ch.igStory && !ch.igFeed && meta?.igId));
+  const changeChannels = async (c: Channels) => {
+    await updatePost(db, post.id, { channels: serializeChannels(c) });
+    const fresh = await getPost(db, post.id);
+    if (fresh) await scheduleReminder(db, fresh).catch(() => {});
+    engine.touch();
+    await load();
+  };
   const sharing = !!results && Object.values(results).some((o) => o?.state === 'running');
 
   const outcomeOf = (k: Target): Outcome | null => {
@@ -341,6 +361,13 @@ export default function PostScreen() {
   const autoShare = () => {
     const todo = autoTargets.filter((k) => outcomeOf(k)?.state !== 'ok');
     if (todo.length === 0) {
+      if (!isShared && ((ch.fbStory && !ch.fbFeed && meta?.pageId) || (ch.igStory && !ch.igFeed && meta?.igId))) {
+        Alert.alert('Hikâye şimdi paylaşılsın mı?', `${channelsLabel(ch)} için hikâye hemen yayınlanır.`, [
+          { text: 'Vazgeç', style: 'cancel' },
+          { text: 'Paylaş', onPress: () => runShare([]).catch(() => {}) },
+        ]);
+        return;
+      }
       Alert.alert('Zaten paylaşıldı', 'Bu içerik bağlı hesaplarınızda yayında. Başka bir yerde paylaşmak için "Elle paylaş"ı kullanın.');
       return;
     }
@@ -386,7 +413,7 @@ export default function PostScreen() {
   };
 
   // Hikâye günlerinde akışa otomatik paylaşım yok.
-  autoShareRef.current = isStoryDay(post.dayId) ? null : tagCheck(autoTargets.length > 0 ? autoShare : sharePrimary);
+  autoShareRef.current = isStoryDay(post.dayId) ? null : tagCheck(autoTargets.length > 0 || hasDirect ? autoShare : sharePrimary);
 
   // Yalnızca hikâye (haftalık "Mutlu haftalar" / "Hayırlı cumalar"): akışa paylaşılmaz; hikâyeyi sunucu paylaşır.
   if (isStoryDay(post.dayId)) {
@@ -650,6 +677,13 @@ export default function PostScreen() {
           </Card>
         ) : null}
 
+        {!isShared ? (
+          <Card style={{ gap: t.spacing.sm }}>
+            <AppText variant="label">Nerede paylaşılsın?</AppText>
+            <ChannelPicker value={ch} onChange={(c) => changeChannels(c).catch(() => {})} isVideo={post.kind === 'video'} disabled={sharing} />
+          </Card>
+        ) : null}
+
         <View style={{ flexDirection: 'row', gap: t.spacing.md }}>
           <Button
             title={copied ? 'Kopyalandı' : 'Kopyala'}
@@ -661,7 +695,7 @@ export default function PostScreen() {
               setTimeout(() => setCopied(false), 2000);
             }}
           />
-          <Button title="Paylaş" icon="share" flex loading={sharing} disabled={sharing} onPress={tagCheck(autoTargets.length > 0 ? autoShare : sharePrimary)} />
+          <Button title="Paylaş" icon="share" flex loading={sharing} disabled={sharing} onPress={tagCheck(autoTargets.length > 0 || hasDirect ? autoShare : sharePrimary)} />
         </View>
         {shown.length > 0 ? (
           <Card style={{ gap: t.spacing.md }}>

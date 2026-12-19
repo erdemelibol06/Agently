@@ -122,6 +122,8 @@ export interface Post {
   /** Gönderide kullanılan şablon ve içerik türü (performans özeti için; eski içeriklerde yok). */
   template: string | null;
   category: string | null;
+  /** Paylaşım kanalları ("fb,fbs,ig,igs"); NULL = hepsi açık. `parseChannels` ile okunur. */
+  channels: string | null;
 }
 
 export type SocialStatus = 'scheduled' | 'published' | 'error' | 'publishing';
@@ -158,6 +160,7 @@ interface PostRow {
   fb_at?: string | null;
   ig_at?: string | null;
   li_at?: string | null;
+  channels?: string | null;
   template?: string | null;
   category?: string | null;
 }
@@ -208,6 +211,7 @@ const toPost = (r: PostRow): Post => ({
   liAt: r.li_at ?? null,
   template: r.template ?? null,
   category: r.category ?? null,
+  channels: r.channels ?? null,
 });
 
 export async function getPosts(db: SQLiteDatabase): Promise<Post[]> {
@@ -221,7 +225,8 @@ export async function getPost(db: SQLiteDatabase, id: number): Promise<Post | nu
 
 export async function addPost(
   db: SQLiteDatabase,
-  p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'kind' | 'thumbFile' | 'slides' | 'template' | 'category' | SocialKeys> & {
+  p: Omit<Post, 'id' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'kind' | 'thumbFile' | 'slides' | 'template' | 'category' | 'channels' | SocialKeys> & {
+    channels?: string | null;
     kind?: 'image' | 'video';
     thumbFile?: string | null;
     slides?: string[];
@@ -230,7 +235,7 @@ export async function addPost(
   },
 ): Promise<number> {
   const r = await db.runAsync(
-    'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at, story_file, kind, thumb_file, slides, template, category) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO posts (day_id, occ_start, occ_end, name, file_name, body, hashtags, scheduled_at, story_file, kind, thumb_file, slides, template, category, channels) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     p.dayId,
     p.occStart,
     p.occEnd,
@@ -245,6 +250,7 @@ export async function addPost(
     p.slides?.length ? JSON.stringify(p.slides) : null,
     p.template ?? null,
     p.category ?? null,
+    p.channels ?? null,
   );
   return r.lastInsertRowId;
 }
@@ -254,7 +260,7 @@ type SocialKeys = 'fbPostId' | 'fbStatus' | 'fbError' | 'fbSig' | 'igMediaId' | 
 export async function updatePost(
   db: SQLiteDatabase,
   id: number,
-  patch: Partial<Pick<Post, 'body' | 'hashtags' | 'scheduledAt' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'storyFile' | SocialKeys>>,
+  patch: Partial<Pick<Post, 'body' | 'hashtags' | 'scheduledAt' | 'status' | 'notificationId' | 'sharedAt' | 'agendaTags' | 'storyFile' | 'channels' | SocialKeys>>,
 ): Promise<void> {
   const cols: Record<string, string> = {
     body: 'body',
@@ -279,6 +285,7 @@ export async function updatePost(
     fbAt: 'fb_at',
     igAt: 'ig_at',
     liAt: 'li_at',
+    channels: 'channels',
   };
   const keys = Object.keys(patch) as (keyof typeof patch)[];
   if (keys.length === 0) return;
