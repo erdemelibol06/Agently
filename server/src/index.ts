@@ -1,4 +1,6 @@
 import { moveMediaCron } from './media';
+
+const MOVE_CRON = '2-57/5 * * * *';
 /**
  * Agently sunucusu (Cloudflare Worker).
  * - /giris: giriş sayfası (oturumsuz görülebilen tek sayfa)
@@ -113,7 +115,12 @@ export default {
     return res.headers.has('Content-Security-Policy') ? res : withSecurityHeaders(res);
   },
 
-  async scheduled(_ev: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(ev: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    // Görsel taşıma ayrı zamanlayıcıda: işlemci sınırına takılırsa paylaşım işlerini durdurmasın.
+    if (ev.cron === MOVE_CRON) {
+      ctx.waitUntil(moveMediaCron(env, 6_000_000).catch((e) => console.error('görsel taşıma', e instanceof Error ? e.message : 'hata')));
+      return;
+    }
     ctx.waitUntil(cleanup(env));
     ctx.waitUntil(healthCron(env).catch(() => {}));
     // Önce Instagram aktarımı (sonucu bildirimlere yansısın), sonra bildirimler; yedek ayrı.
@@ -126,6 +133,5 @@ export default {
     ctx.waitUntil(linkedinCron(env).catch((e) => console.error('linkedin', e instanceof Error ? e.message : 'hata')));
     ctx.waitUntil(productionCron(env).catch((e) => console.error('üretim', e instanceof Error ? e.message : 'hata')));
     ctx.waitUntil(backupCron(env).catch((e) => console.error('yedek', e instanceof Error ? e.message : 'hata')));
-    ctx.waitUntil(moveMediaCron(env).catch((e) => console.error('görsel taşıma', e instanceof Error ? e.message : 'hata')));
   },
 } satisfies ExportedHandler<Env>;
