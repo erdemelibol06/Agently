@@ -69,8 +69,13 @@ export function glossarySlots(prefs: GlossaryPrefs, from: IsoDate, days: number)
  * Her tarihe bir terim atar. Daha önce atanmış tarihler korunur; yeni tarihlere,
  * hiç atanmamış terimlerden listedeki sıraya göre sıradaki verilir. Terim biterse tarih boş kalır.
  */
-export function assignTerms(slots: IsoDate[], assigned: ReadonlyMap<IsoDate, string>, termIds: readonly string[]): Map<IsoDate, string> {
-  const used = new Set(assigned.values());
+export function assignTerms(
+  slots: IsoDate[],
+  assigned: ReadonlyMap<IsoDate, string>,
+  termIds: readonly string[],
+  usedIds: ReadonlySet<string> = new Set(assigned.values()),
+): Map<IsoDate, string> {
+  const used = new Set(usedIds);
   const out = new Map<IsoDate, string>();
   let cursor = 0;
   for (const date of slots) {
@@ -178,4 +183,85 @@ export function cleanTerm(t: GlossaryTerm): GlossaryTerm {
     source: t.source.trim() || 'Poliçe genel şartları',
     visual: scene ? { scene, stock: t.visual.stock.trim() || scene.split(/\s+/).slice(0, 4).join(' ') } : { ...DEFAULT_TERM_VISUAL },
   };
+}
+
+/* ---------- Turlar: terimler bitince seri baştan başlar ---------- */
+
+/** Geçerli tur: başladığı tarih ('' = ilk tur) ve turun başına alınan terimler (atlananlardan seçilenler). */
+export interface GlossaryRound {
+  start: IsoDate | '';
+  order: string[];
+  n: number;
+}
+
+export const FIRST_ROUND: GlossaryRound = { start: '', order: [], n: 1 };
+
+export function parseRound(json: string | null): GlossaryRound {
+  try {
+    const v = JSON.parse(json ?? 'null') as Partial<GlossaryRound> | null;
+    if (!v || typeof v.start !== 'string') return FIRST_ROUND;
+    return { start: v.start, order: Array.isArray(v.order) ? v.order.filter((x): x is string => typeof x === 'string') : [], n: Number(v.n) > 0 ? Number(v.n) : 1 };
+  } catch {
+    return FIRST_ROUND;
+  }
+}
+
+/** Bu turda tarihi verilmiş terimler. */
+export function usedInRound(assigned: ReadonlyMap<IsoDate, string>, start: IsoDate | ''): Set<string> {
+  const out = new Set<string>();
+  for (const [date, id] of assigned) if (date >= start) out.add(id);
+  return out;
+}
+
+/** Tur sırası: başa alınanlar, sonra listedeki sıra (tekrarsız; seride olmayanlar atlanır). */
+export function roundOrder(round: GlossaryRound, activeIds: readonly string[]): string[] {
+  const act = new Set(activeIds);
+  const first = round.order.filter((id) => act.has(id));
+  const firstSet = new Set(first);
+  return [...first, ...activeIds.filter((id) => !firstSet.has(id))];
+}
+
+export type MissedReason = 'not-shared' | 'approved-not-shared' | 'hidden';
+
+export interface MissedTerm {
+  termId: string;
+  /** Turdaki tarihi (çıkarılan terimde yoksa null). */
+  date: IsoDate | null;
+  reason: MissedReason;
+}
+
+/**
+ * Turu kapatmadan önce gözden kaçanlar: bu turda tarihi geçmiş ama paylaşılmamış terimler ve seriden çıkarılmış
+ * (bu turda paylaşılmamış) terimler. `posts`: sözlük içerikleri (terim kimliği, tarih, durum).
+ */
+export function missedTerms(args: {
+  assigned: ReadonlyMap<IsoDate, string>;
+  start: IsoDate | '';
+  today: IsoDate;
+  posts: readonly { termId: string; occStart: IsoDate; shared: boolean }[];
+  hiddenIds: readonly string[];
+}): MissedTerm[] {
+  const { assigned, start, today, posts, hiddenIds } = args;
+  const shared = new Set(posts.filter((p) => p.shared && p.occStart >= start).map((p) => p.termId));
+  const approved = new Set(posts.filter((p) => !p.shared && p.occStart >= start).map((p) => p.termId));
+  const out: MissedTerm[] = [];
+  const seen = new Set<string>();
+  const dates = [...assigned.entries()].filter(([d]) => d >= start && d < today).sort(([a], [b]) => (a < b ? -1 : 1));
+  for (const [date, termId] of dates) {
+    if (shared.has(termId) || seen.has(termId)) continue;
+    seen.add(termId);
+    out.push({ termId, date, reason: approved.has(termId) ? 'approved-not-shared' : 'not-shared' });
+  }
+  for (const termId of hiddenIds) {
+    if (shared.has(termId) || seen.has(termId)) continue;
+    seen.add(termId);
+    out.push({ termId, date: null, reason: 'hidden' });
+  }
+  return out;
+}
+
+export function missedLabel(m: MissedTerm): string {
+  if (m.reason === 'hidden') return 'Seriden çıkarmıştınız';
+  if (m.reason === 'approved-not-shared') return 'Onaylanmıştı ama paylaşılmadı';
+  return 'Paylaşılmadı (içerik silindi ya da onaylanmadı)';
 }

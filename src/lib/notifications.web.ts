@@ -29,3 +29,4 @@ export async function schedulePostReminder(_post: { id: number; name: string; at
 export async function cancelPostReminder(_id: number): Promise<void> {}
 export async function scheduleAgendaReminder(_post: { id: number; name: string; at: Date }): Promise<void> {}
 export async function scheduleWeeklySummary(_s: { at: Date; title: string; body: string; url: string } | null): Promise<void> {}
+export async function notifyGlossaryReview(_count: number): Promise<void> {}

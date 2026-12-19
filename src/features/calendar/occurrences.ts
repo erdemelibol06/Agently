@@ -16,7 +16,14 @@ import {
   type GlossaryTerm,
   type TermEntry,
   samePrefs,
+  missedTerms,
+  parseRound,
+  roundOrder,
+  usedInRound,
+  type GlossaryRound,
+  type MissedTerm,
 } from '@/lib/glossary';
+import { notifyGlossaryReview } from '@/lib/notifications';
 import { allDefinitions, loadDayScenes, loadDisabled } from './definitions';
 import { isProductDay, loadProducts, productDayOccurrence, productOccurrences } from '@/features/products/productService';
 import { isStoryDay, parseStoryPrefs, STORY_DAYS, STORY_PREFS_KEY, storyOccurrence, storyOccurrences, storySeriesOf, type WeeklyStoryPrefs } from '@/lib/weeklyStories';
@@ -34,6 +41,9 @@ export async function saveStoryPrefs(db: SQLiteDatabase, prefs: WeeklyStoryPrefs
 export const BUILTIN_TERMS: GlossaryTerm[] = glossaryConfig.terms as GlossaryTerm[];
 const PREFS_KEY = 'glossary_prefs';
 const HIDDEN_KEY = 'glossary_hidden';
+const ROUND_KEY = 'glossary_round';
+/** Terimler bitti, yeni tur kullanıcının kontrolünü bekliyor. */
+const REVIEW_KEY = 'glossary_review';
 
 /* ---------- Terim listesi (hazır + eklenen/düzenlenen, çıkarılanlar işaretli) ---------- */
 
@@ -158,8 +168,59 @@ export async function saveGlossaryPrefs(db: SQLiteDatabase, prefs: GlossaryPrefs
 }
 
 export async function getGlossaryAssignments(db: SQLiteDatabase): Promise<Map<IsoDate, string>> {
-  const rows = await db.getAllAsync<{ date: string; term_id: string }>('SELECT date, term_id FROM glossary_slots');
+  const rows = await db.getAllAsync<{ date: string; term_id: string }>('SELECT date, term_id FROM glossary_slots ORDER BY date');
   return new Map(rows.map((r) => [r.date, r.term_id]));
+}
+
+export async function loadRound(db: SQLiteDatabase): Promise<GlossaryRound> {
+  return parseRound(await getSetting(db, ROUND_KEY));
+}
+
+export interface GlossaryReview {
+  /** Kontrolün oluştuğu gün. */
+  at: IsoDate;
+  /** Yeni turun ilk tarihi (önerilen). */
+  nextStart: IsoDate;
+  missed: MissedTerm[];
+}
+
+export async function loadGlossaryReview(db: SQLiteDatabase): Promise<GlossaryReview | null> {
+  try {
+    const v = JSON.parse((await getSetting(db, REVIEW_KEY)) ?? 'null') as GlossaryReview | null;
+    return v && Array.isArray(v.missed) && typeof v.nextStart === 'string' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+async function findMissed(db: SQLiteDatabase, round: GlossaryRound, assigned: ReadonlyMap<IsoDate, string>): Promise<MissedTerm[]> {
+  const rows = await db.getAllAsync<{ day_id: string; occ_start: string; status: string }>("SELECT day_id, occ_start, status FROM posts WHERE day_id LIKE 'sozluk-%'");
+  const hidden = termEntries.filter((e) => e.hidden).map((e) => e.term.id);
+  return missedTerms({
+    assigned,
+    start: round.start,
+    today: todayIso(),
+    posts: rows.map((r) => ({ termId: r.day_id.slice(GLOSSARY_PREFIX.length), occStart: r.occ_start, shared: r.status === 'shared' })),
+    hiddenIds: hidden,
+  }).filter((m) => !!findTerm(m.termId));
+}
+
+/**
+ * Yeni turu başlatır. `firstIds`: atlananlardan seçilenler; yeni turun başına alınır (çıkarılmışsa seriye geri döner).
+ * Tur, önerilen tarihte (geçmişse bugünden) başlar.
+ */
+export async function startNewRound(db: SQLiteDatabase, firstIds: string[]): Promise<void> {
+  const review = await loadGlossaryReview(db);
+  const round = await loadRound(db);
+  const today = todayIso();
+  const start = review && review.nextStart > today ? review.nextStart : today;
+  const hidden = await loadHiddenTerms(db);
+  let changed = false;
+  for (const id of firstIds) if (hidden.delete(id)) changed = true;
+  if (changed) await setSetting(db, HIDDEN_KEY, JSON.stringify([...hidden]));
+  await setSetting(db, ROUND_KEY, JSON.stringify({ start, order: firstIds, n: round.n + 1 } satisfies GlossaryRound));
+  await db.runAsync('DELETE FROM app_settings WHERE key = ?', REVIEW_KEY);
+  await loadTerms(db);
 }
 
 async function glossaryOccurrences(db: SQLiteDatabase, from: IsoDate, days: number): Promise<Occurrence[]> {
@@ -172,7 +233,22 @@ async function glossaryOccurrences(db: SQLiteDatabase, from: IsoDate, days: numb
   }
   const slots = glossarySlots(prefs, from, days);
   const assigned = await getGlossaryAssignments(db);
-  const result = assignTerms(slots, assigned, activeTerms().map((t) => t.id));
+  const activeIds = activeTerms().map((t) => t.id);
+  let round = await loadRound(db);
+  let result = assignTerms(slots, assigned, roundOrder(round, activeIds), usedInRound(assigned, round.start));
+  const empty = slots.find((d) => !result.has(d) && d >= todayIso());
+  if (empty && activeIds.length > 0 && !(await loadGlossaryReview(db))) {
+    // Terimler bitti. Gözden kaçan yoksa yeni tur kendiliğinden başlar; varsa kullanıcıya sorulur (o zamana kadar yeni tarih atanmaz).
+    const missed = await findMissed(db, round, assigned);
+    if (missed.length === 0) {
+      round = { start: empty, order: [], n: round.n + 1 };
+      await setSetting(db, ROUND_KEY, JSON.stringify(round));
+      result = assignTerms(slots, assigned, roundOrder(round, activeIds), usedInRound(assigned, round.start));
+    } else {
+      await setSetting(db, REVIEW_KEY, JSON.stringify({ at: todayIso(), nextStart: empty, missed } satisfies GlossaryReview));
+      await notifyGlossaryReview(missed.length);
+    }
+  }
   const out: Occurrence[] = [];
   for (const [date, termId] of result) {
     const term = findTerm(termId);

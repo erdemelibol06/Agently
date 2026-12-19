@@ -104,18 +104,39 @@ export async function handlePush(env: Env, req: Request, path: string): Promise<
 }
 
 /** Eşitleme sürümü değişince planlı içerik listesini yeniden çıkarır (her 5 dakikada açmamak için). */
-async function plannedPosts(env: Env): Promise<PlannedPost[]> {
+interface Planned {
+  posts: PlannedPost[];
+  /** Sözlük serisi bitti, yeni turdan önce kontrol bekliyor: kontrolün kimliği (tarih), yoksa null. */
+  glossaryReview: string | null;
+}
+
+/** Eşitleme verisindeki sözlük kontrolü (uygulama terimler bitince yazar). */
+export function glossaryReviewOf(snap: unknown): string | null {
+  const rows = (snap as { tables?: { app_settings?: { key: string; value: unknown }[] } })?.tables?.app_settings;
+  const r = Array.isArray(rows) ? rows.find((x) => x.key === 'glossary_review') : undefined;
+  if (!r || typeof r.value !== 'string') return null;
+  try {
+    const v = JSON.parse(r.value) as { at?: string; missed?: unknown[] };
+    return typeof v.at === 'string' ? `${v.at}|${Array.isArray(v.missed) ? v.missed.length : 0}` : null;
+  } catch {
+    return null;
+  }
+}
+
+async function planned(env: Env): Promise<Planned> {
   const st = await env.DB.prepare('SELECT version FROM sync_state WHERE id = 1').first<{ version: number }>();
-  if (!st) return [];
-  const cached = await getMeta<{ version: number; posts: PlannedPost[] }>(env, 'push_schedule');
-  if (cached?.version === st.version) return cached.posts;
+  if (!st) return { posts: [], glossaryReview: null };
+  const cached = await getMeta<{ version: number; posts: PlannedPost[]; glossaryReview?: string | null }>(env, 'push_schedule');
+  if (cached?.version === st.version) return { posts: cached.posts, glossaryReview: cached.glossaryReview ?? null };
   const bytes = await readSnapshot(env);
-  const posts = bytes ? postsFromSnapshot(await decodeSnapshotBytes(bytes)) : [];
+  const snap = bytes ? await decodeSnapshotBytes(bytes) : null;
+  const posts = snap ? postsFromSnapshot(snap) : [];
+  const glossaryReview = snap ? glossaryReviewOf(snap) : null;
   // Yalnızca geleceğe yakın olanlar saklanır (meta değeri küçük kalsın).
   const from = trDate(now() - 86_400_000).date;
   const keep = posts.filter((p) => p.at.slice(0, 10) >= from && (p.status === 'ready' || p.status === 'shared')).slice(0, 400);
-  await setMeta(env, 'push_schedule', { version: st.version, posts: keep });
-  return keep;
+  await setMeta(env, 'push_schedule', { version: st.version, posts: keep, glossaryReview });
+  return { posts: keep, glossaryReview };
 }
 
 /** Cron: zamanı gelen bildirimler. `origin`: VAPID "sub" alanı için sunucunun adresi. */
@@ -128,7 +149,8 @@ export async function pushCron(env: Env, origin: string): Promise<void> {
   const seen = async (kind: string, ref: string) => !!(await env.DB.prepare('SELECT 1 AS x FROM automation_done WHERE kind = ? AND ref = ?').bind(kind, ref).first());
   await env.DB.prepare("DELETE FROM automation_done WHERE kind LIKE 'push_%' AND at < ?").bind(t - 30 * 86_400_000).run();
 
-  const posts = prefs.post || prefs.plan ? await plannedPosts(env) : [];
+  const plan = prefs.post || prefs.plan ? await planned(env) : { posts: [], glossaryReview: null };
+  const posts = plan.posts;
 
   if (prefs.post) {
     const sentRows = await env.DB.prepare("SELECT ref FROM automation_done WHERE kind = 'push_post'").all<{ ref: string }>();
@@ -145,6 +167,16 @@ export async function pushCron(env: Env, origin: string): Promise<void> {
       await mark('push_plan', tr.date);
       const w = planWarning(posts, t);
       if (w) await notifyAll(env, origin, { ...w, url: '/takvim', tag: 'plan' });
+    }
+    // Sözlük serisi bitti ve atlanan terimler var: bir kez haber verilir (09:00-21:00 arası).
+    if (plan.glossaryReview && tr.hour >= 9 && tr.hour < 21 && !(await seen('push_glossary', plan.glossaryReview))) {
+      await mark('push_glossary', plan.glossaryReview);
+      await notifyAll(env, origin, {
+        title: 'Sigorta Sözlüğü serisi bitti',
+        body: 'Yeni tur başlamadan önce paylaşılmamış ya da çıkarılmış terimlere bakın; isterseniz yeni turun başına ekleyin.',
+        url: '/sozluk',
+        tag: 'glossary',
+      });
     }
   }
 

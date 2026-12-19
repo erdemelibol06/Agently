@@ -1,12 +1,13 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Icon, Screen } from '@/components';
 import { getPosts } from '@/db/contentRepository';
-import { getGlossaryAssignments, loadTerms } from '@/features/calendar/occurrences';
+import { getGlossaryAssignments, loadGlossaryReview, loadRound, loadTerms, startNewRound, type GlossaryReview } from '@/features/calendar/occurrences';
+import { usePoolEngine } from '@/features/pool/PoolContext';
 import { formatLong, todayIso } from '@/lib/calendar/engine';
-import type { TermEntry } from '@/lib/glossary';
+import { missedLabel, type TermEntry } from '@/lib/glossary';
 import { useTheme } from '@/theme';
 
 export default function GlossaryListScreen() {
@@ -17,19 +18,45 @@ export default function GlossaryListScreen() {
   const [posted, setPosted] = useState<Set<string>>(new Set());
   const [entries, setEntries] = useState<TermEntry[]>([]);
   const [showHidden, setShowHidden] = useState(false);
+  const [review, setReview] = useState<GlossaryReview | null>(null);
+  const [pick, setPick] = useState<Set<string>>(new Set());
+  const [roundNo, setRoundNo] = useState(1);
+  const [starting, setStarting] = useState(false);
+  const engine = usePoolEngine();
+
+  const load = useCallback(async () => {
+    const [a, posts, list, rv, round] = await Promise.all([getGlossaryAssignments(db), getPosts(db), loadTerms(db), loadGlossaryReview(db), loadRound(db)]);
+    setEntries(list);
+    setRoundNo(round.n);
+    // Yalnızca bu turdaki tarihler ve paylaşımlar gösterilir.
+    const byTerm = new Map<string, string>();
+    for (const [date, term] of a) if (date >= round.start) byTerm.set(term, date);
+    setDates(byTerm);
+    setPosted(new Set(posts.filter((p) => p.dayId.startsWith('sozluk-') && p.occStart >= round.start).map((p) => p.dayId.slice(7))));
+    setReview(rv);
+    // Varsayılan: paylaşılmayanlar seçili, bilerek çıkarılanlar seçili değil.
+    setPick(new Set((rv?.missed ?? []).filter((m) => m.reason !== 'hidden').map((m) => m.termId)));
+  }, [db]);
 
   useFocusEffect(
     useCallback(() => {
-      (async () => {
-        const [a, posts, list] = await Promise.all([getGlossaryAssignments(db), getPosts(db), loadTerms(db)]);
-        setEntries(list);
-        const byTerm = new Map<string, string>();
-        for (const [date, term] of a) byTerm.set(term, date);
-        setDates(byTerm);
-        setPosted(new Set(posts.filter((p) => p.dayId.startsWith('sozluk-')).map((p) => p.dayId.slice(7))));
-      })();
-    }, [db]),
+      load().catch(() => {});
+    }, [load]),
   );
+
+  const begin = async () => {
+    if (!review) return;
+    const ids = review.missed.map((m) => m.termId).filter((id) => pick.has(id));
+    setStarting(true);
+    try {
+      await startNewRound(db, ids);
+      engine.touch();
+      await load();
+      Alert.alert('Yeni tur başladı', ids.length > 0 ? `${ids.length} terim yeni turun başına eklendi; ardından seri baştan devam eder.` : 'Seri baştan devam ediyor.');
+    } finally {
+      setStarting(false);
+    }
+  };
 
   const today = todayIso();
   const active = entries.filter((e) => !e.hidden);
@@ -86,8 +113,64 @@ export default function GlossaryListScreen() {
   );
 
   return (
-    <Screen title="Sigorta Sözlüğü" subtitle={`${active.length} terim · seri bu sırayla ilerler${hidden.length ? ` · ${hidden.length} çıkarıldı` : ''}`} hasNativeHeader>
+    <Screen title="Sigorta Sözlüğü" subtitle={`${active.length} terim${roundNo > 1 ? ` · ${roundNo}. tur` : ''} · seri bu sırayla ilerler${hidden.length ? ` · ${hidden.length} çıkarıldı` : ''}`} hasNativeHeader>
       <View style={{ gap: t.spacing.lg }}>
+        {review ? (
+          <Card style={{ gap: t.spacing.md, borderWidth: 1, borderColor: t.colors.warning }}>
+            <AppText variant="label">Seri bitti: yeni tur öncesi kontrol</AppText>
+            <AppText variant="caption" color="textSecondary">
+              Bu turdaki terimlerin hepsine tarih verildi. Yeni tur başlamadan önce gözden kaçanlara bakın. İşaretlediğiniz terimler yeni turun başına eklenir (ilk haftalarda paylaşılır), sonra seri baştan devam eder. Başlatana kadar yeni sözlük günü planlanmaz.
+            </AppText>
+            {review.missed.map((m) => {
+              const term = entries.find((e) => e.term.id === m.termId)?.term;
+              if (!term) return null;
+              const on = pick.has(m.termId);
+              return (
+                <Pressable
+                  key={m.termId}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  onPress={() =>
+                    setPick((prev) => {
+                      const n = new Set(prev);
+                      if (n.has(m.termId)) n.delete(m.termId);
+                      else n.add(m.termId);
+                      return n;
+                    })
+                  }
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.md }}
+                >
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 5,
+                      borderWidth: 1.5,
+                      borderColor: on ? t.colors.primary : t.colors.textTertiary,
+                      backgroundColor: on ? t.colors.primary : 'transparent',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {on ? <Icon name="check" size={15} color={t.colors.onPrimary} strokeWidth={3} /> : null}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="bodyStrong">{term.term}</AppText>
+                    <AppText variant="caption" color="textSecondary">
+                      {missedLabel(m)}
+                      {m.date ? ` · ${formatLong(m.date, false)}` : ''}
+                    </AppText>
+                  </View>
+                </Pressable>
+              );
+            })}
+            <Button
+              title={pick.size > 0 ? `Yeni turu başlat (${pick.size} terim başa)` : 'Eklemeden yeni turu başlat'}
+              loading={starting}
+              onPress={() => begin().catch(() => {})}
+            />
+          </Card>
+        ) : null}
         <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
           <View style={{ flex: 1 }}>
             <Button title="Terim ekle" icon="plus" variant="secondary" onPress={() => router.push('/sozluk/duzenle')} />

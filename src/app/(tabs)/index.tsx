@@ -18,6 +18,7 @@ import { usePoolState } from '@/features/pool/PoolContext';
 import { usePoolData } from '@/features/pool/usePoolData';
 import { getMetaConfig } from '@/features/social/metaService';
 import { ConnectionAlert } from '@/features/social/ConnectionAlert';
+import { GlossaryReviewAlert } from '@/features/profile/GlossaryReviewAlert';
 import { InstallHint } from '@/features/web/InstallHint';
 import { OnThisDayCard } from '@/features/social/OnThisDayCard';
 import { loadStatRows } from '@/features/social/statsService';
@@ -99,6 +100,7 @@ export default function HomeScreen() {
     >
       <View style={{ gap: t.spacing.lg }}>
         <ConnectionAlert />
+        <GlossaryReviewAlert />
         <InstallHint />
         <StartCard />
 

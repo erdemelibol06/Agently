@@ -25,3 +25,9 @@ test('aktarım ayarı hikâye seçeneklerini taşır', () => {
   assert.equal(c?.igStory, false);
   assert.equal(parseMirrorConfig('{"pageId":"p","igId":"i","token":"t"}')?.igStory, false);
 });
+
+import { glossaryReviewOf } from '../server/src/push';
+test('sunucu: sözlük tur kontrolü bildirimi için kimlik', () => {
+  assert.equal(glossaryReviewOf({ tables: { app_settings: [] } }), null);
+  assert.equal(glossaryReviewOf({ tables: { app_settings: [{ key: 'glossary_review', value: '{"at":"2027-01-30","nextStart":"2027-02-10","missed":[{},{}]}' }] } }), '2027-01-30|2');
+});

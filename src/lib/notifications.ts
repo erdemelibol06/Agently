@@ -107,3 +107,18 @@ export async function scheduleWeeklySummary(s: { at: Date; title: string; body: 
   });
 }
 export { Notifications };
+
+/** Sigorta Sözlüğü serisi bitti; yeni turdan önce atlanan terimlere bakılması için hemen bildirim. */
+export async function notifyGlossaryReview(count: number): Promise<void> {
+  const perm = await Notifications.getPermissionsAsync().catch(() => null);
+  if (!perm?.granted) return;
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'sozluk-tur',
+    content: {
+      title: 'Sigorta Sözlüğü serisi bitti',
+      body: `Yeni tur başlamadan önce ${count} terime bakın: paylaşılmamış ya da çıkarılmış. İsterseniz yeni turun başına ekleyin.`,
+      data: { url: '/sozluk' },
+    },
+    trigger: null,
+  }).catch(() => {});
+}

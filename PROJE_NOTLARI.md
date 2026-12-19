@@ -821,3 +821,14 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - Facebook gönderisi kapalı: Facebook'ta planlanmaz (varsa planlı gönderi silinir). Sunucu planlanan saatte Instagram gönderisini (`postFeed`, karusel dâhil, metin + iletişim satırı, yasaklı ifade varsa yapmaz) ve işaretli hikâyeleri doğrudan paylaşır (`storyOnlyCandidates`). Sonuç `/api/automation/stories` ile uygulamaya döner (kind 'igfeed').
 - Uygulamadan "Paylaş": yalnızca işaretli gönderiler; gönderisi kapalı kanalın hikâyesi `shareStoriesDirect` ile.
 - Gerçek Meta hesabıyla denenmedi; birim testleri `tests/channels.test.ts`.
+
+## Sigorta Sözlüğü turları (Aralık 2026)
+
+- Kullanıcı isteği: terimler bitince seri baştan başlasın; başlamadan önce atlananlar (silinen, paylaşılmayan, çıkarılan) kontrol edilip uyarılsın, istenirse eklensin.
+- `glossary_round` ayarı: `{start, order, n}`. Turdaki "kullanılmış" terimler yalnızca `start`tan sonraki atamalardır (`usedInRound`); sıra `roundOrder` (başa alınanlar + liste sırası). İlk tur `start: ''` (eski davranışla aynı).
+- Terimler bitince (`glossaryOccurrences`): `missedTerms` bu turda tarihi geçmiş ama paylaşılmamış terimleri ("Paylaşılmadı" / "Onaylanmıştı ama paylaşılmadı") ve paylaşılmamış çıkarılmış terimleri ("Seriden çıkarmıştınız") bulur. Hiç yoksa yeni tur kendiliğinden başlar. Varsa `glossary_review` yazılır, yeni sözlük günü planlanmaz; telefonda hemen bildirim, web'de sunucu bildirimi (09-21 arası, bir kez; `push_glossary`), Anasayfa'da sarı kart, Sözlük ekranında kontrol listesi (paylaşılmayanlar seçili, çıkarılanlar seçili değil). "Yeni turu başlat": seçilenler yeni turun başına alınır (çıkarılmışsa seriye döner), sonra seri baştan.
+- Sözlük listesindeki tarih ve "Onaylandı" etiketleri yalnızca geçerli turu gösterir; başlıkta "2. tur" yazar.
+
+## 2029 dini günler
+
+- Diyanet 2029 takvimini henüz yayımlamadı. Tarihler Ümmü'l-Kura hesabıyla (hijridate) bulundu; bu hesap listedeki 2027 ve 2028 Diyanet tarihlerinin hepsiyle birebir tuttu. 2029 kayıtları `estimated: true` (uygulamada "tahmini" yazar): Ramazan 16 Oca, Kadir 10 Şub, Ramazan Bayramı 14-16 Şub, Kurban Bayramı 24-27 Nis, Hicri yılbaşı 14 May, Aşure 23 May, Mevlid 23 Tem, Regaip 8 Kas, Miraç 2 Ara, Berat 20 Ara. Diyanet takvimi çıkınca kontrol edilmeli.
