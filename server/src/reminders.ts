@@ -66,3 +66,16 @@ export function postsFromSnapshot(snap: unknown): PlannedPost[] {
     .map((r) => ({ id: Number(r.id), name: String(r.name ?? 'Paylaşım').slice(0, 120), at: String(r.scheduled_at ?? ''), status: String(r.status ?? '') }))
     .filter((p) => Number.isInteger(p.id) && p.at.length >= 16);
 }
+
+/** Eşitleme verisindeki sözlük kontrolü (uygulama terimler bitince yazar). */
+export function glossaryReviewOf(snap: unknown): string | null {
+  const rows = (snap as { tables?: { app_settings?: { key: string; value: unknown }[] } })?.tables?.app_settings;
+  const r = Array.isArray(rows) ? rows.find((x) => x.key === 'glossary_review') : undefined;
+  if (!r || typeof r.value !== 'string') return null;
+  try {
+    const v = JSON.parse(r.value) as { at?: string; missed?: unknown[] };
+    return typeof v.at === 'string' ? `${v.at}|${Array.isArray(v.missed) ? v.missed.length : 0}` : null;
+  } catch {
+    return null;
+  }
+}

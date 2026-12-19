@@ -73,3 +73,18 @@ describe('video modelleri', () => {
     assert.ok(!videoLimitReached(paid, { monthlyMax: null }, u));
   });
 });
+
+import { test } from 'node:test';
+import { videoBudgetCheck, parseVideoPrefs as parsePrefs2 } from '../src/lib/videoModels';
+test('aylık TL harcama sınırı', () => {
+  assert.equal(parsePrefs2(null).monthlyBudgetTry, 250);
+  assert.equal(parsePrefs2('{"monthlyBudgetTry":null}').monthlyBudgetTry, null);
+  assert.equal(parsePrefs2('{"monthlyBudgetTry":400}').monthlyBudgetTry, 400);
+  // 3 $ harcanmış, 2 $ video, kur 40: 120 + 80 = 200 ≤ 250
+  assert.deepEqual(videoBudgetCheck(3, 2, 40, 250), { ok: true, spentTry: 120, estimateTry: 80, remainingTry: 130 });
+  const over = videoBudgetCheck(5, 2, 40, 250);
+  assert.equal(over.ok, false);
+  assert.equal(over.reason, 'over');
+  assert.equal(videoBudgetCheck(0, 1, null, 250).reason, 'no-rate');
+  assert.equal(videoBudgetCheck(100, 100, null, null).ok, true);
+});

@@ -5,6 +5,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { AppText, Badge, Button, Card, Screen, SwitchRow, TextField } from '@/components';
 import { getVideoPrefs, getVideoUsage, hasOwnVideoKey, loadHeygenChoices, saveVideoPrefs, setVideoKey, testVideoKey, vendorReady } from '@/features/video/videoGenService';
 import { parseLimitInput } from '@/lib/ai/limits';
+import { useUsdTry } from '@/features/ai/fx';
+import { formatTry } from '@/lib/fx';
 import { isConcatAvailable } from '../../modules/agently-video';
 import { costLabel, DEFAULT_VIDEO_PREFS, turkishVoices, VENDOR_NAMES, VIDEO_MODELS, type HeygenAvatar, type HeygenVoice, type VideoModelPrefs, type VideoUsage, type VideoVendor } from '@/lib/videoModels';
 
@@ -40,6 +42,8 @@ export default function VideoModelsScreen() {
   const [busy, setBusy] = useState<KeyVendor | 'list' | null>(null);
   const [usage, setUsage] = useState<VideoUsage | null>(null);
   const [maxDraft, setMaxDraft] = useState('');
+  const [budgetDraft, setBudgetDraft] = useState('');
+  const fx = useUsdTry();
   const [avatars, setAvatars] = useState<HeygenAvatar[]>([]);
   const [voices, setVoices] = useState<HeygenVoice[]>([]);
   const [listErr, setListErr] = useState<string | null>(null);
@@ -50,6 +54,7 @@ export default function VideoModelsScreen() {
         const p = await getVideoPrefs(db);
         setPrefs(p);
         setMaxDraft(p.monthlyMax === null ? '' : String(p.monthlyMax));
+        setBudgetDraft(p.monthlyBudgetTry === null ? '' : String(p.monthlyBudgetTry));
         const [f, h, r, u] = await Promise.all([hasOwnVideoKey('fal'), hasOwnVideoKey('heygen'), vendorReady(), getVideoUsage(db)]);
         setSaved({ fal: f, heygen: h });
         setReady(r);
@@ -148,7 +153,7 @@ export default function VideoModelsScreen() {
         <Card style={{ gap: t.spacing.sm }}>
           <AppText variant="heading">Kullanım sınırı</AppText>
           <AppText variant="caption" color="textSecondary">
-            {usage ? `Bu ay ${usage.count} ücretli video · ${costLabel(usage.cost)} (tahmini).` : ''} Sınıra ulaşınca ücretli modeller o ay video üretmez; ücretsiz seçenekler (görsellerden video, CogVideoX-Flash) sayılmaz ve çalışmaya devam eder.
+            {usage ? `Bu ay ${usage.count} ücretli video · ${costLabel(usage.cost)}${fx ? ` (≈ ${formatTry(usage.cost * fx.rate)})` : ''} (tahmini).` : ''} Sınırlardan birine ulaşınca ücretli modeller o ay video üretmez; ücretsiz seçenekler (görsellerden video, CogVideoX-Flash) sayılmaz ve çalışmaya devam eder.
           </AppText>
           <TextField
             label="Ayda en fazla ücretli video (boş = sınır yok)"
@@ -159,6 +164,18 @@ export default function VideoModelsScreen() {
             onSubmitEditing={() => update({ ...prefs, monthlyMax: parseLimitInput(maxDraft) })}
             returnKeyType="done"
           />
+          <TextField
+            label="Ayda en fazla harcama, TL (boş = sınır yok)"
+            value={budgetDraft}
+            onChangeText={setBudgetDraft}
+            keyboardType="number-pad"
+            onBlur={() => update({ ...prefs, monthlyBudgetTry: parseLimitInput(budgetDraft) })}
+            onSubmitEditing={() => update({ ...prefs, monthlyBudgetTry: parseLimitInput(budgetDraft) })}
+            returnKeyType="done"
+          />
+          <AppText variant="caption" color="textTertiary">
+            Dolar ücretleri güncel kurla ({fx ? `1 $ = ${formatTry(fx.rate)}, ${fx.source}` : 'kur alınıyor'}) TL'ye çevrilir. Bir video bu ayın kalan tutarını aşacaksa hiç başlatılmaz.
+          </AppText>
         </Card>
 
         {VENDORS.map((v) => (

@@ -1,3 +1,4 @@
+import { saveToGallery } from '@/features/gallery/galleryService';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { loadStoryPrefs } from '@/features/calendar/occurrences';
 import { isStoryDay } from '@/lib/weeklyStories';
@@ -303,6 +304,20 @@ export async function approve(
   void refreshWeeklySummary(db).catch(() => {});
 
   for (const i of allItems) {
+    // Seçilmeyen alternatifler Galeri'de kalır (üretimde kopyası alınmadıysa şimdi alınır; aynı kayıt iki kez eklenmez).
+    if (i.id !== item.id && i.source !== 'gallery') {
+      await saveToGallery(db, {
+        fileName: i.fileName,
+        kind: i.kind,
+        thumbFile: i.thumbFile,
+        origin: i.source === 'external' && i.providerName !== 'Video' ? 'uploaded' : 'generated',
+        topic: o.name,
+        providerName: i.providerName,
+        author: i.author,
+        sourceUrl: i.sourceUrl,
+        ref: `pool:${i.id}`,
+      });
+    }
     const files = await removePoolItem(db, i.id);
     // Seçilen videonun dosyaları artık içeriğe ait; silinmez.
     deleteMedia(isVideo && i.id === item.id ? [] : files);

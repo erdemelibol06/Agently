@@ -3,6 +3,8 @@ import { getProfile, getSetting, setSetting } from '@/db/repositories';
 import { getKeys, getSecret, setSecret } from '@/lib/secrets';
 import { findProvider } from '@/features/ai/aiService';
 import { monthOf } from '@/lib/ai/spend';
+import { loadUsdTry } from '@/features/ai/fx';
+import { formatTry } from '@/lib/fx';
 import { deleteMedia, makeVideoThumb, mediaUri, downloadToMedia, newMediaFile } from '@/lib/media';
 import { sceneOf, type VideoScript } from '@/lib/video';
 import {
@@ -23,6 +25,7 @@ import {
   type VideoUsage,
   type VideoVendor,
   VENDOR_NAMES,
+  videoBudgetCheck,
 } from '@/lib/videoModels';
 import { concatVideos, isConcatAvailable } from '../../../modules/agently-video';
 
@@ -282,6 +285,18 @@ export async function generateModelVideo(
   const usage = await getVideoUsage(db);
   if (m.pricePerSec > 0 && prefsNow.monthlyMax !== null && usage.count >= prefsNow.monthlyMax) {
     throw new VideoGenError(`Bu ay ücretli video sınırına ulaşıldı (${usage.count}/${prefsNow.monthlyMax}). Sınırı Video modelleri ekranından değiştirebilirsiniz.`);
+  }
+  if (m.pricePerSec > 0) {
+    const est = await estimateVideo(db, m, script);
+    const fx = await loadUsdTry(db).catch(() => null);
+    const b = videoBudgetCheck(usage.cost, est.cost, fx?.rate ?? null, prefsNow.monthlyBudgetTry);
+    if (!b.ok) {
+      throw new VideoGenError(
+        b.reason === 'no-rate'
+          ? 'Dolar kuru alınamadığı için aylık harcama sınırı denetlenemedi; güvenlik için ücretli video üretilmedi. İnternet bağlantısını kontrol edip yeniden deneyin.'
+          : `Aylık ücretli video harcama sınırı (${formatTry(prefsNow.monthlyBudgetTry ?? 0)}) aşılacağı için üretilmedi. Bu ay harcanan: ${formatTry(b.spentTry ?? 0)}, bu video: ${formatTry(b.estimateTry ?? 0)}. Sınırı Video modelleri ekranından değiştirebilirsiniz.`,
+      );
+    }
   }
 
   if (m.vendor === 'heygen') {

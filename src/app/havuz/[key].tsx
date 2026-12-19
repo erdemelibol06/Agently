@@ -110,6 +110,12 @@ export default function PoolDayScreen() {
   const pad = t.sizes.screenPadding;
   const cardW = Math.round(width * 0.64);
   const gap = 12;
+  const goTo = (i: number) => {
+    if (!active) return;
+    const j = Math.min(active.items.length - 1, Math.max(0, i));
+    setIndex(j);
+    carousel.current?.scrollTo({ x: j * (cardW + gap), animated: true });
+  };
   // Yeni animasyon eklenince ona geçilir.
   useEffect(() => {
     if (pendingIndex.current === null || !active) return;
@@ -577,6 +583,13 @@ export default function PoolDayScreen() {
                 style={{ marginHorizontal: -pad }}
                 contentContainerStyle={{ paddingHorizontal: side, gap }}
                 onMomentumScrollEnd={(ev) => setIndex(Math.round(ev.nativeEvent.contentOffset.x / (cardW + gap)))}
+                // Web'de (fare, dokunmatik yüzey) momentum olayı gelmez: kaydırma sırasında ortadaki görsel seçilir.
+                onScroll={(ev) => {
+                  const n = active.items.length;
+                  const i = Math.min(n - 1, Math.max(0, Math.round(ev.nativeEvent.contentOffset.x / (cardW + gap))));
+                  if (i !== index) setIndex(i);
+                }}
+                scrollEventThrottle={50}
               >
                 {active.items.map((it, i) => (
                   <Pressable
@@ -638,20 +651,27 @@ export default function PoolDayScreen() {
               </ScrollView>
 
               <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
+                {active.items.length > 1 ? (
+                  <IconButton icon="chevronLeft" label="Önceki alternatif" size={32} onPress={() => goTo(index - 1)} />
+                ) : null}
                 {active.items.map((it, i) => (
-                  <View
-                    key={it.id}
-                    style={{
-                      width: i === index ? 18 : 6,
-                      height: 6,
-                      borderRadius: 3,
-                      backgroundColor: i === index ? t.colors.primary : t.colors.borderStrong,
-                    }}
-                  />
+                  <Pressable key={it.id} onPress={() => goTo(i)} accessibilityLabel={`Alternatif ${i + 1}`} hitSlop={6}>
+                    <View
+                      style={{
+                        width: i === index ? 18 : 8,
+                        height: 8,
+                        borderRadius: 4,
+                        backgroundColor: i === index ? t.colors.primary : t.colors.borderStrong,
+                      }}
+                    />
+                  </Pressable>
                 ))}
                 <AppText variant="caption" color="textSecondary" style={{ marginLeft: 6 }}>
                   Alternatif {index + 1} / {active.items.length}
                 </AppText>
+                {active.items.length > 1 ? (
+                  <IconButton icon="chevronRight" label="Sonraki alternatif" size={32} onPress={() => goTo(index + 1)} />
+                ) : null}
               </View>
               {item ? (
                 <AppText variant="caption" color="textTertiary" align="center">

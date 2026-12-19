@@ -7,7 +7,7 @@
  */
 import { getMeta, setMeta } from './automation';
 import { decodeSnapshotBytes, readSnapshot } from './backup';
-import { duePosts, planWarning, postsFromSnapshot, reminderRef, trDate, type PlannedPost } from './reminders';
+import { duePosts, glossaryReviewOf, planWarning, postsFromSnapshot, reminderRef, trDate, type PlannedPost } from './reminders';
 import { decryptSecret, encryptSecret, json, now, sha256Hex, type Env } from './util';
 import { generateVapidKeys, isPushEndpoint, sendPush, type PushMessage, type VapidKeys } from './webpush';
 
@@ -108,19 +108,6 @@ interface Planned {
   posts: PlannedPost[];
   /** Sözlük serisi bitti, yeni turdan önce kontrol bekliyor: kontrolün kimliği (tarih), yoksa null. */
   glossaryReview: string | null;
-}
-
-/** Eşitleme verisindeki sözlük kontrolü (uygulama terimler bitince yazar). */
-export function glossaryReviewOf(snap: unknown): string | null {
-  const rows = (snap as { tables?: { app_settings?: { key: string; value: unknown }[] } })?.tables?.app_settings;
-  const r = Array.isArray(rows) ? rows.find((x) => x.key === 'glossary_review') : undefined;
-  if (!r || typeof r.value !== 'string') return null;
-  try {
-    const v = JSON.parse(r.value) as { at?: string; missed?: unknown[] };
-    return typeof v.at === 'string' ? `${v.at}|${Array.isArray(v.missed) ? v.missed.length : 0}` : null;
-  } catch {
-    return null;
-  }
 }
 
 async function planned(env: Env): Promise<Planned> {

@@ -11,8 +11,10 @@ import { loadProducts, planProductContent, PRODUCT_CONFIG, productDayOccurrence 
 import { listPastPosts, type PastPost } from '@/features/social/historyService';
 import { getTrends, prepareFromTrend, type StoredTrend } from '@/features/trends/trendService';
 import { addVideoToDay, createTopicDay, getVideoStyle, isVideoRenderAvailable, makeAiVideo, saveVideoStyle, writeVideoScript, type MadeVideo, type VideoMakeStep } from '@/features/video/videoService';
-import { estimateVideo, generateModelVideo, getVideoPrefs, vendorReady, type GenStep } from '@/features/video/videoGenService';
-import { costLabel, findVideoModel, VENDOR_NAMES, type VideoModel, type VideoVendor } from '@/lib/videoModels';
+import { estimateVideo, generateModelVideo, getVideoPrefs, getVideoUsage, vendorReady, type GenStep } from '@/features/video/videoGenService';
+import { costLabel, findVideoModel, VENDOR_NAMES, videoBudgetCheck, type VideoModel, type VideoVendor } from '@/lib/videoModels';
+import { loadUsdTry } from '@/features/ai/fx';
+import { formatTry } from '@/lib/fx';
 import { findBannedPhrases } from '@/lib/ai/prompts';
 import { formatRange, todayIso, type Occurrence } from '@/lib/calendar/engine';
 import type { GlossaryTerm } from '@/lib/glossary';
@@ -233,7 +235,26 @@ export default function VideoScreen() {
     }
     const est = await estimateVideo(db, m, script);
     const how = m.vendor === 'heygen' ? 'Avatar senaryoyu Türkçe seslendirir.' : est.parts > 1 ? `${est.parts} sahne ayrı üretilip birleştirilir.` : 'Senaryo tek parça (çok sahneli) video olarak üretilir.';
-    const price = m.pricePerSec === 0 ? 'Ücretsiz model (Zhipu); kalite ücretli modellerin gerisinde olabilir.' : m.vendor === 'heygen' ? 'Ücret HeyGen kredinizden düşer.' : `Tahmini ücret: ${costLabel(est.cost)} (fal.ai hesabınızdan).`;
+    let budgetNote = '';
+    if (m.pricePerSec > 0) {
+      const [prefs, usage, fx] = await Promise.all([getVideoPrefs(db), getVideoUsage(db), loadUsdTry(db).catch(() => null)]);
+      const b = videoBudgetCheck(usage.cost, est.cost, fx?.rate ?? null, prefs.monthlyBudgetTry);
+      if (!b.ok) {
+        Alert.alert(
+          'Aylık harcama sınırı',
+          b.reason === 'no-rate'
+            ? 'Dolar kuru alınamadığı için harcama sınırı denetlenemedi; ücretli video üretilmedi. Bağlantıyı kontrol edip yeniden deneyin.'
+            : `Bu video aylık sınırı (${formatTry(prefs.monthlyBudgetTry ?? 0)}) aşıyor. Bu ay harcanan: ${formatTry(b.spentTry ?? 0)}, bu video: ≈ ${formatTry(b.estimateTry ?? 0)}. Sınırı Video modelleri ekranından değiştirebilirsiniz.`,
+          [
+            { text: 'Tamam', style: 'cancel' },
+            { text: 'Video modelleri', onPress: () => router.push('/video-modelleri') },
+          ],
+        );
+        return;
+      }
+      if (b.estimateTry !== null) budgetNote = ` ≈ ${formatTry(b.estimateTry)}${b.remainingTry !== null ? `; bu ay kalan sınır ${formatTry(b.remainingTry)}` : ''}.`;
+    }
+    const price = m.pricePerSec === 0 ? 'Ücretsiz model (Zhipu); kalite ücretli modellerin gerisinde olabilir.' : m.vendor === 'heygen' ? `Ücret HeyGen kredinizden düşer.${budgetNote}` : `Tahmini ücret: ${costLabel(est.cost)} (fal.ai hesabınızdan).${budgetNote}`;
     const run = async () => {
           cancelRef.current = false;
           setGenStep({ phase: 'part', index: 0, total: est.parts });

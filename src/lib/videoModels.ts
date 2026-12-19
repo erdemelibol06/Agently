@@ -279,6 +279,8 @@ export interface VideoModelPrefs {
   heygen: { avatarId: string; avatarName: string; voiceId: string; voiceName: string };
   /** Ayda en fazla kaç ücretli video (null = sınır yok; her videodan önce yine onay istenir). */
   monthlyMax: number | null;
+  /** Ayda en fazla ücretli video harcaması (TL; null = sınır yok). Dolar ücretleri güncel kurla çevrilir. */
+  monthlyBudgetTry: number | null;
 }
 
 /** Bu ay üretilen ücretli videolar (adet ve tahmini ücret). */
@@ -307,7 +309,26 @@ export const DEFAULT_VIDEO_PREFS: VideoModelPrefs = {
   selected: 'wan-2.7',
   heygen: { avatarId: '', avatarName: '', voiceId: '', voiceName: '' },
   monthlyMax: 10,
+  monthlyBudgetTry: 250,
 };
+
+/**
+ * Aylık TL harcama sınırı: bu ayki harcama + bu videonun tahmini ücreti sınırı aşıyor mu?
+ * `rate`: USD/TL kuru (yoksa null: güvenli tarafta kalınır, ücretli video üretilmez).
+ */
+export function videoBudgetCheck(
+  usageUsd: number,
+  estimateUsd: number,
+  rate: number | null,
+  budgetTry: number | null,
+): { ok: boolean; spentTry: number | null; estimateTry: number | null; remainingTry: number | null; reason?: 'no-rate' | 'over' } {
+  if (budgetTry === null) return { ok: true, spentTry: rate ? usageUsd * rate : null, estimateTry: rate ? estimateUsd * rate : null, remainingTry: null };
+  if (!rate) return { ok: false, spentTry: null, estimateTry: null, remainingTry: null, reason: 'no-rate' };
+  const spentTry = Math.round(usageUsd * rate * 100) / 100;
+  const estimateTry = Math.round(estimateUsd * rate * 100) / 100;
+  const remainingTry = Math.max(0, Math.round((budgetTry - spentTry) * 100) / 100);
+  return estimateTry <= budgetTry - spentTry ? { ok: true, spentTry, estimateTry, remainingTry } : { ok: false, spentTry, estimateTry, remainingTry, reason: 'over' };
+}
 
 export function parseVideoPrefs(raw: string | null | undefined): VideoModelPrefs {
   try {
@@ -322,6 +343,8 @@ export function parseVideoPrefs(raw: string | null | undefined): VideoModelPrefs
       selected: findVideoModel(j.selected) ? j.selected : enabled[0] ?? null,
       heygen: { avatarId: String(h.avatarId ?? ''), avatarName: String(h.avatarName ?? ''), voiceId: String(h.voiceId ?? ''), voiceName: String(h.voiceName ?? '') },
       monthlyMax: j.monthlyMax === null ? null : typeof j.monthlyMax === 'number' && j.monthlyMax >= 0 ? Math.floor(j.monthlyMax) : DEFAULT_VIDEO_PREFS.monthlyMax,
+      monthlyBudgetTry:
+        j.monthlyBudgetTry === null ? null : typeof j.monthlyBudgetTry === 'number' && j.monthlyBudgetTry >= 0 ? Math.round(j.monthlyBudgetTry) : DEFAULT_VIDEO_PREFS.monthlyBudgetTry,
     };
   } catch {
     return DEFAULT_VIDEO_PREFS;

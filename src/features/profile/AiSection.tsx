@@ -346,7 +346,7 @@ export function AiSection({ chrome }: SectionProps) {
           </Card>
           {video ? (
             <AppText variant="caption" color="textSecondary" style={{ paddingHorizontal: t.spacing.xs }}>
-              {`Bu ay ${video.usage.count} ücretli video · ${costLabel(video.usage.cost)} (tahmini) · sınır: ${video.prefs.monthlyMax === null ? 'yok' : `ayda ${video.prefs.monthlyMax}`}`}
+              {`Bu ay ${video.usage.count} ücretli video · ${costLabel(video.usage.cost)} (tahmini) · sınır: ${video.prefs.monthlyMax === null ? 'adet yok' : `ayda ${video.prefs.monthlyMax}`}${video.prefs.monthlyBudgetTry === null ? '' : ` · ayda en fazla ₺${video.prefs.monthlyBudgetTry}`}`}
             </AppText>
           ) : null}
           <Button title="Video modelleri, anahtarlar ve sınır" variant="secondary" icon="settings" onPress={() => router.push('/video-modelleri')} />

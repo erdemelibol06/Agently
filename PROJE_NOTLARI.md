@@ -1,3 +1,5 @@
+> **Kullanıcı kararı (19.12.2026): Telefon uygulaması (iOS/TestFlight, Android APK) tamamen askıda.** Kullanıcı Agently'yi web'den ve masaüstüne eklediği kısayoldan kullanıyor. TestFlight/APK derlemesi, "telefona gelmesi için yeni sürüm gerekir" gibi hatırlatmalar ya da sorular yapılmaz; yeni özellikler web'e göre yapılır ve denetlenir. (Native kod silinmedi, yalnızca bakım/derleme yapılmıyor.)
+
 # Agently – Proje Notları
 
 Sunucusuz, yalnızca iPhone'da çalışan sosyal medya içerik uygulaması.
@@ -832,3 +834,17 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 ## 2029 dini günler
 
 - Diyanet 2029 takvimini henüz yayımlamadı. Tarihler Ümmü'l-Kura hesabıyla (hijridate) bulundu; bu hesap listedeki 2027 ve 2028 Diyanet tarihlerinin hepsiyle birebir tuttu. 2029 kayıtları `estimated: true` (uygulamada "tahmini" yazar): Ramazan 16 Oca, Kadir 10 Şub, Ramazan Bayramı 14-16 Şub, Kurban Bayramı 24-27 Nis, Hicri yılbaşı 14 May, Aşure 23 May, Mevlid 23 Tem, Regaip 8 Kas, Miraç 2 Ara, Berat 20 Ara. Diyanet takvimi çıkınca kontrol edilmeli.
+
+## Ücretli video aylık TL sınırı (19.12.2026)
+
+- `VideoModelPrefs.monthlyBudgetTry` (varsayılan 250 TL, Video modelleri ekranından değiştirilir; boş = sınır yok). Adet sınırı (`monthlyMax`) aynen duruyor.
+- `videoBudgetCheck(usageUsd, estimateUsd, rate, budgetTry)`: bu ayki harcama + bu videonun tahmini ücreti (USD, güncel TCMB kuruyla TL) sınırı aşarsa video başlatılmaz. Kur alınamazsa güvenli tarafta kalınır (ücretli video üretilmez). Denetim hem onay penceresinde (video.tsx; kalan tutarı da gösterir) hem `generateModelVideo` içinde.
+
+## Havuz: masaüstünde alternatif seçimi (19.12.2026)
+
+- Sorun: web'de fare/dokunmatik yüzeyle kaydırınca `onMomentumScrollEnd` gelmediği için seçili alternatif değişmiyordu; ekranda başka görsel dururken "Bunu seç ve onayla" eskisini onaylayabiliyordu.
+- Düzeltme: `onScroll` ile ortadaki görsel seçilir; noktalar tıklanabilir; iki yanda "Önceki/Sonraki alternatif" okları.
+
+## Seçilmeyen alternatifler Galeri'de (19.12.2026)
+
+- Onaylarken seçilmeyen alternatifler silinmeden önce `saveToGallery(ref: pool:<id>)` ile Galeri'de saklanır (üretimde kopyası alınmışsa yeniden eklenmez). Galeri'den gelenler (`source: 'gallery'`) atlanır.
