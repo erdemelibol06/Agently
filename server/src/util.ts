@@ -2,6 +2,8 @@
 
 export interface Env {
   DB: D1Database;
+  /** Görsel parçaları için ikinci veri tabanı (media_files.shard = 1). */
+  MEDIA2?: D1Database;
   /** AES-256-GCM ana anahtarı (base64, 32 bayt). Anahtarlar ve belirteçler bununla şifrelenir. */
   MASTER_KEY: string;
   /** İlk kurulum kodunun SHA-256 özeti (hex). Kod yalnızca hiç passkey yokken işe yarar. */

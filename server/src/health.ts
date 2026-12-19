@@ -67,7 +67,14 @@ export async function handleHealth(env: Env, req: Request, path: string, session
   ]);
   // Veri tabanının gerçek boyutu (D1 her sorguda bildirir); yoksa tabloların toplamı.
   const dbSize = Number((errors.meta as { size_after?: number } | undefined)?.size_after ?? 0);
-  const storage = dbSize > 0 ? dbSize : (media?.bytes ?? 0) + (deleted?.bytes ?? 0) + (backupsAgg?.bytes ?? 0) + (sync?.size ?? 0) + (staticSize?.bytes ?? 0);
+  const mainSize = dbSize > 0 ? dbSize : (media?.bytes ?? 0) + (deleted?.bytes ?? 0) + (backupsAgg?.bytes ?? 0) + (sync?.size ?? 0) + (staticSize?.bytes ?? 0);
+  let mediaSize = 0;
+  if (env.MEDIA2) {
+    const r = await env.MEDIA2.prepare('SELECT 1').all().catch(() => null);
+    mediaSize = Number((r?.meta as { size_after?: number } | undefined)?.size_after ?? 0);
+  }
+  // Sınır her veri tabanı için ayrı: en dolu olan gösterilir.
+  const storage = Math.max(mainSize, mediaSize);
   return json({
     serverTime: now(),
     cronLast: (await getMeta<number>(env, 'cron_last')) ?? null,
@@ -78,7 +85,7 @@ export async function handleHealth(env: Env, req: Request, path: string, session
     instagram: { last: await getMeta(env, 'automation_ig_last') },
     facebook: await fbTokenInfo(env, force),
     push: { devices: push.results },
-    storage: { bytes: storage, limitBytes: 500 * 1000 * 1000 }, // ücretsiz planda veri tabanı başına 500 MB
+    storage: { bytes: storage, limitBytes: 500 * 1000 * 1000, dbs: env.MEDIA2 ? [mainSize, mediaSize] : [mainSize] }, // ücretsiz planda veri tabanı başına 500 MB
     errors: errors.results,
   });
 }

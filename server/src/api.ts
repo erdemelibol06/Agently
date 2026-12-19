@@ -5,6 +5,7 @@ import type { Session } from './auth';
 import { handleSync } from './sync';
 import { handleAutomation } from './automation';
 import { parseRange } from './range';
+import { chunkDb, deleteMediaFully, writeShard } from './media';
 import { handleLinkedIn } from './linkedin';
 import { handleProduction } from './production';
 import { handlePush } from './push';
@@ -28,7 +29,7 @@ function typeFor(name: string, given: string | null): string {
 async function mediaRoute(env: Env, req: Request, name: string): Promise<Response> {
   if (!NAME_RE.test(name) || name.includes('..')) return json({ error: 'Geçersiz ad' }, 400);
   if (req.method === 'GET' || req.method === 'HEAD') {
-    const meta = await env.DB.prepare('SELECT content_type, size, chunks, chunk_size FROM media_files WHERE name = ? AND deleted_at IS NULL').bind(name).first<{ content_type: string; size: number; chunks: number; chunk_size: number | null }>();
+    const meta = await env.DB.prepare('SELECT content_type, size, chunks, chunk_size, shard FROM media_files WHERE name = ? AND deleted_at IS NULL').bind(name).first<{ content_type: string; size: number; chunks: number; chunk_size: number | null; shard: number }>();
     if (!meta) return json({ error: 'Bulunamadı' }, 404);
     const etag = `"${name}-${meta.size}"`;
     const headers: Record<string, string> = {
@@ -57,7 +58,7 @@ async function mediaRoute(env: Env, req: Request, name: string): Promise<Respons
     const stream = new ReadableStream<Uint8Array>({
       async start(ctrl) {
         for (let i = first; i <= last; i++) {
-          const r = await env.DB.prepare('SELECT data FROM media_chunks WHERE name = ? AND idx = ?').bind(name, i).first<{ data: ArrayBuffer | number[] }>();
+          const r = await chunkDb(env, meta.shard).prepare('SELECT data FROM media_chunks WHERE name = ? AND idx = ?').bind(name, i).first<{ data: ArrayBuffer | number[] }>();
           if (!r) break;
           const buf = r.data instanceof ArrayBuffer ? new Uint8Array(r.data) : Uint8Array.from(r.data);
           const base = i * size;
@@ -74,13 +75,15 @@ async function mediaRoute(env: Env, req: Request, name: string): Promise<Respons
     const buf = new Uint8Array(await req.arrayBuffer());
     if (buf.length === 0 || buf.length > MAX_MEDIA) return json({ error: 'Dosya boş ya da çok büyük' }, 413);
     const n = Math.ceil(buf.length / CHUNK);
-    await env.DB.batch([env.DB.prepare('DELETE FROM media_chunks WHERE name = ?').bind(name), env.DB.prepare('DELETE FROM media_files WHERE name = ?').bind(name)]);
+    await deleteMediaFully(env, name);
+    const shard = writeShard(env);
+    const db = chunkDb(env, shard);
     for (let i = 0; i < n; i += 4) {
       const stmts = [];
-      for (let j = i; j < Math.min(n, i + 4); j++) stmts.push(env.DB.prepare('INSERT INTO media_chunks (name, idx, data) VALUES (?, ?, ?)').bind(name, j, buf.subarray(j * CHUNK, (j + 1) * CHUNK)));
-      await env.DB.batch(stmts);
+      for (let j = i; j < Math.min(n, i + 4); j++) stmts.push(db.prepare('INSERT INTO media_chunks (name, idx, data) VALUES (?, ?, ?)').bind(name, j, buf.subarray(j * CHUNK, (j + 1) * CHUNK)));
+      await db.batch(stmts);
     }
-    await env.DB.prepare('INSERT INTO media_files (name, content_type, size, chunks, created_at) VALUES (?, ?, ?, ?, ?)').bind(name, typeFor(name, req.headers.get('Content-Type')), buf.length, n, now()).run();
+    await env.DB.prepare('INSERT INTO media_files (name, content_type, size, chunks, created_at, shard) VALUES (?, ?, ?, ?, ?, ?)').bind(name, typeFor(name, req.headers.get('Content-Type')), buf.length, n, now(), shard).run();
     return json({ ok: true, size: buf.length });
   }
   if (req.method === 'DELETE') {

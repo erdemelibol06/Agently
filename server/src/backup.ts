@@ -1,3 +1,4 @@
+import { deleteMediaFully } from './media';
 /**
  * Sunucu yedekleri: eşitleme anlık görüntüsünün (tüm içerik ve ayarlar) kopyası.
  * - Haftada bir otomatik (cron), istenince elle; son 8 otomatik, 5 elle ve 3 "geri yüklemeden önce" yedek saklanır.
@@ -122,10 +123,8 @@ export async function handleBackups(env: Env, req: Request, path: string): Promi
 /** Cron: haftada bir yedek (son otomatik yedekten 7 gün geçtiyse), eski silinmiş görsellerin temizliği. */
 export async function backupCron(env: Env): Promise<void> {
   const t = now();
-  await env.DB.batch([
-    env.DB.prepare('DELETE FROM media_chunks WHERE name IN (SELECT name FROM media_files WHERE deleted_at IS NOT NULL AND deleted_at < ?)').bind(t - MEDIA_KEEP_MS),
-    env.DB.prepare('DELETE FROM media_files WHERE deleted_at IS NOT NULL AND deleted_at < ?').bind(t - MEDIA_KEEP_MS),
-  ]);
+  const expired = await env.DB.prepare('SELECT name FROM media_files WHERE deleted_at IS NOT NULL AND deleted_at < ? LIMIT 50').bind(t - MEDIA_KEEP_MS).all<{ name: string }>();
+  for (const r of expired.results ?? []) await deleteMediaFully(env, r.name);
   const last = await env.DB.prepare("SELECT MAX(at) AS at FROM backups WHERE kind = 'auto'").first<{ at: number | null }>();
   if (last?.at && t - last.at < 7 * DAY) return;
   // Başarısız denemeden sonra 6 saat beklenir (her 5 dakikada denenmesin).

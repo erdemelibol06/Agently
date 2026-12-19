@@ -806,3 +806,9 @@ Erdem'in isteği: WEO panelindeki giriş güvenliği Agently'ye de.
 - İçerik doğruluğu: kasko rayiç bedel ifadesi, hekim sorumluluk zorunlu, özel şartlar tanımı, İMM/hukuksal koruma kaynakları; gündem/haber eşleşmelerinde Türkçe kelime sınırı (zaman≠zam, kiraz≠kira, karşı≠kar).
 - Yardım metinleri güncel düğme adları ve giriş akışıyla eşlendi.
 - DİKKAT: Ücretsiz planda D1 veri tabanı başına sınır 500 MB (5 GB değil). 18 Aralık'ta 15 adet 3D videonun (≈180 MB) galeri kutusuna yüklenmesiyle 610 MB'a çıktı, yazma durdu (~1,5 saat cron da yazamadı). Kutudaki videolar silindi (dosyalar scratchpad'de), 414 MB'a indi. Durum ekranı artık gerçek veri tabanı boyutunu (`meta.size_after`) 500 MB'a göre gösterir. Kalıcı çözüm kullanıcı kararı bekliyor (Workers Paid / R2 / ikinci D1).
+
+## 19 Aralık 2026 — İkinci veri tabanı (görsel deposu)
+- Kullanıcı ücretsiz ikinci D1'i seçti: `agently-media` (bağlama `MEDIA2`, `server/migrations-media/`). Yalnızca `media_chunks` tutar; dosya bilgisi ana veri tabanında `media_files.shard` (0 = ana, 1 = agently-media).
+- Yeni yüklemeler hep shard 1'e (`writeShard`); okuma/silme `chunkDb(env, shard)` ile. Cron her 5 dakikada ~12 MB eski dosyayı ana veri tabanından taşır (`moveMediaCron`: önce kopya, sonra shard güncelle, en son eskiyi sil).
+- Durum ekranı iki veri tabanını ayrı gösterir; sınır her biri için 500 MB (en dolusu esas alınır). Dolarsa üçüncü veri tabanı aynı yolla eklenebilir (hesap başına toplam 5 GB, 10 veri tabanı).
+- `gallery-upload.mjs` parçaları agently-media'ya, bilgiyi ana veri tabanına yazar. deploy.sh her iki veri tabanının göçlerini uygular.

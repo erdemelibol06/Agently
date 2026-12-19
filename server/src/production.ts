@@ -141,7 +141,8 @@ async function readBytes(env: Env, name: string): Promise<{ bytes: Uint8Array; t
 }
 
 async function deleteMedia(env: Env, name: string) {
-  await env.DB.batch([env.DB.prepare('DELETE FROM media_chunks WHERE name = ?').bind(name), env.DB.prepare('DELETE FROM media_files WHERE name = ?').bind(name)]);
+  const { deleteMediaFully } = await import('./media');
+  await deleteMediaFully(env, name);
 }
 
 /** Cron: plandaki sıradaki gün. */

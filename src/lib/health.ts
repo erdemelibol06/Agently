@@ -26,7 +26,7 @@ export interface ServerHealth {
   instagram: { last: { at: number; ok?: boolean; message: string; lastPublishedAt?: number | null } | null };
   facebook: { at: number; valid: boolean | null; expiresAt: number | null; dataAccessExpiresAt: number | null; error: string | null } | null;
   push: { devices: { device: string | null; created_at: number; last_ok: number | null; fails: number }[] };
-  storage: { bytes: number; limitBytes: number };
+  storage: { bytes: number; limitBytes: number; dbs?: number[] };
   errors: { at: number; device: string | null; place: string | null; message: string }[];
 }
 
@@ -173,7 +173,7 @@ export function buildChecks(i: HealthInput): HealthCheck[] {
   // Depolama
   if (s) {
     const pct = s.storage.bytes / s.storage.limitBytes;
-    out.push({ id: 'storage', title: 'Depolama', level: pct > 0.95 ? 'error' : pct > 0.8 ? 'warn' : 'ok', detail: `${(s.storage.bytes / 1e6).toFixed(0)} MB kullanılıyor (ücretsiz sınır ${(s.storage.limitBytes / 1e6).toFixed(0)} MB, %${Math.max(1, Math.round(pct * 100))}).${pct > 0.95 ? ' Sınır dolunca yeni kayıt yapılamaz; Galeri\'den eski videoları silin.' : pct > 0.8 ? ' Eski videoları silmek yer açar.' : ''}` });
+    out.push({ id: 'storage', title: 'Depolama', level: pct > 0.95 ? 'error' : pct > 0.8 ? 'warn' : 'ok', detail: `${s.storage.dbs && s.storage.dbs.length > 1 ? `Ana veri tabanı ${(s.storage.dbs[0] / 1e6).toFixed(0)} MB, görsel deposu ${(s.storage.dbs[1] / 1e6).toFixed(0)} MB (her biri için ücretsiz sınır ${(s.storage.limitBytes / 1e6).toFixed(0)} MB; en dolusu %${Math.max(1, Math.round(pct * 100))}).` : `${(s.storage.bytes / 1e6).toFixed(0)} MB kullanılıyor (ücretsiz sınır ${(s.storage.limitBytes / 1e6).toFixed(0)} MB, %${Math.max(1, Math.round(pct * 100))}).`}${pct > 0.95 ? ' Sınır dolunca yeni kayıt yapılamaz; Galeri\'den eski videoları silin.' : pct > 0.8 ? ' Eski videoları silmek yer açar.' : ''}` });
   }
 
   // Güvenlik (web)

@@ -9,7 +9,9 @@
   "workers_dev": true,
   "preview_urls": false,
   // Web uygulaması dosyaları D1'de (scripts/deploy.sh yükler) ve YALNIZCA oturum açıkken sunulur.
-  "d1_databases": [{ "binding": "DB", "database_name": "agently", "database_id": "edff34f3-41e0-4e89-a0b6-bbd7e07ac44c", "migrations_dir": "migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "agently", "database_id": "edff34f3-41e0-4e89-a0b6-bbd7e07ac44c", "migrations_dir": "migrations" },
+    // Görsel/video parçaları için ikinci ücretsiz veri tabanı (ana veri tabanı 500 MB sınırına yaklaştı).
+    { "binding": "MEDIA2", "database_name": "agently-media", "database_id": "0bfdf57c-b637-4ce4-8f9d-151b630e3751", "migrations_dir": "migrations-media" }],
   "triggers": { "crons": ["*/5 * * * *"] },
   // Asıl adres; eski workers.dev adresi de çalışır ama tarayıcıyı buraya taşır (passkey'ler adrese bağlı).
   "routes": [{ "pattern": "agently.elibollarsigorta.net", "custom_domain": true }],
